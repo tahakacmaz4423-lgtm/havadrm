@@ -1,0 +1,74 @@
+"""Disk önbellekli HTTP istemcisi."""
+from __future__ import annotations
+
+import hashlib
+import json
+import time
+from pathlib import Path
+from typing import Any
+
+import httpx
+
+from .config import CACHE_DIR
+
+_UA = "havadrm/0.1 (weather research tool)"
+
+
+class FetchError(RuntimeError):
+    pass
+
+
+def _cache_path(key: str, suffix: str) -> Path:
+    h = hashlib.sha256(key.encode()).hexdigest()[:24]
+    return CACHE_DIR / f"{h}.{suffix}"
+
+
+def fetch_text(url: str, params: dict[str, Any] | None = None, ttl: float = 3600, timeout: float = 60) -> str:
+    """URL'yi indirir; ttl saniye boyunca diskten döner. Hata olursa eski önbellek varsa onu kullanır."""
+    key = url + "?" + json.dumps(params or {}, sort_keys=True)
+    path = _cache_path(key, "txt")
+    if path.exists() and (ttl < 0 or time.time() - path.stat().st_mtime < ttl):
+        return path.read_text()
+    last_err: Exception | None = None
+    for attempt in range(3):
+        try:
+            r = httpx.get(url, params=params, timeout=timeout, headers={"User-Agent": _UA}, follow_redirects=True)
+            r.raise_for_status()
+            CACHE_DIR.mkdir(parents=True, exist_ok=True)
+            path.write_text(r.text)
+            return r.text
+        except httpx.HTTPStatusError as e:
+            last_err = e
+            if e.response.status_code == 429:
+                break  # kota/limit: tekrar denemek işe yaramaz
+            time.sleep(1.5 * (attempt + 1))
+        except Exception as e:  # noqa: BLE001
+            last_err = e
+            time.sleep(1.5 * (attempt + 1))
+    if path.exists():
+        return path.read_text()  # bayat ama kullanılabilir
+    raise FetchError(f"{httpx.URL(url).host}: {_describe(last_err)}")
+
+
+def _describe(err: Exception | None) -> str:
+    if isinstance(err, httpx.HTTPStatusError):
+        code = err.response.status_code
+        reason = ""
+        try:
+            reason = err.response.json().get("reason", "")
+        except Exception:  # noqa: BLE001
+            pass
+        if code == 429:
+            return f"istek limiti aşıldı (HTTP 429){' — ' + reason if reason else ''}"
+        return f"HTTP {code}{' — ' + reason if reason else ''}"
+    if isinstance(err, httpx.TimeoutException):
+        return "zaman aşımı"
+    return type(err).__name__ + (f": {err}" if str(err) else "")
+
+
+def fetch_json(url: str, params: dict[str, Any] | None = None, ttl: float = 3600, timeout: float = 90) -> Any:
+    text = fetch_text(url, params=params, ttl=ttl, timeout=timeout)
+    data = json.loads(text)
+    if isinstance(data, dict) and data.get("error"):
+        raise FetchError(f"{url}: {data.get('reason')}")
+    return data
