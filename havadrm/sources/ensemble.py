@@ -1,0 +1,66 @@
+"""Open-Meteo Ensemble API: ECMWF IFS ENS ve NCEP GEFS üyeleri, İstanbul noktaları için."""
+from __future__ import annotations
+
+import re
+from datetime import datetime
+
+import numpy as np
+
+from ..config import POINTS, TZ, Point
+from ..net import fetch_json
+
+ENS_URL = "https://ensemble-api.open-meteo.com/v1/ensemble"
+
+VARIABLES = [
+    "temperature_2m",
+    "dew_point_2m",
+    "precipitation",
+    "snowfall",
+    "temperature_850hPa",
+    "wind_speed_850hPa",
+    "wind_direction_850hPa",
+    "geopotential_height_500hPa",
+]
+
+_MEMBER_RE = re.compile(r"^(?P<var>.+?)(?:_member(?P<n>\d+))?$")
+
+
+def parse_members(hourly: dict) -> tuple[list[datetime], dict[str, np.ndarray]]:
+    """'var', 'var_member01', ... anahtarlarını {var: dizi[üye, saat]} biçimine çevirir."""
+    times = [datetime.fromisoformat(t) for t in hourly["time"]]
+    groups: dict[str, dict[int, list]] = {}
+    for key, vals in hourly.items():
+        if key == "time":
+            continue
+        m = _MEMBER_RE.match(key)
+        if not m:
+            continue
+        var = m.group("var")
+        n = int(m.group("n") or 0)
+        groups.setdefault(var, {})[n] = vals
+    out = {}
+    for var, members in groups.items():
+        arr = np.array([[np.nan if v is None else v for v in members[k]] for k in sorted(members)], dtype=float)
+        out[var] = arr
+    return times, out
+
+
+def load(model: str, points: list[Point] = POINTS, forecast_days: int = 16) -> dict[str, dict]:
+    """Her nokta için {times, data{var: [üye, saat]}} döner."""
+    params = {
+        "latitude": ",".join(str(p.lat) for p in points),
+        "longitude": ",".join(str(p.lon) for p in points),
+        "hourly": ",".join(VARIABLES),
+        "models": model,
+        "timezone": TZ,
+        "forecast_days": forecast_days,
+        "wind_speed_unit": "ms",
+    }
+    data = fetch_json(ENS_URL, params=params, ttl=3 * 3600, timeout=180)
+    if isinstance(data, dict):
+        data = [data]
+    out = {}
+    for p, loc in zip(points, data):
+        times, arrs = parse_members(loc["hourly"])
+        out[p.key] = {"times": times, "data": arrs}
+    return out

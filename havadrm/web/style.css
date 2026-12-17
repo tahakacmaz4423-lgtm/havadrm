@@ -1,0 +1,115 @@
+.viz-root {
+  color-scheme: light;
+  --page: #f9f9f9;
+  --surface-1: #ffffff;
+  --text-primary: #191919;
+  --text-secondary: #666666;
+  --grid: #e7e7e7;
+  --axis: #c2c2c2;
+  --border: rgba(11, 11, 11, 0.10);
+  --seq-ens: #1b64be;      /* ensemble */
+  --seq-ext: #338ced;      /* uzatılmış ensemble */
+  --seq-reg: #84b9f3;      /* yalnız rejim */
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --band: rgba(37, 125, 224, 0.12);
+  --good: #0aac23;
+  --warning: #fbb315;
+  --critical: #dc3c3d;
+  --neutral: #9c9c9c;
+  --heat-0: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --page: #0b0b0b;
+    --surface-1: #191919;
+    --text-primary: #efefef;
+    --text-secondary: #9c9c9c;
+    --grid: #303030;
+    --axis: #474747;
+    --border: rgba(255, 255, 255, 0.10);
+    --seq-ens: #519ced;
+    --seq-ext: #2370cd;
+    --seq-reg: #1757ac;
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-3: #00a888;
+    --band: rgba(51, 140, 237, 0.16);
+    --heat-0: #191919;
+  }
+}
+:root[data-theme="dark"] .viz-root {
+  color-scheme: dark;
+  --page: #0b0b0b; --surface-1: #191919; --text-primary: #efefef; --text-secondary: #9c9c9c;
+  --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+  --seq-ens: #519ced; --seq-ext: #2370cd; --seq-reg: #1757ac;
+  --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --band: rgba(51,140,237,0.16); --heat-0: #191919;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+.viz-root { background: var(--page); color: var(--text-primary); min-height: 100vh; padding: 20px clamp(12px, 3vw, 36px) 48px; }
+h1 { font-size: 24px; margin: 0 0 4px; font-weight: 600; }
+h2 { font-size: 16px; margin: 0 0 6px; font-weight: 600; }
+.sub, .muted { color: var(--text-secondary); }
+.small { font-size: 13px; margin: 0 0 10px; }
+.top { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+.top .sub { margin: 0; font-size: 13px; }
+.actions { display: flex; align-items: center; gap: 12px; font-size: 13px; }
+button { font: inherit; cursor: pointer; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); border-radius: 8px; padding: 6px 12px; }
+button:hover { background: var(--grid); }
+button.link { border: none; background: none; color: var(--text-secondary); text-decoration: underline; padding: 0; }
+.panel { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; margin-bottom: 16px; }
+.panel.warn { border-color: var(--warning); font-size: 13px; }
+.panel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; }
+.grid2 > .panel { margin-bottom: 0; }
+.grid2 { margin-bottom: 16px; }
+
+.hero { display: flex; gap: 28px; align-items: center; flex-wrap: wrap; }
+.hero-num .label { font-size: 13px; color: var(--text-secondary); }
+.hero-num .big { font-size: 56px; font-weight: 600; line-height: 1.05; }
+.headline { flex: 1 1 360px; margin: 0; font-size: 15px; line-height: 1.55; }
+
+.chart { width: 100%; position: relative; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart.square { max-width: 440px; margin: 0 auto; }
+svg text { fill: var(--text-secondary); font-size: 11px; font-family: inherit; }
+svg .ink { fill: var(--text-primary); }
+.legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 12px; color: var(--text-secondary); margin: 0 0 8px; }
+.legend .key { display: inline-flex; align-items: center; gap: 6px; }
+.legend .sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.legend .ln { width: 18px; height: 0; border-top: 2px solid; display: inline-block; }
+.legend .ln.dash { border-top-style: dashed; border-top-width: 1.5px; }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.card { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.card h3 { font-size: 15px; margin: 0; font-weight: 600; }
+.card .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+.card .val { font-size: 22px; font-weight: 600; }
+.card p { margin: 6px 0 0; font-size: 13px; line-height: 1.5; }
+.card ul { list-style: none; padding: 0; margin: 8px 0 0; font-size: 13px; line-height: 1.5; }
+.card li { display: grid; grid-template-columns: 18px 1fr; gap: 4px; margin-bottom: 4px; }
+.mark { font-weight: 700; }
+.mark.plus { color: var(--good); }
+.mark.minus { color: var(--critical); }
+.mark.info { color: var(--text-secondary); }
+.badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
+.badge .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.meta { font-size: 12px; color: var(--text-secondary); }
+
+.table-wrap { overflow-x: auto; margin-top: 10px; }
+table { border-collapse: collapse; font-size: 12px; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { padding: 5px 8px; border-bottom: 1px solid var(--grid); text-align: right; white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--text-secondary); font-weight: 500; }
+.heat td.c { text-align: center; min-width: 40px; border: 2px solid var(--surface-1); border-radius: 4px; }
+
+.method { font-size: 13px; line-height: 1.6; padding-left: 18px; color: var(--text-secondary); }
+
+.tip { position: fixed; pointer-events: none; z-index: 10; background: var(--tip-bg, #191919); color: #efefef; font-size: 12px; line-height: 1.45; padding: 8px 10px; border-radius: 8px; max-width: 280px; box-shadow: 0 4px 16px rgba(0,0,0,.18); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+.tip b { font-weight: 600; }
+@media (prefers-color-scheme: dark) { .tip { background: #efefef; color: #191919; } }

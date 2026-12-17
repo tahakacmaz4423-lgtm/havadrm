@@ -1,0 +1,30 @@
+"""Güneybatı Karadeniz deniz yüzeyi sıcaklığı (SST)."""
+from __future__ import annotations
+
+from datetime import date
+
+import numpy as np
+
+from ..config import SEA_POINT, TZ
+from ..net import FetchError, fetch_json
+
+MARINE_URL = "https://marine-api.open-meteo.com/v1/marine"
+
+# SW Karadeniz aylık ortalama SST klimatolojisi (°C, yaklaşık); veri alınamazsa kullanılır.
+SST_CLIM = {1: 9.0, 2: 8.0, 3: 8.3, 4: 10.5, 5: 15.5, 6: 21.5,
+            7: 24.5, 8: 25.0, 9: 22.5, 10: 18.5, 11: 14.5, 12: 11.5}
+
+
+def load() -> dict:
+    try:
+        data = fetch_json(MARINE_URL, params={
+            "latitude": SEA_POINT[0], "longitude": SEA_POINT[1],
+            "hourly": "sea_surface_temperature", "timezone": TZ,
+            "past_days": 3, "forecast_days": 7,
+        }, ttl=6 * 3600)
+        vals = np.array([np.nan if v is None else v for v in data["hourly"]["sea_surface_temperature"]], dtype=float)
+        if np.isfinite(vals).any():
+            return {"sst": float(np.nanmean(vals)), "source": "Open-Meteo Marine (SST analiz/tahmin)"}
+    except (FetchError, KeyError):
+        pass
+    return {"sst": SST_CLIM[date.today().month], "source": "Klimatoloji (yaklaşık)"}

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>İstanbul Kar Potansiyeli — havadrm</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="viz-root">
+  <header class="top">
+    <div>
+      <h1>İstanbul kar potansiyeli</h1>
+      <p class="sub">ECMWF + GEFS ensemble · AO / NAO / PNA · MJO · stratosferik polar vorteks · ERA5 1991–2020 istatistiği</p>
+    </div>
+    <div class="actions">
+      <span id="generated" class="muted"></span>
+      <button id="refresh" type="button">Yenile</button>
+    </div>
+  </header>
+
+  <div id="loading" class="panel">Veriler alınıyor… İlk açılışta ERA5 klimatolojisi indirildiği için 1–2 dakika sürebilir.</div>
+  <div id="errors" class="panel warn" hidden></div>
+
+  <main id="app" hidden>
+    <section class="hero panel">
+      <div class="hero-num">
+        <div class="label">35 gündeki en yüksek olasılık</div>
+        <div class="big" id="hero-p"></div>
+        <div class="muted" id="hero-date"></div>
+      </div>
+      <p id="headline" class="headline"></p>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Günlük kar olasılığı (35 gün)</h2>
+        <button type="button" class="link" data-table="days-table">Tablo görünümü</button>
+      </div>
+      <p class="muted small">İstanbul'un herhangi bir yerinde günlük ≥1 cm kar olasılığı. Çubuk tonu, olasılığın kaynağını gösterir; kesikli çizgi aynı tarihin klimatolojik olasılığıdır.</p>
+      <div class="legend" id="days-legend"></div>
+      <div id="days-chart" class="chart"></div>
+      <div id="days-table" class="table-wrap" hidden></div>
+    </section>
+
+    <section class="panel">
+      <h2>Potansiyel günler ve gerekçeleri</h2>
+      <div id="potentials" class="cards"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Büyük ölçek sinyalleri</h2>
+      <div id="signals" class="cards signals"></div>
+    </section>
+
+    <section class="grid2">
+      <div class="panel">
+        <h2>Teleconnection indeksleri</h2>
+        <p class="muted small">Son 60 gün gözlem (NOAA CPC) ve GEFS tahmini; bant %10–90 üye aralığı.</p>
+        <div id="tele-charts"></div>
+      </div>
+      <div class="panel">
+        <h2>MJO faz diyagramı (RMM)</h2>
+        <p class="muted small">Son 40 gün gözlem; kesikli kısım tipik doğuya yayılımla yapılan kaba ekstrapolasyondur (dinamik tahmin değil).</p>
+        <div id="mjo-chart" class="chart square"></div>
+      </div>
+    </section>
+
+    <section class="grid2">
+      <div class="panel">
+        <h2>Polar vorteks — 10 hPa, 60°K zonal rüzgar</h2>
+        <p class="muted small">GFS analiz + 16 gün tahmin, 24 boylamın zonal ortalaması. Sıfırın altı: major ani stratosferik ısınma (SSW).</p>
+        <div id="vortex-chart" class="chart"></div>
+      </div>
+      <div class="panel">
+        <h2>850 hPa sıcaklık dağılımı — İstanbul merkez</h2>
+        <p class="muted small">Günlük ortalama T850; bant ECMWF üyelerinin %10–90 aralığı, çizgiler model medyanları.</p>
+        <div class="legend" id="t850-legend"></div>
+        <div id="t850-chart" class="chart"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Bölgelere göre kar olasılığı (ensemble ufku)</h2>
+      </div>
+      <p class="muted small">Her hücre, o bölgede ≥1 cm kar veren ensemble üyesi oranı.</p>
+      <div id="points-heat" class="table-wrap"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Yöntem</h2>
+      <ul id="method" class="method"></ul>
+      <div id="clim"></div>
+    </section>
+  </main>
+</div>
+<div id="tip" class="tip" role="tooltip" hidden></div>
+<script src="/static/app.js"></script>
+</body>
+</html>
