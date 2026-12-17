@@ -127,3 +127,11 @@ th { color: var(--text-secondary); font-weight: 500; }
   .actions { width: 100%; justify-content: space-between; }
   .card .val { font-size: 20px; }
 }
+.verdict { font-size: 18px; font-weight: 600; line-height: 1.45; margin: 4px 0 12px; }
+.windows { display: grid; gap: 8px; margin-bottom: 12px; }
+.window { border: 1px solid var(--border); border-left-width: 4px; border-radius: 8px; padding: 10px 12px; font-size: 14px; line-height: 1.5; }
+.paras p { font-size: 14px; line-height: 1.6; margin: 8px 0; }
+.sub-h { font-size: 14px; margin: 14px 0 4px; font-weight: 600; }
+.watch { font-size: 14px; line-height: 1.55; padding-left: 18px; margin: 0; }
+.watch li { margin-bottom: 6px; }
+@media (max-width: 640px) { .verdict { font-size: 16px; } }

@@ -165,3 +165,14 @@ def test_vortex_moments_split_and_displacement():
     split = 29000.0 + 40.0 * np.abs(90.0 - lat) * 0.2 - 600.0 * np.cos(2 * lon) * np.exp(-((lat - 65) / 10) ** 2)
     m = polar.moments(split[None])
     assert m["ar"][0] > polar.SPLIT_AR and m["a2"][0] > m["a1"][0]
+
+
+def test_commentary_no_window():
+    from havadrm.analysis import commentary
+    today = date.today()
+    days = [{"date": (today + timedelta(days=i)).isoformat(), "lead": i, "p": 0.02, "base": 0.08, "lift": 0.9,
+             "ens": {"p_cold": 0.0, "t850_min_mean": 4.0, "p_precip": 0.3}, "block": {"p_block": 0.0},
+             "outbreak": {"p_gate": 0.0, "p_reach": 0.0, "p_turkey_cold": 0.0}} for i in range(36)]
+    c = commentary.build({"days": days, "signals": []})
+    assert not c["windows"]
+    assert "potansiyeli görmüyorum" in c["verdict"]

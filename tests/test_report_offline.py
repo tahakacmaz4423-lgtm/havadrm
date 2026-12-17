@@ -104,3 +104,10 @@ def test_build_report_offline(monkeypatch):
     assert ob_day["outbreak"]["p_ne"] == 1.0 and ob_day["outbreak"]["p_siberian"] == 1.0
     assert ob_day["outbreak"]["p_reach"] == 1.0
     assert rep["outbreak"]["events"] and rep["outbreak"]["events"][0]["kind"] == "Sibirya atağı"
+    # uzman değerlendirmesi: soğuk hava girişi (4–8. gün) bir pencere olarak yakalanmalı
+    c = rep["commentary"]
+    assert c["windows"], c["verdict"]
+    w = c["windows"][0]
+    assert w["start"] <= (today + timedelta(days=6)).isoformat() <= w["end"]
+    assert "potansiyel görüyorum" in c["verdict"]
+    assert len(c["paragraphs"]) >= 3 and c["watch"]
