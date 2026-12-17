@@ -65,7 +65,7 @@ button.link { border: none; background: none; color: var(--text-secondary); text
 .panel { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; margin-bottom: 16px; }
 .panel.warn { border-color: var(--warning); font-size: 13px; }
 .panel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 16px; }
 .grid2 > .panel { margin-bottom: 0; }
 .grid2 { margin-bottom: 16px; }
 
@@ -85,7 +85,7 @@ svg .ink { fill: var(--text-primary); }
 .legend .ln { width: 18px; height: 0; border-top: 2px solid; display: inline-block; }
 .legend .ln.dash { border-top-style: dashed; border-top-width: 1.5px; }
 
-.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 12px; }
 .card { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
 .card h3 { font-size: 15px; margin: 0; font-weight: 600; }
 .card .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; }
@@ -113,3 +113,17 @@ th { color: var(--text-secondary); font-weight: 500; }
 .tip { position: fixed; pointer-events: none; z-index: 10; background: var(--tip-bg, #191919); color: #efefef; font-size: 12px; line-height: 1.45; padding: 8px 10px; border-radius: 8px; max-width: 280px; box-shadow: 0 4px 16px rgba(0,0,0,.18); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
 .tip b { font-weight: 600; }
 @media (prefers-color-scheme: dark) { .tip { background: #efefef; color: #191919; } }
+.section-title { font-size: 18px; margin: 24px 0 10px; }
+.events { list-style: none; padding: 0; margin: 8px 0 0; }
+.events li { margin-bottom: 4px; }
+
+@media (max-width: 640px) {
+  .viz-root { padding: 12px 10px 32px; }
+  h1 { font-size: 20px; }
+  .panel { padding: 12px; border-radius: 10px; }
+  .hero { gap: 12px; }
+  .hero-num .big { font-size: 44px; }
+  .headline { font-size: 14px; }
+  .actions { width: 100%; justify-content: space-between; }
+  .card .val { font-size: 20px; }
+}

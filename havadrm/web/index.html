@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>İstanbul Kar Potansiyeli — havadrm</title>
-<link rel="stylesheet" href="/static/style.css">
+<meta name="theme-color" content="#1b64be">
+<link rel="stylesheet" href="static/style.css">
 </head>
-<body>
+<body data-mode="server">
 <div class="viz-root">
   <header class="top">
     <div>
@@ -19,7 +20,7 @@
     </div>
   </header>
 
-  <div id="loading" class="panel">Veriler alınıyor… İlk açılışta ERA5 klimatolojisi indirildiği için 1–2 dakika sürebilir.</div>
+  <div id="loading" class="panel">Veriler alınıyor… Bu işlem 1–2 dakika sürebilir.</div>
   <div id="errors" class="panel warn" hidden></div>
 
   <main id="app" hidden>
@@ -80,6 +81,40 @@
       </div>
     </section>
 
+    <h2 class="section-title">Kutup dinamiği</h2>
+    <section class="grid2">
+      <div class="panel">
+        <h2>Polar vorteks: bölünme, kayma, SSW</h2>
+        <p class="muted small">Her ensemble üyesinin vorteks geometrisi (vorteks momentleri, Seviour vd. 2013): merkez 66°K'nin güneyine inerse kayma, en/boy oranı 2.4'ü aşarsa bölünme. SSW: 60°K rüzgarının ters dönmesi.</p>
+        <div id="polar-charts"></div>
+      </div>
+      <div class="panel">
+        <h2>Soğuk hava boşalması: Sibirya atağı / kutup kaçağı</h2>
+        <p class="muted small">Soğuk havanın kapılardan geçtiği üye oranı — Kırım/KD kapısı (T850 ≤ −10°C, K–D akış) ve Balkan kapısı (T850 ≤ −8°C, KB–KD akış) — ve 0–2 gün içinde Türkiye'ye ulaşma olasılığı.</p>
+        <div class="legend" id="ob-legend"></div>
+        <div id="ob-chart" class="chart"></div>
+        <div id="ob-events" class="meta"></div>
+        <h2 style="margin-top:14px">Sibirya yüksek basıncı</h2>
+        <p class="muted small">Ensemble medyanı deniz seviyesi basıncı. Batı uzantısı 1035 hPa'yı aşıp KD akışla birleşirse Sibirya atağı.</p>
+        <div class="legend" id="sh-legend"></div>
+        <div id="sh-chart" class="chart"></div>
+      </div>
+    </section>
+
+    <section class="grid2">
+      <div class="panel">
+        <h2>Avrupa–Batı Rusya bloklaması</h2>
+        <p class="muted small">10–60°D sektöründe Tibaldi–Molteni bloğu görülen ensemble üyesi oranı (500 hPa). Skandinavya/Batı Rusya bloğu, İstanbul'a kuzeydoğudan soğuk hava girişinin klasik ön koşuludur.</p>
+        <div class="legend" id="block-legend"></div>
+        <div id="block-chart" class="chart"></div>
+      </div>
+      <div class="panel">
+        <h2>Bloklama Hovmöller diyagramı</h2>
+        <p class="muted small">Satırlar boylam, sütunlar gün; hücre, o boylamda blok görülen üye oranı (modellerin ortalaması). Bloğun doğuya/batıya kayması buradan izlenir.</p>
+        <div id="block-hov" class="table-wrap"></div>
+      </div>
+    </section>
+
     <section class="panel">
       <div class="panel-head">
         <h2>Bölgelere göre kar olasılığı (ensemble ufku)</h2>
@@ -96,6 +131,6 @@
   </main>
 </div>
 <div id="tip" class="tip" role="tooltip" hidden></div>
-<script src="/static/app.js"></script>
+<script src="static/app.js"></script>
 </body>
 </html>

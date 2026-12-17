@@ -4,7 +4,14 @@
 büyük ölçekli atmosfer sinyallerini (AO, NAO, PNA, MJO, stratosferik polar vorteks) ECMWF ve GEFS ensemble
 tahminleri ve ERA5 klimatolojisiyle birleştirir.
 
-## Kurulum ve çalıştırma
+## Telefondan kullanım
+
+Panel her 6 saatte bir GitHub Actions'ta otomatik üretilir ve şu adreste yayınlanır:
+**https://tahakacmaz4423-lgtm.github.io/havadrm/**
+
+Elle güncellemek için GitHub'da **Actions → Kar raporu (GitHub Pages) → Run workflow** düğmesini kullan.
+
+## Kurulum ve çalıştırma (bilgisayar)
 
 ```bash
 pip install -r requirements.txt
@@ -22,7 +29,13 @@ Terminal raporu:
 python -m havadrm rapor
 ```
 
-İlk çalıştırmada ERA5 1991–2020 arşivi indirilir (1–2 dk) ve `.cache/` altında kalıcı olarak saklanır.
+Statik site üretmek için (GitHub Pages'teki ile aynı):
+
+```bash
+python -m havadrm statik --cikti site
+```
+
+ERA5 1991–2020 kar günü listesi `havadrm/data/era5_istanbul_snow.json` dosyasında hazır gelir; indirme gerekmez.
 
 ## Veri kaynakları
 
@@ -35,6 +48,9 @@ python -m havadrm rapor
 | İstanbul ensemble | ECMWF IFS ENS 0.25° (51 üye) + NCEP GEFS 0.5° (31 üye) | Gün gün kar olasılığı |
 | Karadeniz SST | Open-Meteo Marine | Deniz etkili kar kriteri |
 | Klimatoloji | ERA5 1991–2020 (Open-Meteo arşivi) | Taban oran ve koşullu çarpanlar |
+| Polar vorteks geometrisi | ECMWF ENS 10 hPa (15 gün) + GEFS 50 hPa (35 gün) jeopotansiyel | Bölünme / kayma / SSW olasılığı |
+| Soğuk hava boşalması | Ensemble T850, 850 hPa rüzgarı, deniz seviyesi basıncı (Sibirya → Kırım/Balkan → Türkiye) | Sibirya atağı / kutup kaçağı, Türkiye'ye ulaşma olasılığı |
+| Bloklama | Ensemble 500 hPa jeopotansiyel, 10–60°D | Tibaldi–Molteni blok olasılığı |
 
 ## Yöntem
 
@@ -61,7 +77,11 @@ python -m havadrm rapor
    - 16–35. günlerde (yalnız GEFS) `w` 0.35'tir.
    - Ensemble ufkunun ötesinde yalnız rejim olasılığı kullanılır.
 5. **Gerekçe:** Her gün için destekleyen (+) ve sınırlayan (−) etkenler Türkçe olarak yazılır.
-6. **Yedek klimatoloji:** ERA5 indirilemezse uygulama literatüre dayalı yaklaşık değerlere geçer ve bunu açıkça belirtir.
+6. **Kutup dinamiği:**
+   - Polar vorteks: her üyede vorteks momentleri (Seviour vd. 2013). Merkez < 66°K ise kayma, en/boy oranı > 2.4 ise bölünme; 60°K zonal rüzgar < 0 ise SSW. Kaymanın yönü (Avrupa/Batı Rusya, Sibirya, Pasifik, Kanada) raporlanır.
+   - Soğuk hava boşalması: kaynak (Sibirya, Urallar, Barents, Batı Rusya) → kapı (Kırım KD kapısı, Balkan kapısı) → hedef (İstanbul/Ankara 850 hPa). KD kapısı + Sibirya yüksek basıncı batı uzantısı ≥ 1035 hPa = Sibirya atağı; Balkan kapısı = kutup kaçağı.
+   - Bloklama: Tibaldi–Molteni ölçütü, 10–60°D; Hovmöller diyagramıyla bloğun hareketi izlenir.
+7. **Yedek klimatoloji:** ERA5 indirilemezse uygulama literatüre dayalı yaklaşık değerlere geçer ve bunu açıkça belirtir.
 
 ## Test
 
@@ -73,5 +93,5 @@ python -m pytest -q
 
 - Diğer iller (konum listesi `havadrm/config.py` içinde)
 - Ensemble sonuçlarını geçmiş tahminlerle doğrulayıp olasılıkları kalibre etmek
-- Skandinav bloklanması ve EA/WR indeksleri
+- EA/WR indeksi ve bloklama/boşalma sinyallerinin ERA5 ile geçmiş kar olaylarına karşı doğrulanması
 - Gerçek MJO dinamik tahmini (ECMWF/GEFS RMM)
