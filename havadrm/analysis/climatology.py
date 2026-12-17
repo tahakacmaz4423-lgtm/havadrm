@@ -5,8 +5,10 @@ Olay tanımı (ensemble analiziyle aynı): İstanbul noktalarından herhangi bir
 """
 from __future__ import annotations
 
+import json
 import math
 from datetime import date, timedelta
+from pathlib import Path
 
 import numpy as np
 
@@ -23,7 +25,24 @@ AO_BINS = [(-99, -1.5, "≤ −1.5"), (-1.5, -0.5, "−1.5 … −0.5"), (-0.5, 
 MJO_LAGS = range(8, 17)  # MJO etkisinin Avrupa/Akdeniz'e ulaşma gecikmesi (gün)
 
 
+BUNDLED = Path(__file__).resolve().parent.parent / "data" / "era5_istanbul_snow.json"
+
+
 def load_era5_snow() -> dict[date, bool]:
+    """Depodaki hazır ERA5 kar günü listesini okur; yoksa Open-Meteo arşivinden indirir."""
+    if BUNDLED.exists():
+        meta = json.loads(BUNDLED.read_text())
+        snow = {date.fromisoformat(x) for x in meta["snow_days"]}
+        d, end = date.fromisoformat(meta["start"]), date.fromisoformat(meta["end"])
+        out = {}
+        while d <= end:
+            out[d] = d in snow
+            d += timedelta(days=1)
+        return out
+    return download_era5_snow()
+
+
+def download_era5_snow() -> dict[date, bool]:
     data = fetch_json(ARCHIVE_URL, params={
         "latitude": ",".join(str(p.lat) for p in POINTS),
         "longitude": ",".join(str(p.lon) for p in POINTS),

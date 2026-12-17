@@ -4,7 +4,14 @@
 büyük ölçekli atmosfer sinyallerini (AO, NAO, PNA, MJO, stratosferik polar vorteks) ECMWF ve GEFS ensemble
 tahminleri ve ERA5 klimatolojisiyle birleştirir.
 
-## Kurulum ve çalıştırma
+## Telefondan kullanım
+
+Panel her 6 saatte bir GitHub Actions'ta otomatik üretilir ve şu adreste yayınlanır:
+**https://tahakacmaz4423-lgtm.github.io/havadrm/**
+
+Elle güncellemek için GitHub'da **Actions → Kar raporu (GitHub Pages) → Run workflow** düğmesini kullan.
+
+## Kurulum ve çalıştırma (bilgisayar)
 
 ```bash
 pip install -r requirements.txt
@@ -22,7 +29,13 @@ Terminal raporu:
 python -m havadrm rapor
 ```
 
-İlk çalıştırmada ERA5 1991–2020 arşivi indirilir (1–2 dk) ve `.cache/` altında kalıcı olarak saklanır.
+Statik site üretmek için (GitHub Pages'teki ile aynı):
+
+```bash
+python -m havadrm statik --cikti site
+```
+
+ERA5 1991–2020 kar günü listesi `havadrm/data/era5_istanbul_snow.json` dosyasında hazır gelir; indirme gerekmez.
 
 ## Veri kaynakları
 

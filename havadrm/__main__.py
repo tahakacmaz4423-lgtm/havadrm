@@ -12,6 +12,8 @@ def main() -> None:
     sub = ap.add_subparsers(dest="cmd")
     r = sub.add_parser("rapor", help="Terminalde rapor")
     r.add_argument("--json", action="store_true", help="Ham JSON çıktısı")
+    st = sub.add_parser("statik", help="Telefon/GitHub Pages için statik site üret")
+    st.add_argument("--cikti", default="site", help="Çıktı klasörü")
     s = sub.add_parser("sunucu", help="Web paneli başlat")
     s.add_argument("--host", default="127.0.0.1")
     s.add_argument("--port", type=int, default=8000)
@@ -23,12 +25,38 @@ def main() -> None:
         uvicorn.run("havadrm.api:app", host=args.host, port=args.port)
         return
 
+    if args.cmd == "statik":
+        build_static(args.cikti)
+        return
+
     from .report import build_report_json
     rep = build_report_json()
     if getattr(args, "json", False):
         json.dump(rep, sys.stdout, ensure_ascii=False, indent=1)
         return
     print_report(rep)
+
+
+def build_static(out: str) -> None:
+    """report.json + panel dosyalarını tek klasöre yazar (sunucu gerekmez)."""
+    import shutil
+    from pathlib import Path
+
+    from .report import build_report_json
+
+    web = Path(__file__).parent / "web"
+    dst = Path(out)
+    (dst / "static").mkdir(parents=True, exist_ok=True)
+    rep = build_report_json()
+    (dst / "report.json").write_text(json.dumps(rep, ensure_ascii=False))
+    html = (web / "index.html").read_text().replace('data-mode="server"', 'data-mode="static"')
+    (dst / "index.html").write_text(html)
+    for f in ("app.js", "style.css"):
+        shutil.copy(web / f, dst / "static" / f)
+    (dst / ".nojekyll").write_text("")
+    print(f"Statik site yazıldı: {dst.resolve()} ({len(rep['days'])} gün, {len(rep['errors'])} veri uyarısı)")
+    for e in rep["errors"]:
+        print("  uyarı:", e)
 
 
 def print_report(rep: dict) -> None:

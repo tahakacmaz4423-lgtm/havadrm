@@ -59,10 +59,12 @@ function legend(el, items) {
 }
 
 // ---------------- main ----------------
+const STATIC = document.body.dataset.mode === "static";
 async function load(refresh = false) {
   $("loading").hidden = false;
   try {
-    const r = await fetch("/api/report" + (refresh ? "?refresh=true" : ""));
+    const url = STATIC ? "report.json?t=" + Date.now() : "api/report" + (refresh ? "?refresh=true" : "");
+    const r = await fetch(url, { cache: "no-store" });
     if (!r.ok) throw new Error(r.status + " " + r.statusText);
     render(await r.json());
   } catch (e) {
@@ -81,7 +83,7 @@ let LAST = null;
 function render(rep) {
   LAST = rep;
   $("app").hidden = false;
-  $("generated").textContent = "Güncelleme: " + rep.generated.replace("T", " ");
+  $("generated").textContent = "Güncelleme: " + rep.generated.replace("T", " ") + (STATIC ? " · her 6 saatte bir otomatik" : "");
   const errs = $("errors");
   if (rep.errors && rep.errors.length) {
     errs.hidden = false;
@@ -120,7 +122,9 @@ function drawDays(rep) {
     ...Object.values(SRC).map((s) => ({ color: css(s.v), label: s.label })),
     { type: "line", dash: true, color: css("--text-secondary"), label: rep.climatology && rep.climatology.approximate ? "Klimatoloji (yaklaşık)" : "ERA5 klimatolojisi" },
   ]);
-  const days = rep.days, W = 1000, H = 290, m = { l: 40, r: 70, t: 22, b: 42 };
+  const W = Math.max(320, Math.round($("days-chart").clientWidth || 1000)), narrow = W < 640;
+  const days = rep.days, H = narrow ? 240 : 290, m = { l: 36, r: narrow ? 56 : 70, t: 22, b: 42 };
+  const step = narrow ? 7 : 3;
   const iw = W - m.l - m.r, ih = H - m.t - m.b, band = iw / days.length;
   const maxP = Math.max(...days.map((d) => d.p), ...days.map((d) => d.base));
   const yMax = Math.max(0.2, Math.ceil((maxP + 0.04) * 10) / 10);
@@ -137,13 +141,13 @@ function drawDays(rep) {
     const yy = y(d.p);
     svg.append(h("path", { d: barPath(cx - bw / 2, yy, bw, y(0) - yy), fill: css(SRC[d.source].v) }));
     if (top.includes(d.date)) svg.append(h("text", { x: cx, y: yy - 6, "text-anchor": "middle", class: "ink" }, pct(d.p)));
-    if (i % 3 === 0) svg.append(h("text", { x: cx, y: H - m.b + 16, "text-anchor": "middle" }, dShort(d.date)));
-    if (i % 3 === 0) svg.append(h("text", { x: cx, y: H - m.b + 30, "text-anchor": "middle" }, GUNLER[pd(d.date).getDay()]));
+    if (i % step === 0) svg.append(h("text", { x: cx, y: H - m.b + 16, "text-anchor": "middle" }, dShort(d.date)));
+    if (i % step === 0) svg.append(h("text", { x: cx, y: H - m.b + 30, "text-anchor": "middle" }, GUNLER[pd(d.date).getDay()]));
   });
   const pts = days.map((d, i) => `${m.l + band * (i + 0.5)},${y(d.base)}`).join(" ");
   svg.append(h("polyline", { points: pts, fill: "none", stroke: css("--text-secondary"), "stroke-width": 1.5, "stroke-dasharray": "6 4" }));
   const last = days[days.length - 1];
-  svg.append(h("text", { x: m.l + iw + 6, y: y(last.base) + 4 }, `Klimatoloji ${pct(last.base)}`));
+  svg.append(h("text", { x: m.l + iw + 6, y: y(last.base) + 4 }, narrow ? `Klim. ${pct(last.base)}` : `Klimatoloji ${pct(last.base)}`));
   days.forEach((d, i) => {
     const hit = h("rect", { x: m.l + band * i, y: m.t, width: band, height: ih, fill: "transparent" });
     hit.addEventListener("mousemove", (ev) => showTip(ev, dayTip(d)));
@@ -224,7 +228,7 @@ function signals(rep) {
 
 // ---------------- çizgi grafik yardımcısı ----------------
 function lineChart(el, { series, refs = [], bands = [], yLabel = "", height = 170, xDates, fmt = (v) => num(v, 2), yMin, yMax }) {
-  const W = 600, H = height, m = { l: 40, r: 92, t: 12, b: 24 };
+  const W = Math.max(300, Math.round(el.clientWidth || 600)), H = height, m = { l: 40, r: W < 480 ? 64 : 92, t: 12, b: 24 };
   const iw = W - m.l - m.r, ih = H - m.t - m.b;
   const t0 = pd(xDates[0]).getTime(), t1 = pd(xDates[xDates.length - 1]).getTime();
   const x = scale(t0, t1, m.l, m.l + iw);
@@ -240,7 +244,7 @@ function lineChart(el, { series, refs = [], bands = [], yLabel = "", height = 17
     svg.append(h("line", { x1: m.l, x2: m.l + iw, y1: y(t), y2: y(t), stroke: css("--grid") }));
     svg.append(h("text", { x: m.l - 6, y: y(t) + 4, "text-anchor": "end" }, num(t, Math.abs(hi - lo) < 6 ? 1 : 0)));
   }
-  const step = Math.max(1, Math.round(xDates.length / 6));
+  const step = Math.max(1, Math.round(xDates.length / (W < 480 ? 4 : 6)));
   xDates.forEach((d, i) => { if (i % step === 0) svg.append(h("text", { x: x(pd(d).getTime()), y: H - 6, "text-anchor": "middle" }, dShort(d))); });
   for (const b of bands) {
     const p = b.pts.filter((q) => q.lo != null && q.hi != null);
@@ -504,4 +508,13 @@ function methodBlock(rep) {
 }
 
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => LAST && render(LAST));
+let lastW = innerWidth, rT = null;
+addEventListener("resize", () => {
+  if (Math.abs(innerWidth - lastW) < 40) return;   // telefonda kaydırırken adres çubuğu yüksekliği değişir: yoksay
+  lastW = innerWidth; clearTimeout(rT); rT = setTimeout(() => LAST && render(LAST), 200);
+});
+if (STATIC) {
+  $("refresh").textContent = "Yeniden yükle";
+  $("loading").textContent = "Rapor yükleniyor…";
+}
 load();
