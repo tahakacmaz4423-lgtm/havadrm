@@ -5,7 +5,7 @@ import logging
 import math
 from datetime import date, datetime, timedelta
 
-from .analysis import blocking, explain, outbreak, polar, snow
+from .analysis import blocking, commentary, explain, outbreak, polar, snow
 from .analysis.climatology import Climatology, load_era5_snow
 from .analysis.regime import RegimeModel
 from .config import ECMWF, GEFS, HORIZON_DAYS, POINTS
@@ -149,7 +149,7 @@ def build_report() -> dict:
         extra.append(explain.blocking_card(blk, today))
     cards[4:4] = extra
 
-    return {
+    rep = {
         "generated": datetime.now().isoformat(timespec="minutes"),
         "location": "İstanbul",
         "points": [{"key": p.key, "name": p.name, "lat": p.lat, "lon": p.lon} for p in POINTS],
@@ -170,6 +170,8 @@ def build_report() -> dict:
         "errors": errors,
         "method": METHOD_NOTES,
     }
+    rep["commentary"] = commentary.build(rep)
+    return rep
 
 
 def _confidence(lead: int, source: str, e: dict | None) -> str:
@@ -264,6 +266,7 @@ METHOD_NOTES = [
     "Deniz etkili kar kriteri: SST − T850 ≥ 13°C, 850 hPa rüzgarı KKB–DKD sektöründe ve ≥ 5 m/s, günde ≥ 6 saat.",
     "Polar vorteks geometrisi: vorteks momentleri (Seviour vd. 2013) — ECMWF ENS 10 hPa (15 gün) ve GEFS 50 hPa (35 gün) üyelerinde merkez enlemi < 66°K kayma, en/boy oranı > 2.4 bölünme; SSW = 60°K jeostrofik zonal rüzgar < 0. Kaba ızgara (10°×20°) nedeniyle yaklaşık tanıdır.",
     "Soğuk hava boşalması: kaynak (Sibirya, Urallar, Barents, Batı Rusya) → kapı (Kırım KD kapısı: T850 ≤ −10°C ve K–D akış; Balkan kapısı: T850 ≤ −8°C ve KB–KD akış) → hedef (İstanbul T850 ≤ −6°C veya Ankara ≤ −12°C, 0–2 gün içinde). KD kapısı + Sibirya yüksek basıncının batı uzantısı ≥ 1035 hPa = Sibirya atağı.",
+    "Uzman değerlendirmesi: günlük potansiyel endeksi = kar olasılığı %45 + soğuk hava %20 + soğuk hava boşalması %15 + 0–3 gün önceki blok %10 + rejim çarpanı %10; 3 günlük kayan ortalama ≥ 25 olan günler potansiyel penceresidir (≥ 38 orta, ≥ 55 güçlü).",
     "Bloklama: Tibaldi–Molteni ölçütü, her ensemble üyesinin günlük 500 hPa yüksekliklerinden 10–60°D boylamlarında (40/60/80°K); komşu iki boylam bloklu ise sektör bloklu sayılır. Olasılığa doğrudan eklenmez (ensemble zaten içerir), gerekçe ve senaryo analizinde kullanılır.",
 ]
 

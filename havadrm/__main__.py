@@ -61,6 +61,18 @@ def build_static(out: str) -> None:
 
 def print_report(rep: dict) -> None:
     print(f"\nİSTANBUL KAR POTANSİYELİ — {rep['generated']}\n")
+    c = rep.get("commentary") or {}
+    if c:
+        print("UZMAN DEĞERLENDİRMESİ")
+        print("  " + c["verdict"])
+        for w in c["windows"]:
+            print("  • " + w["text"])
+        for ptxt in c["paragraphs"]:
+            print("  " + ptxt)
+        print("  İzlenecekler:")
+        for wtxt in c["watch"]:
+            print("   - " + wtxt)
+        print()
     print(rep["headline"]["text"], "\n")
     print("BÜYÜK ÖLÇEK SİNYALLERİ")
     for c in rep["signals"]:

@@ -95,6 +95,7 @@ function render(rep) {
   $("hero-date").textContent = best ? `${dLong(best.date)} · ${best.category} · güven: ${best.confidence.toLowerCase()}` : "";
   $("headline").textContent = rep.headline.text;
 
+  commentaryBlock(rep);
   drawDays(rep);
   daysTable(rep);
   potentials(rep);
@@ -109,6 +110,29 @@ function render(rep) {
   polarCharts(rep);
   outbreakCharts(rep);
   methodBlock(rep);
+}
+
+// ---------------- uzman değerlendirmesi ----------------
+const STRENGTH = { "güçlü": "--seq-ens", "orta": "--seq-ext", "zayıf": "--seq-reg" };
+function commentaryBlock(rep) {
+  const c = rep.commentary;
+  if (!c || !c.verdict) { document.querySelector(".commentary").hidden = true; return; }
+  $("verdict").textContent = c.verdict;
+  $("windows").innerHTML = c.windows.map((w) =>
+    `<div class="window" style="border-left-color:${css(STRENGTH[w.strength])}">${esc(w.text)}</div>`).join("");
+  const p = c.paragraphs.map((t) => {
+    const i = t.indexOf(":");
+    return i > 0 ? `<p><b>${esc(t.slice(0, i))}:</b>${esc(t.slice(i + 1))}</p>` : `<p>${esc(t)}</p>`;
+  });
+  $("paragraphs").innerHTML = p.join("");
+  $("watch").innerHTML = c.watch.map((t) => `<li>${esc(t)}</li>`).join("");
+  const el = $("pi-chart"); el.innerHTML = "";
+  legend($("pi-legend"), [{ type: "line", color: css("--series-1"), label: "Günlük potansiyel endeksi (0–100)" }, { type: "line", dash: true, color: css("--text-secondary"), label: "Pencere eşiği 25" }]);
+  lineChart(el, {
+    xDates: c.index.map((x) => x.date), yLabel: "Kar potansiyeli endeksi", height: 150, yMin: 0, yMax: 60,
+    series: [{ name: "Endeks", color: css("--series-1"), pts: c.index.map((x) => ({ date: x.date, v: x.index })) }],
+    refs: [{ v: 25, label: "Eşik 25" }], fmt: (x) => num(x, 0),
+  });
 }
 
 // ---------------- 35 günlük olasılık ----------------
