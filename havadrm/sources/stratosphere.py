@@ -10,7 +10,7 @@ from ..analysis.thermo import zonal_wind
 from ..net import fetch_json
 
 GFS_URL = "https://api.open-meteo.com/v1/gfs"
-LONS = list(range(0, 360, 15))  # 24 boylam → zonal ortalama
+LONS = list(range(-180, 180, 15))  # 24 boylam → zonal ortalama (Open-Meteo −180…180 ister)
 LAT = 60.0
 
 # 10 hPa / 60°K zonal rüzgar günlük klimatolojisi (ERA5 1991–2020'den yaklaşık, m/s).

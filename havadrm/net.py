@@ -30,7 +30,10 @@ def fetch_text(url: str, params: dict[str, Any] | None = None, ttl: float = 3600
     if path.exists() and (ttl < 0 or time.time() - path.stat().st_mtime < ttl):
         return path.read_text()
     last_err: Exception | None = None
-    for attempt in range(3):
+    minute_waits = 0
+    attempt = 0
+    while attempt < 3:
+        attempt += 1
         try:
             r = httpx.get(url, params=params, timeout=timeout, headers={"User-Agent": _UA}, follow_redirects=True)
             r.raise_for_status()
@@ -40,11 +43,17 @@ def fetch_text(url: str, params: dict[str, Any] | None = None, ttl: float = 3600
         except httpx.HTTPStatusError as e:
             last_err = e
             if e.response.status_code == 429:
-                break  # kota/limit: tekrar denemek işe yaramaz
-            time.sleep(1.5 * (attempt + 1))
+                # Dakikalık limit: bir dakika bekleyip yeniden dene. Saatlik/günlük limitte beklemek işe yaramaz.
+                if "minute" in e.response.text.lower() and minute_waits < 3:
+                    minute_waits += 1
+                    attempt -= 1
+                    time.sleep(65)
+                    continue
+                break
+            time.sleep(1.5 * attempt)
         except Exception as e:  # noqa: BLE001
             last_err = e
-            time.sleep(1.5 * (attempt + 1))
+            time.sleep(1.5 * attempt)
     if path.exists():
         return path.read_text()  # bayat ama kullanılabilir
     raise FetchError(f"{httpx.URL(url).host}: {_describe(last_err)}")
