@@ -11,13 +11,40 @@ from havadrm.sources import ensemble, marine, mjo, stratosphere, teleconnections
 from .test_core import _fake_clim
 
 
-def _fake_ensemble(model, forecast_days=15, points=POINTS):
+def _fake_ensemble(model, forecast_days=15, points=POINTS, variables=None, six_hourly=False, tz=None):
     start = datetime.combine(date.today(), datetime.min.time())
     H = 24 * forecast_days
     times = [start + timedelta(hours=h) for h in range(H)]
     n = 10
     rng = np.random.default_rng(len(model))
     out = {}
+    day = np.arange(H) / 24
+    if variables and variables[0].startswith("geopotential_height_") and variables[0] != "geopotential_height_500hPa":
+        # kutupta ortalanmış güçlü vorteks
+        for p in points:
+            z = 29000.0 + 40.0 * (90.0 - p.lat)
+            out[p.key] = {"times": times, "data": {variables[0]: np.full((n, H), z)}}
+        return out
+    if variables and "pressure_msl" in variables:
+        ev = (day > 4) & (day < 7)
+        for p in points:
+            t850 = {"kirim": np.where(ev, -14.0, 2.0), "istanbul": np.where(ev, -8.0, 3.0)}.get(
+                p.key, np.full(H, -15.0 if p.key in ("sibirya", "ural", "barents", "batirusya") else 2.0))
+            mslp = {"sh_bati": 1040.0}.get(p.key, 1020.0)
+            out[p.key] = {"times": times, "data": {
+                "temperature_850hPa": np.broadcast_to(t850, (n, H)).astype(float),
+                "wind_direction_850hPa": np.full((n, H), 30.0),
+                "wind_speed_850hPa": np.full((n, H), 10.0),
+                "pressure_msl": np.full((n, H), mslp)}}
+        return out
+    if variables == ["geopotential_height_500hPa"]:
+        day = np.arange(H) / 24
+        blocked = (day > 3) & (day < 7)
+        for p in points:
+            # blokta 60°K sırtı: Z60 > Z40 ve Z80 << Z60
+            z = {40.0: 5600.0, 60.0: np.where(blocked, 5650.0, 5400.0), 80.0: np.where(blocked, 5300.0, 5200.0)}[p.lat]
+            out[p.key] = {"times": times, "data": {"geopotential_height_500hPa": np.broadcast_to(z, (n, H)).astype(float)}}
+        return out
     for p in points:
         # 5. günden itibaren soğuk hava girişi
         day = np.arange(H) / 24
@@ -64,3 +91,16 @@ def test_build_report_offline(monkeypatch):
     assert any(r["k"] == "+" for r in d6["reasons"])
     assert {c["key"] for c in rep["signals"]} >= {"ao", "nao", "mjo", "vortex", "sst"}
     assert not rep["errors"]
+    blk_day = next(d for d in rep["days"] if d["date"] == (today + timedelta(days=5)).isoformat())
+    assert blk_day["block"]["p_block"] == 1.0
+    assert any("blok" in r["t"] for r in blk_day["reasons"])
+    assert next(d for d in rep["days"] if d["date"] == (today + timedelta(days=10)).isoformat())["block"]["p_block"] == 0.0
+    assert any(c["key"] == "block" and c["status"] == "destekliyor" for c in rep["signals"])
+    # kutup dinamiği
+    polar_card = next(c for c in rep["signals"] if c["key"] == "polar")
+    assert polar_card["value"] > 20  # kutupta ortalanmış güçlü vorteks → pozitif rüzgar
+    assert all(r["p_split"] == 0 and r["p_displace"] == 0 for r in rep["polar"]["ecmwf_ifs025"])
+    ob_day = next(d for d in rep["days"] if d["date"] == (today + timedelta(days=5)).isoformat())
+    assert ob_day["outbreak"]["p_ne"] == 1.0 and ob_day["outbreak"]["p_siberian"] == 1.0
+    assert ob_day["outbreak"]["p_reach"] == 1.0
+    assert rep["outbreak"]["events"] and rep["outbreak"]["events"][0]["kind"] == "Sibirya atağı"

@@ -45,17 +45,20 @@ def parse_members(hourly: dict) -> tuple[list[datetime], dict[str, np.ndarray]]:
     return times, out
 
 
-def load(model: str, points: list[Point] = POINTS, forecast_days: int = 16) -> dict[str, dict]:
+def load(model: str, points: list[Point] = POINTS, forecast_days: int = 16,
+         variables: list[str] = VARIABLES, six_hourly: bool = False, tz: str = TZ) -> dict[str, dict]:
     """Her nokta için {times, data{var: [üye, saat]}} döner."""
     params = {
         "latitude": ",".join(str(p.lat) for p in points),
         "longitude": ",".join(str(p.lon) for p in points),
-        "hourly": ",".join(VARIABLES),
+        "hourly": ",".join(variables),
         "models": model,
-        "timezone": TZ,
+        "timezone": tz,
         "forecast_days": forecast_days,
         "wind_speed_unit": "ms",
     }
+    if six_hourly:
+        params["temporal_resolution"] = "hourly_6"
     data = fetch_json(ENS_URL, params=params, ttl=3 * 3600, timeout=180)
     if isinstance(data, dict):
         data = [data]

@@ -121,3 +121,47 @@ def test_climatology_and_regime():
     rm = RegimeModel(clim, tele, [], [])
     pr = rm.prior(today + timedelta(days=1))
     assert pr["lift"] > 1.5
+
+
+def test_tibaldi_molteni():
+    from havadrm.analysis import blocking
+    t0 = datetime(2025, 1, 1)
+    times = [t0 + timedelta(hours=h) for h in range(48)]
+    n = 4
+    data = {}
+    for p in blocking.GRID:
+        # yalnız 20 ve 30°D bloklu (komşu iki boylam) → sektör bloklu
+        blocked = p.lon in (20.0, 30.0)
+        z = {40.0: 5600.0, 60.0: 5650.0 if blocked else 5400.0, 80.0: 5300.0 if blocked else 5200.0}[p.lat]
+        data[p.key] = {"times": times, "data": {blocking.VAR: np.full((n, 48), z)}}
+    out = blocking.daily_blocking(data)
+    rec = out[date(2025, 1, 1)]
+    assert rec["p_block"] == 1.0 and rec["p_lon"][20] == 1.0 and rec["p_lon"][50] == 0.0
+    # tek boylam bloklu → sektör bloklu sayılmaz
+    for p in blocking.GRID:
+        if p.lon == 30.0:
+            z = {40.0: 5600.0, 60.0: 5400.0, 80.0: 5200.0}[p.lat]
+            data[p.key]["data"][blocking.VAR] = np.full((n, 48), z)
+    assert blocking.daily_blocking(data)[date(2025, 1, 1)]["p_block"] == 0.0
+
+
+def test_vortex_moments_split_and_displacement():
+    from havadrm.analysis import polar
+    lat = np.array(polar.LATS)[:, None]
+    lon = np.deg2rad(np.array(polar.LONS))[None, :]
+    base = 29000.0 + 40.0 * (90.0 - lat) + 0 * lon
+    # kutupta ortalanmış vorteks
+    m = polar.moments(base[None])
+    assert m["clat"][0] > 80 and m["u60"][0] > 0
+    # merkezi 62°K 40°D'ye kaymış vorteks: Z, kayık merkezden açısal uzaklıkla artar
+    la, lo = np.deg2rad(lat), lon
+    c_la, c_lo = np.deg2rad(62.0), np.deg2rad(40.0)
+    dist = np.rad2deg(np.arccos(np.clip(np.sin(la) * np.sin(c_la) + np.cos(la) * np.cos(c_la) * np.cos(lo - c_lo), -1, 1)))
+    disp = 29000.0 + 40.0 * dist
+    m = polar.moments(disp[None])
+    assert m["clat"][0] < polar.DISPLACE_LAT and m["a1"][0] > m["a2"][0]
+    assert polar.lon_sector(m["clon"][0]) == "Avrupa / Batı Rusya"
+    # dalga-2: iki lob → yüksek en/boy oranı
+    split = 29000.0 + 40.0 * np.abs(90.0 - lat) * 0.2 - 600.0 * np.cos(2 * lon) * np.exp(-((lat - 65) / 10) ** 2)
+    m = polar.moments(split[None])
+    assert m["ar"][0] > polar.SPLIT_AR and m["a2"][0] > m["a1"][0]

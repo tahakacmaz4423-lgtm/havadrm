@@ -5,7 +5,7 @@ import logging
 import math
 from datetime import date, datetime, timedelta
 
-from .analysis import explain, snow
+from .analysis import blocking, explain, outbreak, polar, snow
 from .analysis.climatology import Climatology, load_era5_snow
 from .analysis.regime import RegimeModel
 from .config import ECMWF, GEFS, HORIZON_DAYS, POINTS
@@ -57,6 +57,35 @@ def build_report() -> dict:
     }.items() if v})
     ext_only = snow.combine_models({GEFS[1] + " (uzatılmış)": {d: r for d, r in gefs.items() if d > core_last}})
 
+    # --- bloklama (Tibaldi–Molteni, 10–60°D) -----------------------------------
+    blk_models = {}
+    for code, name, ndays in (ECMWF, GEFS):
+        b = _safe(lambda c=code, n=ndays: blocking.load(c, n), f"Bloklama {name}", errors)
+        if b:
+            blk_models[name] = b
+    blk = blocking.combine(blk_models)  # ECMWF ufku içinde iki model ortalaması, sonrasında GEFS
+
+    # --- kutup dinamiği: vorteks geometrisi + soğuk hava boşalmaları -------------
+    vortex_ens = {}
+    for code in ("ecmwf_ifs025", "gfs05"):
+        lvl, name, _ = polar.LEVELS[code]
+        v = _safe(lambda c=code: polar.load(c), f"Vorteks {name} {lvl} hPa", errors)
+        if v:
+            vortex_ens[code] = v
+    ob_models = {}
+    for code, name, ndays in (ECMWF, GEFS):
+        o = _safe(lambda c=code, n=ndays: outbreak.load(c, n), f"Soğuk hava boşalması {name}", errors)
+        if o:
+            ob_models[name] = o
+    ob = outbreak.combine(ob_models)
+    ob_events = outbreak.events(ob)
+    strat_gfs = bool(strat)
+    if not strat and "ecmwf_ifs025" in vortex_ens:
+        # GFS deterministik alınamadıysa vorteks özetini ECMWF ensemble medyanından kur
+        strat = [{"date": d, "u": r["u60_q"][1], "clim": stratosphere.climatology(d)[0],
+                  "clim_sd": stratosphere.climatology(d)[1], "forecast": d > today}
+                 for d, r in vortex_ens["ecmwf_ifs025"].items()]
+
     # --- rejim ---------------------------------------------------------------
     regime = RegimeModel(clim, tele, rmm, strat) if tele else None
 
@@ -77,7 +106,12 @@ def build_report() -> dict:
         else:
             w = 0.0
             p = prior["p"]
-        reasons = (explain.ensemble_reasons(e, sst["sst"]) if e else []) + explain.regime_reasons(prior)
+        b = blk.get(d)
+        o = ob.get(d)
+        reasons = ((explain.ensemble_reasons(e, sst["sst"]) if e else [])
+                   + (explain.blocking_reasons(b, e) if b else [])
+                   + (explain.outbreak_reasons(o) if o else [])
+                   + explain.regime_reasons(prior))
         cat = explain.category(p, prior["base"])
         days.append({
             "date": d.isoformat(),
@@ -95,13 +129,25 @@ def build_report() -> dict:
             "confidence": _confidence(lead, source, e),
             "reasons": reasons,
             "ens": _slim(e) if e else None,
+            "block": b,
+            "outbreak": {k: o[k] for k in ("p_gate", "p_ne", "p_nw", "p_siberian", "p_reach", "p_turkey_cold",
+                                           "kirim_t850", "balkan_t850", "sh_west")} if o else None,
         })
 
     potentials = sorted([x for x in days if x["category"] != "Düşük" and x["lead"] >= 0],
                         key=lambda x: -x["p"])
     mjo_now = rmm[-1] if rmm else None
     cards = explain.signal_cards(tele, mjo_now, regime.mjo_lifts if regime else {},
-                                 regime.vortex if regime else {}, regime.lifts if regime else {}, sst)
+                                 regime.vortex if (regime and strat_gfs) else {},
+                                 regime.lifts if regime else {}, sst)
+    extra = []
+    if vortex_ens:
+        extra.append(explain.polar_vortex_card(vortex_ens, today))
+    if ob:
+        extra.append(explain.outbreak_card(ob, ob_events, today))
+    if blk:
+        extra.append(explain.blocking_card(blk, today))
+    cards[4:4] = extra
 
     return {
         "generated": datetime.now().isoformat(timespec="minutes"),
@@ -111,7 +157,14 @@ def build_report() -> dict:
         "days": days,
         "potential_days": [x["date"] for x in potentials],
         "signals": cards,
-        "series": _series(tele, rmm, regime, strat, today),
+        "series": _series(tele, rmm, regime, strat if strat_gfs else [], today),
+        "polar": {code: [{"date": d.isoformat(), **r, "clim": stratosphere.climatology(d)[0] if r["level"] == 10 else None}
+                         for d, r in v.items()] for code, v in vortex_ens.items()},
+        "outbreak": {"days": [{"date": d.isoformat(), **{k: r[k] for k in ("p_gate", "p_ne", "p_nw", "p_siberian",
+                                                                           "p_reach", "p_turkey_cold", "sh_center",
+                                                                           "sh_west", "kirim_t850", "balkan_t850")}}
+                              for d, r in ob.items()],
+                     "events": ob_events},
         "climatology": _clim_info(clim, regime),
         "sst": sst,
         "errors": errors,
@@ -209,6 +262,9 @@ METHOD_NOTES = [
     "Rejim olasılığı = ERA5 1991–2020 mevsimsel taban oranı × AO/NAO (aynı gün) ve MJO (12 gün gecikmeli) için geçmiş veriden hesaplanan koşullu çarpanlar; SSW/vorteks çarpanı AO tahmin ufkunun ötesinde eklenir.",
     "Nihai olasılık = w·ensemble + (1−w)·rejim; w öngörü süresiyle 0.97'den 0.60'a iner, uzatılmış ensemble için 0.35'tir.",
     "Deniz etkili kar kriteri: SST − T850 ≥ 13°C, 850 hPa rüzgarı KKB–DKD sektöründe ve ≥ 5 m/s, günde ≥ 6 saat.",
+    "Polar vorteks geometrisi: vorteks momentleri (Seviour vd. 2013) — ECMWF ENS 10 hPa (15 gün) ve GEFS 50 hPa (35 gün) üyelerinde merkez enlemi < 66°K kayma, en/boy oranı > 2.4 bölünme; SSW = 60°K jeostrofik zonal rüzgar < 0. Kaba ızgara (10°×20°) nedeniyle yaklaşık tanıdır.",
+    "Soğuk hava boşalması: kaynak (Sibirya, Urallar, Barents, Batı Rusya) → kapı (Kırım KD kapısı: T850 ≤ −10°C ve K–D akış; Balkan kapısı: T850 ≤ −8°C ve KB–KD akış) → hedef (İstanbul T850 ≤ −6°C veya Ankara ≤ −12°C, 0–2 gün içinde). KD kapısı + Sibirya yüksek basıncının batı uzantısı ≥ 1035 hPa = Sibirya atağı.",
+    "Bloklama: Tibaldi–Molteni ölçütü, her ensemble üyesinin günlük 500 hPa yüksekliklerinden 10–60°D boylamlarında (40/60/80°K); komşu iki boylam bloklu ise sektör bloklu sayılır. Olasılığa doğrudan eklenmez (ensemble zaten içerir), gerekçe ve senaryo analizinde kullanılır.",
 ]
 
 

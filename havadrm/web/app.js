@@ -102,6 +102,10 @@ function render(rep) {
   vortexChart(rep);
   t850Chart(rep);
   pointsHeat(rep);
+  blockChart(rep);
+  blockHov(rep);
+  polarCharts(rep);
+  outbreakCharts(rep);
   methodBlock(rep);
 }
 
@@ -153,6 +157,8 @@ function dayTip(d) {
   return `<b>${dLong(d.date)}</b> · ${d.category}<br>Olasılık <b>${pct(d.p)}</b> (güven: ${d.confidence.toLowerCase()})<br>` +
     `Ensemble ${pct(d.p_ensemble)} · Rejim ${pct(d.p_regime)}<br>Klimatoloji ${pct(d.base)} · rejim çarpanı ${num(d.lift, 2)}×` +
     (e ? `<br>T850 min ort. ${num(e.t850_min_mean)}°C · yağış ${num(e.precip_mean)} mm` : "") +
+    (d.block ? `<br>Avrupa bloklaması ${pct(d.block.p_block)}` : "") +
+    (d.outbreak ? `<br>Soğuk hava kapısı ${pct(d.outbreak.p_gate)} · Türkiye'ye ulaşma ${pct(d.outbreak.p_reach)}` : "") +
     `<br><span style="opacity:.7">${d.source}</span>`;
 }
 function daysTable(rep) {
@@ -202,7 +208,12 @@ function signals(rep) {
     else if (c.key === "mjo") val = `Faz ${c.phase} · ${num(c.value, 2)}`;
     else if (c.key === "vortex") val = `${num(c.value, 0)} m/s`;
     else if (c.key === "sst") val = `${num(c.value)}°C`;
+    else if (c.key === "block") val = `${pct(c.value)} üye`;
+    else if (c.key === "polar") val = `${num(c.value, 0)} m/s`;
+    else if (c.key === "outbreak") val = `${pct(c.value)} üye`;
     let meta = c.date ? `Son veri: ${dShort(c.date)}` : "";
+    if ((c.key === "block" || c.key === "outbreak") && c.date) meta = `En güçlü gün: ${dShort(c.date)}`;
+    if (c.key === "polar") meta = "10 hPa / 60°K zonal rüzgar, ECMWF ensemble medyanı";
     if (c.trend7 != null) meta += ` · 7 günlük değişim ${signed(c.trend7, 2)}`;
     if (c.forecast_mean != null) meta += ` · GEFS 2. hafta ort. ${signed(c.forecast_mean, 2)}`;
     el.append(hh("div", { class: "card" },
@@ -212,7 +223,7 @@ function signals(rep) {
 }
 
 // ---------------- çizgi grafik yardımcısı ----------------
-function lineChart(el, { series, refs = [], bands = [], yLabel = "", height = 170, xDates }) {
+function lineChart(el, { series, refs = [], bands = [], yLabel = "", height = 170, xDates, fmt = (v) => num(v, 2), yMin, yMax }) {
   const W = 600, H = height, m = { l: 40, r: 92, t: 12, b: 24 };
   const iw = W - m.l - m.r, ih = H - m.t - m.b;
   const t0 = pd(xDates[0]).getTime(), t1 = pd(xDates[xDates.length - 1]).getTime();
@@ -221,6 +232,8 @@ function lineChart(el, { series, refs = [], bands = [], yLabel = "", height = 17
     ...bands.flatMap((b) => b.pts.flatMap((p) => [p.lo, p.hi]))].filter((v) => v != null);
   let lo = Math.min(...vals), hi = Math.max(...vals);
   const pad = (hi - lo) * 0.08 || 1; lo -= pad; hi += pad;
+  if (yMin != null) lo = yMin;
+  if (yMax != null) hi = Math.max(yMax, hi);
   const y = scale(lo, hi, m.t + ih, m.t);
   const svg = h("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": yLabel });
   for (const t of niceTicks(lo, hi, 4)) {
@@ -261,7 +274,7 @@ function lineChart(el, { series, refs = [], bands = [], yLabel = "", height = 17
     const t = t0 + ((px - m.l) / iw) * (t1 - t0);
     const d = xDates.reduce((a, b) => (Math.abs(pd(b).getTime() - t) < Math.abs(pd(a).getTime() - t) ? b : a));
     cross.setAttribute("x1", x(pd(d).getTime())); cross.setAttribute("x2", x(pd(d).getTime())); cross.setAttribute("visibility", "visible");
-    const lines = series.map((s) => { const p = s.pts.find((q) => q.date === d); return p ? `<span style="color:${s.color}">■</span> ${esc(s.name)}: <b>${num(p.v, 2)}</b>` : null; }).filter(Boolean);
+    const lines = series.map((s) => { const p = s.pts.find((q) => q.date === d); return p ? `<span style="color:${s.color}">■</span> ${esc(s.name)}: <b>${fmt(p.v)}</b>` : null; }).filter(Boolean);
     for (const r of refs) { const p = r.pts ? r.pts.find((q) => q.date === d) : { v: r.v }; if (p) lines.push(`${esc(r.label)}: ${num(p.v, 1)}`); }
     for (const b of bands) { const p = b.pts.find((q) => q.date === d); if (p && p.lo != null) lines.push(`${esc(b.name)}: ${num(p.lo, 1)} – ${num(p.hi, 1)}`); }
     showTip(ev, `<b>${dLong(d)}</b><br>` + lines.join("<br>"));
@@ -296,7 +309,20 @@ function teleCharts(rep) {
 function vortexChart(rep) {
   const el = $("vortex-chart"); el.innerHTML = "";
   const v = rep.series.vortex;
-  if (!v || !v.length) { el.innerHTML = '<p class="muted small">Stratosfer verisi alınamadı (üstteki uyarıya bakın). Analiz vorteks bilgisi olmadan yapıldı.</p>'; return; }
+  const ens = (rep.polar || {}).ecmwf_ifs025;
+  if ((!v || !v.length) && ens && ens.length) {
+    const box = hh("div", { class: "legend" }); el.append(box);
+    legend(box, [{ type: "line", color: css("--series-1"), label: "ECMWF ENS medyan" }, { color: css("--band"), label: "Üye %10–90" }, { type: "line", dash: true, color: css("--text-secondary"), label: "Klimatoloji / SSW eşiği" }]);
+    lineChart(el, {
+      xDates: ens.map((p) => p.date), yLabel: "10 hPa 60°K zonal rüzgar (m/s)", height: 220, fmt: (x) => num(x, 0) + " m/s",
+      series: [{ name: "Medyan", color: css("--series-1"), pts: ens.map((p) => ({ date: p.date, v: p.u60_q[1] })) }],
+      bands: [{ name: "Üye %10–90", fill: css("--band"), pts: ens.map((p) => ({ date: p.date, lo: p.u60_q[0], hi: p.u60_q[2] })) }],
+      refs: [{ label: "Normal", pts: ens.map((p) => ({ date: p.date, v: p.clim })) }, { v: 0, label: "SSW (0 m/s)" }],
+    });
+    el.append(hh("p", { class: "muted small" }, "GFS analizi alınamadığı için ECMWF ensemble'ından (jeostrofik, 15 gün) gösteriliyor."));
+    return;
+  }
+  if (!v || !v.length) { el.innerHTML = '<p class="muted small">Stratosfer verisi alınamadı (üstteki uyarıya bakın).</p>'; return; }
   const obs = v.filter((p) => !p.forecast).map((p) => ({ date: p.date, v: p.u }));
   const fc = v.filter((p) => p.forecast).map((p) => ({ date: p.date, v: p.u }));
   if (obs.length && fc.length) fc.unshift(obs[obs.length - 1]);
@@ -375,12 +401,86 @@ function pointsHeat(rep) {
   const head = days.map((d) => `<th>${dShort(d.date)}</th>`).join("");
   const rows = rep.points.map((p) => `<tr><td>${esc(p.name)}</td>` + days.map((d) => {
     const v = d.ens.p_snow_point[p.key] || 0;
-    const i = Math.min(SEQ.length - 1, Math.round(v * (SEQ.length - 1)));
-    const bg = v < 0.02 ? "transparent" : SEQ[i];
-    const fg = v < 0.02 ? "var(--text-secondary)" : i >= 6 ? "#ffffff" : "#0b0b0b";
-    return `<td class="c" style="background:${bg};color:${fg}" title="${esc(p.name)} · ${dLong(d.date)} · ${pct(v)}">${pct(v)}</td>`;
+    return heatCell(v, `${p.name} · ${dLong(d.date)} · ${pct(v)}`);
   }).join("") + "</tr>").join("");
   el.innerHTML = `<table class="heat"><thead><tr><th>Bölge</th>${head}</tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+// ---------------- bloklama ----------------
+function heatCell(v, title) {
+  const i = Math.min(SEQ.length - 1, Math.round(v * (SEQ.length - 1)));
+  const bg = v < 0.02 ? "transparent" : SEQ[i];
+  const fg = v < 0.02 ? "var(--text-secondary)" : i >= 6 ? "#ffffff" : "#0b0b0b";
+  return `<td class="c" style="background:${bg};color:${fg}" title="${esc(title)}">${pct(v)}</td>`;
+}
+function blockChart(rep) {
+  const el = $("block-chart"); el.innerHTML = "";
+  const days = rep.days.filter((d) => d.block);
+  if (!days.length) { el.innerHTML = '<p class="muted small">Bloklama verisi alınamadı.</p>'; return; }
+  const names = [...new Set(days.flatMap((d) => Object.keys(d.block.models || {})))];
+  const colors = [css("--series-1"), css("--series-2")];
+  const series = names.map((n, i) => ({ name: n, color: colors[i % 2], pts: days.filter((d) => d.block.models[n] != null).map((d) => ({ date: d.date, v: 100 * d.block.models[n] })) }));
+  legend($("block-legend"), series.map((s) => ({ type: "line", color: s.color, label: s.name + " (% üye)" })));
+  lineChart(el, { xDates: days.map((d) => d.date), yLabel: "Blok görülen üye oranı (%)", height: 200, series, refs: [{ v: 0, label: "%0" }] });
+}
+function blockHov(rep) {
+  const el = $("block-hov");
+  const days = rep.days.filter((d) => d.block);
+  if (!days.length) { el.textContent = ""; return; }
+  const lons = Object.keys(days[0].block.p_lon).map(Number).sort((a, b) => b - a);
+  const head = days.map((d) => `<th>${dShort(d.date)}</th>`).join("");
+  const rows = lons.map((lon) => `<tr><td>${lon}°D</td>` + days.map((d) => heatCell(d.block.p_lon[lon] || 0, `${lon}°D · ${dLong(d.date)} · ${pct(d.block.p_lon[lon] || 0)}`)).join("") + "</tr>").join("");
+  el.innerHTML = `<table class="heat"><thead><tr><th>Boylam</th>${head}</tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+// ---------------- kutup dinamiği ----------------
+const pctFmt = (x) => `%${Math.round(x)}`;
+function polarCharts(rep) {
+  const el = $("polar-charts"); el.innerHTML = "";
+  const P = rep.polar || {};
+  const cfg = [
+    ["ecmwf_ifs025", "ECMWF ENS · 10 hPa · 15 gün", "p_ssw", "SSW (rüzgar < 0)"],
+    ["gfs05", "GEFS · 50 hPa · 35 gün", "p_reversal", "Rüzgar ters dönüşü"],
+  ];
+  let any = false;
+  for (const [code, title, k3, l3] of cfg) {
+    const recs = P[code];
+    if (!recs || !recs.length) continue;
+    any = true;
+    const wrap = hh("div", { class: "chart" }, `<div class="meta" style="margin:8px 0 4px"><b class="ink">${title}</b></div>`);
+    el.append(wrap);
+    const lg = hh("div", { class: "legend" }); wrap.append(lg);
+    const series = [
+      { name: "Bölünme", color: css("--series-1"), pts: recs.map((r) => ({ date: r.date, v: 100 * r.p_split })) },
+      { name: "Kayma", color: css("--series-2"), pts: recs.map((r) => ({ date: r.date, v: 100 * r.p_displace })) },
+      { name: l3, color: css("--series-3"), pts: recs.map((r) => ({ date: r.date, v: 100 * (r[k3] || 0) })) },
+    ];
+    legend(lg, series.map((s) => ({ type: "line", color: s.color, label: s.name })));
+    lineChart(wrap, { xDates: recs.map((r) => r.date), yLabel: title, height: 160, series, fmt: pctFmt, yMin: 0, yMax: 40 });
+  }
+  if (!any) el.innerHTML = '<p class="muted small">Vorteks ensemble verisi alınamadı.</p>';
+}
+function outbreakCharts(rep) {
+  const ob = rep.outbreak;
+  const el = $("ob-chart"); el.innerHTML = ""; $("sh-chart").innerHTML = "";
+  if (!ob || !ob.days.length) { el.innerHTML = '<p class="muted small">Veri alınamadı.</p>'; $("ob-events").textContent = ""; return; }
+  const d = ob.days;
+  const series = [
+    { name: "Kırım / KD kapısı", color: css("--series-1"), pts: d.map((r) => ({ date: r.date, v: 100 * r.p_ne })) },
+    { name: "Balkan kapısı", color: css("--series-2"), pts: d.map((r) => ({ date: r.date, v: 100 * r.p_nw })) },
+    { name: "Türkiye'ye ulaşma", color: css("--series-3"), pts: d.map((r) => ({ date: r.date, v: 100 * r.p_reach })) },
+  ];
+  legend($("ob-legend"), series.map((s) => ({ type: "line", color: s.color, label: s.name })));
+  lineChart(el, { xDates: d.map((r) => r.date), yLabel: "Soğuk hava boşalması olasılığı", height: 190, series, fmt: pctFmt, yMin: 0, yMax: 40 });
+  $("ob-events").innerHTML = ob.events.length
+    ? "<b>Tespit edilen olaylar:</b><ul class='events'>" + ob.events.map((e) => `<li>${esc(e.kind)}: ${dShort(e.start)}–${dShort(e.end)} · kapı ${pct(e.p_gate)} · Türkiye'ye ulaşma ${pct(e.p_reach)} · kaynak ${esc(e.source)} (${num(e.source_t850, 0)}°C)</li>`).join("") + "</ul>"
+    : "35 günlük ufukta %25 eşiğini aşan soğuk hava boşalması yok.";
+  const sh = [
+    { name: "Merkez (50°K 95°D)", color: css("--series-1"), pts: d.map((r) => ({ date: r.date, v: r.sh_center })) },
+    { name: "Batı uzantısı (50°K 50°D)", color: css("--series-2"), pts: d.map((r) => ({ date: r.date, v: r.sh_west })) },
+  ];
+  legend($("sh-legend"), [...sh.map((s) => ({ type: "line", color: s.color, label: s.name })), { type: "line", dash: true, color: css("--text-secondary"), label: "1035 hPa" }]);
+  lineChart($("sh-chart"), { xDates: d.map((r) => r.date), yLabel: "Sibirya yüksek basıncı (hPa)", height: 170, series: sh, refs: [{ v: 1035, label: "1035 hPa" }], fmt: (x) => num(x, 0) + " hPa" });
 }
 
 // ---------------- yöntem ----------------
@@ -394,7 +494,7 @@ function methodBlock(rep) {
   html += `<div class="table-wrap"><table><thead><tr><th>Ay (ortası)</th>${[11, 12, 1, 2, 3].map((m) => `<th>${monthName[m]}</th>`).join("")}</tr></thead><tbody><tr><td>Günlük kar olasılığı</td>${[11, 12, 1, 2, 3].map((m) => `<td>${pct(c.monthly[m])}</td>`).join("")}</tr></tbody></table></div>`;
   const liftRow = (name, arr) => arr ? `<tr><td>${name}</td>${arr.map((b) => `<td title="n=${b.n} gün, ${b.events} kar günü">${num(b.lift, 2)}×</td>`).join("")}</tr>` : "";
   if (c.ao_lifts) {
-    html += `<div class="table-wrap"><table><thead><tr><th>Koşullu çarpan (Kas–Mar)</th>${c.ao_lifts.map((b) => `<th>${esc(b.label.replace("AO", "indeks"))}</th>`).join("")}</tr></thead><tbody>${liftRow("AO", c.ao_lifts)}${liftRow("NAO", c.nao_lifts)}</tbody></table></div>`;
+    html += `<div class="table-wrap"><table><thead><tr><th>Koşullu çarpan (Kas–Mar)</th>${c.ao_lifts.map((b) => `<th>${esc(b.label)}</th>`).join("")}</tr></thead><tbody>${liftRow("AO", c.ao_lifts)}${liftRow("NAO", c.nao_lifts)}</tbody></table></div>`;
   }
   if (c.mjo_lifts) {
     const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "zayif"];

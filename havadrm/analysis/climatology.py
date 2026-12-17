@@ -18,8 +18,8 @@ SNOW_EVENT_CM = 1.0
 SHRINK = 15.0  # büzülme için sanal beklenen olay sayısı
 WINDOW = 15    # taban oran yumuşatma yarı genişliği (gün)
 
-AO_BINS = [(-99, -1.5, "AO ≤ −1.5"), (-1.5, -0.5, "−1.5 < AO ≤ −0.5"), (-0.5, 0.5, "nötr"),
-           (0.5, 1.5, "0.5 ≤ AO < 1.5"), (1.5, 99, "AO ≥ 1.5")]
+AO_BINS = [(-99, -1.5, "≤ −1.5"), (-1.5, -0.5, "−1.5 … −0.5"), (-0.5, 0.5, "nötr (−0.5 … 0.5)"),
+           (0.5, 1.5, "0.5 … 1.5"), (1.5, 99, "≥ 1.5")]
 MJO_LAGS = range(8, 17)  # MJO etkisinin Avrupa/Akdeniz'e ulaşma gecikmesi (gün)
 
 

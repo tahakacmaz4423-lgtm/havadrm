@@ -113,3 +113,6 @@ th { color: var(--text-secondary); font-weight: 500; }
 .tip { position: fixed; pointer-events: none; z-index: 10; background: var(--tip-bg, #191919); color: #efefef; font-size: 12px; line-height: 1.45; padding: 8px 10px; border-radius: 8px; max-width: 280px; box-shadow: 0 4px 16px rgba(0,0,0,.18); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
 .tip b { font-weight: 600; }
 @media (prefers-color-scheme: dark) { .tip { background: #efefef; color: #191919; } }
+.section-title { font-size: 18px; margin: 24px 0 10px; }
+.events { list-style: none; padding: 0; margin: 8px 0 0; }
+.events li { margin-bottom: 4px; }
