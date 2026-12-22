@@ -26,7 +26,7 @@ const SAHNE = (() => {
     for (let x = -420; x < 820;) { t = (t * 73 + 41) % 997; const w = 13 + (t % 15), b = 10 + ((t >> 3) % 24); ev += `M${x} 374v${-b - 8}h${w}V374Z`; if (gece) for (let k = 0; k < 2; k++) if ((t >> (k + 2)) % 3 === 0) isik += `<rect x="${x + 4 + k * 5}" y="${374 - b + k * 6}" width="2.4" height="3.2"/>`; x += w; }
     const bulut = (x, y, s, o) => `<path transform="translate(${x} ${y}) scale(${s})" opacity="${o}" fill="${c[8]}" d="M-60 18a18 18 0 0 1 4-35 27 27 0 0 1 48-12 22 22 0 0 1 36 12 17.5 17.5 0 0 1 6 35Z"/>`;
     const goz = gece ? `<path fill="#f6ecc9" d="M330 66a27 27 0 1 1-37 33 30 30 0 0 0 37-33Z"/>` : ad === "alaca" ? `<circle cx="250" cy="322" r="30" fill="#ffd9a0"/>` : `<circle cx="318" cy="96" r="29" fill="#ffe9a8"/>`;
-    const yildiz = gece && !wet ? [[214, 40], [262, 66], [286, 140], [366, 150], [372, 52], [236, 118], [-60, 60], [470, 90], [560, 150], [-140, 130]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 3 ? 1.2 : 1.8}" fill="#fff" opacity=".85"/>`).join("") : "";
+    const yildiz = gece && !wet ? [[262, 66], [286, 140], [366, 150], [372, 52], [236, 118], [-60, 60], [470, 90], [560, 150], [-140, 130]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 3 ? 1.2 : 1.8}" fill="#fff" opacity=".85"/>`).join("") : "";
     let yag = "";
     if (wet) {
       const n = kar ? 46 : 60; let s = "";

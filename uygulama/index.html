@@ -11,10 +11,12 @@
 --bg:light-dark(#fff,#111215);--surf:light-dark(#f4f3f0,#1d1f24);--rule:light-dark(#e3e1db,#2f323a);--ink:light-dark(#14161c,#f3f4f6);--soft:light-dark(#5b606b,#a9aeb9);
 --mavi:light-dark(#1f43b8,#93adff);--dolgu:light-dark(#1f43b8,#4465e0);--kirmizi:light-dark(#cf3520,#ff7a62);--kdolgu:#cf3520;--turkuaz:light-dark(#0c7480,#5cc9d2);
 --deniz:light-dark(#bcdfe6,#16262d);--kara:light-dark(#f6f2e7,#313940);--kiyi:light-dark(#7fa9b3,#5b6b75);
---alan-kar:light-dark(#1f43b8,#1a3183);--alan-takip:light-dark(#0b5c66,#0a424a);--takip-kara:light-dark(#2f8791,#256069)}
+--alan-kar:light-dark(#1f43b8,#1a3183);--alan-takip:light-dark(#0b5c66,#0a424a);--takip-kara:light-dark(#2f8791,#256069);
+--ust:max(env(safe-area-inset-top,0px),min(env(safe-area-inset-top,0px)*100,100px))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,-apple-system,sans-serif;overflow-x:clip}
+html{overflow-x:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;-webkit-tap-highlight-color:transparent;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,-apple-system,sans-serif;overflow-x:clip}
 section[hidden],[hidden]{display:none!important}
 .ic{max-width:720px;margin:auto;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
 main{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
@@ -30,7 +32,7 @@ button,select{font:inherit;color:inherit}button{cursor:pointer}
 /* üst alan: her sekmede kendi rengi */
 .ust{position:relative;overflow:hidden;color:#fff;background:var(--gok,#1b2350)}
 .ust[data-t=radar]{background:var(--deniz);color:var(--ink)}.ust[data-t=kar]{background:var(--alan-kar)}.ust[data-t=takip]{background:var(--alan-takip)}
-.bas{position:relative;z-index:2;display:flex;align-items:center;gap:12px;padding-top:calc(12px + env(safe-area-inset-top,0px));min-height:66px}
+.bas{position:relative;z-index:2;display:flex;align-items:center;gap:12px;padding-top:calc(12px + var(--ust));min-height:calc(66px + var(--ust))}
 .bas>div{flex:1}
 .bas select{field-sizing:content;appearance:none;-webkit-appearance:none;border:0;background:none;font-size:22px;font-weight:700;line-height:1.2;padding:4px 28px 2px 0;margin:0;max-width:100%;min-height:36px;text-overflow:ellipsis;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right center/20px no-repeat}
 .bas select option{color:#14161c;background:#fff}
@@ -69,6 +71,8 @@ button,select{font:inherit;color:inherit}button{cursor:pointer}
 .git b{display:block;line-height:1.3}
 .git .rozet{width:64px;height:56px;border-radius:14px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:21px;background:var(--dolgu)}
 .git .rozet.tk{background:light-dark(#0c7480,#0a5b65)}.git .rozet svg{width:28px;height:28px}
+/* WebKit genişliği yazılmamış SVG'yi 300 px sayar: her simgenin boyutu açık olmalı */
+:where(svg){width:22px;height:22px;flex:none}
 svg.i{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .not{margin-top:28px;font-size:14px;line-height:1.45;color:var(--soft)}.not a{color:var(--mavi)}
 
