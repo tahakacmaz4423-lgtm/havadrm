@@ -72,6 +72,16 @@ addEventListener("hashchange", goster);
 // --- veri yaşı ve uyarılar ----------------------------------------------------
 const yas = (iso) => (Date.now() - new Date(iso)) / 60000;
 const yasTxt = (m) => (m < 1.5 ? "az önce" : m < 90 ? Math.round(m) + " dk önce" : m < 2880 ? Math.round(m / 60) + " saat önce" : Math.round(m / 1440) + " gün önce");
+// Son rapor denemesi sonuçsuz kaldıysa nedeni; uygulama kapatılıp açılsa da görünsün diye veriden çıkarılır
+function basarisiz() {
+  const m = D.mk; if (!m || !D.snow) return "";
+  const son = new Date(m.generated), e = m.errors || [];
+  if (son - new Date(D.snow.generated) < 1800e3) return "";
+  const bas = `${gunKisa(son) === gunKisa(new Date()) ? "" : gunKisa(son) + " "}${saat(son)} denemesinde yeni rapor çıkmadı`;
+  if (!e.some((x) => /Daily API/.test(x))) return `${bas}: bazı kaynaklar yanıt vermedi. Önceki rapor duruyor, tekrar deneyebilirsin.`;
+  const acil = new Date(son); acil.setUTCHours(24, 0, 0, 0);  // kaynağın günlük sınırı 00:00 UTC'de sıfırlanır
+  return `${bas}: ücretsiz veri kaynağının günlük sınırı dolmuştu. Önceki rapor duruyor. ${Date.now() < acil ? `Saat ${saat(acil)}'ten sonra tekrar dene.` : "Sınır açıldı, şimdi tekrar deneyebilirsin."}`;
+}
 function durum() {
   const t = tab(), kar = t === "kar" || t === "takip";
   const doc = kar ? D.snow : t === "radar" ? D.info : D.hourly;
@@ -82,8 +92,9 @@ function durum() {
   $("yenile").classList.toggle("don", s); $("yenile").disabled = s;
   $("durum").textContent = hata || (!ref ? (Date.now() - acilis < 10000 ? "Veriler yükleniyor…" : "Henüz veri yok") : (t === "radar" ? "Radar görüntüsü " : t === "simdi" ? "Güncelleme " : "Rapor ") + saat(new Date(ref)) + ", " + yasTxt(yas(ref)));
   // Kar raporunu elle alma düğmesi
+  const olmadi = basarisiz(); $("raporalt").classList.toggle("dikkat", !is.kar && !sonuc.kar && !!olmadi);
   $("rapor").disabled = !!is.kar; $("rapor").textContent = is.kar ? "Rapor hazırlanıyor" : "Yeni kar raporu al";
-  $("raporalt").textContent = is.kar ? `Yaklaşık 2–15 dakika; ${sur}. Uygulamayı kapatabilirsin, rapor yine gelir.` : sonuc.kar || "Her sabah 08:41'de kendiliğinden gelir; istediğin an buradan da alabilirsin. Saatlik tahmin ve radar da birlikte yenilenir.";
+  $("raporalt").textContent = is.kar ? `Yaklaşık 2–15 dakika; ${sur}. Uygulamayı kapatabilirsin, rapor yine gelir.` : sonuc.kar || olmadi || "Her sabah 08:41'de kendiliğinden gelir; istediğin an buradan da alabilirsin. Saatlik tahmin ve radar da birlikte yenilenir.";
   let w = "";
   if (s && p === "radar") w = `Yeni veri hazırlanıyor, 1–5 dakika; ${sur}.`;
   else if (s && t === "takip") w = `Yeni rapor hazırlanıyor; ${sur}.`;
@@ -369,7 +380,7 @@ function yeni(k, v) {
   const p = k === "mr" ? "radar" : k === "mk" ? "kar" : "";
   if (p && is[p] && v && +new Date(v.generated) + 60000 > is[p]) {
     const bas = is[p]; isle(p, 0); sonuc[p] = "";
-    if (p === "kar") setTimeout(() => { sonuc.kar = D.snow && +new Date(D.snow.generated) + 60000 > bas ? `Yeni rapor geldi, ${saat(new Date(D.snow.generated))}.` : "Veri kaynaklarının günlük sınırı dolu; önceki rapor korunuyor. Sınır her gece 03:00'te açılır."; durum(); }, 4000);
+    if (p === "kar") setTimeout(() => { sonuc.kar = D.snow && +new Date(D.snow.generated) + 60000 > bas ? `Yeni rapor geldi, ${saat(new Date(D.snow.generated))}.` : ""; durum(); }, 4000);
   }
   if (k === "hourly") { simdi(); radarUst(); radarIlce(); }
   if (k === "info") radar();
