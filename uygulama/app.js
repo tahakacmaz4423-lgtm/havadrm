@@ -8,12 +8,14 @@ const saat = (d) => fClock.format(d), gunAdi = (d) => fDay.format(d);
 const tarih = (iso, o = { day: "numeric", month: "long" }) => new Intl.DateTimeFormat("tr-TR", { timeZone: "UTC", ...o }).format(new Date(iso + "T12:00:00Z"));
 const pct = (x) => "%" + Math.round(100 * x);
 const num = (x, n = 1) => x.toFixed(n).replace(".", ",").replace("-", "−");
-const COL = ["#2f86b5", "#46b1dd", "#7ddbe6", "#c8f1b4", "#ffe27a", "#ffae4d", "#ff7259", "#ea4b93"];
-const LABEL = ["0,1", "0,3", "0,8", "2", "4", "8", "16", "32+ mm/sa"];
+const COL = ["#6fb9ee", "#2f8be0", "#1f5bd0", "#17a05a", "#f0c000", "#f28500", "#e0342b", "#a81f94"], ESIK = [0.1, 0.3, 0.8, 2, 4, 8, 16, 32];
+const LABEL = ["0,1", "0,3", "0,8", "2", "4", "8", "16", "32"];
+const renk = (r) => COL[ESIK.filter((e) => r >= e).length - 1];
+const virgul = (t) => esc(t).replace(/(\d)\.(\d+)(?=\s?(?:°C|×|m\/s))/g, "$1,$2").replace(/\b(\d+)\.(\d)\b/g, "$1,$2").replace(/-(?=\d+(?:,\d+)?\s?°C)/g, "−");
 // Uygulamadaki güncelleme görevlerinin kimlikleri meta/ayar belgesinden okunur
 const D = { info: null, past: null, sim: null, hourly: null, snow: null, hist: [], ayar: null, mr: null, mk: null };
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* yok say */ } } };
-let ilce = store.get("ilce") || "fatih", hepsi = false, frames = [], fi = 0, timer = null, secili = null, bekle = 0;
+let ilce = store.get("ilce") || "fatih", frames = [], fi = 0, timer = null, secili = null, bekle = 0;
 
 // --- sekmeler ---------------------------------------------------------------
 const TABS = ["simdi", "radar", "kar", "takip"];
@@ -23,7 +25,10 @@ function goster() {
   for (const k of TABS) $("s-" + k).hidden = k !== t;
   for (const a of document.querySelectorAll("nav a")) a.hash.slice(1) === t ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
   if (t !== "radar") dur();
-  $("ilce").style.visibility = t === "simdi" || t === "radar" ? "" : "hidden";
+  $("ust").dataset.t = t;
+  for (const e of document.querySelectorAll("[data-u]")) e.hidden = e.dataset.u !== t;
+  const yer = t === "simdi" || t === "radar";
+  $("ilce").hidden = !yer; $("ad").hidden = yer; $("ad").textContent = t === "kar" ? "35 günlük kar görünümü" : "Nereyi izlemeli?";
   durum();
   scrollTo(0, 0);
 }
@@ -36,55 +41,68 @@ function durum() {
   const t = tab(), kar = t === "kar" || t === "takip";
   const doc = kar ? D.snow : t === "radar" ? D.info : D.hourly;
   const ref = doc && (t === "radar" ? doc.radar_time : doc.generated);
-  if (bekle) $("durum").textContent = "Güncelleme başladı; yeni veriler 2–5 dakika içinde kendiliğinden gelir.";
-  else if (!ref) $("durum").textContent = "Henüz veri yok.";
-  else $("durum").textContent = (t === "radar" ? "Radar görüntüsü " : "Son güncelleme ") + saat(new Date(ref)) + " (" + yasTxt(yas(ref)) + ")";
-  const w = [];
-  if (ref && !kar && yas(ref) > 75) w.push(t === "radar" ? "Bu radar görüntüsü eski. Güncel durum için Güncelle'ye bas." : "Saatlik tahmin eski; radar payı artık geçerli değil. Güncelle'ye bas.");
-  if (ref && kar && yas(ref) > 26 * 60) w.push("Kar raporu bir günden eski.");
-  const eski = w.length > 0, m = kar ? D.mk : D.mr;
-  if (m && m.errors && m.errors.length) w.push("Eksik veri: " + m.errors.map((e) => e.split(":")[0]).filter((x, i, a) => a.indexOf(x) === i).join(", ") + ".");
-  $("uyari").hidden = !w.length;
-  $("uyari").className = "warn" + (eski ? "" : " hafif");
-  $("uyari").textContent = w.join(" ");
+  $("yenile").classList.toggle("don", !!bekle);
+  if (bekle) $("durum").textContent = "Yeni veriler hazırlanıyor, 1–5 dakika sürer";
+  else if (!ref) $("durum").textContent = "Henüz veri yok";
+  else $("durum").textContent = (t === "radar" ? "Radar görüntüsü " : "Güncelleme ") + saat(new Date(ref)) + ", " + yasTxt(yas(ref));
+  let w = "";
+  if (ref && !kar && yas(ref) > 75) w = t === "radar" ? "Bu radar görüntüsü eski. Sağ üstten güncelle." : "Bu tahmin eski. Sağ üstten güncelle.";
+  if (ref && kar && yas(ref) > 26 * 60) w = "Kar raporu bir günden eski.";
+  $("uyari").hidden = !w; $("uyari").textContent = w;
+  const eksik = (m) => { const a = m && m.errors ? [...new Set(m.errors.map((e) => e.split(":")[0]))] : []; return a.length ? "Bu güncellemede alınamayan kaynak: " + a.join(", ") + "." : ""; };
+  $("not2").textContent = eksik(D.mr); $("not3").textContent = $("not4").textContent = eksik(D.mk);
+  $("not1").textContent = (D.hourly ? `Kaynak: ${(D.hourly.sources || []).join(", ") || "yalnız radar"}${D.hourly.radar_time ? "; ilk 3 saatte MGM radarı" : ""}. ` : "") + eksik(D.mr);
 }
 setInterval(durum, 30000);
 
 // --- şimdi ---------------------------------------------------------------------
+const derece = (t) => `${Math.round(t) || 0}°`.replace("-", "−");
+const TUR = { "yağmur": "Yağmur", "sulu kar": "Sulu kar", kar: "Kar" };
+const gunKisa = (d) => fmt({ weekday: "long" }).format(d);
 function simdi() {
   const h = D.hourly;
-  if (!h) { $("ozet").textContent = "Saatlik tahmin henüz gelmedi"; return; }
+  if (!h) { $("ne").textContent = "Saatlik tahmin bekleniyor"; SAHNE.ciz($("cizim"), $("ust"), "yok", new Date()); return; }
   const keys = Object.keys(h.districts);
   if (!keys.includes(ilce)) ilce = keys[0];
   const sel = $("ilce"), order = keys.sort((a, b) => h.districts[a].name.localeCompare(h.districts[b].name, "tr"));
   if (sel.dataset.k !== order.join()) { sel.dataset.k = order.join(); sel.innerHTML = order.map((k) => `<option value="${esc(k)}">${esc(h.districts[k].name)}</option>`).join(""); }
   sel.value = ilce;
-  const x = h.districts[ilce];
-  const rows = x.rows.filter((r) => +new Date(r.t) + 3600e3 > Date.now());
-  const wet = rows.filter((r) => r.kind !== "yok");
-  $("ozet").textContent = x.summary;
-  const snow = rows.reduce((a, r) => a + r.snow, 0), mm = rows.reduce((a, r) => a + (r.kind === "yok" ? 0 : r.mm), 0);
-  $("ozet2").textContent = (wet.length ? `Önümüzdeki ${rows.length} saatte toplam ${num(mm)} mm yağış, ${wet.length} saatte.` : "") +
-    (snow >= 0.5 ? ` Yaklaşık ${num(snow, 0)} cm kar.` : " Kar beklenmiyor.") + ` Kaynak: ${(h.sources || []).join(", ") || "yalnız radar"}${h.radar_time ? " ve ilk 3 saatte radar" : ""}.`;
-  const max = Math.max(2, ...rows.map((r) => r.mm));
-  let out = "", last = "";
-  for (const r of rows.slice(0, hepsi ? 99 : 18)) {
-    const d = new Date(r.t), g = gunAdi(d);
-    if (g !== last) { out += `<div class="day">${esc(g)}</div>`; last = g; }
-    const c = r.kind === "kar" ? "kar" : r.kind === "sulu kar" ? "sulu" : "";
-    const w = r.kind === "yok" ? 0 : Math.max(3, 62 * r.mm / max);
-    const lab = r.kind === "yok" ? "yağış yok" : r.kind === "kar" ? `kar ${num(r.mm)} cm` : `${r.kind} ${num(r.mm)} mm`;
-    out += `<div class="hour"><b>${saat(d)}</b><div class="bar ${c}"><i style="width:${w}%"></i><span>${esc(lab)}</span></div><span class="num">${pct(r.p)}</span><span class="num soft">${r.temp == null ? "" : Math.round(r.temp) + "°"}</span></div>`;
+  const x = h.districts[ilce], rows = x.rows.filter((r) => +new Date(r.t) + 3600e3 > Date.now()), n0 = rows[0];
+  if (!n0) { $("der").textContent = ""; $("ne").textContent = "Tahmin süresi doldu"; $("ek").textContent = "Sağ üstten güncelle."; $("saatler").innerHTML = ""; $("d3").hidden = true; SAHNE.ciz($("cizim"), $("ust"), "yok", new Date()); return; }
+  // özet: şimdi ve sıradaki yağış dönemi
+  const wet = (r) => r.kind !== "yok", simdiki = wet(n0), a = rows.findIndex(wet);
+  let b = a; while (b >= 0 && b < rows.length && wet(rows[b])) b++;
+  const blok = a >= 0 ? rows.slice(a, b) : [], mm = blok.reduce((t, r) => t + r.mm, 0), cm = blok.reduce((t, r) => t + r.snow, 0);
+  const tur = blok.some((r) => r.kind === "kar") ? "kar" : blok.some((r) => r.kind === "sulu kar") ? "sulu kar" : "yağmur";
+  const bas = a >= 0 && new Date(rows[a].t), son = a >= 0 && new Date(+new Date(rows[b - 1].t) + 3600e3), mik = (tur === "kar" ? `${num(cm)} cm` : `${num(mm)} mm`);
+  $("der").textContent = n0.temp == null ? "" : derece(n0.temp);
+  $("ne").textContent = simdiki ? `${TUR[n0.kind] || "Yağış"}, ${saat(son)} civarı bitiyor` : "Şu an yağış yok";
+  $("ek").textContent = (a < 0 ? `${rows.length} saat boyunca yağış beklenmiyor` : simdiki ? `Toplam ${mik}` : `${TUR[tur]} ${gunKisa(bas) === gunKisa(new Date()) ? "bugün" : gunKisa(bas)} ${saat(bas)}–${saat(son)}, ${mik}`) + (n0.ws == null ? "" : `. Rüzgar ${n0.wd} ${Math.round(n0.ws * 3.6)} km/sa`);
+  SAHNE.ciz($("cizim"), $("ust"), n0.kind, new Date());
+  // 48 saatlik şerit
+  const max = Math.max(1.5, ...rows.map((r) => (r.kind === "kar" ? r.snow : r.mm)));
+  let last = "";
+  $("saatler").innerHTML = rows.map((r, i) => {
+    const d = new Date(r.t), g = fmt({ day: "numeric", weekday: "short" }).format(d), yeni = g !== last; last = g;
+    const v = r.kind === "yok" ? 0 : r.kind === "kar" ? r.snow : r.mm, c = r.kind === "kar" ? "kar" : r.kind === "sulu kar" ? "sulu" : "";
+    return `<div class="sa ${c}${yeni && i ? " yeni" : ""}${i ? "" : " ilk"}"><span class="g">${yeni ? esc(g) : ""}</span><span class="s">${i ? saat(d) : "Şimdi"}</span><div class="c">${v ? `${num(v)}<i style="height:${Math.max(5, 50 * v / max)}px"></i>` : ""}</div><span class="p${r.p < 0.3 ? " az" : ""}">${pct(r.p)}</span><span class="t">${r.temp == null ? "" : derece(r.temp)}</span></div>`;
+  }).join("");
+  // radardan 10 dakikalık adımlar
+  const t0 = h.radar_time && +new Date(h.radar_time), nc = t0 && x.nowcast ? x.nowcast.filter((r) => t0 + r.m * 60000 > Date.now() - 6e5) : [];
+  $("d3").hidden = nc.length < 6;
+  if (nc.length >= 6) {
+    const isl = (r) => r.r >= 0.1 && r.p >= 0.3, i = nc.findIndex(isl), at = (r) => new Date(t0 + r.m * 60000), mx = Math.max(1, ...nc.map((r) => r.r));
+    $("d3t").textContent = i < 0 ? `${saat(at(nc[nc.length - 1]))} saatine kadar bu ilçede yağış görünmüyor.` : i === 0 ? "Yağış şu an ilçenin üzerinde." : `İlk yağış ${saat(at(nc[i]))} civarı.`;
+    $("dakika").hidden = $("deks").hidden = i < 0;
+    $("dakika").innerHTML = nc.map((r) => (isl(r) ? `<i style="background:${renk(r.r)};height:${Math.max(12, 100 * r.r / mx)}%"></i>` : "<i></i>")).join("");
+    $("deks").innerHTML = [0, nc.length >> 1, nc.length - 1].map((k) => `<span>${saat(at(nc[k]))}</span>`).join("");
   }
-  $("saatler").innerHTML = out;
-  $("hepsi").hidden = rows.length <= 18;
-  $("hepsi").textContent = hepsi ? "Daha az göster" : `${rows.length} saatin tamamını göster`;
 }
-$("hepsi").onclick = () => { hepsi = !hepsi; simdi(); };
-$("ilce").onchange = (e) => { ilce = e.target.value; store.set("ilce", ilce); simdi(); radarUst(); radarIlce(); };
+$("ilce").onchange = (e) => sec(e.target.value);
+function sec(k) { ilce = k; store.set("ilce", k); simdi(); radarUst(); radarIlce(); }
 
 // --- radar -----------------------------------------------------------------------
-$("rland").innerHTML = `<path d="${MAP_RADAR.d}" fill="var(--land)" stroke="var(--line)" stroke-width="1.2"/>`;
+$("rland").innerHTML = `<path d="${MAP_RADAR.d}" fill="var(--kara)" stroke="var(--kiyi)" stroke-width="1.2"/>`;
 $("skala").innerHTML = COL.map((c, i) => `<span style="--c:${c}">${LABEL[i]}</span>`).join("");
 const RGB = COL.map((c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)));
 async function coz(b64) {
@@ -97,7 +115,7 @@ async function coz(b64) {
   for (let i = 0; i < d.data.length; i += 4) {
     const v = d.data[i];
     if (!v) d.data[i + 3] = 0;
-    else { const k = RGB[Math.min(v, 8) - 1]; d.data[i] = k[0]; d.data[i + 1] = k[1]; d.data[i + 2] = k[2]; d.data[i + 3] = 235; }
+    else { const k = RGB[Math.min(v, 8) - 1]; d.data[i] = k[0]; d.data[i + 1] = k[1]; d.data[i + 2] = k[2]; d.data[i + 3] = 225; }
   }
   x.putImageData(d, 0, 0);
   return c;
@@ -111,6 +129,8 @@ async function kareler() {
   if (no !== yukle) return;
   frames = out;
   $("kare").max = frames.length - 1;
+  $("kare").style.setProperty("--s", 100 * (D.past.frames.length - 1) / (frames.length - 1) + "%");
+  $("e0").textContent = saat(frames[0].t); $("e1").textContent = saat(frames[frames.length - 1].t);
   fi = D.past.frames.length - 1;
   ciz();
 }
@@ -119,11 +139,13 @@ function ciz() {
   const x = $("rcan").getContext("2d");
   x.clearRect(0, 0, 504, 504); x.imageSmoothingEnabled = f.sim; x.drawImage(f.c, 0, 0, 504, 504);
   $("kare").value = fi;
-  $("stamp").className = "stamp" + (f.sim ? " sim" : "");
+  $("stamp").className = "num" + (f.sim ? " sim" : "");
   $("stamp").innerHTML = `<b>${saat(f.t)}</b>${f.sim ? `simülasyon, +${f.m} dk` : "radar gözlemi"}`;
 }
-const dur = () => { clearInterval(timer); timer = null; $("oynat").textContent = "Oynat"; };
-$("oynat").onclick = () => { if (timer) return dur(); $("oynat").textContent = "Durdur"; timer = setInterval(() => { fi = (fi + 1) % frames.length; ciz(); }, 420); };
+const IKON = { oynat: '<svg viewBox="0 0 24 24"><path d="M7 4.200v15.600a1 1 0 0 0 1.500.9l12.500-7.800a1 1 0 0 0 0-1.700L8.500 3.300A1 1 0 0 0 7 4.200Z"/></svg>', dur: '<svg viewBox="0 0 24 24"><rect x="5.500" y="4" width="4.500" height="16" rx="1.500"/><rect x="14" y="4" width="4.500" height="16" rx="1.500"/></svg>' };
+const dugme = (k) => { $("oynat").innerHTML = IKON[k]; $("oynat").setAttribute("aria-label", k === "dur" ? "Durdur" : "Oynat"); };
+const dur = () => { clearInterval(timer); timer = null; dugme("oynat"); };
+$("oynat").onclick = () => { if (timer) return dur(); if (!frames.length) return; dugme("dur"); timer = setInterval(() => { fi = (fi + 1) % frames.length; ciz(); }, 420); };
 $("kare").oninput = (e) => { dur(); fi = +e.target.value; ciz(); };
 // Azimutal eşit uzaklık (radar merkezli), sunucudaki to_xy ile aynı
 function xy(lat, lon) {
@@ -134,50 +156,59 @@ function xy(lat, lon) {
 const SEHIR = [["Edirne", 41.68, 26.56], ["Tekirdağ", 40.98, 27.51], ["Bursa", 40.19, 29.06], ["İzmit", 40.77, 29.94], ["Zonguldak", 41.45, 31.79], ["Balıkesir", 39.65, 27.88]];
 function radarUst() {
   if (!D.info) return;
-  let s = SEHIR.map(([n, a, b]) => { const [x, y] = xy(a, b); return x < 20 || x > 470 || y > 495 ? "" : `<circle cx="${x}" cy="${y}" r="2.5" fill="#fff"/><text x="${x + 6}" y="${y + 5}" style="font-weight:500;font-size:14px">${n}</text>`; }).join("");
+  const yazi = 'fill="var(--ink)" stroke="var(--kara)" stroke-width="4"';
+  let s = SEHIR.map(([n, a, b]) => { const [x, y] = xy(a, b); return x < 20 || x > 440 || y > 495 ? "" : `<circle cx="${x}" cy="${y}" r="3" fill="var(--ink)"/><text x="${x + 7}" y="${y + 6}" font-size="17" ${yazi}>${n}</text>`; }).join("");
   const d = D.hourly && D.hourly.districts[ilce];
-  if (d) { const [x, y] = xy(d.lat, d.lon); s += `<circle cx="${x}" cy="${y}" r="7" fill="none" stroke="#ff6a94" stroke-width="3"/><text x="${x + 11}" y="${y - 8}">${esc(d.name)}</text>`; }
+  if (d) { const [x, y] = xy(d.lat, d.lon); s += `<circle cx="${x}" cy="${y}" r="9" fill="#cf3520" stroke="#fff" stroke-width="3.500"/><text x="${x + 14}" y="${y - 9}" font-size="20" style="font-weight:800" ${yazi}>${esc(d.name.split(" / ")[0])}</text>`; }
   const i = D.info;
-  if (i.toward != null) { const [x, y] = [452, 452], a = i.toward; s += `<g transform="translate(${x} ${y})"><circle r="34" fill="var(--deep)"/><path transform="rotate(${a})" d="M0-22 9 4H3V20H-3V4H-9Z" fill="#fff"/></g><text x="${x}" y="${y + 50}" text-anchor="middle" style="font-size:14px">${esc(i.speed)} km/sa</text>`; }
+  if (i.toward != null) s += `<g transform="translate(448 440)"><circle r="38" fill="var(--bg)"/><path transform="translate(0 -7) rotate(${+i.toward}) scale(.8)" d="M0-22 10 4H3.500V20h-7V4H-10Z" fill="var(--mavi)"/><text y="28" text-anchor="middle" font-size="15" style="font-weight:800" fill="var(--ink)">${esc(i.speed)} km/s</text></g>`.replace("km/s<", "km/sa<");
   $("rtop").innerHTML = s;
 }
 function radarIlce() {
   const h = D.hourly; if (!h || !D.info) return;
-  const t0 = +new Date(D.info.radar_time);
-  $("rilce").innerHTML = Object.entries(h.districts).filter(([, v]) => v.nowcast).map(([k, v]) => {
-    const n = v.nowcast, wet = (r) => r.r >= 0.1 && r.p >= 0.3, a = n.findIndex(wet);
-    let t = "3 saat içinde yağış görünmüyor";
-    if (a >= 0) { const e = n.findIndex((r, i) => i > a && !wet(r)), mx = Math.max(...n.map((r) => r.r)); t = (a === 0 ? "yağış var" : saat(new Date(t0 + n[a].m * 60000)) + " civarı başlıyor") + (e > 0 ? ", " + saat(new Date(t0 + n[e].m * 60000)) + " civarı bitiyor" : ", sürüyor") + `, en çok ${num(mx)} mm/sa`; }
-    return { k, a: a < 0 ? 99 : a, html: `<li><b>${esc(v.name)}</b>: <span class="soft">${esc(t)}</span></li>` };
-  }).sort((p, q) => (q.k === ilce) - (p.k === ilce) || p.a - q.a).map((r) => r.html).join("");
+  const t0 = +new Date(D.info.radar_time), v = Object.entries(h.districts).filter(([, x]) => x.nowcast), isl = (r) => r.r >= 0.1 && r.p >= 0.3;
+  const sira = v.map(([k, x]) => ({ k, x, i: x.nowcast.findIndex(isl) })).map((o) => ({ ...o, a: o.i < 0 ? 99 : o.i })).sort((p, q) => (q.k === ilce) - (p.k === ilce) || p.a - q.a || p.x.name.localeCompare(q.x.name, "tr"));
+  $("rilce").innerHTML = sira.map(({ k, x }) => { const i = x.nowcast.findIndex(isl), ac = i < 0 ? "3 saat içinde yağış görünmüyor" : `ilk yağış ${saat(new Date(t0 + x.nowcast[i].m * 60000))}`;
+    return `<button class="ilc" data-k="${esc(k)}" aria-pressed="${k === ilce}" aria-label="${esc(x.name)}, ${ac}"><span>${esc(x.name.split(" / ")[0])}</span><span class="hucre">${x.nowcast.map((r) => `<i${isl(r) ? ` style="background:${renk(r.r)}"` : ""}></i>`).join("")}</span></button>`; }).join("");
+  for (const b of $("rilce").children) b.onclick = () => sec(b.dataset.k);
+  const n = v[0] ? v[0][1].nowcast : [];
+  $("ieks").innerHTML = n.length ? [0, 0.333, 0.667, 1].map((f) => `<span>${saat(new Date(t0 + n[Math.round(f * (n.length - 1))].m * 60000))}</span>`).join("") : "";
 }
 function radar() {
   const i = D.info;
-  if (!i) { $("ryorum").innerHTML = "<li>Radar verisi henüz gelmedi.</li>"; return; }
-  $("ryorum").innerHTML = i.lines.map((l) => `<li>${esc(l)}</li>`).join("") + (i.upstream ? `<li>Bundan sonra İstanbul'un ${esc(i.upstream.dir)} tarafını izle: 2 saat içinde gelecek yağış şu an yaklaşık ${esc(i.upstream.km)} km uzakta olmalı.</li>` : "");
-  $("rbasari").textContent = i.checks && i.checks.length ? "Bugünkü radarla sınadım: " + i.checks.map((c) => `${c.lead} dakika öncesinden yapılan simülasyon ${pct(c.csi)} örtüştü (yağış yerinde kalsa ${pct(c.persistence)})`).join("; ") + "." : "Radarda sınama yapacak kadar yağış yok.";
+  if (!i) { $("ryorum").innerHTML = "<p>Radar verisi henüz gelmedi.</p>"; return; }
+  $("ryorum").innerHTML = i.lines.map((l) => `<p>${esc(l)}</p>`).join("") + (i.upstream ? `<p>Gözün İstanbul'un ${esc(YON[i.upstream.dir] || i.upstream.dir)} tarafında olsun: 2 saat içinde gelecek yağış şu an yaklaşık ${esc(i.upstream.km)} km uzakta.</p>` : "");
+  $("rbasari").textContent = i.checks && i.checks.length ? "Aynı radar görüntüleriyle sınandı. " + i.checks.map((c) => `${c.lead} dakika sonrası için yağış alanının ${pct(c.csi)} kadarı örtüştü; yağış yerinde kalsa ${pct(c.persistence)} olurdu`).join(". ") + "." : "Radarda sınama yapacak kadar yağış yok.";
   radarUst(); radarIlce();
 }
+const YON = { K: "kuzey", KD: "kuzeydoğu", D: "doğu", GD: "güneydoğu", G: "güney", GB: "güneybatı", B: "batı", KB: "kuzeybatı" };
 
 // --- kar -------------------------------------------------------------------------
 function kar() {
   const s = D.snow;
-  if (!s) { $("hukum").textContent = "Kar raporu henüz gelmedi"; $("t-baslik").textContent = "Takip rehberi kar raporuyla birlikte gelecek"; return; }
-  const c = s.commentary, days = s.days, ix = Object.fromEntries((c.index || []).map((x) => [x.date, x]));
-  const cut = c.verdict.indexOf(". ") + 1;
-  $("hukum").textContent = cut ? c.verdict.slice(0, cut) : c.verdict;
-  $("hukum2").textContent = cut ? c.verdict.slice(cut).trim() : "";
-  const win = (d) => (c.windows || []).some((w) => d >= w.start && d <= w.end);
-  const top = Math.max(0.25, ...days.map((d) => Math.max(d.p, d.base))) * 1.08;
-  $("grafik").innerHTML = days.map((d) => `<button data-d="${esc(d.date)}" class="${win(d.date) ? "win" : ""} ${d.source === "rejim" ? "none" : ""}" aria-label="${esc(tarih(d.date))}, ${pct(d.p)}"><i style="height:${100 * d.p / top}%"></i><u style="bottom:${100 * d.base / top}%"></u></button>`).join("");
-  const n = days.length;
-  $("eksen").innerHTML = [0, Math.floor(n / 3), Math.floor(2 * n / 3), n - 1].map((i) => `<span>${esc(tarih(days[i].date, { day: "numeric", month: "short" }))}</span>`).join("");
-  if (!days.some((d) => d.date === secili)) secili = (c.windows && c.windows.length ? c.windows[0].peak : days.reduce((a, d) => (d.source !== "rejim" && d.p > a.p ? d : a), days[0]).date);
-  for (const b of $("grafik").children) b.onclick = () => { secili = b.dataset.d; gun(ix); };
-  gun(ix);
+  if (!s) { $("hukum").textContent = "Kar raporu henüz gelmedi"; $("tbas").textContent = "Takip rehberi kar raporuyla birlikte gelecek"; $("gk").textContent = "–"; $("gkt").textContent = "Kar raporu bekleniyor"; $("gtt").textContent = "Takip rehberi bekleniyor"; return; }
+  const c = s.commentary, days = s.days;
+  const W = c.windows || [], mod = days.filter((d) => d.source !== "rejim");
+  const kisa = (iso) => tarih(iso, { day: "numeric", month: "short" });
+  if (W.length) { const w = W.reduce((a, b) => ((b.p || 0) > (a.p || 0) ? b : a)); $("hukum").textContent = `${tarih(w.start)} – ${tarih(w.end)} arası kar potansiyeli var`; $("hukum2").textContent = c.verdict; }
+  else { const k = c.verdict.match(/^(.+? tarihine kadar)/); $("hukum").textContent = mod.length && k ? k[1] + " belirgin kar potansiyeli yok" : c.verdict; $("hukum2").textContent = ""; }
+  const enb = (a, b) => mod.filter((d) => d.lead >= a && d.lead <= b).reduce((m, d) => (!m || d.p > m.p ? d : m), null);
+  $("uclu").innerHTML = [[0, 7, "İlk 7 gün"], [8, 15, "8–15. gün"], [16, 35, "16–35. gün"]].map(([a, b, n]) => { const d = enb(a, b); return `<div>${n}<b class="num">${d ? pct(d.p) : "–"}</b>${d ? `${esc(kisa(d.date))}, normali ${pct(d.base)}` : "veri yok"}</div>`; }).join("");
+  const win = (d) => W.some((w) => d >= w.start && d <= w.end), bos = (new Date(days[0].date + "T12:00:00Z").getUTCDay() + 6) % 7;
+  $("winkey").hidden = !W.length;
+  $("takvim").innerHTML = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"].map((g) => `<span>${g}</span>`).join("") + "<span></span>".repeat(bos) + days.map((d, i) => {
+    const m = d.source !== "rejim", k = m ? Math.min(100, Math.round(200 * d.p)) : 0, no = +d.date.slice(8);
+    return `<button class="gn${k > 48 ? " ak" : ""}${win(d.date) ? " win" : ""}${m ? "" : " bos"}" style="--k:${k}%" data-d="${esc(d.date)}" aria-label="${esc(tarih(d.date))}, ${m ? pct(d.p) : "model verisi yok"}">${!i || no === 1 ? esc(kisa(d.date)) : no}<b>${m ? pct(d.p) : "–"}</b></button>`; }).join("");
+  if (!days.some((d) => d.date === secili)) secili = W.length ? W[0].peak : (mod.length ? mod : days).reduce((a, d) => (d.p > a.p ? d : a)).date;
+  for (const b of $("takvim").querySelectorAll("button")) b.onclick = () => { secili = b.dataset.d; gun(); };
+  gun();
   $("pencere").innerHTML = (c.windows || []).map((w) => `<h2>${esc(tarih(w.start))} – ${esc(tarih(w.end))}: ${esc(w.strength)}</h2><p>${esc(w.text)}</p>`).join("");
-  $("paragraf").innerHTML = (c.paragraphs || []).map((p) => { const i = p.indexOf(":"); return `<details><summary>${esc(p.slice(0, i))}</summary><p>${esc(p.slice(i + 1).trim())}</p></details>`; }).join("");
-  $("sinyal").innerHTML = (s.signals || []).map((x) => `<details><summary>${esc(x.title)}: ${esc(x.status)}</summary><p>${esc(x.text)}</p></details>`).join("");
+  $("paragraf").innerHTML = (c.paragraphs || []).map((p, i) => { const k = p.indexOf(":"); return `<details${i ? "" : " open"}><summary><span>${esc(p.slice(0, k))}</span><span></span></summary><p>${virgul(p.slice(k + 1).trim())}</p></details>`; }).join("");
+  const ETK = { lehte: "iyi", aleyhte: "kotu" }, AD = { lehte: "Kar lehine", aleyhte: "Kar aleyhine", "nötr": "Nötr", "bağlam": "Bilgi" };
+  $("sinyal").innerHTML = (s.signals || []).map((x) => `<details><summary><span>${esc(x.title)}</span><span class="etk ${ETK[x.status] || ""}">${esc(AD[x.status] || x.status)}</span></summary><p>${virgul(x.text)}</p></details>`).join("");
+  const en = W.length ? days.find((d) => d.date === W[0].peak) : (mod.length ? mod : days).reduce((a, d) => (d.p > a.p ? d : a));
+  $("gk").textContent = pct(en.p);
+  $("gkt").innerHTML = `<b>${W.length ? "Kar potansiyeli var" : "Belirgin kar sinyali yok"}</b><span class="soft small">35 günün en yükseği ${esc(tarih(en.date))}, o günün normali ${pct(en.base)}</span>`;
   // dünden bugüne
   const gen = s.generated.slice(0, 10), old = D.hist.filter((h) => h.date < gen).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
   let t = "";
@@ -185,34 +216,40 @@ function kar() {
     const ds = days.filter((d) => old.p[d.date] != null && d.source !== "rejim").map((d) => ({ d: d.date, x: d.p - old.p[d.date], a: old.p[d.date], b: d.p })).sort((a, b) => Math.abs(b.x) - Math.abs(a.x))[0];
     t = ds && Math.abs(ds.x) >= 0.05 ? `${tarih(old.date)} raporuna göre en büyük değişim ${tarih(ds.d)}: ${pct(ds.a)} → ${pct(ds.b)}.` : `${tarih(old.date)} raporuna göre belirgin değişim yok.`;
   }
-  $("degisim").textContent = t;
+  if (t) $("hukum2").textContent = ($("hukum2").textContent + " " + t).trim();
   takip();
 }
-function gun(ix) {
+function gun() {
   const d = D.snow.days.find((x) => x.date === secili); if (!d) return;
-  for (const b of $("grafik").children) b.setAttribute("aria-pressed", b.dataset.d === secili);
-  const r = d.base > 0.005 ? d.p / d.base : null;
-  $("gun").innerHTML = `<b>${esc(tarih(d.date, { weekday: "long", day: "numeric", month: "long" }))}</b>` +
-    (d.source === "rejim" ? `<p class="soft">Bu gün için model verisi yok. Normali ${pct(d.base)}.</p>` :
-      `<strong>${pct(d.p)}</strong><p>Bu tarihin normali ${pct(d.base)}${r ? `, yani normalin ${num(r)} katı` : ""}. Güven: ${esc(d.confidence.toLowerCase())}.</p>` +
-      `<p class="soft">${Object.entries(d.models || {}).map(([k, v]) => `${esc(k)} ${pct(v)}`).join(", ")}${d.t850 != null ? `; 1500 m'de en düşük ${num(d.t850)}°C` : ""}</p>` +
-      (d.reasons || []).slice(0, 5).map((x) => `<p class="small">${esc(x.t)}</p>`).join(""));
+  for (const b of $("takvim").querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.d === secili);
+  const bas = `<h3>${esc(tarih(d.date, { weekday: "long", day: "numeric", month: "long" }))}</h3>`;
+  if (d.source === "rejim") { $("gun").innerHTML = bas + `<p class="soft" style="margin-top:6px">Bu gün için model verisi yok. Geçmişte bu tarihte kar olasılığı ${pct(d.base)}.</p>`; return; }
+  const m = Math.max(d.p, d.base, 0.2), bar = (v, ad, c) => `<b class="num ${c}">${pct(v)}</b><div class="${c ? "g" : ""}"><i style="width:${100 * v / m}%"></i>${ad}</div>`;
+  const bilgi = Object.entries(d.models || {}).map(([k, v]) => `${esc(k)} ${pct(v)}`).concat(d.t850 != null ? [`1500 m'de en düşük ${num(d.t850)}°C`] : [], [`güven ${esc(d.confidence.toLocaleLowerCase("tr"))}`]).join(" · ");
+  const im = (k) => (k === "+" ? '<i class="a">+</i>' : k === "−" || k === "-" ? '<i class="e">−</i>' : '<i class="o">·</i>');
+  $("gun").innerHTML = bas + `<div class="kiyas">${bar(d.p, "kar olasılığı", "")}${bar(d.base, "bu tarihin normali", "n")}</div><p class="soft small" style="margin-top:8px">${bilgi}</p>` + (d.reasons || []).slice(0, 5).map((x) => `<div class="et">${im(x.k)}<span>${virgul(x.t)}</span></div>`).join("");
 }
 
 // --- takip -------------------------------------------------------------------------
 const LCC = (() => { const r = Math.PI / 180, p1 = 45 * r, p2 = 70 * r, p0 = 55 * r, q = (p) => Math.tan(Math.PI / 4 + p / 2), n = Math.log(Math.cos(p1) / Math.cos(p2)) / Math.log(q(p2) / q(p1)), F = Math.cos(p1) * q(p1) ** n / n, r0 = F / q(p0) ** n;
   return (lat, lon) => { const o = F / q(lat * r) ** n, th = n * (lon - 40) * r; return [1000 * o * Math.sin(th), -1000 * (r0 - o * Math.cos(th))]; }; })();
 const CLS = { tamam: "tamam", "yaklaşıyor": "yakin", uzak: "uzak", "veri yok": "yok" };
-// yakın noktalar üst üste binmesin
-const KAY = { istanbul: [-34, 34], karadeniz: [8, 14], kirim: [14, -8], balkan: [-18, -10] };
-const FILL = { tamam: "#ff6a94", yakin: "#8fd3ff", uzak: "#0b2a45", yok: "none" };
+// yakın noktalar ve adları üst üste binmesin: nokta kayması, ad konumu
+const YER = { vorteks: [0, 20, 44, 12, "start", "Kutup vorteksi"], blok: [0, 0, 44, 12, "start", "İskandinavya"], sibirya: [0, 0, 44, 12, "start", "Sibirya"], kirim: [14, -22, 44, 8, "start", "Kırım"], balkan: [-24, -14, -44, 8, "end", "Balkanlar"], istanbul: [-36, 42, -44, 14, "end", "İstanbul"], karadeniz: [14, 16, 44, 16, "start", "Karadeniz"] };
+const FILL = { tamam: "#cf3520", yakin: "#fff", uzak: "var(--alan-takip)", yok: "none" };
+const kucuk = (t) => t.charAt(0).toLocaleLowerCase("tr") + t.slice(1);
+const DURUM = { tamam: "Koşul oluştu", "yaklaşıyor": "Yaklaşıyor", uzak: "Uzak", "veri yok": "Veri yok" };
 function takip() {
-  const w = D.snow.watch; $("t-baslik").textContent = w.text;
-  $("tmap").innerHTML = `<path d="${MAP_WIDE.d}" fill="var(--land)" stroke="var(--line)" stroke-width="1.5"/>` + w.steps.map((s, i) => {
-    const o = KAY[s.key] || [0, 0], [a, b] = LCC(s.lat, s.lon), x = a + o[0], y = b + o[1], c = CLS[s.state], f = s.key === w.focus;
-    return (f ? `<circle cx="${x}" cy="${y}" r="42" fill="none" stroke="#fff" stroke-width="5"/>` : "") + `<circle cx="${x}" cy="${y}" r="27" fill="${FILL[c]}" stroke="#fff" stroke-width="3"/><text x="${x}" y="${y + 10}" text-anchor="middle" style="font-size:29px;stroke:none;fill:${c === "tamam" || c === "yakin" ? "#052033" : "#fff"}">${i + 1}</text>`;
+  const w = D.snow.watch, o = w.steps.find((x) => x.key === w.focus);
+  $("tbas").textContent = o ? `Şu an izle: ${o.name}` : w.text;
+  $("tbas2").textContent = o ? `Şu an ${kucuk(o.now)}. Beklenen: ${kucuk(o.need)}.` : "";
+  $("gtt").innerHTML = o ? `<b>Şu an izle: ${esc(o.name)}</b><span class="soft small">${esc(o.now)}</span>` : `<b>${esc(w.text)}</b>`;
+  const P = w.steps.map((s) => { const y = YER[s.key] || [0, 0, 44, 12, "start", s.name], [a, b] = LCC(s.lat, s.lon); return { s, y, x: a + y[0], z: b + y[1], c: CLS[s.state] }; });
+  $("tmap").innerHTML = `<path d="${MAP_WIDE.d}" fill="var(--takip-kara)"/>` + P.map(({ s, y, x, z, c }, i) => {
+    const f = s.key === w.focus;
+    return (f ? `<circle cx="${x}" cy="${z}" r="50" fill="#fff" opacity=".28"/>` : "") + `<circle cx="${x}" cy="${z}" r="31" fill="${FILL[c]}" stroke="#fff" stroke-width="4"${c === "yok" ? ' stroke-dasharray="8 7"' : ""}/><text x="${x}" y="${z + 12}" text-anchor="middle" font-size="34" style="font-weight:800" fill="${c === "yakin" ? "#0b5c66" : "#fff"}">${i + 1}</text><text x="${x + y[2] * (f ? 1.35 : 1)}" y="${z + y[3]}" text-anchor="${y[4]}" font-size="${f ? 44 : 37}" style="font-weight:${f ? 800 : 600}" fill="#fff" stroke="var(--alan-takip)" stroke-width="9">${esc(y[5])}</text>`;
   }).join("");
-  $("adim").innerHTML = w.steps.map((s, i) => `<div class="step"><span class="dot ${CLS[s.state]}">${i + 1}</span><div><h3>${esc(s.name)}</h3><p><b>${esc(s.state === "tamam" ? "Koşul oluştu" : s.state === "yaklaşıyor" ? "Yaklaşıyor" : s.state === "uzak" ? "Uzak" : "Veri yok")}.</b> ${esc(s.now)}</p><p class="soft">${esc(s.when)}: ${esc(s.need)}. ${esc(s.why)}</p></div></div>`).join("");
+  $("adim").innerHTML = w.steps.map((s, i) => { const c = CLS[s.state]; return `<div class="adim"><span class="no ${c}">${i + 1}</span><div><div class="bs"><h3>${esc(s.name)}</h3><span class="etk ${c}">${esc(DURUM[s.state] || s.state)}</span></div><dl><dt>Şu an</dt><dd>${esc(s.now)}</dd><dt>Gereken</dt><dd>${esc(s.need)}</dd><dt>Zamanı</dt><dd>Kardan ${esc(s.when.toLocaleLowerCase("tr"))}</dd></dl><p class="soft small">${esc(s.why)}</p></div></div>`; }).join("").replaceAll("Kardan aynı gün", "Karla aynı gün");
 }
 
 // --- veri bağlantısı -----------------------------------------------------------------
@@ -226,19 +263,20 @@ function yeni(k, v) {
   if (k === "snow" || k === "hist") kar();
   durum();
 }
+setInterval(() => { if (!document.hidden) simdi(); }, 300000);
 $("yenile").onclick = async () => {
   const t = tab(), id = D.ayar && (t === "kar" || t === "takip" ? D.ayar.kar : D.ayar.radar);
   const ret = (m) => { $("durum").textContent = m; $("yenile").disabled = false; };
   $("yenile").disabled = true; $("durum").textContent = "Güncelleme isteniyor…";
   const mcp = await claude.use("mcp");
-  if (!mcp || !id) return ret("Buradan başlatılamadı. Claude sohbetine “radarı güncelle” yazman yeterli.");
+  if (!mcp || !id) return ret("Buradan başlatılamadı. Claude sohbetine “radarı güncelle” yaz.");
   try {
     await mcp.callTool(D.ayar.sunucu, "fire_trigger", { trigger_id: id });
     bekle = Date.now(); durum();
     setTimeout(() => { if (bekle) { bekle = 0; ret("Yeni veri henüz gelmedi; birazdan tekrar dene."); } }, 8 * 60000);
   } catch (e) { ret("Güncelleme başlatılamadı (" + (e && e.code ? e.code : "hata") + "). Claude sohbetine “radarı güncelle” yazabilirsin."); }
 };
-goster(); simdi(); radar(); kar();
+dugme("oynat"); goster(); simdi(); radar(); kar();
 (async () => {
   const db = await claude.use("db");
   if (!db) { $("durum").textContent = "Veriye ulaşılamadı. Uygulamayı Claude içinde, kendi hesabınla aç."; return; }

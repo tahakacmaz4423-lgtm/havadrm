@@ -3,130 +3,218 @@
 <head>
 <meta charset="utf-8">
 <title>İstanbul kar takibi</title>
-<meta name="claude:search" content="A personal weather app for Istanbul: hour by hour rain and snow by district, an animated radar map with a three hour simulation, a 35 day snow chance chart against the seasonal normal, and a map of the places to watch before snow. Deep sea blue, phone sized, four tabs. Also known as a snow tracker, radar nowcast or weather dashboard.">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600;700&display=swap">
+<meta name="claude:search" content="A personal weather app for Istanbul. The home tab is an illustrated skyline whose sky follows the hour and the weather, with an hour by hour rain and snow strip. Other tabs hold an animated radar map with a three hour simulation, a 35 day snow calendar, and a map of the places to watch before snow. Also known as a snow tracker, radar nowcast or weather dashboard.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
 <style>
-:root{color-scheme:dark;--bg:#0b2a45;--deep:#071d31;--sea:#0f3a5c;--land:#28587a;--line:#5d8cab;--ink:#fff;--soft:#b9d3e6;--rule:#24506f;--sky:#8fd3ff;--pink:#ff6a94;--rain:#6cc4f5;--mix:#c4b1ff;--snow:#fff}
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#111215);--surf:light-dark(#f4f3f0,#1d1f24);--rule:light-dark(#e3e1db,#2f323a);--ink:light-dark(#14161c,#f3f4f6);--soft:light-dark(#5b606b,#a9aeb9);
+--mavi:light-dark(#1f43b8,#93adff);--dolgu:light-dark(#1f43b8,#4465e0);--kirmizi:light-dark(#cf3520,#ff7a62);--kdolgu:#cf3520;--turkuaz:light-dark(#0c7480,#5cc9d2);
+--deniz:light-dark(#bcdfe6,#16262d);--kara:light-dark(#f6f2e7,#313940);--kiyi:light-dark(#7fa9b3,#5b6b75);
+--alan-kar:light-dark(#1f43b8,#1a3183);--alan-takip:light-dark(#0b5c66,#0a424a);--takip-kara:light-dark(#2f8791,#256069)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,-apple-system,sans-serif;overflow-x:clip}
-main{max-width:720px;margin:auto;padding:14px 16px 96px}
-section[hidden]{display:none}
-h1{font-size:clamp(30px,8.4vw,44px);font-weight:300;line-height:1.08;margin:10px 0 8px;text-wrap:balance}
-h2{font-size:21px;font-weight:600;line-height:1.25;margin:30px 0 8px}
-p{margin:0 0 10px;max-width:68ch}
-.soft{color:var(--soft)}.small{font-size:14px}
-button,select{font:inherit;color:inherit;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--sea);padding:0 14px}
-button{cursor:pointer}button:disabled{opacity:.55}
-:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
-.top{display:flex;gap:10px;align-items:center;justify-content:space-between}
-.top select{flex:1 1 auto;max-width:300px;font-weight:600}
-.warn{background:var(--pink);color:#2a0412;border-radius:12px;padding:10px 14px;margin:12px 0 0;font-weight:500}
-nav{position:fixed;inset:auto 0 0;background:var(--deep);border-top:1px solid var(--rule);display:grid;grid-template-columns:repeat(4,1fr);padding:0 max(8px,calc(50vw - 360px)) env(safe-area-inset-bottom,0)}
-nav a{display:grid;justify-items:center;gap:2px;padding:9px 0 10px;color:var(--soft);text-decoration:none;font-size:13px;min-height:56px}
-nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-nav a[aria-current]{color:#fff;font-weight:600}nav a[aria-current] svg{stroke:var(--pink)}
-.hour{display:grid;grid-template-columns:3.4em 1fr 3.6em 3em;gap:10px;align-items:center;min-height:40px;border-top:1px solid var(--rule)}
-.hour b{font-weight:600}.hour .num{text-align:right;font-variant-numeric:tabular-nums}
-.bar{height:22px;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--soft);white-space:nowrap}
-.bar i{display:block;height:100%;border-radius:4px;flex:none;background:var(--rain)}
-.bar.kar i{background:var(--snow)}.bar.sulu i{background:var(--mix)}
-.day{font-weight:600;padding:16px 0 6px}
-.wide{width:100%;margin-top:12px}
-.warn.hafif{background:var(--sea);color:var(--soft);font-weight:400;font-size:14px}
-.map{position:relative;margin:12px -16px 0;aspect-ratio:1;background:var(--sea);overflow:hidden}
-.map svg,.map canvas{position:absolute;inset:0;width:100%;height:100%}
-.map text{font:600 15px "Hanken Grotesk",sans-serif;fill:#fff;paint-order:stroke;stroke:var(--deep);stroke-width:4px;stroke-linejoin:round}
-.stamp{position:absolute;left:14px;top:12px;background:var(--deep);border-radius:10px;padding:6px 12px;line-height:1.25}
-.stamp b{display:block;font-size:26px;font-weight:300;font-variant-numeric:tabular-nums}
-.stamp.sim{background:var(--pink);color:#2a0412}
-.play{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;margin-top:10px}
-input[type=range]{width:100%;height:44px;accent-color:var(--pink);background:none}
-.scale{display:grid;grid-template-columns:repeat(8,1fr);margin-top:4px;font-size:13px;color:var(--soft)}
-.scale span::before{content:"";display:block;height:10px;background:var(--c)}
-ul.plain{list-style:none;margin:0;padding:0}ul.plain li{padding:11px 0;border-top:1px solid var(--rule)}
-.chart{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;height:190px;align-items:end;margin-top:14px;border-bottom:1px solid var(--line)}
-.chart button{all:unset;position:relative;height:100%;cursor:pointer}
-.chart button i{position:absolute;inset:auto 0 0;background:var(--sky);border-radius:3px 3px 0 0;min-height:2px}
-.chart button.win i{background:var(--pink)}.chart button.none i{display:none}
-.chart button u{position:absolute;left:-1px;right:-1px;height:2px;background:#fff}
-.chart button[aria-pressed=true]{background:var(--sea);box-shadow:0 0 0 1px var(--line)}
-.chart button:focus-visible{outline:3px solid var(--sky)}
-.axis{display:flex;justify-content:space-between;font-size:13px;color:var(--soft);margin-top:4px}
-.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--soft);margin-top:8px}
-.key span::before{content:"";display:inline-block;width:14px;height:10px;margin-right:6px;background:var(--c);vertical-align:0}
-.pick{background:var(--sea);border-radius:16px;padding:14px 16px;margin-top:14px}
-.pick strong{font-size:34px;font-weight:300;line-height:1.1;display:block}
-.step{display:grid;grid-template-columns:34px 1fr;gap:12px;padding:14px 0;border-top:1px solid var(--rule)}
-.dot{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;background:var(--land);color:#fff}
-.dot.yakin{background:var(--sky);color:#052033}.dot.tamam{background:var(--pink);color:#2a0412}.dot.yok{background:none;border:1px dashed var(--line)}
-.step h3{font-size:17px;margin:2px 0 2px;line-height:1.3}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,-apple-system,sans-serif;overflow-x:clip}
+section[hidden],[hidden]{display:none!important}
+.ic{max-width:720px;margin:auto;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
+main{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+h1,h2,h3,p{margin:0}
+h1{font-size:22px;font-weight:700;line-height:1.2}
+h2{font-size:20px;font-weight:700;line-height:1.25;margin:34px 0 4px}
+.buyuk{font-size:clamp(27px,7.6vw,38px);font-weight:800;line-height:1.1;letter-spacing:-.015em;text-wrap:balance}
+.soft{color:var(--soft)}.small{font-size:14px;line-height:1.45}
+.num{font-variant-numeric:tabular-nums}
+button,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--mavi);outline-offset:2px}
+
+/* üst alan: her sekmede kendi rengi */
+.ust{position:relative;overflow:hidden;color:#fff;background:var(--gok,#1b2350)}
+.ust[data-t=radar]{background:var(--deniz);color:var(--ink)}.ust[data-t=kar]{background:var(--alan-kar)}.ust[data-t=takip]{background:var(--alan-takip)}
+.bas{position:relative;z-index:2;display:flex;align-items:center;gap:12px;padding-top:calc(12px + env(safe-area-inset-top,0px));min-height:66px}
+.bas>div{flex:1}
+.bas select{field-sizing:content;appearance:none;-webkit-appearance:none;border:0;background:none;font-size:22px;font-weight:700;line-height:1.2;padding:4px 28px 2px 0;margin:0;max-width:100%;min-height:36px;text-overflow:ellipsis;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right center/20px no-repeat}
+.bas select option{color:#14161c;background:#fff}
+#durum{font-size:14px;line-height:1.35;opacity:.88}
+#yenile{flex:none;width:46px;height:46px;border-radius:50%;border:0;display:grid;place-items:center;background:rgb(255 255 255/.2)}
+.ust[data-t=radar] #yenile{background:var(--kara)}
+#yenile svg{width:23px;height:23px}
+#yenile.don svg{animation:don 1.1s linear infinite}@keyframes don{to{transform:rotate(1turn)}}
+.uyari{position:relative;z-index:2;background:var(--kdolgu);color:#fff;border-radius:12px;padding:9px 14px;margin-top:10px;font-weight:600;font-size:15px;line-height:1.35}
+
+/* şimdi */
+.sahne{height:364px;position:relative}
+#cizim{position:absolute;inset:auto 0 -26px;width:100%;height:460px;overflow:visible;pointer-events:none}
+.hava{position:relative;z-index:1;padding-top:8px}
+.hava .der{font-size:86px;font-weight:700;line-height:.98;letter-spacing:-.05em;margin-left:-4px;display:block}
+.hava .ne{font-size:21px;font-weight:700;line-height:1.25;max-width:15em}
+.hava .ek{font-size:16px;font-weight:500;opacity:.92;margin-top:2px;max-width:20em}
+#s-simdi>h2:first-child{margin-top:22px}
+.dus{animation:dus 1s linear infinite}.dus.k{animation-duration:7s}@keyframes dus{to{transform:translateY(120px)}}
+.scroll{overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.scroll::-webkit-scrollbar{display:none}
+.serit{display:flex;margin:10px -18px 0;padding:0 12px}
+.sa{flex:0 0 52px;text-align:center;font-size:14px;line-height:1.35;display:grid;grid-template-rows:20px 22px 78px 24px 24px}
+.sa .g{font-weight:700;white-space:nowrap;text-align:left;padding-left:8px;overflow:visible}
+.sa.yeni{border-left:1px solid var(--rule)}
+.sa .c{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;border-bottom:2px solid var(--rule);font-weight:700}
+.sa .c i{width:30px;border-radius:7px 7px 0 0;background:var(--dolgu);margin-top:2px}
+.sa.kar .c i{background:light-dark(#8fb7e8,#e8f1ff)}.sa.sulu .c i{background:var(--turkuaz)}
+.sa .p{color:var(--mavi);font-weight:600;padding-top:3px}.sa .p.az{color:var(--soft);font-weight:400}
+.sa .t{font-weight:700;font-size:16px}
+.sa.ilk .s{font-weight:700}
+.dakika{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px;height:56px;align-items:end;margin-top:12px;border-bottom:2px solid var(--rule)}
+.dakika i{border-radius:4px 4px 0 0;min-height:0}
+.eks{display:flex;justify-content:space-between;font-size:13px;color:var(--soft);margin-top:4px}
+.git{display:grid;grid-template-columns:auto 1fr 20px;gap:14px;align-items:center;color:inherit;text-decoration:none;padding:14px 0;border-top:1px solid var(--rule)}
+.git:last-of-type{border-bottom:1px solid var(--rule)}
+.git b{display:block;line-height:1.3}
+.git .rozet{width:64px;height:56px;border-radius:14px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:21px;background:var(--dolgu)}
+.git .rozet.tk{background:light-dark(#0c7480,#0a5b65)}.git .rozet svg{width:28px;height:28px}
+svg.i{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.not{margin-top:28px;font-size:14px;line-height:1.45;color:var(--soft)}.not a{color:var(--mavi)}
+
+/* radar */
+.map{position:relative;margin:4px auto 0;max-width:720px;overflow:hidden}
+.map svg,.map canvas{position:absolute;inset:-2px;width:calc(100% + 4px);height:calc(100% + 4px);display:block}
+.map text{font-family:Figtree,system-ui,sans-serif;font-weight:600;paint-order:stroke;stroke-linejoin:round}
+#stamp{position:absolute;left:14px;top:10px;border-radius:12px;padding:6px 13px 7px;line-height:1.2;font-size:14px;font-weight:600;background:var(--bg);color:var(--ink)}
+#stamp b{display:block;font-size:27px;font-weight:800;letter-spacing:-.02em}
+#stamp.sim{background:var(--kdolgu);color:#fff}
+.play{display:grid;grid-template-columns:52px 1fr;gap:14px;align-items:center;padding-top:14px}
+#oynat{width:52px;height:52px;border-radius:50%;border:0;background:var(--dolgu);color:#fff;display:grid;place-items:center}
+#oynat svg{width:24px;height:24px;fill:currentColor}
+input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:44px;margin:0;background:none;font-size:16px}
+input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:5px;background:linear-gradient(90deg,var(--dolgu) var(--s,40%),var(--kirmizi) var(--s,40%))}
+input[type=range]::-moz-range-track{height:10px;border-radius:5px;background:linear-gradient(90deg,var(--dolgu) var(--s,40%),var(--kirmizi) var(--s,40%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;margin-top:-9px;background:var(--bg);border:4px solid var(--ink)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--bg);border:4px solid var(--ink)}
+.play .eks{margin:-6px 0 0;font-weight:600}
+.skala{display:grid;grid-template-columns:repeat(8,1fr);margin-top:16px;font-size:13px;color:var(--soft)}
+.skala span::before{content:"";display:block;height:9px;background:var(--c);margin-bottom:3px}
+.yorum p{padding-top:10px}.yorum p:first-child{font-size:19px;font-weight:600;line-height:1.35}
+.ilc{all:unset;box-sizing:border-box;display:grid;grid-template-columns:104px 1fr;gap:10px;align-items:center;width:100%;min-height:36px;cursor:pointer;font-size:15px}
+.ilc span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ilc[aria-pressed=true]{font-weight:800}
+.ilc:focus-visible{outline:3px solid var(--mavi)}
+.hucre{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;height:20px}.hucre i{background:var(--surf);border-radius:3px}
+.ilceks{margin-left:114px}
+
+/* kar */
+.karust{padding-top:14px;padding-bottom:24px}
+.karust p:not(.buyuk){margin-top:10px;font-size:16px;opacity:.94}
+.uclu{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:22px}
+.uclu div{border-top:3px solid rgb(255 255 255/.45);padding-top:8px;font-size:14px;line-height:1.35}
+.uclu b{display:block;font-size:34px;font-weight:800;line-height:1.1;letter-spacing:-.03em}
+.takvim{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:20px}
+.takvim>span{text-align:center;font-size:13px;color:var(--soft);font-weight:600}
+.gn{all:unset;box-sizing:border-box;cursor:pointer;height:56px;border-radius:10px;padding:5px 0 0;white-space:nowrap;text-align:center;font-size:13px;line-height:1.3;background:color-mix(in oklab,var(--dolgu) var(--k),var(--surf));font-variant-numeric:tabular-nums}
+.gn b{display:block;font-size:17px;font-weight:800;line-height:1.25}
+.gn.ak{color:#fff}.gn.win{box-shadow:0 0 0 3px var(--kirmizi)}
+.gn.bos{background:none;border:1.5px dashed var(--rule);color:var(--soft)}
+.gn[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:1px}
+.gn:focus-visible{outline:3px solid var(--mavi)}
+.anahtar{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--soft);margin-top:12px;align-items:center}
+.anahtar i{display:inline-block;width:64px;height:10px;border-radius:5px;margin:0 6px;background:linear-gradient(90deg,var(--surf),var(--dolgu))}
+.anahtar u{display:inline-block;width:13px;height:13px;border-radius:4px;border:3px solid var(--kirmizi);margin-right:6px;vertical-align:-2px}
+.pick{background:var(--surf);border-radius:20px;padding:18px;margin-top:18px}
+.pick h3{font-size:18px;font-weight:700}
+.kiyas{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:center;margin:12px 0 4px}
+.kiyas b{font-size:26px;font-weight:800;line-height:1;text-align:right;letter-spacing:-.02em}.kiyas b+div{font-size:14px}
+.kiyas .n{font-size:18px;color:var(--soft)}
+.kiyas i{display:block;height:12px;border-radius:6px;background:var(--dolgu);min-width:3px;margin-bottom:2px}.kiyas .g i{background:var(--soft)}
+.et{display:grid;grid-template-columns:24px 1fr;gap:10px;padding-top:12px;font-size:15px;line-height:1.42}
+.et i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;line-height:1;color:#fff;background:var(--soft)}
+.et i.a{background:var(--dolgu)}.et i.e{background:var(--kdolgu)}.et i.o{color:var(--bg)}
 details{border-top:1px solid var(--rule)}details:last-of-type{border-bottom:1px solid var(--rule)}
-summary{padding:12px 0;min-height:44px;cursor:pointer;font-weight:600}
-details p{color:var(--soft)}
-.empty{min-height:50vh;display:grid;align-content:center}
+summary{list-style:none;display:grid;grid-template-columns:1fr auto 18px;gap:12px;align-items:center;padding:12px 0;min-height:52px;cursor:pointer;font-weight:600;line-height:1.3}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";width:9px;height:9px;border:solid var(--soft);border-width:0 2.4px 2.4px 0;transform:rotate(45deg);margin:-5px 0 0 3px}details[open] summary::after{transform:rotate(225deg);margin-top:5px}
+details p{padding-bottom:16px;color:var(--soft)}
+.etk{font-size:13px;font-weight:700;border-radius:20px;padding:4px 11px;background:var(--surf);color:var(--soft);white-space:nowrap}
+.etk.iyi{background:var(--dolgu);color:#fff}.etk.kotu,.etk.tamam{background:var(--kdolgu);color:#fff}.etk.yakin{background:light-dark(#0c7480,#0f7d89);color:#fff}
+
+/* takip */
+.takust{padding-top:14px}.takust p:not(.buyuk){margin-top:8px;font-size:16px;opacity:.94}
+.adim{display:grid;grid-template-columns:36px 1fr;gap:14px;position:relative;padding-bottom:24px}
+.adim:not(:last-child)::before{content:"";position:absolute;left:16.5px;top:36px;bottom:0;width:3px;background:var(--rule)}
+.no{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--surf);color:var(--ink)}
+.no.tamam{background:var(--kdolgu);color:#fff}.no.yakin{background:light-dark(#0c7480,#0f7d89);color:#fff}.no.yok{border:2px dashed var(--rule);background:none}
+.adim .bs{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;min-height:36px}.adim h3{font-size:18px;font-weight:700;line-height:1.25}
+.adim dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:4px 0 6px;font-size:15px;line-height:1.42}.adim dt{color:var(--soft)}.adim dd{margin:0;font-weight:600}
+
+nav{position:fixed;z-index:5;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--rule);display:grid;grid-template-columns:repeat(4,1fr);padding:0 max(8px,calc(50vw - 360px)) env(safe-area-inset-bottom,0px)}
+nav a{display:grid;justify-items:center;gap:1px;padding:7px 0 8px;color:var(--soft);text-decoration:none;font-size:13px;font-weight:600}
+nav span{display:grid;place-items:center;width:56px;height:30px;border-radius:15px}
+nav svg{width:23px;height:23px}
+nav a[aria-current]{color:var(--ink)}nav a[aria-current] span{background:var(--dolgu);color:#fff}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
 <body>
 <main>
-<div class="top">
-  <select id="ilce" aria-label="İlçe"></select>
-  <button id="yenile">Güncelle</button>
+<div class="ust" id="ust" data-t="simdi">
+  <div class="ic">
+    <div class="bas">
+      <div><select id="ilce" aria-label="İlçe"></select><h1 id="ad" hidden></h1><p id="durum" role="status">Veriler yükleniyor…</p></div>
+      <button id="yenile" aria-label="Güncelle"><svg class="i" viewBox="0 0 24 24"><path d="M20 11.5A8 8 0 1 0 18 17.3M20.5 5.5v6h-6"/></svg></button>
+    </div>
+    <div id="uyari" class="uyari" hidden></div>
+  </div>
+  <div class="sahne" data-u="simdi"><div class="ic hava"><span class="der num" id="der"></span><p class="ne" id="ne">Yükleniyor</p><p class="ek" id="ek"></p></div><svg id="cizim" viewBox="0 0 390 460" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg></div>
+  <div data-u="radar" hidden><div class="map" id="rmap" style="aspect-ratio:1"><svg id="rland" viewBox="0 0 504 504" aria-hidden="true"></svg><canvas id="rcan" width="504" height="504" role="img" aria-label="Radar haritası"></canvas><svg id="rtop" viewBox="0 0 504 504" aria-hidden="true"></svg><div id="stamp" class="num"></div></div></div>
+  <div class="ic karust" data-u="kar" hidden><p class="buyuk" id="hukum" role="heading" aria-level="2"></p><p id="hukum2"></p><div class="uclu" id="uclu"></div></div>
+  <div data-u="takip" hidden><div class="ic takust"><p class="buyuk" id="tbas" role="heading" aria-level="2"></p><p id="tbas2"></p></div><div class="map" style="aspect-ratio:1120/880"><svg id="tmap" viewBox="-560 -545 1120 880" role="img" aria-label="Takip noktaları haritası"></svg></div></div>
 </div>
-<p id="durum" class="soft small" role="status" style="margin:8px 0 0">Veriler yükleniyor…</p>
-<div id="uyari" class="warn" hidden></div>
 
-<section id="s-simdi">
-  <h1 id="ozet">Yükleniyor</h1>
-  <p id="ozet2" class="soft"></p>
-  <div id="saatler"></div>
-  <button id="hepsi" class="wide" hidden>48 saatin tamamını göster</button>
+<section id="s-simdi" class="ic">
+  <h2>Saat saat yağış</h2>
+  <p class="soft small">Miktar (mm, karda cm), olasılık, sıcaklık</p>
+  <div class="scroll serit num" id="saatler" tabindex="0" aria-label="48 saatlik yağış, yana kaydır"></div>
+  <div id="d3"><h2>Önümüzdeki 3 saat, radardan</h2><p class="soft small" id="d3t"></p><div class="dakika" id="dakika"></div><div class="eks num" id="deks"></div></div>
+  <h2 style="margin-bottom:12px">Kar ne durumda?</h2>
+  <a class="git" href="#kar"><span class="rozet num" id="gk"></span><span id="gkt"></span><svg class="i" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></a>
+  <a class="git" href="#takip"><span class="rozet tk"><svg class="i" viewBox="0 0 24 24"><path d="M12 21.5s7-6.3 7-11.7a7 7 0 0 0-14 0c0 5.4 7 11.7 7 11.7Z"/><circle cx="12" cy="9.8" r="2.5"/></svg></span><span id="gtt"></span><svg class="i" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></a>
+  <p class="not" id="not1"></p>
 </section>
 
-<section id="s-radar" hidden>
-  <div class="map" id="rmap"><svg id="rland" viewBox="0 0 504 504" aria-hidden="true"></svg><canvas id="rcan" width="504" height="504" role="img" aria-label="Radar haritası"></canvas><svg id="rtop" viewBox="0 0 504 504" aria-hidden="true"></svg><div class="stamp" id="stamp"></div></div>
-  <div class="play"><button id="oynat" aria-label="Oynat">Oynat</button><input type="range" id="kare" min="0" max="0" value="0" aria-label="Zaman"></div>
-  <div class="scale" id="skala"></div>
-  <h2>Radar ne gösteriyor?</h2>
-  <ul class="plain" id="ryorum"></ul>
-  <h2>İlçelere varış</h2>
-  <ul class="plain" id="rilce"></ul>
+<section id="s-radar" class="ic" hidden>
+  <div class="play"><button id="oynat" aria-label="Oynat"></button><div><input type="range" id="kare" min="0" max="0" value="0" aria-label="Zaman"><div class="eks num"><span id="e0"></span><span style="color:var(--mavi)">gözlem</span><span style="color:var(--kirmizi)">simülasyon</span><span id="e1"></span></div></div></div>
+  <div class="skala num" id="skala"></div>
+  <h2>Radar yorumu</h2>
+  <div class="yorum" id="ryorum"></div>
+  <h2>Hangi ilçeye ne zaman?</h2>
+  <p class="soft small" style="margin-bottom:8px">Her kutu 10 dakika; renkler yukarıdaki ölçekle aynı.</p>
+  <div id="rilce"></div><div class="eks ilceks num" id="ieks"></div>
   <h2>Simülasyon ne kadar tutuyor?</h2>
   <p id="rbasari" class="soft"></p>
-  <p class="soft small">Radar gözlemi: <a href="https://www.mgm.gov.tr/sondurum/radar.aspx?rG=anm&amp;rR=34C" style="color:var(--sky)">MGM İstanbul radarı</a>. Simülasyon yağışı yalnızca taşır; yeni oluşacak yağışı göremez.</p>
+  <p class="not">Radar gözlemi: <a href="https://www.mgm.gov.tr/sondurum/radar.aspx?rG=anm&amp;rR=34C">MGM İstanbul radarı</a>. Simülasyon yağışı yalnızca taşır; yeni oluşacak yağışı göremez. <span id="not2"></span></p>
 </section>
 
-<section id="s-kar" hidden>
-  <h1 id="hukum"></h1>
-  <p id="hukum2"></p>
-  <p id="degisim" class="soft"></p>
-  <div class="chart" id="grafik"></div>
-  <div class="axis" id="eksen"></div>
-  <div class="key"><span style="--c:var(--sky)">Kar olasılığı</span><span style="--c:var(--pink)">Potansiyel penceresi</span><span style="--c:#fff">O günün normali</span></div>
+<section id="s-kar" class="ic" hidden>
+  <div class="takvim num" id="takvim"></div>
+  <div class="anahtar"><span>%0<i></i>%50 ve üstü</span><span id="winkey"><u></u>Potansiyel penceresi</span></div>
   <div class="pick" id="gun" aria-live="polite"></div>
   <div id="pencere"></div>
-  <h2>Uzman değerlendirmesi</h2>
+  <h2 style="margin-bottom:10px">Uzman değerlendirmesi</h2>
   <div id="paragraf"></div>
-  <h2>Büyük ölçek sinyalleri</h2>
+  <h2 style="margin-bottom:10px">Büyük ölçek sinyalleri</h2>
   <div id="sinyal"></div>
+  <p class="not" id="not3"></p>
 </section>
 
-<section id="s-takip" hidden>
-  <h1 id="t-baslik"></h1>
-  <div class="map" style="aspect-ratio:1120/900"><svg id="tmap" viewBox="-560 -560 1120 900" role="img" aria-label="Takip noktaları haritası"></svg></div>
-  <div class="key"><span style="--c:var(--pink)">Koşul oluştu</span><span style="--c:var(--sky)">Yaklaşıyor</span><span style="--c:var(--land)">Uzak</span></div>
-  <h2>Kar gelirken sıra böyle işler</h2>
+<section id="s-takip" class="ic" hidden>
+  <h2 style="margin:26px 0 16px">Kar gelirken sıra böyle işler</h2>
   <div id="adim"></div>
+  <p class="not" id="not4" style="margin-top:4px"></p>
 </section>
 </main>
 <nav aria-label="Bölümler">
-  <a href="#simdi"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>Şimdi</a>
-  <a href="#radar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12 18.4 5.6"/></svg>Radar</a>
-  <a href="#kar"><svg viewBox="0 0 24 24"><path d="M12 2.5v19M3.8 7.2l16.4 9.6M20.2 7.2 3.8 16.8M9.5 4 12 6.4 14.5 4M9.5 20l2.5-2.4 2.5 2.4"/></svg>Kar</a>
-  <a href="#takip"><svg viewBox="0 0 24 24"><path d="M12 21.5s7-6.3 7-11.7a7 7 0 0 0-14 0c0 5.4 7 11.7 7 11.7Z"/><circle cx="12" cy="9.8" r="2.5"/></svg>Takip</a>
+  <a href="#simdi"><span><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span>Şimdi</a>
+  <a href="#radar"><span><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.2"/><path d="M12 12 18.4 5.6"/></svg></span>Radar</a>
+  <a href="#kar"><span><svg class="i" viewBox="0 0 24 24"><path d="M12 2.5v19M3.8 7.2l16.4 9.6M20.2 7.2 3.8 16.8M9.5 4 12 6.4 14.5 4M9.5 20l2.5-2.4 2.5 2.4"/></svg></span>Kar</a>
+  <a href="#takip"><span><svg class="i" viewBox="0 0 24 24"><path d="M12 21.5s7-6.3 7-11.7a7 7 0 0 0-14 0c0 5.4 7 11.7 7 11.7Z"/><circle cx="12" cy="9.8" r="2.5"/></svg></span>Takip</a>
 </nav>
 <script src="harita.js"></script>
+<script src="sahne.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
