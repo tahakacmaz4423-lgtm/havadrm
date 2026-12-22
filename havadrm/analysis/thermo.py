@@ -61,3 +61,13 @@ def compass_tr(direction_deg: float) -> str:
     """Türkçe pusula (K=kuzey, D=doğu, G=güney, B=batı)."""
     i = int((float(direction_deg) % 360) / 22.5 + 0.5) % 16
     return _COMPASS[i]
+
+
+_UZUN = {"K": "kuzey", "D": "doğu", "G": "güney", "B": "batı", "KD": "kuzeydoğu", "GD": "güneydoğu", "GB": "güneybatı",
+         "KB": "kuzeybatı"}
+
+
+def compass_uzun(direction_deg: float) -> str:
+    """Sekiz yönün açık adı (cümle içinde kullanmak için)."""
+    i = int((float(direction_deg) % 360) / 45 + 0.5) % 8
+    return _UZUN[("K", "KD", "D", "GD", "G", "GB", "B", "KB")[i]]

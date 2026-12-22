@@ -31,7 +31,7 @@ const SAHNE = (() => {
     if (wet) {
       const n = kar ? 46 : 60; let s = "";
       for (let k = -1; k < 4; k++) for (let i = 0; i < n; i++) { const x = -200 + ((i * 137) % 800), y = k * 120 + ((i * 53) % 120); s += kar ? `<circle cx="${x}" cy="${y}" r="${1.4 + (i % 4) * 0.7}"/>` : `<path d="M${x} ${y}l-3 13"/>`; }
-      yag = `<g class="dus${kar ? " k" : ""}" ${kar ? 'fill="#fff" opacity=".9"' : 'stroke="#dbe9f5" stroke-width="1.5" stroke-linecap="round" opacity=".5"'}>${s}</g>`;
+      yag = `<defs><linearGradient id="yz" x2="0" y2="1"><stop offset=".3" stop-color="#fff" stop-opacity=".25"/><stop offset=".55" stop-color="#fff"/></linearGradient><mask id="ym" maskUnits="userSpaceOnUse" x="-420" y="0" width="1240" height="470"><rect x="-420" width="1240" height="470" fill="url(#yz)"/></mask></defs><g mask="url(#ym)"><g class="dus${kar ? " k" : ""}" ${kar ? 'fill="#fff" opacity=".9"' : 'stroke="#dbe9f5" stroke-width="1.5" stroke-linecap="round" opacity=".5"'}>${s}</g></g>`;
     }
     const cam = gece || ad === "alaca" ? "#ffd27a" : "#cfe4f0";
     el.innerHTML = `<defs><linearGradient id="su" x2="0" y2="1"><stop stop-color="${c[6]}"/><stop offset="1" stop-color="${c[7]}"/></linearGradient></defs>

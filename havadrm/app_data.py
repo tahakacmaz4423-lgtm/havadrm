@@ -1,7 +1,8 @@
 """Kişisel uygulamanın veri belgelerini üretir (her biri ayrı JSON dosyası).
 
   python -m havadrm uygulama --parca radar   → radar_info, radar_past, radar_sim, hourly   (hafif, sık)
-  python -m havadrm uygulama --parca kar     → snow, history                               (ağır, günde 2)
+  python -m havadrm uygulama --parca kar     → snow, history, gozlem                       (ağır, günde 1)
+  --gecmis DOSYA: önceki raporlar; bildirim kararı bunlara göre verilir
 Başarısız olan parça için dosya yazılmaz; uygulama son sağlam veriyi yaşıyla birlikte göstermeyi sürdürür.
 """
 from __future__ import annotations
@@ -16,7 +17,7 @@ import numpy as np
 from PIL import Image
 
 from . import net
-from .analysis import hourly, nowcast, watch
+from .analysis import hourly, karne, nowcast, watch
 from .config import today_local
 from .net import FetchError
 from .report import _nan_to_none, build_report
@@ -131,15 +132,22 @@ def snow_docs(errors: list[str]) -> dict[str, dict]:
     hist = {"date": today, "generated": rep["generated"], "verdict": com.get("verdict"),
             "aday": {k: (com.get("aday") or {}).get(k) for k in ("start", "end", "peak", "p", "base")},
             "p": {d["date"]: d["p"] for d in days if d["source"] != "rejim"}, "base": {d["date"]: d["base"] for d in days}}
-    return {"snow": doc, "history": hist}
+    out = {"snow": doc, "history": hist}
+    try:
+        out["gozlem"] = karne.observed(today_local())
+    except (FetchError, KeyError, ValueError) as e:
+        errors.append(f"Gerçekleşen kar (karne): {e}")
+    return out
 
 
 PATHS = {"radar_info": "radar/info", "radar_past": "radar/past", "radar_sim": "radar/sim", "hourly": "forecast/hourly",
-         "snow": "forecast/snow"}
+         "snow": "forecast/snow", "gozlem": "forecast/gozlem"}
 
 
-def build(part: str, out: str) -> dict:
-    """Belgeleri yazar; {files: [{path, file_path, bytes}], errors, partial} döner.
+def build(part: str, out: str, history: str | None = None) -> dict:
+    """Belgeleri yazar; {files: [{path, file_path, bytes}], errors, partial, bildirim} döner.
+
+    bildirim: telefona gönderilmeye değer değişiklik varsa metni, yoksa None (eksik raporda hep None).
 
     partial: kar raporunda ağır kaynakların çoğu eksik; daha yeni tarihli tam bir rapor varsa üzerine yazılmamalı.
     """
@@ -166,4 +174,7 @@ def build(part: str, out: str) -> dict:
         f = dst / f"{k}.json"
         f.write_text(json.dumps(_nan_to_none(d), ensure_ascii=False, separators=(",", ":")))
         manifest.append({"path": path, "file_path": str(f.resolve()), "bytes": f.stat().st_size})
-    return {"files": manifest, "errors": all_errors, "partial": partial}
+    note = None
+    if history and not partial and "history" in docs:
+        note = karne.alert(docs["history"][1], karne.read_history(history))
+    return {"files": manifest, "errors": all_errors, "partial": partial, "bildirim": note}

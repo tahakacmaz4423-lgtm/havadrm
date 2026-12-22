@@ -12,10 +12,46 @@ const COL = ["#6fb9ee", "#2f8be0", "#1f5bd0", "#17a05a", "#f0c000", "#f28500", "
 const LABEL = ["0,1", "0,3", "0,8", "2", "4", "8", "16", "32"];
 const renk = (r) => COL[ESIK.filter((e) => r >= e).length - 1];
 const virgul = (t) => esc(t).replace(/(\d)\.(\d+)(?=\s?(?:°C|×|m\/s))/g, "$1,$2").replace(/\b(\d+)\.(\d)\b/g, "$1,$2").replace(/-(?=\d+(?:,\d+)?\s?°C)/g, "−");
+// --- terim sözlüğü: metindeki ilk geçişe dokununca açıklama açılır -------------------
+const SOZ = {
+  h850: ["850 hPa", "Yaklaşık 1500 metre yükseklik. Yağışın kar mı yağmur mu olacağını en iyi buradaki sıcaklık gösterir. İstanbul'da kar için genelde −5°C ve altı gerekir."],
+  h500: ["500 hPa", "Yaklaşık 5,5 kilometre yükseklik. Hava sistemlerini taşıyan büyük akım burada izlenir."],
+  h10: ["10 hPa", "Yaklaşık 30 kilometre yükseklik, stratosfer. Kutup rüzgarının gücü burada ölçülür."],
+  oluk: ["Oluk", "Yüksekte güneye sarkan soğuk hava dalgası. Üzerimize gelirse bulut ve yağış getirir."],
+  blok: ["Blok", "Haftalarca yerinden kıpırdamayan yüksek basınç. Batıdan gelen ılık havayı durdurur, kenarından soğuk havayı güneye indirir."],
+  mjo: ["MJO", "Hint Okyanusu'ndan Pasifik'e 30–60 günde ilerleyen dev fırtına alanı. Bulunduğu yere 1–8 arası faz denir; etkisi bize haftalar sonra ulaşır."],
+  ao: ["AO", "Arktik Salınım. Artı ise soğuk kutupta kalır, eksi ise güneye sarkar. Eksi olması tek başına Türkiye'ye kar getirmez."],
+  nao: ["NAO", "Kuzey Atlantik Salınımı: İzlanda ile Azor Adaları arasındaki basınç farkı. Avrupa'ya ılık mı soğuk mu hava geleceğini etkiler."],
+  vorteks: ["Kutup vorteksi", "Kışın kutbun üzerinde dönen çok soğuk rüzgar halkası. Zayıflayınca soğuk güneye kaçabilir; geçmişte bu soğuk önce Batı Avrupa'ya indi."],
+  uye: ["Model üyesi", "Tahmin tek seferde değil, küçük farklarla onlarca kez çalıştırılır. Her çalıştırma bir üyedir. Üyelerin %30'u kar veriyorsa ham olasılık %30'dur."],
+  gefs: ["GEFS", "Amerikan hava tahmin modeli. Burada 35 güne kadar 31 üyesiyle kullanılıyor."],
+  ecmwf: ["ECMWF", "Avrupa hava tahmin modeli. İlk 15 günde günlük, 46 güne kadar haftalık tahmini kullanılıyor."],
+  dbz: ["dBZ", "Radarın yağıştan aldığı yankının gücü. 20 civarı hafif, 40 ve üstü kuvvetli yağıştır."],
+};
+const SOZ_RE = [["h850", /850 hPa/], ["h500", /500 hPa/], ["h10", /(?<!\d)10 hPa/], ["oluk", /(?<!\p{L})olu[kğ]\p{L}*/u], ["blok", /(?<!\p{L})[Bb]lo[kğ]\p{L}*/u], ["mjo", /MJO/], ["nao", /NAO/], ["ao", /(?<!\p{L})AO/u], ["vorteks", /(?<!\p{L})[Vv]orteks\p{L}*/u], ["uye", /(?<!\p{L})(?:model )?üye\p{L}*/u], ["gefs", /GEFS/], ["ecmwf", /ECMWF/], ["dbz", /dBZ/]];
+// Girdi kaçışlanmış metindir; yer tutucu kullanılır ki bir terim başka terimin düğmesine denk gelmesin
+function terim(h) {
+  const b = [];
+  for (const [k, re] of SOZ_RE) h = h.replace(re, (m) => { b.push(`<button type="button" class="trm" data-z="${k}">${m}</button>`); return `\u0001${b.length - 1}\u0002`; });
+  return h.replace(/\u0001(\d+)\u0002/g, (_, n) => b[+n]);
+}
+const metin = (t) => terim(virgul(t));
+document.addEventListener("click", (e) => {
+  const z = e.target.closest && e.target.closest(".trm"); if (!z) return;
+  [$("sozad").textContent, $("sozmetin").textContent] = SOZ[z.dataset.z]; $("sozluk").showModal();
+});
+$("sozluk").onclick = (e) => { if (e.target === $("sozluk") || e.target.id === "sozkapat") $("sozluk").close(); };
+
 // Uygulamadaki güncelleme görevlerinin kimlikleri meta/ayar belgesinden okunur
-const D = { info: null, past: null, sim: null, hourly: null, snow: null, hist: [], ayar: null, mr: null, mk: null };
+const D = { info: null, past: null, sim: null, hourly: null, snow: null, gozlem: null, hist: [], ayar: null, mr: null, mk: null };
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* yok say */ } } };
-let ilce = store.get("ilce") || "fatih", frames = [], fi = 0, timer = null, secili = null, bekle = 0;
+let ilce = store.get("ilce") || "fatih", frames = [], fi = 0, timer = null, secili = null, hata = "";
+const acilis = Date.now();
+// Sürmekte olan güncellemeler; uygulama kapatılıp açılsa da hatırlanır
+const SURE = { radar: 8, kar: 20 }, is = { radar: 0, kar: 0 }, sonuc = { radar: "", kar: "" };
+for (const p in is) { const t = +store.get("is-" + p) || 0; if (Date.now() - t < SURE[p] * 60000) is[p] = t; }
+const parca = (t) => (t === "kar" || t === "takip" ? "kar" : "radar");
+const isle = (p, t) => { is[p] = t; store.set("is-" + p, t); };
 
 // --- sekmeler ---------------------------------------------------------------
 const TABS = ["simdi", "radar", "kar", "takip"];
@@ -27,8 +63,7 @@ function goster() {
   if (t !== "radar") dur();
   $("ust").dataset.t = t;
   for (const e of document.querySelectorAll("[data-u]")) e.hidden = e.dataset.u !== t;
-  const yer = t === "simdi" || t === "radar";
-  $("ilce").hidden = !yer; $("ad").hidden = yer; $("ad").textContent = t === "kar" ? "35 günlük kar görünümü" : "Nereyi izlemeli?";
+  $("ad").hidden = parca(t) === "radar"; $("ad").textContent = t === "kar" ? "35 günlük kar görünümü" : "Nereyi izlemeli?";
   durum();
   scrollTo(0, 0);
 }
@@ -37,19 +72,40 @@ addEventListener("hashchange", goster);
 // --- veri yaşı ve uyarılar ----------------------------------------------------
 const yas = (iso) => (Date.now() - new Date(iso)) / 60000;
 const yasTxt = (m) => (m < 1.5 ? "az önce" : m < 90 ? Math.round(m) + " dk önce" : m < 2880 ? Math.round(m / 60) + " saat önce" : Math.round(m / 1440) + " gün önce");
+// Son rapor denemesi sonuçsuz kaldıysa nedeni; uygulama kapatılıp açılsa da görünsün diye veriden çıkarılır
+function basarisiz() {
+  const m = D.mk; if (!m || !D.snow) return "";
+  const son = new Date(m.generated), e = m.errors || [];
+  if (son - new Date(D.snow.generated) < 1800e3) return "";
+  const bas = `${gunKisa(son) === gunKisa(new Date()) ? "" : gunKisa(son) + " "}${saat(son)} denemesinde yeni rapor çıkmadı`;
+  if (!e.some((x) => /Daily API/.test(x))) return `${bas}: bazı kaynaklar yanıt vermedi. Önceki rapor duruyor, tekrar deneyebilirsin.`;
+  const acil = new Date(son); acil.setUTCHours(24, 0, 0, 0);  // kaynağın günlük sınırı 00:00 UTC'de sıfırlanır
+  return `${bas}: ücretsiz veri kaynağının günlük sınırı dolmuştu. Önceki rapor duruyor. ${Date.now() < acil ? `Saat ${saat(acil)}'ten sonra tekrar dene.` : "Sınır açıldı, şimdi tekrar deneyebilirsin."}`;
+}
 function durum() {
   const t = tab(), kar = t === "kar" || t === "takip";
   const doc = kar ? D.snow : t === "radar" ? D.info : D.hourly;
   const ref = doc && (t === "radar" ? doc.radar_time : doc.generated);
-  $("yenile").classList.toggle("don", !!bekle);
-  if (bekle) $("durum").textContent = "Yeni veriler hazırlanıyor, 1–5 dakika sürer";
-  else if (!ref) $("durum").textContent = "Henüz veri yok";
-  else $("durum").textContent = (t === "radar" ? "Radar görüntüsü " : "Güncelleme ") + saat(new Date(ref)) + ", " + yasTxt(yas(ref));
+  const p = parca(t), dk = Math.floor((Date.now() - is[p]) / 60000);
+  if (is[p] && dk >= SURE[p]) { isle(p, 0); sonuc[p] = "Yeni veri gelmedi. Biraz sonra tekrar dene."; }
+  const s = !!is[p], sur = dk < 1 ? "az önce başladı" : dk + " dakikadır sürüyor";
+  $("yenile").classList.toggle("don", s); $("yenile").disabled = s;
+  $("durum").textContent = hata || (!ref ? (Date.now() - acilis < 10000 ? "Veriler yükleniyor…" : "Henüz veri yok") : (t === "radar" ? "Radar görüntüsü " : t === "simdi" ? "Güncelleme " : "Rapor ") + saat(new Date(ref)) + ", " + yasTxt(yas(ref)));
+  // Kar raporunu elle alma düğmesi
+  const olmadi = basarisiz(); $("raporalt").classList.toggle("dikkat", !is.kar && !sonuc.kar && !!olmadi);
+  $("rapor").disabled = !!is.kar; $("rapor").textContent = is.kar ? "Rapor hazırlanıyor" : "Yeni kar raporu al";
+  $("raporalt").textContent = is.kar ? `Yaklaşık 2–15 dakika; ${sur}. Uygulamayı kapatabilirsin, rapor yine gelir.` : sonuc.kar || olmadi || "Her sabah 08:41'de kendiliğinden gelir; istediğin an buradan da alabilirsin. Saatlik tahmin ve radar da birlikte yenilenir.";
   let w = "";
-  if (ref && !kar && yas(ref) > 75) w = t === "radar" ? "Bu radar görüntüsü eski. Sağ üstten güncelle." : "Bu tahmin eski. Sağ üstten güncelle.";
-  if (ref && kar && yas(ref) > 26 * 60) w = "Kar raporu bir günden eski.";
-  $("uyari").hidden = !w; $("uyari").textContent = w;
-  const eksik = (m) => { const a = m && m.errors ? [...new Set(m.errors.map((e) => e.split(":")[0]))] : []; return a.length ? "Bu güncellemede alınamayan kaynak: " + a.join(", ") + "." : ""; };
+  if (s && p === "radar") w = `Yeni veri hazırlanıyor, 1–5 dakika; ${sur}.`;
+  else if (s && t === "takip") w = `Yeni rapor hazırlanıyor; ${sur}.`;
+  else if (sonuc[p] && t !== "kar") w = sonuc[p];
+  else if (ref && p === "radar" && yas(ref) > 75) w = (t === "radar" ? "Radar görüntüsü " : "Tahmin ") + yasTxt(yas(ref)) + " alındı";
+  else if (ref && t === "takip" && yas(ref) > 26 * 60) w = "Kar raporu bir günden eski";
+  $("uyari").hidden = !w; $("uyari").innerHTML = w ? `<span>${esc(w)}</span>${s ? "" : '<button type="button">Güncelle</button>'}` : "";
+  const ub = $("uyari").querySelector("button"); if (ub) ub.onclick = guncelle;
+  for (const [k, v] of [["simdi", D.hourly], ["radar", D.info], ["kar", D.snow], ["takip", D.snow]]) $("s-" + k).toggleAttribute("data-bos", !v);
+  $("tharita").hidden = !D.snow; $("stamp").hidden = !frames.length; $("ilce").hidden = !D.hourly || p !== "radar";
+  const eksik = (m) => { const a = m && m.errors ? [...new Set(m.errors.map((e) => e.split(":")[0]))] : []; return !a.length ? "" : a.length > 3 ? `Bu güncellemede ${a.length} kaynaktan veri alınamadı; eldekilerle hazırlandı.` : "Bu güncellemede alınamayan kaynak: " + a.join(", ") + "."; };
   $("not2").textContent = eksik(D.mr); $("not3").textContent = $("not4").textContent = eksik(D.mk);
   $("not1").textContent = (D.hourly ? `Kaynak: ${(D.hourly.sources || []).join(", ") || "yalnız radar"}${D.hourly.radar_time ? "; ilk 3 saatte MGM radarı" : ""}. ` : "") + eksik(D.mr);
 }
@@ -77,7 +133,7 @@ function simdi() {
   const bas = a >= 0 && new Date(rows[a].t), son = a >= 0 && new Date(+new Date(rows[b - 1].t) + 3600e3), mik = (tur === "kar" ? `${num(cm)} cm` : `${num(mm)} mm`);
   $("der").textContent = n0.temp == null ? "" : derece(n0.temp);
   $("ne").textContent = simdiki ? `${TUR[n0.kind] || "Yağış"}, ${saat(son)} civarı bitiyor` : "Şu an yağış yok";
-  $("ek").textContent = (a < 0 ? `${rows.length} saat boyunca yağış beklenmiyor` : simdiki ? `Toplam ${mik}` : `${TUR[tur]} ${gunKisa(bas) === gunKisa(new Date()) ? "bugün" : gunKisa(bas)} ${saat(bas)}–${saat(son)}, ${mik}`) + (n0.ws == null ? "" : `. Rüzgar ${n0.wd} ${Math.round(n0.ws * 3.6)} km/sa`);
+  $("ek").textContent = (a < 0 ? `${rows.length} saat boyunca yağış beklenmiyor` : simdiki ? `Toplam ${mik}` : `${TUR[tur]} ${gunKisa(bas) === gunKisa(new Date()) ? "bugün" : gunKisa(bas)} ${saat(bas)}–${saat(son)}, ${mik}`) + (n0.ws == null ? "" : `. Rüzgar ${esc(YON[n0.wd] || n0.wd)} ${Math.round(n0.ws * 3.6)} km/sa`);
   SAHNE.ciz($("cizim"), $("ust"), n0.kind, new Date());
   // 48 saatlik şerit
   const max = Math.max(1.5, ...rows.map((r) => (r.kind === "kar" ? r.snow : r.mm)));
@@ -132,7 +188,7 @@ async function kareler() {
   $("kare").style.setProperty("--s", 100 * (D.past.frames.length - 1) / (frames.length - 1) + "%");
   $("e0").textContent = saat(frames[0].t); $("e1").textContent = saat(frames[frames.length - 1].t);
   fi = D.past.frames.length - 1;
-  ciz();
+  ciz(); durum();
 }
 function ciz() {
   const f = frames[fi]; if (!f) return;
@@ -166,22 +222,27 @@ function radarUst() {
 }
 function radarIlce() {
   const h = D.hourly; if (!h || !D.info) return;
-  const t0 = +new Date(D.info.radar_time), v = Object.entries(h.districts).filter(([, x]) => x.nowcast), isl = (r) => r.r >= 0.1 && r.p >= 0.3;
-  const sira = v.map(([k, x]) => ({ k, x, i: x.nowcast.findIndex(isl) })).map((o) => ({ ...o, a: o.i < 0 ? 99 : o.i })).sort((p, q) => (q.k === ilce) - (p.k === ilce) || p.a - q.a || p.x.name.localeCompare(q.x.name, "tr"));
-  $("rilce").innerHTML = sira.map(({ k, x }) => { const i = x.nowcast.findIndex(isl), ac = i < 0 ? "3 saat içinde yağış görünmüyor" : `ilk yağış ${saat(new Date(t0 + x.nowcast[i].m * 60000))}`;
-    return `<button class="ilc" data-k="${esc(k)}" aria-pressed="${k === ilce}" aria-label="${esc(x.name)}, ${ac}"><span>${esc(x.name.split(" / ")[0])}</span><span class="hucre">${x.nowcast.map((r) => `<i${isl(r) ? ` style="background:${renk(r.r)}"` : ""}></i>`).join("")}</span></button>`; }).join("");
+  const t0 = +new Date(D.info.radar_time), simdiki = Math.max(0, (Date.now() - t0) / 60000), v = Object.entries(h.districts).filter(([, x]) => x.nowcast);
+  const isl = (r) => r.r >= 0.1 && r.p >= 0.3, ilk = (x) => x.nowcast.findIndex((r) => r.m + 10 > simdiki && isl(r)), n = v[0] ? v[0][1].nowcast : [];
+  const bitti = !n.length || n[n.length - 1].m <= simdiki;
+  $("rilcen").textContent = bitti ? "Bu tablonun 3 saatlik süresi doldu. Güncelleyince yeniden dolar." : "Her kutu 10 dakika; renkler yukarıdaki ölçekle aynı. Soluk kutular geçti.";
+  $("ieks").hidden = bitti;
+  if (bitti) { $("rilce").innerHTML = ""; return; }
+  const sira = v.map(([k, x]) => ({ k, x, i: ilk(x) })).map((o) => ({ ...o, a: o.i < 0 ? 99 : o.i })).sort((p, q) => (q.k === ilce) - (p.k === ilce) || p.a - q.a || p.x.name.localeCompare(q.x.name, "tr"));
+  $("rilce").innerHTML = sira.map(({ k, x, i }) => { const ac = i < 0 ? `${saat(new Date(t0 + n[n.length - 1].m * 60000))} saatine kadar yağış görünmüyor` : `ilk yağış ${saat(new Date(t0 + x.nowcast[i].m * 60000))}`;
+    return `<button class="ilc" data-k="${esc(k)}" aria-pressed="${k === ilce}" aria-label="${esc(x.name)}, ${ac}"><span>${esc(x.name.split(" / ")[0])}</span><span class="hucre">${x.nowcast.map((r) => `<i${r.m + 10 <= simdiki ? ' class="gecti"' : ""}${isl(r) ? ` style="background:${renk(r.r)}"` : ""}></i>`).join("")}</span></button>`; }).join("");
   for (const b of $("rilce").children) b.onclick = () => sec(b.dataset.k);
-  const n = v[0] ? v[0][1].nowcast : [];
-  $("ieks").innerHTML = n.length ? [0, 0.333, 0.667, 1].map((f) => `<span>${saat(new Date(t0 + n[Math.round(f * (n.length - 1))].m * 60000))}</span>`).join("") : "";
+  $("ieks").innerHTML = [0, 0.333, 0.667, 1].map((f) => `<span>${saat(new Date(t0 + n[Math.round(f * (n.length - 1))].m * 60000))}</span>`).join("");
 }
 function radar() {
   const i = D.info;
   if (!i) { $("ryorum").innerHTML = "<p>Radar verisi henüz gelmedi.</p>"; return; }
-  $("ryorum").innerHTML = i.lines.map((l) => `<p>${esc(l)}</p>`).join("") + (i.upstream ? `<p>Gözün İstanbul'un ${esc(YON[i.upstream.dir] || i.upstream.dir)} tarafında olsun: 2 saat içinde gelecek yağış şu an yaklaşık ${esc(i.upstream.km)} km uzakta.</p>` : "");
+  $("ryzaman").textContent = `${saat(new Date(i.radar_time))} görüntüsüne göre`;
+  $("ryorum").innerHTML = i.lines.map((l) => `<p>${terim(esc(l))}</p>`).join("") + (i.upstream ? `<p>Gözün İstanbul'un ${esc(YON[i.upstream.dir] || i.upstream.dir)} tarafında olsun: 2 saat içinde gelecek yağış şu an yaklaşık ${esc(i.upstream.km)} km uzakta.</p>` : "");
   $("rbasari").textContent = i.checks && i.checks.length ? "Aynı radar görüntüleriyle sınandı. " + i.checks.map((c) => `${c.lead} dakika sonrası için yağış alanının ${pct(c.csi)} kadarı örtüştü; yağış yerinde kalsa ${pct(c.persistence)} olurdu`).join(". ") + "." : "Radarda sınama yapacak kadar yağış yok.";
   radarUst(); radarIlce();
 }
-const YON = { K: "kuzey", KD: "kuzeydoğu", D: "doğu", GD: "güneydoğu", G: "güney", GB: "güneybatı", B: "batı", KB: "kuzeybatı" };
+const YON = { K: "kuzey", KKD: "kuzey-kuzeydoğu", KD: "kuzeydoğu", DKD: "doğu-kuzeydoğu", D: "doğu", DGD: "doğu-güneydoğu", GD: "güneydoğu", GGD: "güney-güneydoğu", G: "güney", GGB: "güney-güneybatı", GB: "güneybatı", BGB: "batı-güneybatı", B: "batı", BKB: "batı-kuzeybatı", KB: "kuzeybatı", KKB: "kuzey-kuzeybatı" };
 
 // --- kar -------------------------------------------------------------------------
 function kar() {
@@ -204,12 +265,12 @@ function kar() {
     const m = d.source !== "rejim", k = m ? Math.min(100, Math.round(200 * d.p)) : 0, no = +d.date.slice(8);
     return `<button class="gn${k > 48 ? " ak" : ""}${win(d.date) ? " win" : ""}${m ? "" : " bos"}" style="--k:${k}%" data-d="${esc(d.date)}" aria-label="${esc(tarih(d.date))}, ${m ? pct(d.p) : "model verisi yok"}">${!i || no === 1 ? esc(kisa(d.date)) : no}<b>${m ? pct(d.p) : "–"}</b></button>`; }).join("");
   if (!days.some((d) => d.date === secili)) secili = A ? A.peak : W.length ? W[0].peak : (mod.length ? mod : days).reduce((a, d) => (d.p > a.p ? d : a)).date;
-  for (const b of $("takvim").querySelectorAll("button")) b.onclick = () => { secili = b.dataset.d; gun(); };
-  gun();
+  for (const b of $("takvim").querySelectorAll("button")) b.onclick = () => { secili = b.dataset.d; gun(); $("gun").scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); };
+  gun(); degisim(); karne();
   $("pencere").innerHTML = (c.windows || []).map((w) => `<h2>${esc(tarih(w.start))} – ${esc(tarih(w.end))}: ${esc(w.strength)}</h2><p>${esc(w.text)}</p>`).join("");
-  $("paragraf").innerHTML = (c.paragraphs || []).map((p, i) => { const k = p.indexOf(":"); return `<details${i ? "" : " open"}><summary><span>${esc(p.slice(0, k))}</span><span></span></summary><p>${virgul(p.slice(k + 1).trim())}</p></details>`; }).join("");
+  $("paragraf").innerHTML = (c.paragraphs || []).map((p, i) => { const k = p.indexOf(":"); return `<details${i ? "" : " open"}><summary><span>${esc(p.slice(0, k))}</span><span></span></summary><p>${metin(p.slice(k + 1).trim())}</p></details>`; }).join("");
   const ETK = { lehte: "iyi", destekliyor: "iyi", aleyhte: "kotu" }, AD = { lehte: "Kar lehine", destekliyor: "Kar lehine", aleyhte: "Kar aleyhine", "nötr": "Nötr", "bağlam": "Bilgi" };
-  $("sinyal").innerHTML = (s.signals || []).map((x) => `<details><summary><span>${esc(x.title)}</span><span class="etk ${ETK[x.status] || ""}">${esc(AD[x.status] || x.status)}</span></summary><p>${virgul(x.text)}</p></details>`).join("");
+  $("sinyal").innerHTML = (s.signals || []).map((x) => `<details><summary><span>${esc(x.title)}</span><span class="etk ${ETK[x.status] || ""}">${esc(AD[x.status] || x.status)}</span></summary><p>${metin(x.text)}</p></details>`).join("");
   const en = A ? A : W.length ? days.find((d) => d.date === W[0].peak) : (mod.length ? mod : days).reduce((a, d) => (d.p > a.p ? d : a));
   $("gk").textContent = pct(en.p);
   $("gkt").innerHTML = `<b>${A ? "En potansiyel tarih: " + esc(A.range) : W.length ? "Kar potansiyeli var" : "Belirgin kar sinyali yok"}</b><span class="soft small">${A ? `${esc(A.label)}; normali ${pct(A.base)}` : `35 günün en yükseği ${esc(tarih(en.date))}, o günün normali ${pct(en.base)}`}</span>`;
@@ -223,11 +284,12 @@ function kar() {
   if (t) $("hukum2").textContent = ($("hukum2").textContent + " " + t).trim();
   takip();
 }
-const madde = (L, k) => L.map((t) => `<div class="et">${k}<span>${virgul(t)}</span></div>`).join("");
+const madde = (L, k) => L.map((t) => `<div class="et">${k}<span>${metin(t)}</span></div>`).join("");
 function neden(A, B) {
   if (!A) { $("neden").innerHTML = ""; return; }
-  $("neden").innerHTML = `<h2>Neden ${esc(A.range)}?</h2>` + madde(A.why, '<i class="a">+</i>') + (A.missing.length ? madde(A.missing, '<i class="e">−</i>') : "")
-    + (A.need.length ? `<h3 style="margin-top:22px">Potansiyelin güçlenmesi için</h3>` + A.need.map((t) => `<div class="et sade"><span>${virgul(t)}</span></div>`).join("") : "")
+  const P = '<i class="a">+</i>', M = '<i class="e">−</i>', kalan = Math.max(0, A.why.length - 3) + Math.max(0, A.missing.length - 2);
+  $("neden").innerHTML = `<h2>Neden ${esc(A.range)}?</h2>` + madde(A.why.slice(0, 3), P) + madde(A.missing.slice(0, 2), M) + (kalan ? `<details class="cok"><summary><span>Diğer nedenler (${kalan})</span><span></span></summary>${madde(A.why.slice(3), P)}${madde(A.missing.slice(2), M)}</details>` : "")
+    + (A.need.length ? `<h3 style="margin-top:22px">Potansiyelin güçlenmesi için</h3>` + A.need.map((t) => `<div class="et sade"><span>${metin(t)}</span></div>`).join("") : "")
     + (B ? `<h3 style="margin-top:22px">İkinci aday: ${esc(B.range)}</h3><p style="margin-top:6px">Kar olasılığı ${pct(B.p)}, normali ${pct(B.base)}. ${esc(B.label)}.</p>` : "");
 }
 function hafta(L) {
@@ -236,11 +298,45 @@ function hafta(L) {
   $("hafta").innerHTML = `<h2>Hafta hafta, 46 güne kadar</h2><p class="soft small" style="margin-bottom:12px">Avrupa modelinin basınç ve sıcaklık desenine göre haftada en az bir kar günü olasılığı. Dik çizgi o haftanın normali.</p>`
     + L.map((w) => `<div class="hf num"><span>${esc(w.start.slice(5, 7) === w.end.slice(5, 7) ? +w.start.slice(8) + "–" + kisa(w.end) : kisa(w.start) + " – " + kisa(w.end))}</span><div class="cb"><i style="width:${100 * w.p / ust}%"></i><u style="left:${100 * w.base / ust}%"></u></div><span><b>${pct(w.p)}</b>normali ${pct(w.base)}</span></div>`).join("");
 }
+// --- kar bölümleri, tarihin değişimi, karne --------------------------------------------
+let bolum = "ozet";
+function bolumSec(b) {
+  bolum = b;
+  for (const e of $("bolum").children) e.setAttribute("aria-pressed", e.dataset.b === b);
+  for (const e of document.querySelectorAll("[data-k]")) e.hidden = e.dataset.k !== b;
+}
+for (const e of $("bolum").children) e.onclick = () => bolumSec(e.dataset.b);
+const GUN = 864e5, gunNo = (iso) => Date.parse(iso + "T00:00:00Z") / GUN;
+function degisim() {
+  const L = D.hist.filter((h) => h.aday && h.aday.peak).slice(0, 14), bas = "<h2>Potansiyel tarih nasıl değişti?</h2>";
+  if (L.length < 2) { $("degisim").innerHTML = bas + `<p class="soft">Her günün raporu saklanıyor. İkinci günden sonra tarihin yerinde mi durduğunu, kaydığını mı burada göreceksin.</p>`; return; }
+  const kisa = (iso) => tarih(iso, { day: "numeric", month: "short" });
+  let ayni = 1; while (ayni < L.length && Math.abs(gunNo(L[ayni].aday.peak) - gunNo(L[0].aday.peak)) <= 3) ayni++;
+  const a = Math.min(...L.map((h) => gunNo(h.aday.start))), b = Math.max(...L.map((h) => gunNo(h.aday.end))) + 1, x = (n) => 100 * (n - a) / (b - a);
+  const iso = (n) => new Date(n * GUN).toISOString().slice(0, 10);
+  $("degisim").innerHTML = bas + `<p style="margin-bottom:10px">${ayni >= 3 ? `Son ${ayni} raporda aynı dönemi gösteriyor; bu, tarihe güveni artırır.` : "Tarih henüz oturmadı; son raporlarda yer değiştirdi."}</p><div>`
+    + L.map((h) => { const s = gunNo(h.aday.start), e = gunNo(h.aday.end) + 1; return `<div class="dg num" role="img" aria-label="${esc(tarih(h.date))} raporu: ${esc(tarih(h.aday.start))} – ${esc(tarih(h.aday.end))}, ${pct(h.aday.p)}"><span>${esc(kisa(h.date))}</span><div class="cz"><i style="left:${x(s)}%;width:${x(e) - x(s)}%"></i></div><span>${pct(h.aday.p)}</span></div>`; }).join("")
+    + `</div><div class="eks dgeks num"><span>${esc(kisa(iso(a)))}</span><span>${esc(kisa(iso(b - 1)))}</span></div><p class="soft small" style="margin-top:8px">Solda raporun günü, ortada işaret ettiği tarihler, sağda kar olasılığı.</p>`;
+}
+const KOVA = [[0, 0.05, "%5'ten az"], [0.05, 0.15, "%5–15"], [0.15, 0.3, "%15–30"], [0.3, 0.5, "%30–50"], [0.5, 1.01, "%50 ve üstü"]], EN_AZ = 20;
+function karne() {
+  const g = D.gozlem && D.gozlem.days, C = [];
+  if (g) for (const h of D.hist) for (const [d, p] of Object.entries(h.p || {})) { const l = gunNo(d) - gunNo(h.date); if (l >= 1 && g[d] != null && h.base[d] != null) C.push({ d, l, p, n: h.base[d], o: g[d] >= 1 ? 1 : 0 }); }
+  const bas = "<h2>Tahmin karnesi</h2>", gunler = new Set(C.map((c) => c.d)).size;
+  if (gunler < EN_AZ) { $("karne").innerHTML = bas + `<p>Söylediğim olasılıklar gerçekleşen karla karşılaştırılacak. Örneğin “%30” dediğim günlerin yaklaşık üçte birinde kar yağmış olmalı.</p><p class="soft" style="margin-top:8px">Şu an ${gunler} gün birikti; anlamlı bir karne için en az ${EN_AZ} gün gerekiyor. Gerçekleşen kar birkaç gün geriden gelir.</p>`; return; }
+  const ort = (L, f) => L.reduce((t, c) => t + f(c), 0) / L.length;
+  const sat = KOVA.map(([a, b, ad]) => { const L = C.filter((c) => c.p >= a && c.p < b); return L.length < 10 ? "" : `<div class="hf num"><span>${ad}</span><div class="cb"><i style="width:${100 * ort(L, (c) => c.o)}%"></i><u style="left:${100 * ort(L, (c) => c.p)}%"></u></div><span><b>${pct(ort(L, (c) => c.o))}</b>${L.length} tahmin</span></div>`; }).join("");
+  const van = [[1, 7, "İlk 7 gün"], [8, 15, "8–15. gün"], [16, 35, "16–35. gün"]].map(([a, b, ad]) => {
+    const L = C.filter((c) => c.l >= a && c.l <= b), r = L.length && ort(L, (c) => (c.n - c.o) ** 2), k = r ? 1 - ort(L, (c) => (c.p - c.o) ** 2) / r : 0;
+    const az = new Set(L.map((c) => c.d)).size < EN_AZ;
+    return `<div class="gc"><h3>${ad}</h3><p class="soft">${az || !r ? "Henüz yeterli gün yok." : k > 0.05 ? `Takvim ortalamasından %${Math.round(100 * k)} daha isabetli.` : k < -0.05 ? "Takvim ortalamasından daha isabetsiz; bu vadeye temkinli bak." : "Takvim ortalaması kadar isabetli; ek bilgi vermiyor."}</p></div>`; }).join("");
+  $("karne").innerHTML = bas + `<p class="soft small" style="margin-bottom:12px">${gunler} günün karı ile karşılaştırıldı. Çubuk gerçekte kar yağan günlerin oranı, dik çizgi benim söylediğim ortalama olasılık. İkisi yakınsa tahmin dürüst demektir.</p>${sat}<h3 style="margin:24px 0 10px;font-size:17px">Ne kadar önceden işe yarıyor?</h3>${van}`;
+}
 function gecikme(g) {
   if (!g) { $("gecikme").innerHTML = ""; return; }
   const im = { "+": '<i class="a">+</i>', "−": '<i class="e">−</i>', "~": '<i class="o">·</i>' };
   $("gecikme").innerHTML = `<h2>Gecikmeli etkiler</h2><p style="margin-bottom:12px">${virgul(g.text)}</p>` + g.signals.map((x) => `<div class="gc"><h3>${esc(x.title)}</h3><p class="soft small">${esc(tarih(x.date))}${x.forecast ? ", model tahmini" : ""}; ${esc(x.now)}</p>`
-    + x.effects.map((e) => `<div class="et">${im[e.dir] || im["~"]}<span><b>${esc(tarih(e.start))} – ${esc(tarih(e.end))}.</b> ${virgul(e.text)}</span></div>`).join("") + "</div>").join("");
+    + x.effects.map((e) => `<div class="et">${im[e.dir] || im["~"]}<span><b>${esc(tarih(e.start))} – ${esc(tarih(e.end))}.</b> ${metin(e.text)}</span></div>`).join("") + "</div>").join("");
 }
 function gun() {
   const d = D.snow.days.find((x) => x.date === secili); if (!d) return;
@@ -250,7 +346,7 @@ function gun() {
   const m = Math.max(d.p, d.base, 0.2), bar = (v, ad, c) => `<b class="num ${c}">${pct(v)}</b><div class="${c ? "g" : ""}"><i style="width:${100 * v / m}%"></i>${ad}</div>`;
   const bilgi = Object.entries(d.models || {}).map(([k, v]) => `${esc(k)} ${pct(v)}`).concat(d.t850 != null ? [`1500 m'de en düşük ${num(d.t850)}°C`] : [], [`güven ${esc(d.confidence.toLocaleLowerCase("tr"))}`]).join(" · ");
   const im = (k) => (k === "+" ? '<i class="a">+</i>' : k === "−" || k === "-" ? '<i class="e">−</i>' : '<i class="o">·</i>');
-  $("gun").innerHTML = bas + `<div class="kiyas">${bar(d.p, "kar olasılığı", "")}${bar(d.base, "bu tarihin normali", "n")}</div><p class="soft small" style="margin-top:8px">${bilgi}</p>` + (d.reasons || []).slice(0, 5).map((x) => `<div class="et">${im(x.k)}<span>${virgul(x.t)}</span></div>`).join("");
+  $("gun").innerHTML = bas + `<div class="kiyas">${bar(d.p, "kar olasılığı", "")}${bar(d.base, "bu tarihin normali", "n")}</div><p class="soft small" style="margin-top:8px">${bilgi}</p>` + (d.reasons || []).slice(0, 5).map((x) => `<div class="et">${im(x.k)}<span>${metin(x.t)}</span></div>`).join("");
 }
 
 // --- takip -------------------------------------------------------------------------
@@ -259,7 +355,7 @@ const LCC = (() => { const r = Math.PI / 180, p1 = 45 * r, p2 = 70 * r, p0 = 55 
 const CLS = { tamam: "tamam", "yaklaşıyor": "yakin", uzak: "uzak", "veri yok": "yok" };
 // yakın noktalar ve adları üst üste binmesin: nokta kayması, ad konumu
 const YER = { vorteks: [0, 20, 44, 12, "start", "Kutup vorteksi"], blok: [0, 0, 44, 12, "start", "İskandinavya"], sibirya: [0, 0, 44, 12, "start", "Sibirya"], kirim: [14, -22, 44, 8, "start", "Kırım"], balkan: [-24, -14, -44, 8, "end", "Balkanlar"], istanbul: [-36, 42, -44, 14, "end", "İstanbul"], karadeniz: [14, 16, 44, 16, "start", "Karadeniz"] };
-const FILL = { tamam: "#cf3520", yakin: "#fff", uzak: "var(--alan-takip)", yok: "none" };
+const FILL = { tamam: "#1f43b8", yakin: "#fff", uzak: "var(--alan-takip)", yok: "none" };
 const kucuk = (t) => t.charAt(0).toLocaleLowerCase("tr") + t.slice(1);
 const DURUM = { tamam: "Koşul oluştu", "yaklaşıyor": "Yaklaşıyor", uzak: "Uzak", "veri yok": "Veri yok" };
 function takip() {
@@ -272,40 +368,48 @@ function takip() {
     const f = s.key === w.focus;
     return (f ? `<circle cx="${x}" cy="${z}" r="50" fill="#fff" opacity=".28"/>` : "") + `<circle cx="${x}" cy="${z}" r="31" fill="${FILL[c]}" stroke="#fff" stroke-width="4"${c === "yok" ? ' stroke-dasharray="8 7"' : ""}/><text x="${x}" y="${z + 12}" text-anchor="middle" font-size="34" style="font-weight:800" fill="${c === "yakin" ? "#0b5c66" : "#fff"}">${i + 1}</text><text x="${x + y[2] * (f ? 1.35 : 1)}" y="${z + y[3]}" text-anchor="${y[4]}" font-size="${f ? 44 : 37}" style="font-weight:${f ? 800 : 600}" fill="#fff" stroke="var(--alan-takip)" stroke-width="9">${esc(y[5])}</text>`;
   }).join("");
-  $("adim").innerHTML = w.steps.map((s, i) => { const c = CLS[s.state]; return `<div class="adim"><span class="no ${c}">${i + 1}</span><div><div class="bs"><h3>${esc(s.name)}</h3><span class="etk ${c}">${esc(DURUM[s.state] || s.state)}</span></div><dl><dt>Şu an</dt><dd>${esc(s.now)}</dd><dt>Gereken</dt><dd>${esc(s.need)}</dd><dt>Zamanı</dt><dd>Kardan ${esc(s.when.toLocaleLowerCase("tr"))}</dd></dl><p class="soft small">${esc(s.why)}</p></div></div>`; }).join("").replaceAll("Kardan aynı gün", "Karla aynı gün");
+  $("adim").innerHTML = w.steps.map((s, i) => { const c = CLS[s.state]; return `<div class="adim"><span class="no ${c}">${i + 1}</span><div><div class="bs"><h3>${esc(s.name)}</h3><span class="etk ${c}">${esc(DURUM[s.state] || s.state)}</span></div><dl><dt>Şu an</dt><dd>${terim(esc(s.now))}</dd><dt>Gereken</dt><dd>${terim(esc(s.need))}</dd><dt>Zamanı</dt><dd>Kardan ${esc(s.when.toLocaleLowerCase("tr"))}</dd></dl><p class="soft small">${terim(esc(s.why))}</p></div></div>`; }).join("").replaceAll("Kardan aynı gün", "Karla aynı gün");
 }
 
 // --- veri bağlantısı -----------------------------------------------------------------
 function yeni(k, v) {
+  hata = "";
   const once = JSON.stringify(D[k]); D[k] = v;
   if (once === JSON.stringify(v)) return;
-  if (k === "mr" || k === "mk") { if (bekle && v && +new Date(v.generated) > bekle) { bekle = 0; $("yenile").disabled = false; } }
+  // generated dakikaya yuvarlanır: aynı dakikada biten güncelleme de sayılmalı
+  const p = k === "mr" ? "radar" : k === "mk" ? "kar" : "";
+  if (p && is[p] && v && +new Date(v.generated) + 60000 > is[p]) {
+    const bas = is[p]; isle(p, 0); sonuc[p] = "";
+    if (p === "kar") setTimeout(() => { sonuc.kar = D.snow && +new Date(D.snow.generated) + 60000 > bas ? `Yeni rapor geldi, ${saat(new Date(D.snow.generated))}.` : ""; durum(); }, 4000);
+  }
   if (k === "hourly") { simdi(); radarUst(); radarIlce(); }
   if (k === "info") radar();
   if (k === "past" || k === "sim" || k === "info") kareler();
   if (k === "snow" || k === "hist") kar();
+  if (k === "gozlem") karne();
   durum();
 }
-setInterval(() => { if (!document.hidden) simdi(); }, 300000);
-$("yenile").onclick = async () => {
-  const t = tab(), id = D.ayar && (t === "kar" || t === "takip" ? D.ayar.kar : D.ayar.radar);
-  const ret = (m) => { $("durum").textContent = m; $("yenile").disabled = false; };
-  $("yenile").disabled = true; $("durum").textContent = "Güncelleme isteniyor…";
-  const mcp = await claude.use("mcp");
-  if (!mcp || !id) return ret("Buradan başlatılamadı. Claude sohbetine “radarı güncelle” yaz.");
+setInterval(() => { if (!document.hidden) { simdi(); radarIlce(); } }, 300000);
+async function guncelle() {
+  const p = parca(tab()), id = D.ayar && D.ayar[p], elle = `Claude sohbetine “${p === "kar" ? "kar raporunu" : "radarı"} güncelle” yaz.`;
+  if (is[p]) return;
+  sonuc[p] = ""; isle(p, Date.now()); durum();
   try {
+    const mcp = typeof claude === "undefined" ? null : await claude.use("mcp");
+    if (!mcp || !id) throw 0;
     await mcp.callTool(D.ayar.sunucu, "fire_trigger", { trigger_id: id });
-    bekle = Date.now(); durum();
-    setTimeout(() => { if (bekle) { bekle = 0; ret("Yeni veri henüz gelmedi; birazdan tekrar dene."); } }, 8 * 60000);
-  } catch (e) { ret("Güncelleme başlatılamadı (" + (e && e.code ? e.code : "hata") + "). Claude sohbetine “radarı güncelle” yazabilirsin."); }
-};
-dugme("oynat"); goster(); simdi(); radar(); kar();
+  } catch { isle(p, 0); sonuc[p] = "Güncelleme başlatılamadı. " + elle; }
+  durum();
+}
+$("yenile").onclick = $("rapor").onclick = guncelle;
+dugme("oynat"); bolumSec("ozet"); goster(); simdi(); radar(); kar();
 (async () => {
-  const db = await claude.use("db");
-  if (!db) { $("durum").textContent = "Veriye ulaşılamadı. Uygulamayı Claude içinde, kendi hesabınla aç."; return; }
-  const M = { info: "radar/info", past: "radar/past", sim: "radar/sim", hourly: "forecast/hourly", snow: "forecast/snow", ayar: "meta/ayar", mr: "meta/radar", mk: "meta/kar" };
-  const err = () => { $("durum").textContent = "Bağlantı sorunu; birazdan yeniden denenecek."; };
+  const db = typeof claude === "undefined" ? null : await claude.use("db");
+  const kapali = "Veri açılamadı. Uygulamayı Claude içinde, kendi hesabınla aç.";
+  if (!db) { hata = kapali; durum(); return; }
+  const M = { info: "radar/info", past: "radar/past", sim: "radar/sim", hourly: "forecast/hourly", snow: "forecast/snow", gozlem: "forecast/gozlem", ayar: "meta/ayar", mr: "meta/radar", mk: "meta/kar" };
+  const err = () => { hata = kapali; durum(); };
   for (const [k, p] of Object.entries(M)) db.doc(p).onSnapshot((s) => { if (s.exists) yeni(k, s.data()); }, err);
-  db.collection("history").orderBy("date", "desc").limit(3).onSnapshot((q) => yeni("hist", q.docs.map((x) => x.data())), err);
+  db.collection("history").orderBy("date", "desc").limit(120).onSnapshot((q) => yeni("hist", q.docs.map((x) => x.data())), err);
 })();
 }

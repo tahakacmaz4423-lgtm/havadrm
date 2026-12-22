@@ -359,3 +359,35 @@ def test_vortex_slowdown_starts_calendar():
     rmm = [{"date": t - timedelta(days=k), "phase": 7, "amp": 1.5} for k in range(8, 3, -1)]
     m = lagged.detect(t, [], rmm, {})
     assert m[0]["key"] == "mjo78" and lagged.factor(m, t + timedelta(days=20)) == 1.10
+
+
+# --- karne ve bildirim ------------------------------------------------------------
+
+def _hist(gen, start, peak, end, p, series=None):
+    return {"date": gen[:10], "generated": gen, "aday": {"start": start, "end": end, "peak": peak, "p": p, "base": 0.11},
+            "p": {peak: p, **(series or {})}, "base": {}}
+
+
+def test_alert_only_on_real_change(tmp_path):
+    import json
+    from havadrm.analysis import karne
+    old = _hist("2026-12-23T08:45+03:00", "2027-01-08", "2027-01-10", "2027-01-12", 0.12, {"2027-01-20": 0.10})
+    mk = lambda p, peak="2027-01-10", **k: _hist("2026-12-24T08:45+03:00", peak, peak, peak, p, k)
+    f = tmp_path / "h.txt"
+    f.write_text('başlık satırı\n' + json.dumps({"id": "2026-12-23", "data": old, "version": 1}) + "\n")
+    h = karne.read_history(str(f))
+    assert len(h) == 1
+    assert karne.alert(mk(0.12), h) is None and karne.alert(mk(0.18, "2027-01-20"), h) is None
+    assert "güçlendi" in karne.alert(mk(0.35), h) and "arttı" in karne.alert(mk(0.24), h)
+    strong = [_hist("2026-12-23T08:45+03:00", "2027-01-08", "2027-01-10", "2027-01-12", 0.40)]
+    assert karne.alert(mk(0.42), strong) is None          # zaten bildirilmişti
+    weak = _hist("2026-12-24T08:45+03:00", "2027-01-20", "2027-01-20", "2027-01-20", 0.12, {"2027-01-10": 0.08})
+    assert "zayıfladı" in karne.alert(weak, strong)
+    assert karne.alert(mk(0.12), []) is None
+
+
+def test_observed_drops_incomplete_days(monkeypatch):
+    from havadrm.analysis import karne
+    loc = lambda v: {"daily": {"time": ["2026-12-20", "2026-12-21"], "snowfall_sum": v}}
+    monkeypatch.setattr(karne, "fetch_json", lambda *a, **k: [loc([0.0, 0.0]), loc([2.13, None])])
+    assert karne.observed(date(2026, 12, 23))["days"] == {"2026-12-20": 2.1}

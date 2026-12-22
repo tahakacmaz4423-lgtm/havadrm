@@ -17,7 +17,7 @@ from scipy import ndimage as ndi
 from scipy.signal import fftconvolve
 
 from ..sources.mgm_radar import IN_RANGE, KM_PER_PX, SIZE, STEP_MIN, Frame, to_xy
-from .thermo import compass_tr
+from .thermo import compass_tr, compass_uzun
 
 LEADS = list(range(10, 181, 10))   # dakika
 RAIN_MIN = 0.1                     # mm/sa
@@ -167,16 +167,16 @@ def interpret(frames: list[Frame], mv: dict, sim: dict[int, np.ndarray], checks:
     if near.any():
         mx = float(last[near].max())
         lines.append(f"Şu anda İstanbul çevresinde (40 km) yağış var; alanın %{max(1, round(100 * near.sum() / (dist <= 40).sum()))} "
-                     f"kadarını kaplıyor, en güçlü yankı {mx:.0f} dBZ ({intensity(float(rain_rate(mx, snow_now)))}).")
+                     f"kadarını kaplıyor, en güçlü yeri {intensity(float(rain_rate(mx, snow_now)))} ({mx:.0f} dBZ).")
     elif e.any():
         d = np.where(e, dist, 1e9)
         k = np.unravel_index(np.argmin(d), d.shape)
         brg = math.degrees(math.atan2(k[1] - cx, cy - k[0])) % 360
-        lines.append(f"İstanbul çevresinde yağış yok. En yakın yağış {d[k]:.0f} km uzakta, {compass_tr(brg)} yönünde.")
+        lines.append(f"İstanbul çevresinde yağış yok. En yakın yağış {d[k]:.0f} km uzakta, {compass_uzun(brg)} yönünde.")
     else:
         lines.append("Radar menzilinde (370 km) yağış yok.")
     if e.any() and toward is not None:
-        lines.append(f"Yağış sistemleri {compass_tr((toward + 180) % 360)} yönünden {compass_tr(toward)} yönüne "
+        lines.append(f"Yağış sistemleri {compass_uzun(toward + 180)} yönünden {compass_uzun(toward)} yönüne "
                      f"saatte yaklaşık {speed:.0f} km hızla ilerliyor"
                      + (" (radar izinden)." if mv["source"] == "radar" else " (radar izi yetersiz, model rüzgarından)."))
     elif e.any():

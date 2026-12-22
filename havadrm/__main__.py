@@ -14,6 +14,7 @@ def main() -> None:
     r.add_argument("--json", action="store_true", help="Ham JSON çıktısı")
     u = sub.add_parser("uygulama", help="Kişisel uygulamanın veri dosyalarını üret")
     u.add_argument("--parca", choices=("radar", "kar", "hepsi"), default="hepsi")
+    u.add_argument("--gecmis", help="Önceki raporlar (history koleksiyonu, satır başına bir belge): bildirim kararı için")
     u.add_argument("--cikti", default="uygulama_veri", help="Çıktı klasörü")
     s = sub.add_parser("sunucu", help="Web paneli başlat")
     s.add_argument("--host", default="127.0.0.1")
@@ -28,7 +29,7 @@ def main() -> None:
 
     if args.cmd == "uygulama":
         from .app_data import build
-        json.dump(build(args.parca, args.cikti), sys.stdout, ensure_ascii=False, indent=1)
+        json.dump(build(args.parca, args.cikti, args.gecmis), sys.stdout, ensure_ascii=False, indent=1)
         print()
         return
 
