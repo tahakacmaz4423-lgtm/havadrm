@@ -1,0 +1,168 @@
+"""Kişisel uygulamanın veri belgelerini üretir (her biri ayrı JSON dosyası).
+
+  python -m havadrm uygulama --parca radar   → radar_info, radar_past, radar_sim, hourly   (hafif, sık)
+  python -m havadrm uygulama --parca kar     → snow, history                               (ağır, günde 2)
+Başarısız olan parça için dosya yazılmaz; uygulama son sağlam veriyi yaşıyla birlikte göstermeyi sürdürür.
+"""
+from __future__ import annotations
+
+import base64
+import io
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+from . import net
+from .analysis import hourly, nowcast, watch
+from .config import today_local
+from .net import FetchError
+from .report import _nan_to_none, build_report
+from .sources import hourly as src
+from .sources import mgm_radar as radar
+
+CROP = 252                       # ±252 piksel ≈ ±259 km, İstanbul merkezli
+CENTRE = (41.05, 28.98)
+# mm/sa sınıfları: uygulamadaki renk ölçeğiyle aynı sırada
+CLASSES = [0.1, 0.3, 0.8, 2.0, 4.0, 8.0, 16.0, 32.0]
+LIMIT = 240_000                  # belge başına bayt sınırı (uygulama veritabanı 256 KiB)
+
+
+def _png(rate: np.ndarray, x0: int, y0: int, step: int) -> str:
+    """Yağış şiddeti alanı → sınıf numaralı (0 = yok) gri PNG, base64."""
+    pad = np.pad(rate, CROP)
+    c = pad[y0 + CROP:y0 + 3 * CROP, x0 + CROP:x0 + 3 * CROP]
+    if step > 1:
+        c = c.reshape(2 * CROP // step, step, 2 * CROP // step, step).mean((1, 3))
+    q = np.digitize(c, CLASSES).astype(np.uint8)
+    buf = io.BytesIO()
+    im = Image.fromarray(q, "P")
+    im.putpalette([v for i in range(256) for v in (i, i, i)])
+    im.save(buf, "PNG", optimize=True, bits=4)
+    return base64.b64encode(buf.getvalue()).decode()
+
+
+def _iso(t: datetime) -> str:
+    return t.astimezone(timezone.utc).isoformat(timespec="minutes")
+
+
+def radar_docs(errors: list[str]) -> dict[str, dict]:
+    now = datetime.now(timezone.utc)
+    models: dict = {}
+    for name, fn in (("Open-Meteo", src.open_meteo), ("MET Norway", src.met_norway)):
+        try:
+            models = src.merge(models, fn(src.DISTRICTS))
+        except (FetchError, KeyError, ValueError, TypeError) as e:
+            errors.append(f"Saatlik tahmin, {name}: {e}")
+    main = models.get("fatih", {})
+    first = hourly.build(main, now, None, None, 1) if main else []
+    snowing = bool(first and (first[0]["fs"] or 0) >= 0.7)
+    docs: dict[str, dict] = {}
+    series: dict = {}
+    t0 = None
+    try:
+        frames = radar.load()
+    except FetchError as e:
+        errors.append(f"Radar: {e}")
+        frames = None
+    if frames:
+        stack = np.stack([f.dbz for f in frames])
+        steer = hourly.steering(main, now) if main else None
+        mv = nowcast.motion(stack, steer)
+        sim = nowcast.simulate(stack[-1], mv)
+        checks = nowcast.hindcast(stack, steer)
+        info = nowcast.interpret(frames, mv, sim, checks, CENTRE, snowing)
+        series = nowcast.district_series(src.DISTRICTS, frames, sim)
+        t0 = frames[-1].time
+        x, y = radar.to_xy(*CENTRE)
+        x0, y0 = int(round(x)) - CROP, int(round(y)) - CROP
+        iy, ix = int(round(y)), int(round(x))
+        docs["radar_info"] = {
+            "generated": _iso(now), "radar_time": _iso(t0), **info, "snowing": snowing,
+            "u": round(float(mv["u"][iy, ix])), "v": round(float(mv["v"][iy, ix])),
+            "half_km": round(CROP * radar.KM_PER_PX, 1), "centre": list(CENTRE), "origin": [radar.LAT0, radar.LON0],
+            "offset_px": [x0, y0], "km_per_px": radar.KM_PER_PX, "classes": CLASSES,
+        }
+        past = [{"t": _iso(f.time), "png": _png(nowcast.rain_rate(f.dbz), x0, y0, 1)} for f in frames[::2]]
+        docs["radar_past"] = {"generated": _iso(now), "frames": past}
+        docs["radar_sim"] = {"generated": _iso(now), "frames": [{"m": m, "png": _png(r, x0, y0, 2)} for m, r in sim.items()]}
+        # Aşırı yoğun yağışta sınırı aşarsa eski kareleri seyrelt
+        while len(json.dumps(docs["radar_past"])) > LIMIT and len(docs["radar_past"]["frames"]) > 2:
+            docs["radar_past"]["frames"].pop(0)
+        while len(json.dumps(docs["radar_sim"])) > LIMIT and len(docs["radar_sim"]["frames"]) > 4:
+            docs["radar_sim"]["frames"] = docs["radar_sim"]["frames"][::2]
+    if models or series:
+        out = {}
+        for p in src.DISTRICTS:
+            rows = hourly.build(models.get(p.key, {}), now, series.get(p.key), t0)
+            if rows:
+                out[p.key] = {"name": p.name, "lat": p.lat, "lon": p.lon, "summary": hourly.summary(rows), "rows": rows,
+                              "nowcast": series.get(p.key)}
+        docs["hourly"] = {"generated": _iso(now), "radar_time": _iso(t0) if t0 else None,
+                          "sources": sorted({m for v in models.values() for m in v}), "districts": out}
+    return docs
+
+
+def snow_docs(errors: list[str]) -> dict[str, dict]:
+    rep = _nan_to_none(build_report())
+    errors.extend(rep["errors"])
+    if not any(d.get("ens") for d in rep["days"]):
+        errors.append("Kar raporu: hiçbir ensemble modeli alınamadı, eski rapor korunuyor.")
+        return {}
+    slim = ("date", "lead", "p", "p_ensemble", "base", "source", "confidence", "reasons", "p_heavy", "p_accum")
+    days = []
+    for d in rep["days"]:
+        r = {k: d.get(k) for k in slim}
+        for k in ("p", "p_ensemble", "base", "p_heavy", "p_accum"):
+            r[k] = round(r[k], 3) if r[k] is not None else None
+        e = d.get("ens") or {}
+        r["t850"] = round(e["t850_min_mean"], 1) if e.get("t850_min_mean") is not None else None
+        r["points"] = {k: round(v, 2) for k, v in (e.get("p_snow_point") or {}).items()}
+        r["models"] = {k: round(v["p_snow"], 2) for k, v in (e.get("models") or {}).items()}
+        days.append(r)
+    com = rep["commentary"]
+    doc = {"generated": rep["generated"], "days": days, "commentary": com, "watch": watch.build(rep),
+           "signals": [{k: s.get(k) for k in ("key", "title", "value", "status", "text")} for s in rep["signals"]],
+           "events": rep["outbreak"]["events"], "sst": rep["sst"], "errors": rep["errors"], "method": rep["method"],
+           "points": rep["points"]}
+    today = today_local().isoformat()
+    hist = {"date": today, "generated": rep["generated"], "verdict": com.get("verdict"),
+            "p": {d["date"]: d["p"] for d in days if d["source"] != "rejim"}, "base": {d["date"]: d["base"] for d in days}}
+    return {"snow": doc, "history": hist}
+
+
+PATHS = {"radar_info": "radar/info", "radar_past": "radar/past", "radar_sim": "radar/sim", "hourly": "forecast/hourly",
+         "snow": "forecast/snow"}
+
+
+def build(part: str, out: str) -> dict:
+    """Belgeleri yazar; {files: [{path, file_path, bytes}], errors, partial} döner.
+
+    partial: kar raporunda ağır kaynakların çoğu eksik; daha yeni tarihli tam bir rapor varsa üzerine yazılmamalı.
+    """
+    dst = Path(out)
+    dst.mkdir(parents=True, exist_ok=True)
+    net.STALE.clear()
+    docs: dict[str, tuple[str, dict]] = {}
+    all_errors: list[str] = []
+    partial = False
+    for name, fn in (("radar", radar_docs), ("kar", snow_docs)):
+        if part not in (name, "hepsi"):
+            continue
+        errors: list[str] = []
+        for k, d in fn(errors).items():
+            docs[k] = (PATHS.get(k) or "history/" + d["date"], d)
+        if name == "kar":
+            partial = sum(e.startswith(("Ensemble", "Bloklama", "Vorteks", "Soğuk hava")) for e in errors) >= 3
+            if "snow" in docs:
+                docs["snow"][1]["partial"] = partial
+        docs["status_" + name] = ("meta/" + name, {"generated": _iso(datetime.now(timezone.utc)), "errors": errors})
+        all_errors += errors
+    manifest = []
+    for k, (path, d) in docs.items():
+        f = dst / f"{k}.json"
+        f.write_text(json.dumps(_nan_to_none(d), ensure_ascii=False, separators=(",", ":")))
+        manifest.append({"path": path, "file_path": str(f.resolve()), "bytes": f.stat().st_size})
+    return {"files": manifest, "errors": all_errors, "partial": partial}

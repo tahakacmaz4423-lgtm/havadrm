@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>İstanbul kar takibi</title>
+<meta name="claude:search" content="A personal weather app for Istanbul: hour by hour rain and snow by district, an animated radar map with a three hour simulation, a 35 day snow chance chart against the seasonal normal, and a map of the places to watch before snow. Deep sea blue, phone sized, four tabs. Also known as a snow tracker, radar nowcast or weather dashboard.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0b2a45;--deep:#071d31;--sea:#0f3a5c;--land:#28587a;--line:#5d8cab;--ink:#fff;--soft:#b9d3e6;--rule:#24506f;--sky:#8fd3ff;--pink:#ff6a94;--rain:#6cc4f5;--mix:#c4b1ff;--snow:#fff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,-apple-system,sans-serif;overflow-x:clip}
+main{max-width:720px;margin:auto;padding:14px 16px 96px}
+section[hidden]{display:none}
+h1{font-size:clamp(30px,8.4vw,44px);font-weight:300;line-height:1.08;margin:10px 0 8px;text-wrap:balance}
+h2{font-size:21px;font-weight:600;line-height:1.25;margin:30px 0 8px}
+p{margin:0 0 10px;max-width:68ch}
+.soft{color:var(--soft)}.small{font-size:14px}
+button,select{font:inherit;color:inherit;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--sea);padding:0 14px}
+button{cursor:pointer}button:disabled{opacity:.55}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.top{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.top select{flex:1 1 auto;max-width:300px;font-weight:600}
+.warn{background:var(--pink);color:#2a0412;border-radius:12px;padding:10px 14px;margin:12px 0 0;font-weight:500}
+nav{position:fixed;inset:auto 0 0;background:var(--deep);border-top:1px solid var(--rule);display:grid;grid-template-columns:repeat(4,1fr);padding:0 max(8px,calc(50vw - 360px)) env(safe-area-inset-bottom,0)}
+nav a{display:grid;justify-items:center;gap:2px;padding:9px 0 10px;color:var(--soft);text-decoration:none;font-size:13px;min-height:56px}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav a[aria-current]{color:#fff;font-weight:600}nav a[aria-current] svg{stroke:var(--pink)}
+.hour{display:grid;grid-template-columns:3.4em 1fr 3.6em 3em;gap:10px;align-items:center;min-height:40px;border-top:1px solid var(--rule)}
+.hour b{font-weight:600}.hour .num{text-align:right;font-variant-numeric:tabular-nums}
+.bar{height:22px;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--soft);white-space:nowrap}
+.bar i{display:block;height:100%;border-radius:4px;flex:none;background:var(--rain)}
+.bar.kar i{background:var(--snow)}.bar.sulu i{background:var(--mix)}
+.day{font-weight:600;padding:16px 0 6px}
+.wide{width:100%;margin-top:12px}
+.warn.hafif{background:var(--sea);color:var(--soft);font-weight:400;font-size:14px}
+.map{position:relative;margin:12px -16px 0;aspect-ratio:1;background:var(--sea);overflow:hidden}
+.map svg,.map canvas{position:absolute;inset:0;width:100%;height:100%}
+.map text{font:600 15px "Hanken Grotesk",sans-serif;fill:#fff;paint-order:stroke;stroke:var(--deep);stroke-width:4px;stroke-linejoin:round}
+.stamp{position:absolute;left:14px;top:12px;background:var(--deep);border-radius:10px;padding:6px 12px;line-height:1.25}
+.stamp b{display:block;font-size:26px;font-weight:300;font-variant-numeric:tabular-nums}
+.stamp.sim{background:var(--pink);color:#2a0412}
+.play{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;margin-top:10px}
+input[type=range]{width:100%;height:44px;accent-color:var(--pink);background:none}
+.scale{display:grid;grid-template-columns:repeat(8,1fr);margin-top:4px;font-size:13px;color:var(--soft)}
+.scale span::before{content:"";display:block;height:10px;background:var(--c)}
+ul.plain{list-style:none;margin:0;padding:0}ul.plain li{padding:11px 0;border-top:1px solid var(--rule)}
+.chart{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;height:190px;align-items:end;margin-top:14px;border-bottom:1px solid var(--line)}
+.chart button{all:unset;position:relative;height:100%;cursor:pointer}
+.chart button i{position:absolute;inset:auto 0 0;background:var(--sky);border-radius:3px 3px 0 0;min-height:2px}
+.chart button.win i{background:var(--pink)}.chart button.none i{display:none}
+.chart button u{position:absolute;left:-1px;right:-1px;height:2px;background:#fff}
+.chart button[aria-pressed=true]{background:var(--sea);box-shadow:0 0 0 1px var(--line)}
+.chart button:focus-visible{outline:3px solid var(--sky)}
+.axis{display:flex;justify-content:space-between;font-size:13px;color:var(--soft);margin-top:4px}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--soft);margin-top:8px}
+.key span::before{content:"";display:inline-block;width:14px;height:10px;margin-right:6px;background:var(--c);vertical-align:0}
+.pick{background:var(--sea);border-radius:16px;padding:14px 16px;margin-top:14px}
+.pick strong{font-size:34px;font-weight:300;line-height:1.1;display:block}
+.step{display:grid;grid-template-columns:34px 1fr;gap:12px;padding:14px 0;border-top:1px solid var(--rule)}
+.dot{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;background:var(--land);color:#fff}
+.dot.yakin{background:var(--sky);color:#052033}.dot.tamam{background:var(--pink);color:#2a0412}.dot.yok{background:none;border:1px dashed var(--line)}
+.step h3{font-size:17px;margin:2px 0 2px;line-height:1.3}
+details{border-top:1px solid var(--rule)}details:last-of-type{border-bottom:1px solid var(--rule)}
+summary{padding:12px 0;min-height:44px;cursor:pointer;font-weight:600}
+details p{color:var(--soft)}
+.empty{min-height:50vh;display:grid;align-content:center}
+</style>
+</head>
+<body>
+<main>
+<div class="top">
+  <select id="ilce" aria-label="İlçe"></select>
+  <button id="yenile">Güncelle</button>
+</div>
+<p id="durum" class="soft small" role="status" style="margin:8px 0 0">Veriler yükleniyor…</p>
+<div id="uyari" class="warn" hidden></div>
+
+<section id="s-simdi">
+  <h1 id="ozet">Yükleniyor</h1>
+  <p id="ozet2" class="soft"></p>
+  <div id="saatler"></div>
+  <button id="hepsi" class="wide" hidden>48 saatin tamamını göster</button>
+</section>
+
+<section id="s-radar" hidden>
+  <div class="map" id="rmap"><svg id="rland" viewBox="0 0 504 504" aria-hidden="true"></svg><canvas id="rcan" width="504" height="504" role="img" aria-label="Radar haritası"></canvas><svg id="rtop" viewBox="0 0 504 504" aria-hidden="true"></svg><div class="stamp" id="stamp"></div></div>
+  <div class="play"><button id="oynat" aria-label="Oynat">Oynat</button><input type="range" id="kare" min="0" max="0" value="0" aria-label="Zaman"></div>
+  <div class="scale" id="skala"></div>
+  <h2>Radar ne gösteriyor?</h2>
+  <ul class="plain" id="ryorum"></ul>
+  <h2>İlçelere varış</h2>
+  <ul class="plain" id="rilce"></ul>
+  <h2>Simülasyon ne kadar tutuyor?</h2>
+  <p id="rbasari" class="soft"></p>
+  <p class="soft small">Radar gözlemi: <a href="https://www.mgm.gov.tr/sondurum/radar.aspx?rG=anm&amp;rR=34C" style="color:var(--sky)">MGM İstanbul radarı</a>. Simülasyon yağışı yalnızca taşır; yeni oluşacak yağışı göremez.</p>
+</section>
+
+<section id="s-kar" hidden>
+  <h1 id="hukum"></h1>
+  <p id="hukum2"></p>
+  <p id="degisim" class="soft"></p>
+  <div class="chart" id="grafik"></div>
+  <div class="axis" id="eksen"></div>
+  <div class="key"><span style="--c:var(--sky)">Kar olasılığı</span><span style="--c:var(--pink)">Potansiyel penceresi</span><span style="--c:#fff">O günün normali</span></div>
+  <div class="pick" id="gun" aria-live="polite"></div>
+  <div id="pencere"></div>
+  <h2>Uzman değerlendirmesi</h2>
+  <div id="paragraf"></div>
+  <h2>Büyük ölçek sinyalleri</h2>
+  <div id="sinyal"></div>
+</section>
+
+<section id="s-takip" hidden>
+  <h1 id="t-baslik"></h1>
+  <div class="map" style="aspect-ratio:1120/900"><svg id="tmap" viewBox="-560 -560 1120 900" role="img" aria-label="Takip noktaları haritası"></svg></div>
+  <div class="key"><span style="--c:var(--pink)">Koşul oluştu</span><span style="--c:var(--sky)">Yaklaşıyor</span><span style="--c:var(--land)">Uzak</span></div>
+  <h2>Kar gelirken sıra böyle işler</h2>
+  <div id="adim"></div>
+</section>
+</main>
+<nav aria-label="Bölümler">
+  <a href="#simdi"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>Şimdi</a>
+  <a href="#radar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12 18.4 5.6"/></svg>Radar</a>
+  <a href="#kar"><svg viewBox="0 0 24 24"><path d="M12 2.5v19M3.8 7.2l16.4 9.6M20.2 7.2 3.8 16.8M9.5 4 12 6.4 14.5 4M9.5 20l2.5-2.4 2.5 2.4"/></svg>Kar</a>
+  <a href="#takip"><svg viewBox="0 0 24 24"><path d="M12 21.5s7-6.3 7-11.7a7 7 0 0 0-14 0c0 5.4 7 11.7 7 11.7Z"/><circle cx="12" cy="9.8" r="2.5"/></svg>Takip</a>
+</nav>
+<script src="harita.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -4,6 +4,7 @@ from __future__ import annotations
 import math
 from datetime import date, timedelta
 
+from ..config import today_local
 from ..sources import mjo as mjo_src
 from .climatology import Climatology, log_lift, lookup_index_lift
 
@@ -70,7 +71,7 @@ def mjo_state(track_map: dict[date, dict], d: date) -> dict | None:
 def vortex_summary(strat: list[dict]) -> dict:
     if not strat:
         return {}
-    today = date.today()
+    today = today_local()
     analysed = [s for s in strat if not s["forecast"]] or strat
     cur = analysed[-1]
     fc = [s for s in strat if s["forecast"]]
@@ -80,6 +81,11 @@ def vortex_summary(strat: list[dict]) -> dict:
             ssw_dates.append(s["date"])
     z = (cur["u"] - cur["clim"]) / cur["clim_sd"] if cur["clim_sd"] else 0.0
     fmin = min(fc, key=lambda s: s["u"]) if fc else None
+    # Geçmişteki bir rüzgar dönüşü, vorteks sonradan toparlandıysa artık SSW sayılmaz: yalnız tahmindeki
+    # dönüşler ve vorteksin hâlâ normalin altında olduğu durumlar etkindir.
+    past = [d for d in ssw_dates if d <= cur["date"]]
+    ssw_dates = [d for d in ssw_dates if d > cur["date"] or z < 0]
+    recovered = past[-1] if past and z >= 0 else None
     if ssw_dates:
         state = "ani stratosferik ısınma (SSW)"
     elif z <= -1.0:
@@ -90,7 +96,7 @@ def vortex_summary(strat: list[dict]) -> dict:
         state = "normale yakın"
     return {
         "date": cur["date"], "u": cur["u"], "clim": cur["clim"], "z": z, "state": state,
-        "ssw_dates": ssw_dates, "forecast_min": fmin, "today": today,
+        "ssw_dates": ssw_dates, "recovered": recovered, "forecast_min": fmin, "today": today,
     }
 
 
@@ -159,5 +165,8 @@ class RegimeModel:
 
         total = max(-LOG_LIFT_CLIP, min(LOG_LIFT_CLIP, total))
         lift = math.exp(total)
-        p = min(0.9, base * lift)
+        # Kış-dışarıda-bırak doğrulamada (1992–2020, 3516 gün) AO/NAO/MJO çarpanları taban orana göre beceri
+        # katmadı (Brier beceri skoru −0.002, %95 GA −0.006…+0.003). Bu yüzden çarpan yalnız bilgi olarak
+        # raporlanır, olasılığı değiştirmez.
+        p = base
         return {"base": base, "lift": lift, "p": p, "components": comps}

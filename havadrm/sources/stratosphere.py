@@ -7,6 +7,7 @@ from datetime import date, datetime
 import numpy as np
 
 from ..analysis.thermo import zonal_wind
+from ..config import today_local
 from ..net import fetch_json
 
 GFS_URL = "https://api.open-meteo.com/v1/gfs"
@@ -74,7 +75,7 @@ def load(past_days: int = 45) -> list[dict]:
     data = fetch_json(GFS_URL, params=params, ttl=3 * 3600)
     if isinstance(data, dict):
         data = [data]
-    today = date.today()
+    today = today_local()
     out = []
     for d, u in daily_zonal_mean(data):
         m, sd = climatology(d)

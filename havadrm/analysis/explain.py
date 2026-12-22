@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 from ..config import POINTS, SEA_EFFECT_DT
-from .regime import status_of
 from .thermo import compass_tr
 
 POINT_NAMES = {p.key: p.name for p in POINTS}
@@ -127,7 +126,7 @@ def signal_cards(tele: dict, mjo_now: dict | None, mjo_lifts: dict, vortex: dict
             st = "bağlam"
         else:
             lift = lookup_lift(lifts.get(name), v)
-            st = status_of(lift)
+            st = "bağlam"   # doğrulamada tek başına beceri göstermedi: destek/aleyhte sayılmaz
             if v <= -0.5:
                 interp = (f"Negatif faz: kutup üzerindeki yüksek basınç soğuk havayı orta enlemlere iter; "
                           f"Balkanlar ve Karadeniz üzerinden soğuk hava girişleri kolaylaşır. Geçmiş veride kar günü sıklığı {lift:.1f}×.")
@@ -156,13 +155,15 @@ def signal_cards(tele: dict, mjo_now: dict | None, mjo_lifts: dict, vortex: dict
         else:
             txt = f"Faz {ph} ({MJO_PHASE_TEXT[ph]}): geçiş fazı. İstanbul'da faz sonrası kar sıklığı {ml['lift']:.1f}×."
         cards.append({"key": "mjo", "title": "Madden–Julian Salınımı (MJO)", "value": amp, "phase": ph,
-                      "date": mjo_now["date"].isoformat(), "status": status_of(ml["lift"]), "text": txt})
+                      "date": mjo_now["date"].isoformat(), "status": "bağlam", "text": txt})
 
     if vortex:
         u = vortex["u"]
         fm = vortex.get("forecast_min")
         txt = (f"10 hPa / 60°K zonal rüzgar {u:.0f} m/s (normal {vortex['clim']:.0f} m/s, z = {vortex['z']:+.1f}). "
                f"Durum: {vortex['state']}.")
+        if vortex.get("recovered"):
+            txt += f" {vortex['recovered']:%d.%m} tarihindeki kısa rüzgar dönüşünden sonra vorteks toparlandı."
         if fm:
             txt += f" 16 günlük GFS minimumu {fm['u']:.0f} m/s ({fm['date']:%d.%m})."
             if fm["u"] < 0 and not vortex["ssw_dates"]:

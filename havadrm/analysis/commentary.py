@@ -1,18 +1,19 @@
-"""Uzman değerlendirmesi: tüm sinyalleri birleştirip potansiyel pencereleri ve Türkçe yorum üretir.
+"""Uzman değerlendirmesi: potansiyel pencereleri, normalle kıyas ve Türkçe yorum.
 
-Günlük potansiyel endeksi (0–100), kar olasılığının yanında karın "malzemelerini" de tartar:
-  kar olasılığı %45 · soğuk hava (850 hPa / Türkiye'ye soğuk giriş) %20 · soğuk hava boşalması %15 ·
-  bloklama (0–3 gün önce) %10 · büyük ölçek rejim çarpanı %10
-Endeks 3 günlük kayan ortalamayla yumuşatılır; ≥ 25 olan ardışık günler "potansiyel penceresi" sayılır.
+Pencere kuralı: 3 günlük ortalama kar olasılığı hem o tarihin normalinin (ERA5) en az 1.5 katı hem de en az
+%12 olmalıdır. Böylece "sıradan bir ocak günü" potansiyel sayılmaz. Model verisi olmayan günlerde pencere
+aranmaz (eksik veri sıfır kabul edilmez). Malzeme endeksi (0–100: kar olasılığı %50, soğuk hava %20, soğuk
+hava boşalması %20, blok %10) yalnız eldeki bileşenlerle hesaplanır ve günleri karşılaştırmak içindir.
 """
 from __future__ import annotations
 
 import math
 from datetime import date
 
-WINDOW_MIN = 25.0
-STRONG = 55.0
-MEDIUM = 38.0
+RATIO_MIN = 1.5
+P_MIN = 0.12
+STRONG = 0.50
+MEDIUM = 0.30
 
 AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım",
          "Aralık"]
@@ -54,30 +55,42 @@ def pct(x: float) -> str:
 
 
 def components(days: list[dict]) -> list[dict]:
-    """Her gün için endeks bileşenleri."""
+    """Her gün için bileşenler, 3 günlük ortalama olasılık ve normale oranı."""
     out = []
     for i, d in enumerate(days):
         e, o = d.get("ens"), d.get("outbreak")
-        prev_blocks = [_g(days[j].get("block"), "p_block") for j in range(max(0, i - 3), i + 1)]
-        f_snow = _clip(_g(d, "p") / 0.4)
-        f_cold = max(_g(e, "p_cold"), _g(o, "p_turkey_cold"))
-        f_out = _clip(max(_g(o, "p_reach"), 0.7 * _g(o, "p_gate")) / 0.5)
-        f_block = _clip(max(prev_blocks) / 0.6) if prev_blocks else 0.0
-        f_reg = _clip((_g(d, "lift", 1.0) - 1.0) / 1.0)
-        raw = 100 * (0.45 * f_snow + 0.20 * f_cold + 0.15 * f_out + 0.10 * f_block + 0.10 * f_reg)
-        out.append({"date": d["date"], "lead": d["lead"], "raw": raw, "f_snow": f_snow, "f_cold": f_cold,
-                    "f_out": f_out, "f_block": f_block, "f_reg": f_reg})
+        parts = [(0.50, _clip(_g(d, "p") / 0.4))]
+        if e or o:
+            parts.append((0.20, max(_g(e, "p_cold"), _g(o, "p_turkey_cold"))))
+        if o:
+            parts.append((0.20, _clip(max(_g(o, "p_reach"), 0.7 * _g(o, "p_gate")) / 0.5)))
+        blocks = [_g(days[j]["block"], "p_block") for j in range(max(0, i - 3), i + 1) if days[j].get("block")]
+        if blocks:
+            parts.append((0.10, _clip(max(blocks) / 0.6)))
+        w = sum(x for x, _ in parts)
+        out.append({"date": d["date"], "lead": d["lead"], "has_model": bool(e), "p": _g(d, "p"),
+                    "base": _g(d, "base"), "raw": 100 * sum(x * f for x, f in parts) / w,
+                    "block": max(blocks) if blocks else 0.0})
     for i, c in enumerate(out):
-        nb = [out[j]["raw"] for j in range(max(0, i - 1), min(len(out), i + 2))]
-        c["index"] = sum(nb) / len(nb)
+        nb = [x for x in out[max(0, i - 1):i + 2] if x["has_model"] == c["has_model"]]
+        c["index"] = sum(x["raw"] for x in nb) / len(nb)
+        c["p3"] = sum(x["p"] for x in nb) / len(nb)
+        b3 = sum(x["base"] for x in nb) / len(nb)
+        c["ratio"] = c["p3"] / b3 if b3 > 0.005 else None
     return out
+
+
+def _is_window(c: dict) -> bool:
+    if not c["has_model"] or c["p3"] < P_MIN:
+        return False
+    return c["ratio"] is None or c["ratio"] >= RATIO_MIN
 
 
 def find_windows(comp: list[dict]) -> list[dict]:
     wins: list[dict] = []
     cur = None
     for i, c in enumerate(comp):
-        if c["index"] >= WINDOW_MIN:
+        if _is_window(c):
             if cur and i - cur["end_i"] <= 2:  # 1 günlük boşluğu birleştir
                 cur["end_i"] = i
             else:
@@ -86,12 +99,11 @@ def find_windows(comp: list[dict]) -> list[dict]:
     out = []
     for w in wins:
         seg = comp[w["start_i"]:w["end_i"] + 1]
-        peak = max(seg, key=lambda c: c["index"])
-        if len(seg) < 2 and peak["index"] < MEDIUM:
-            continue
+        peak = max(seg, key=lambda c: (c["p"], c["index"]))
+        top = max(c["p"] for c in seg)
         out.append({"start": seg[0]["date"], "end": seg[-1]["date"], "peak": peak["date"],
-                    "peak_index": peak["index"], "lead": seg[0]["lead"],
-                    "strength": "güçlü" if peak["index"] >= STRONG else "orta" if peak["index"] >= MEDIUM else "zayıf"})
+                    "peak_index": peak["index"], "lead": seg[0]["lead"], "ratio": max((c["ratio"] or 9.9) for c in seg),
+                    "strength": "güçlü" if top >= STRONG else "orta" if top >= MEDIUM else "zayıf"})
     return out
 
 
@@ -105,7 +117,7 @@ def _window_text(w: dict, days_by: dict, comp_by: dict) -> dict:
     sib = max(_g(d.get("outbreak"), "p_siberian") for d in ds)
     ne = max(_g(d.get("outbreak"), "p_ne") for d in ds)
     nw = max(_g(d.get("outbreak"), "p_nw") for d in ds)
-    blk = max(comp_by[d["date"]]["f_block"] for d in ds) * 0.6
+    blk = max(comp_by[d["date"]]["block"] for d in ds)
     precip = max(_g(d.get("ens"), "p_precip") for d in ds)
     sea = max(_g(d.get("ens"), "p_sea_effect") for d in ds)
     lead = w["lead"]
@@ -131,13 +143,14 @@ def _window_text(w: dict, days_by: dict, comp_by: dict) -> dict:
         var.append(f"Karadeniz etkisi ({pct(sea)})")
 
     txt = (f"{_aralik(w['start'], w['end'])} arası {w['strength']} potansiyel görüyorum "
-           f"(endeks zirvesi {round(w['peak_index'])}/100, {_tarih(w['peak'])}; kar olasılığı en fazla {pct(pmax)}; "
+           f"(en olası gün {_tarih(w['peak'])}; kar olasılığı {pct(pmax)}, o tarihin normali {pct(_g(pk, 'base'))}; "
            f"güven {guven}).")
     if var:
         txt += " Lehine olanlar: " + "; ".join(var) + "."
     if yok:
         txt += " Eksik olanlar: " + "; ".join(yok) + "."
-    return {**w, "text": txt, "p_max": pmax, "confidence": guven, "peak_p": _g(pk, "p")}
+    return {**w, "text": txt, "p_max": pmax, "base": _g(pk, "base"), "sea": sea, "gate": gate, "ne": ne, "nw": nw, "cold": cold,
+            "siberian": sib, "confidence": guven, "peak_p": _g(pk, "p")}
 
 
 def _period(days: list[dict], lo: int, hi: int) -> list[dict]:
@@ -192,7 +205,7 @@ def _big_picture(signals: list[dict]) -> str:
     return "Büyük resim: " + " ".join(parts)
 
 
-def _watch(days: list[dict], signals: list[dict], windows: list[dict]) -> list[str]:
+def _watch(days: list[dict], signals: list[dict], windows: list[dict], sst: float | None = None) -> list[str]:
     by = {s["key"]: s for s in signals}
     out = []
     blk_days = [d for d in days if _g(d.get("block"), "p_block") >= 0.4]
@@ -213,8 +226,9 @@ def _watch(days: list[dict], signals: list[dict], windows: list[dict]) -> list[s
         w = windows[0]
         out.append(f"{_aralik(w['start'], w['end'])} penceresi için: ECMWF ve GEFS'in yakınsaması, 850 hPa ≤ −5°C üye oranının "
                    "%50'yi geçmesi ve yağış sinyalinin güçlenmesi gerekiyor.")
-    out.append("Karadeniz suyu ılık (deniz etkisi için uygun): kuzeydoğulu soğuk giriş olursa Şile–Arnavutköy hattında "
-               "deniz etkili kar beklenir.")
+    if sst is not None:
+        out.append(f"Karadeniz suyu {sst:.0f}°C: kuzeydoğulu akışta 850 hPa sıcaklığı {_t(sst - 13)} altına inerse "
+                   "Şile–Arnavutköy hattında deniz etkili kar beklenir.")
     return out
 
 
@@ -235,11 +249,15 @@ def build(report: dict) -> dict:
             verdict += " Diğer pencere(ler): " + ", ".join(f"{_aralik(w['start'], w['end'])} ({w['strength']})"
                                                          for w in others) + "."
     else:
-        top = max(comp, key=lambda c: c["index"])
-        verdict = "Elimdeki tüm verilerle önümüzdeki 35 gün için İstanbul'da kar potansiyeli görmüyorum."
-        if top["index"] >= 15:
-            verdict += (f" En yakın aday {_tarih(top['date'])} civarı (endeks {round(top['index'])}/100), "
-                        "ancak şu an potansiyel eşiğinin altında.")
+        seen = [c for c in comp if c["has_model"]]
+        if not seen:
+            verdict = "Şu anda model verisi alınamadı; kar potansiyeli hakkında yorum yapamıyorum."
+        else:
+            verdict = (f"{_tarih(seen[-1]['date'])} tarihine kadar İstanbul'da normalin üzerinde bir kar potansiyeli "
+                       "görmüyorum.")
+            top = max(seen, key=lambda c: c["p3"] if c["ratio"] is None else c["ratio"] * min(1, c["p3"] / 0.05))
+            verdict += (f" En yüksek değer {_tarih(top['date'])} civarında {pct(top['p3'])}; "
+                        f"o tarihin normali {pct(top['base'])}.")
 
     paragraphs = [p for p in (
         _big_picture(report.get("signals", [])),
@@ -252,6 +270,8 @@ def build(report: dict) -> dict:
         "verdict": verdict,
         "windows": wins,
         "paragraphs": paragraphs,
-        "watch": _watch(days, report.get("signals", []), wins),
-        "index": [{"date": c["date"], "index": round(c["index"], 1)} for c in comp],
+        "watch": _watch(days, report.get("signals", []), wins, (report.get("sst") or {}).get("sst")),
+        "index": [{"date": c["date"], "index": round(c["index"], 1), "p3": round(c["p3"], 3), "base": round(c["base"], 3),
+                   "ratio": round(c["ratio"], 2) if c["ratio"] is not None else None, "has_model": c["has_model"]}
+                  for c in comp],
     }
