@@ -5,7 +5,7 @@ import logging
 import math
 from datetime import date, datetime, timedelta
 
-from .analysis import blocking, commentary, explain, outbreak, polar, snow
+from .analysis import blocking, candidate, commentary, explain, lagged, outbreak, polar, snow, systems
 from .analysis.climatology import Climatology, load_era5_snow
 from .analysis.regime import RegimeModel
 from . import net
@@ -60,6 +60,16 @@ def build_report() -> dict:
     }.items() if v})
     ext_only = snow.combine_models({GEFS[1] + " (uzatılmış)": {d: r for d, r in gefs.items() if d > core_last}})
 
+    # (istek sınırı dolarsa önce bağlam verileri eksilsin diye blok ve vorteksten önce çekilir)
+    # --- Türkiye'ye sistem gelişi: bölgesel desen, 46 günlük tahmin, gecikmeli etkiler ---
+    sy_models = {}
+    for code, name, ndays in (ECMWF, GEFS):
+        v = _safe(lambda c=code, n=ndays: systems.load(c, n), f"Sistem deseni {name}", errors)
+        if v:
+            sy_models[name] = v
+    sysd = systems.combine(sy_models)
+    weeks = _safe(systems.load_weeks, "ECMWF 46 günlük tahmin", errors, []) or []
+
     # --- bloklama (Tibaldi–Molteni, 10–60°D) -----------------------------------
     blk_models = {}
     for code, name, ndays in (ECMWF, GEFS):
@@ -89,6 +99,8 @@ def build_report() -> dict:
                   "clim_sd": stratosphere.climatology(d)[1], "forecast": d > today}
                  for d, r in vortex_ens["ecmwf_ifs025"].items()]
 
+    lag_signals = lagged.detect(today, strat, rmm, sysd)
+
     # --- rejim ---------------------------------------------------------------
     regime = RegimeModel(clim, tele, rmm, strat) if tele else None
 
@@ -98,6 +110,10 @@ def build_report() -> dict:
         lead = i
         prior = regime.prior(d) if regime else {"base": clim.base_rate(d), "lift": 1.0,
                                                  "p": clim.base_rate(d), "components": []}
+        # Normal değer, 46 günlük tahmin ve sınanmış gecikmeli etkilerle düzeltilir
+        f_week, f_lag = systems.week_factor(weeks, d), lagged.factor(lag_signals, d)
+        p_prior = systems.odds_mul(prior["p"], f_week * f_lag)
+        sy = sysd.get(d)
         e = core.get(d)
         source = "ensemble"
         if e is None:
@@ -105,13 +121,18 @@ def build_report() -> dict:
             source = "uzatılmış ensemble" if e else "rejim"
         if e is not None:
             w = ensemble_weight(max(lead, 1), source == "uzatılmış ensemble")
-            p = w * e["p_snow"] + (1 - w) * prior["p"]
+            pe = e["p_snow"]
+            if source == "uzatılmış ensemble" and sy:
+                # 16. günden sonra modelin kendi karı yerine yarı yarıya, daha iyi tahmin edilen basınç deseni
+                pe = 0.5 * pe + 0.5 * sy["p_pattern"]
+            p = w * pe + (1 - w) * p_prior
         else:
             w = 0.0
-            p = prior["p"]
+            p = p_prior
         b = blk.get(d)
         o = ob.get(d)
         reasons = ((explain.ensemble_reasons(e, sst["sst"]) if e else [])
+                   + candidate.day_reason({"system": sy})
                    + (explain.blocking_reasons(b, e) if b else [])
                    + (explain.outbreak_reasons(o) if o else [])
                    + explain.regime_reasons(prior))
@@ -133,6 +154,8 @@ def build_report() -> dict:
             "reasons": reasons,
             "ens": _slim(e) if e else None,
             "block": b,
+            "system": sy,
+            "p_prior": p_prior,
             "outbreak": {k: o[k] for k in ("p_gate", "p_ne", "p_nw", "p_siberian", "p_reach", "p_turkey_cold",
                                            "kirim_t850", "balkan_t850", "sh_west")} if o else None,
         })
@@ -173,6 +196,8 @@ def build_report() -> dict:
                      "events": ob_events},
         "climatology": _clim_info(clim, regime),
         "sst": sst,
+        "weeks": weeks,
+        "lagged": lagged.summary(today, strat, lag_signals),
         "errors": errors,
         "method": METHOD_NOTES,
     }
@@ -268,6 +293,10 @@ METHOD_NOTES = [
     "Ensemble olasılığı: ECMWF IFS ENS 0.25° (51 üye, 15 gün) ve NCEP GEFS 0.5° (31 üye) eşit ağırlıkla; 16–35. günler yalnız GEFS (uzatılmış).",
     "Her üye için kar miktarı = model kar yağışı ile fiziksel faz tanısının (850 hPa ≤ −3°C ve yüzey ıslak termometre ≤ 1°C iken düşen yağış) ortalaması.",
     "Normal değer = ERA5 1991–2020 mevsimsel kar günü oranı. AO/NAO/MJO çarpanları gösterilir ama olasılığı değiştirmez: 29 kışlık doğrulamada taban orana göre beceri katmadılar.",
+    "Basınç deseni: Türkiye–Balkan oluğu, Britanya–Norveç sırtı, Kuzey Denizi–Hazar farkı, Balkan ve Rusya soğuğu ile Ukrayna–Türkiye basınç farkından kar olasılığı (1991–2020, NCEP/NCAR + ERA5). Her kış dışarıda bırakılarak sınandı: desen doğru bilindiğinde beceri +0.34; uzun vadede desen tahmininin hatası buna eklenir.",
+    "46 günlük tahmin: ECMWF EC46 haftalık basınç ve sıcaklık sapmaları aynı yöntemle haftalık kar olasılığına çevrilir; normal değeri olasılık oranının karekökü kadar (en çok 2 kat) değiştirir. Bu ağırlık temkinli bir seçimdir, geçmiş EC46 tahminleriyle sınanmadı.",
+    "Gecikmeli etkiler: 1979–2025'te olay bileşimiyle ölçüldü. Yalnız İskandinavya bloğu (11–20 gün sonra ×1.18) ve MJO 7–8 (20–40 gün sonra ×1.10) normal değeri değiştirir; kutup rüzgarının etkisi gösterilir ama kar olasılığını değiştirmez, çünkü sınamada isabeti artırmadı.",
+    "Potansiyel tarih: 3 günlük kar olasılığı × √(normale oran) en yüksek olan aralık; güçlü bir sinyal olmasa da her zaman gösterilir ve gücü yazılır.",
     "Nihai olasılık = w·ensemble + (1−w)·normal değer; w öngörü süresiyle 0.97'den 0.60'a iner, uzatılmış ensemble için 0.35'tir.",
     "Deniz etkili kar kriteri: SST − T850 ≥ 13°C, 850 hPa rüzgarı KKB–DKD sektöründe ve ≥ 5 m/s, günde ≥ 6 saat.",
     "Polar vorteks geometrisi: vorteks momentleri (Seviour vd. 2013) — ECMWF ENS 10 hPa (15 gün) ve GEFS 50 hPa (35 gün) üyelerinde merkez enlemi < 66°K kayma, en/boy oranı > 2.4 bölünme; SSW = 60°K jeostrofik zonal rüzgar < 0. Kaba ızgara (10°×20°) nedeniyle yaklaşık tanıdır.",

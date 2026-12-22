@@ -293,3 +293,69 @@ def test_watch_focus_order():
     w = watch.build({"days": _days(0.12, 0.12), "sst": {"sst": 9.0}, "commentary": {"windows": []}})
     assert w["focus"] == "blok" and "bloğu" in w["text"]
     assert all(s["state"] in watch.STATES for s in w["steps"])
+
+
+# --- potansiyel tarih, sistem deseni, gecikmeli etkiler --------------------------
+
+def test_candidate_always_present():
+    from havadrm.analysis import commentary
+    days = _days(0.05, 0.12, n=36)
+    days[20]["p"] = days[21]["p"] = 0.10
+    out = commentary.build({"days": days, "signals": []})
+    a = out["aday"]
+    assert out["windows"] == [] and a["start"] <= days[20]["date"] <= a["end"]
+    assert a["strength"] == "düşük" and a["why"] and a["need"] and a["confidence"] == "düşük"
+    # model verisi hiç yoksa da bir tarih verilir
+    assert commentary.build({"days": _days(0.1, 0.1, ens=False), "signals": []})["aday"]
+    # pencere varsa aday penceredir
+    days[8]["p"] = days[9]["p"] = days[10]["p"] = 0.6
+    out = commentary.build({"days": days, "signals": []})
+    assert out["aday"]["strength"] == "güçlü" and out["aday"]["peak"] in (days[8]["date"], days[9]["date"], days[10]["date"])
+
+
+def _system_pts(shift, n_days=6, members=4):
+    from havadrm.analysis import systems
+    c = systems.coefficients()
+    t0 = datetime(2027, 1, 10)
+    times = [t0 + timedelta(hours=6 * i) for i in range(4 * n_days)]
+    base = {"z": 5400.0, "t": -3.0, "p": 1018.0}
+    pts = {p.key: {"times": times, "data": {systems.FIELD_VAR[f]: np.full((members, len(times)), base[f]) for f in base}}
+           for p in systems.grid()}
+    # göstergeleri tam klimatolojiye oturtacak kaydırma yerine soğuk/oluk farkını sına
+    for la, lo in ((40, 20), (40, 30)):
+        pts[f"d{la}_{lo}"]["data"]["geopotential_height_500hPa"] += -shift * c["daily"]["index"]["oluk"]["sd"]
+    for la, lo in ((45, 20), (45, 30)):
+        pts[f"d{la}_{lo}"]["data"]["temperature_850hPa"] += -shift * c["daily"]["index"]["balkan"]["sd"]
+    return systems.analyse(pts)
+
+
+def test_trough_and_cold_raise_pattern_probability():
+    warm, cold = _system_pts(-1.5), _system_pts(2.5)
+    d = date(2027, 1, 12)
+    assert cold[d]["p_pattern"] > 3 * warm[d]["p_pattern"] and cold[d]["p_trough"] >= warm[d]["p_trough"]
+
+
+def test_weekly_neutral_equals_normal_and_missing_week_dropped():
+    from havadrm.analysis import systems
+    rec = lambda v: {"pressure_msl_anomaly": [0.0, v], "temperature_2m_anomaly": [0.0, v]}
+    data = {p.key: rec(None) for p in systems.week_grid()} | {"merkez": rec(None)}
+    w = systems.weekly({"weeks": [date(2027, 1, 11), date(2027, 1, 18)], "data": data})
+    assert len(w) == 1 and w[0]["p"] < w[0]["base"]      # 1. hafta, desen nötr: belirsizlik az, normalin altında
+    w5 = systems.weekly({"weeks": [date(2027, 1, 11)] * 6, "data": {k: {a: [0.0] * 6 for a in v} for k, v in data.items()}})
+    assert abs(w5[-1]["p"] - w5[-1]["base"]) < 0.04      # uzak hafta, sinyal yok: normale döner
+    assert systems.week_factor(w, date(2027, 3, 1)) == 1.0
+
+
+def test_vortex_slowdown_starts_calendar():
+    from havadrm.analysis import lagged
+    t = date(2026, 12, 22)
+    mk = lambda f: [{"date": t + timedelta(days=i), "u": f(i), "clim": 30.0, "clim_sd": 12.0, "forecast": i > 0} for i in range(-30, 16)]
+    assert lagged.detect(t, mk(lambda i: 45.0), [], {}) == []
+    s = lagged.detect(t, mk(lambda i: 45.0 if i < -10 else 5.0), [], {})
+    assert s[0]["key"] == "vorteks" and s[0]["effects"][-1]["dir"] == "−"
+    start = date.fromisoformat(s[0]["date"])
+    assert s[0]["effects"][-1]["start"] == (start + timedelta(days=20)).isoformat()
+    assert lagged.factor(s, start + timedelta(days=25)) == 1.0
+    rmm = [{"date": t - timedelta(days=k), "phase": 7, "amp": 1.5} for k in range(8, 3, -1)]
+    m = lagged.detect(t, [], rmm, {})
+    assert m[0]["key"] == "mjo78" and lagged.factor(m, t + timedelta(days=20)) == 1.10

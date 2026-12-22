@@ -168,9 +168,9 @@ def signal_cards(tele: dict, mjo_now: dict | None, mjo_lifts: dict, vortex: dict
             txt += f" 16 günlük GFS minimumu {fm['u']:.0f} m/s ({fm['date']:%d.%m})."
             if fm["u"] < 0 and not vortex["ssw_dates"]:
                 txt += " Tahminde rüzgar ters dönüyor: major SSW sinyali!"
-        txt += (" Zayıf vorteks / SSW, 1–8 hafta içinde AO-NAO negatif fazını ve Avrupa'ya soğuk hava "
-                "boşalmalarını destekler; güçlü vorteks soğuğu kutupta tutar.")
-        st = "destekliyor" if vortex["z"] <= -1 or vortex["ssw_dates"] else ("aleyhte" if vortex["z"] >= 1 else "nötr")
+        txt += (" Yavaşlama ya da SSW, 10–20 gün sonra AO'yu düşürür ve soğuğu önce Batı ve Orta Avrupa'ya indirir; "
+                "Türkiye 20–40 gün sonra geçmişte ortalama 1°C daha ılık geçti.")
+        st = "bağlam"
         cards.append({"key": "vortex", "title": "Stratosferik polar vorteks", "value": u, "status": st, "text": txt,
                       "date": vortex["date"].isoformat()})
 
@@ -274,14 +274,13 @@ def polar_vortex_card(vortex_ens: dict, today) -> dict:
         parts.append(f"GEFS 50 hPa (16–35. gün): rüzgar {u0:.0f} → {u1:.0f} m/s; en yüksek bölünme {pct(psp)}"
                      + (f" ({dsp:%d.%m})" if psp >= 0.05 else "") + f", kayma {pct(pdis)}"
                      + (f" ({dd:%d.%m})" if pdis >= 0.05 else "") + f", ters dönüş {pct(prv)}.")
+    status = "bağlam"
     if signal >= 0.3:
-        status = "destekliyor"
-        parts.append("Bölünme veya Avrasya'ya kayma, 1–4 hafta içinde vorteks loblarından birinin Sibirya/Avrupa üzerine "
-                     "inmesine ve Türkiye'ye soğuk hava boşalmalarına zemin hazırlar.")
+        parts.append("Bölünme, kayma ya da ters dönüş soğuğu güneye salar, ama ilk hedef genelde Batı ve Orta Avrupa'dır; "
+                     "Türkiye'nin payını İskandinavya–Rusya üzerindeki blok belirler.")
     elif strong and signal < 0.1:
-        status = "aleyhte"
-        parts.append("Güçlü ve kutupta ortalanmış vorteks soğuk havayı kutup bölgesinde hapseder (pozitif AO ile uyumlu); "
-                     "kısa vadede kutup kaçağı olasılığını azaltır.")
+        parts.append("Güçlü ve kutupta ortalanmış vorteks AO'yu pozitif tutmaya yatkındır. İstanbul karını tek başına "
+                     "engellemez: geçmişte güçlü vorteks sonrası Türkiye sıcaklığı normalden farklı değildi.")
     else:
         parts.append("Belirgin bir bölünme/kayma sinyali yok; troposferdeki desen (bloklama, AO/NAO) belirleyici.")
     val = ec[0][1]["u60_q"][1] if ec else (gf[0][1]["u60_q"][1] if gf else 0.0)

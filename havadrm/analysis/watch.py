@@ -43,7 +43,7 @@ def build(rep: dict) -> dict:
         "veri yok" if not pol else "tamam" if max(r["p_split"] for r in pol) >= .2 or umin["u60_q"][1] < 15 else
         "yaklaşıyor" if umin["u60_q"][1] < 24 else "uzak",
         f"Bugün {u:.0f} m/s, 15 günde en düşük {umin['u60_q'][1]:.0f} m/s" if pol else "Veri alınamadı",
-        "Zayıflarsa kutup soğuğu güneye sarkabilir; tek başına kar demek değildir.")
+        "Zayıflarsa AO 10–20 gün sonra düşer ve soğuk önce Batı Avrupa'ya iner; Türkiye 20–40 gün sonra çoğu kez ılık kalır.")
 
     b = _best(days, 0, 15, lambda d: (d.get("block") or {}).get("p_block"))
     bl = next((d["block"] for d in days if b and d["date"] == b[1]), None)

@@ -62,6 +62,18 @@ ERA5 1991–2020 kar günü listesi `havadrm/data/era5_istanbul_snow.json` dosya
 | Soğuk hava boşalması | Ensemble T850, 850 hPa rüzgarı, deniz seviyesi basıncı (Sibirya → Kırım/Balkan → Türkiye) | Sibirya atağı / kutup kaçağı, Türkiye'ye ulaşma olasılığı |
 | Bloklama | Ensemble 500 hPa jeopotansiyel, 10–60°D | Tibaldi–Molteni blok olasılığı |
 
+## Uzun vadede Türkiye'ye sistem gelişini ne haber veriyor?
+
+1979–2025 NCEP/NCAR yeniden analizi ve 1991–2020 ERA5 kar günleriyle sınandı (`araclar/desen_egitim.py`):
+
+- **Bölgesel basınç deseni** (`analysis/systems.py`): Türkiye–Balkan oluğu, Balkan soğuğu, Kuzey Denizi–Hazar farkı (NCP), Britanya–Norveç sırtı. Desen bilindiğinde günlük ve haftalık beceri normale göre +0.34 (kışlar dışarıda bırakılarak). Desenin kendisi ECMWF/GEFS üyelerinden ve 46 günlük ECMWF EC46'dan alınır. EC46 ağırlığı geçmiş tahminlerle sınanmadı.
+- **İskandinavya bloğu**: Türkiye 1–10 gün sonra 1,4°C soğur; kar günü 1–10 gün sonra 1,49, 10–20 gün sonra 1,37 kat.
+- **Kutup rüzgarının yavaşlaması**: AO 10–20 gün sonra düşer, ama Türkiye 20–40 gün sonra ortalama 1°C **ılık** geçer (kar günü 0,93 kat). Gösterilir, olasılığı değiştirmez.
+- **MJO**: faz 7–8'den 20–40 gün sonra kar günü 1,19 kat, faz 5–6'dan sonra 0,91 kat.
+- **AO/NAO, stratosfer** tek başına 10 günden sonra İstanbul karı için beceri göstermedi.
+
+Uygulama her zaman bir **potansiyel tarih** verir (`analysis/candidate.py`): en yatkın aralık, gücü, lehine ve aleyhine olanlar.
+
 ## Yöntem
 
 1. **Olay tanımı:** İstanbul'daki 4 noktadan (merkez, Çatalca/Arnavutköy, Şile, Sancaktepe/Çekmeköy)
