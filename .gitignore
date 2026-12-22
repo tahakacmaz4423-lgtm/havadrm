@@ -3,4 +3,4 @@ __pycache__/
 .cache/
 .venv/
 .pytest_cache/
-site/
+uygulama_veri/

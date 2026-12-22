@@ -21,8 +21,10 @@ def _day_slices(times: list[datetime]) -> "OrderedDict[date, slice]":
     return OrderedDict((d, slice(ix[0], ix[-1] + 1)) for d, ix in out.items() if len(ix) >= 20)
 
 
-def member_day_stats(times: list[datetime], data: dict[str, np.ndarray], sst: float) -> dict[date, dict]:
-    """Bir nokta için {gün: {değişken: dizi[üye]}}."""
+def member_day_stats(times: list[datetime], data: dict[str, np.ndarray], sst) -> dict[date, dict]:
+    """Bir nokta için {gün: {değişken: dizi[üye]}}. sst: sabit değer ya da gün → °C fonksiyonu."""
+    if callable(sst):
+        sst = np.array([sst(t.date()) for t in times])
     t2 = data["temperature_2m"]
     td = data["dew_point_2m"]
     pr_raw = data["precipitation"]
@@ -66,7 +68,7 @@ def member_day_stats(times: list[datetime], data: dict[str, np.ndarray], sst: fl
     return out
 
 
-def model_daily(points_data: dict[str, dict], sst: float) -> dict[date, dict]:
+def model_daily(points_data: dict[str, dict], sst) -> dict[date, dict]:
     """Bir modelin tüm noktaları → günlük olasılıklar."""
     per_point = {k: member_day_stats(v["times"], v["data"], sst) for k, v in points_data.items()}
     main = per_point[MAIN_POINT.key]

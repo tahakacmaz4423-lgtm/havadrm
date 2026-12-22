@@ -5,10 +5,11 @@ import logging
 import math
 from datetime import date, datetime, timedelta
 
-from .analysis import blocking, explain, outbreak, polar, snow
+from .analysis import blocking, commentary, explain, outbreak, polar, snow
 from .analysis.climatology import Climatology, load_era5_snow
 from .analysis.regime import RegimeModel
-from .config import ECMWF, GEFS, HORIZON_DAYS, POINTS
+from . import net
+from .config import ECMWF, GEFS, HORIZON_DAYS, POINTS, now_local, today_local
 from .net import FetchError
 from .sources import ensemble, marine, mjo, stratosphere, teleconnections
 
@@ -33,7 +34,8 @@ def _safe(fn, name: str, errors: list[str], default=None):
 
 def build_report() -> dict:
     errors: list[str] = []
-    today = date.today()
+    net.STALE.clear()
+    today = today_local()
 
     tele = _safe(teleconnections.load_all, "CPC teleconnection", errors, {}) or {}
     rmm = _safe(mjo.load, "MJO RMM", errors, []) or []
@@ -46,11 +48,12 @@ def build_report() -> dict:
     for code, name, ndays in (ECMWF, GEFS):
         pts = _safe(lambda c=code, n=ndays: ensemble.load(c, forecast_days=n), f"Ensemble {name}", errors)
         if pts:
-            models_daily[name] = snow.model_daily(pts, sst["sst"])
+            models_daily[name] = snow.model_daily(pts, lambda d: marine.outlook(sst["sst"], today, d))
     ecmwf = models_daily.get(ECMWF[1], {})
     gefs = models_daily.get(GEFS[1], {})
     # ECMWF ufku içinde iki model eşit ağırlıklı; sonrasında GEFS tek başına (uzatılmış)
-    core_last = max(ecmwf) if ecmwf else today
+    # ECMWF alınamazsa GEFS ilk 15 günde yine tam ağırlıklı kullanılır (klimatolojiye düşülmez)
+    core_last = max(ecmwf) if ecmwf else today + timedelta(days=ECMWF[2] - 1)
     core = snow.combine_models({k: v for k, v in {
         ECMWF[1]: ecmwf,
         GEFS[1]: {d: r for d, r in gefs.items() if d <= core_last},
@@ -149,8 +152,11 @@ def build_report() -> dict:
         extra.append(explain.blocking_card(blk, today))
     cards[4:4] = extra
 
-    return {
-        "generated": datetime.now().isoformat(timespec="minutes"),
+    for host, age in {h: a for h, a in sorted(net.STALE, key=lambda x: x[1])}.items():
+        errors.append(f"{host}: kaynağa ulaşılamadı, {age / 3600:.0f} saat önceki veri kullanıldı")
+
+    rep = {
+        "generated": now_local().isoformat(timespec="minutes"),
         "location": "İstanbul",
         "points": [{"key": p.key, "name": p.name, "lat": p.lat, "lon": p.lon} for p in POINTS],
         "headline": _headline(days, potentials, cards),
@@ -170,6 +176,8 @@ def build_report() -> dict:
         "errors": errors,
         "method": METHOD_NOTES,
     }
+    rep["commentary"] = commentary.build(rep)
+    return rep
 
 
 def _confidence(lead: int, source: str, e: dict | None) -> str:
@@ -259,11 +267,12 @@ METHOD_NOTES = [
     "Olay tanımı: İstanbul'daki 4 noktadan (merkez, Çatalca/Arnavutköy, Şile, Sancaktepe/Çekmeköy) herhangi birinde günlük kar ≥ 1 cm.",
     "Ensemble olasılığı: ECMWF IFS ENS 0.25° (51 üye, 15 gün) ve NCEP GEFS 0.5° (31 üye) eşit ağırlıkla; 16–35. günler yalnız GEFS (uzatılmış).",
     "Her üye için kar miktarı = model kar yağışı ile fiziksel faz tanısının (850 hPa ≤ −3°C ve yüzey ıslak termometre ≤ 1°C iken düşen yağış) ortalaması.",
-    "Rejim olasılığı = ERA5 1991–2020 mevsimsel taban oranı × AO/NAO (aynı gün) ve MJO (12 gün gecikmeli) için geçmiş veriden hesaplanan koşullu çarpanlar; SSW/vorteks çarpanı AO tahmin ufkunun ötesinde eklenir.",
-    "Nihai olasılık = w·ensemble + (1−w)·rejim; w öngörü süresiyle 0.97'den 0.60'a iner, uzatılmış ensemble için 0.35'tir.",
+    "Normal değer = ERA5 1991–2020 mevsimsel kar günü oranı. AO/NAO/MJO çarpanları gösterilir ama olasılığı değiştirmez: 29 kışlık doğrulamada taban orana göre beceri katmadılar.",
+    "Nihai olasılık = w·ensemble + (1−w)·normal değer; w öngörü süresiyle 0.97'den 0.60'a iner, uzatılmış ensemble için 0.35'tir.",
     "Deniz etkili kar kriteri: SST − T850 ≥ 13°C, 850 hPa rüzgarı KKB–DKD sektöründe ve ≥ 5 m/s, günde ≥ 6 saat.",
     "Polar vorteks geometrisi: vorteks momentleri (Seviour vd. 2013) — ECMWF ENS 10 hPa (15 gün) ve GEFS 50 hPa (35 gün) üyelerinde merkez enlemi < 66°K kayma, en/boy oranı > 2.4 bölünme; SSW = 60°K jeostrofik zonal rüzgar < 0. Kaba ızgara (10°×20°) nedeniyle yaklaşık tanıdır.",
     "Soğuk hava boşalması: kaynak (Sibirya, Urallar, Barents, Batı Rusya) → kapı (Kırım KD kapısı: T850 ≤ −10°C ve K–D akış; Balkan kapısı: T850 ≤ −8°C ve KB–KD akış) → hedef (İstanbul T850 ≤ −6°C veya Ankara ≤ −12°C, 0–2 gün içinde). KD kapısı + Sibirya yüksek basıncının batı uzantısı ≥ 1035 hPa = Sibirya atağı.",
+    "Uzman değerlendirmesi: 3 günlük ortalama kar olasılığı o tarihin normalinin en az 1.5 katı ve en az %12 olan ardışık günler potansiyel penceresidir (≥ %30 orta, ≥ %50 güçlü). Model verisi olmayan günlerde pencere aranmaz.",
     "Bloklama: Tibaldi–Molteni ölçütü, her ensemble üyesinin günlük 500 hPa yüksekliklerinden 10–60°D boylamlarında (40/60/80°K); komşu iki boylam bloklu ise sektör bloklu sayılır. Olasılığa doğrudan eklenmez (ensemble zaten içerir), gerekçe ve senaryo analizinde kullanılır.",
 ]
 

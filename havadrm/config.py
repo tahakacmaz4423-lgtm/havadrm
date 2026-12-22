@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
+from datetime import date, datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 
 @dataclass(frozen=True)
@@ -29,6 +31,16 @@ MAIN_POINT = POINTS[0]
 SEA_POINT = (41.60, 29.20)
 
 TZ = "Europe/Istanbul"
+
+
+def now_local() -> datetime:
+    return datetime.now(ZoneInfo(TZ))
+
+
+def today_local() -> date:
+    """İstanbul takvim günü (sunucu UTC'de çalışsa da)."""
+    return now_local().date()
+
 
 # Kar fiziği eşikleri
 T850_SNOW = -3.0          # °C, bu değerin altında yağış kar olarak inmeye başlar (yağış şiddetiyle birlikte)

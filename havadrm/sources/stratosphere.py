@@ -7,10 +7,11 @@ from datetime import date, datetime
 import numpy as np
 
 from ..analysis.thermo import zonal_wind
+from ..config import today_local
 from ..net import fetch_json
 
 GFS_URL = "https://api.open-meteo.com/v1/gfs"
-LONS = list(range(0, 360, 15))  # 24 boylam → zonal ortalama
+LONS = list(range(-180, 180, 15))  # 24 boylam → zonal ortalama (Open-Meteo −180…180 ister)
 LAT = 60.0
 
 # 10 hPa / 60°K zonal rüzgar günlük klimatolojisi (ERA5 1991–2020'den yaklaşık, m/s).
@@ -74,7 +75,7 @@ def load(past_days: int = 45) -> list[dict]:
     data = fetch_json(GFS_URL, params=params, ttl=3 * 3600)
     if isinstance(data, dict):
         data = [data]
-    today = date.today()
+    today = today_local()
     out = []
     for d, u in daily_zonal_mean(data):
         m, sd = climatology(d)

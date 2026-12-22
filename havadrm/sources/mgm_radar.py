@@ -1,0 +1,169 @@
+"""MGM İstanbul (Çatalca) radarı: PPI görüntülerini indirir ve dBZ alanına çevirir.
+
+Yalnız radar gözlemi için kullanılır; hiçbir MGM tahmini kullanılmaz. Görüntü 880×720 piksel, harita kısmı
+720×720 piksel ve radarı merkez alan azimutal eşit uzaklık izdüşümüdür (yarıçap 370 km → ≈1.03 km/piksel).
+Klasörde son 15 kare vardır (istppi1 en eski, istppi15 en yeni), aralık 6 dakikadır.
+"""
+from __future__ import annotations
+
+import io
+import math
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
+
+import httpx
+import numpy as np
+from PIL import Image
+from scipy import ndimage as ndi
+
+from ..net import FetchError
+
+URL = "https://www.mgm.gov.tr/FTPDATA/uzal/radar/ist/istppi{i}.jpg"
+PAGE = "https://www.mgm.gov.tr/sondurum/radar.aspx?rG=anm&rR=34C"
+N_FRAMES = 15
+STEP_MIN = 6
+SIZE = 720
+KM_PER_PX = 740.0 / SIZE
+LAT0, LON0 = 41.341, 28.357          # Çatalca radarı
+MAX_AGE_MIN = 45
+
+# Renk çubuğundan okunan (R, G, B) → dBZ. Çubuk y=376 (72 dBZ) … y=616 (2 dBZ); etiketler eşit aralıklıdır.
+_EDGES = [2, 7, 12, 18, 21, 23, 28, 34, 37, 39, 44, 50, 53, 55, 60, 66, 72]
+_BAR = [
+    (0, 77, 230), (2, 111, 238), (0, 147, 220), (3, 184, 203), (0, 195, 197), (1, 187, 186), (0, 178, 182), (0, 168, 172),
+    (2, 158, 155), (2, 150, 135), (2, 139, 113), (0, 131, 97), (2, 134, 84), (0, 141, 74), (0, 146, 61), (0, 153, 55),
+    (0, 165, 49), (1, 176, 47), (0, 187, 39), (1, 197, 35), (0, 209, 26), (1, 219, 20), (1, 230, 13), (8, 236, 17),
+    (17, 243, 22), (27, 251, 30), (39, 255, 32), (95, 255, 36), (153, 255, 31), (212, 254, 32), (255, 253, 28), (254, 247, 21),
+    (255, 241, 12), (255, 233, 2), (255, 224, 0), (254, 213, 0), (255, 201, 1), (255, 190, 0), (255, 180, 0), (255, 173, 0),
+    (255, 162, 1), (255, 153, 0), (254, 138, 2), (253, 123, 1), (255, 107, 4), (255, 92, 1), (251, 69, 3), (246, 48, 0),
+    (243, 29, 5), (235, 12, 6), (224, 9, 25), (206, 5, 39), (194, 2, 51), (200, 0, 94), (215, 1, 145), (235, 0, 196),
+    (253, 0, 245), (255, 0, 253), (255, 0, 255)]
+_BG = [(148, 201, 255), (255, 255, 222), (179, 179, 153), (104, 141, 179), (0, 0, 0), (255, 255, 255), (90, 90, 78)]
+
+
+def _bar_dbz() -> np.ndarray:
+    """Çubuğun her örnek noktasının dBZ değeri (örnekler y=614'ten y=382'ye 4 piksel arayla)."""
+    frac = (616 - (614 - 4 * np.arange(len(_BAR)))) / 240.0 * (len(_EDGES) - 1)
+    return np.interp(frac, np.arange(len(_EDGES)), _EDGES)
+
+
+_PAL = np.array(_BAR + _BG, dtype=float)
+_PAL_DBZ = np.concatenate([_bar_dbz(), np.full(len(_BG), np.nan)])
+# 5 bit/kanal arama tablosu: piksel başına mesafe hesabından çok daha hızlı
+_g = (np.arange(32) * 8 + 4).astype(float)
+_cube = np.stack(np.meshgrid(_g, _g, _g, indexing="ij"), axis=-1).reshape(-1, 3)
+_d = np.sqrt(((_cube[:, None, :] - _PAL[None]) ** 2).sum(-1))
+_near = _d.argmin(1)
+_LUT = np.where((_d.min(1) < 55) & (_near < len(_BAR)), _PAL_DBZ[_near], np.nan).reshape(32, 32, 32)
+_dark = (_cube.max(1) < 70).reshape(32, 32, 32)      # siyah çizgi ve yazılar
+
+_yy, _xx = np.mgrid[0:SIZE, 0:SIZE]
+_dx = (_xx - 360) * KM_PER_PX
+_dy = (360 - _yy) * KM_PER_PX
+RANGE = np.hypot(_dx, _dy)
+AZ = np.mod(np.rad2deg(np.arctan2(_dx, _dy)), 360.0)
+IN_RANGE = RANGE <= 368
+
+
+@dataclass
+class Frame:
+    time: datetime               # UTC
+    dbz: np.ndarray              # [720, 720], yankı yoksa 0
+
+
+def to_xy(lat: float, lon: float) -> tuple[float, float]:
+    """Enlem/boylam → piksel (x, y), azimutal eşit uzaklık."""
+    p0, p, dl = math.radians(LAT0), math.radians(lat), math.radians(lon - LON0)
+    c = math.acos(min(1.0, math.sin(p0) * math.sin(p) + math.cos(p0) * math.cos(p) * math.cos(dl)))
+    k = 6371.0 * (c / math.sin(c) if c > 1e-9 else 1.0)
+    x = k * math.cos(p) * math.sin(dl)
+    y = k * (math.cos(p0) * math.sin(p) - math.sin(p0) * math.cos(p) * math.cos(dl))
+    return 360 + x / KM_PER_PX, 360 - y / KM_PER_PX
+
+
+def decode(rgb: np.ndarray) -> np.ndarray:
+    """[720, 880, 3] uint8 → temizlenmemiş dBZ alanı (yankı yoksa 0)."""
+    q = rgb[:SIZE, :SIZE] >> 3
+    v = _LUT[q[..., 0], q[..., 1], q[..., 2]]
+    z = np.nan_to_num(v)
+    # Kıyı çizgisi, halka ve şehir adlarının altındaki yankıyı komşulardan doldur
+    dark = _dark[q[..., 0], q[..., 1], q[..., 2]]
+    m = (z > 0).astype(np.float32)
+    cov = ndi.uniform_filter(m, 5)
+    mean = ndi.uniform_filter(z.astype(np.float32), 5) / np.maximum(cov, 1e-6)
+    z = np.where(dark & (cov >= 0.4), mean, z)
+    z[~IN_RANGE] = 0
+    z[655:, :45] = 0                                  # kurum amblemi
+    return z.astype(np.float32)
+
+
+def interference(stack: np.ndarray) -> np.ndarray:
+    """Radyal parazit (dar açıda, yüzlerce km uzanan, karelerde kalıcı çizgi) maskesi."""
+    n_az = 180
+    band = (RANGE > 60) & IN_RANGE
+    az_bin = (AZ / (360 / n_az)).astype(int) % n_az
+    r_bin = np.clip(((RANGE - 60) / 20).astype(int), 0, 15)
+    key = (az_bin * 16 + r_bin)[band]
+    cnt = np.bincount(key, minlength=n_az * 16).reshape(n_az, 16)
+    hits = np.zeros((len(stack), n_az))
+    for i, z in enumerate(stack):
+        e = np.bincount(key, weights=(z[band] > 0), minlength=n_az * 16).reshape(n_az, 16) / np.maximum(cnt, 1)
+        cov = (e > 0.06).mean(1)                      # menzil dilimlerinin kaçında yankı var
+        side = np.stack([np.roll(cov, s) for s in (-6, -5, -4, 4, 5, 6)])
+        hits[i] = (cov >= 0.55) & (np.median(side, 0) < 0.55 * cov)
+    bad = hits.mean(0) >= 0.5
+    bad = bad | np.roll(bad, 1) | np.roll(bad, -1) if bad.any() else bad
+    return bad[az_bin] & (RANGE > 40)
+
+
+def clean(stack: np.ndarray) -> np.ndarray:
+    bad = interference(stack)
+    out = []
+    for z in stack:
+        z = np.where(bad, 0, z)
+        m = z > 0
+        dens = ndi.uniform_filter(m.astype(np.float32), 5)
+        m &= dens >= 0.36                              # tek tük benekler
+        lab, n = ndi.label(m, structure=np.ones((3, 3)))
+        if n:
+            size = np.bincount(lab.ravel())
+            m &= size[lab] >= 12
+        out.append(np.where(m, z, 0))
+    return np.stack(out)
+
+
+def _frame_times(modified: list[datetime]) -> list[datetime]:
+    """Kare zamanı: dosya, taramadan ≈5 dakika sonra yayınlanır; taramalar 6 dakikanın katlarındadır."""
+    last = max(modified) - timedelta(minutes=3)
+    last = last.replace(second=0, microsecond=0)
+    last -= timedelta(minutes=last.minute % STEP_MIN)
+    return [last - timedelta(minutes=STEP_MIN * (N_FRAMES - 1 - i)) for i in range(N_FRAMES)]
+
+
+def _get(i: int) -> tuple[bytes, datetime]:
+    err: Exception | None = None
+    for _ in range(3):
+        try:
+            r = httpx.get(URL.format(i=i), timeout=30, headers={"User-Agent": "Mozilla/5.0"})
+            r.raise_for_status()
+            if not r.headers.get("content-type", "").startswith("image"):
+                raise ValueError("görüntü değil")
+            return r.content, parsedate_to_datetime(r.headers["last-modified"])
+        except Exception as e:  # noqa: BLE001
+            err = e
+    raise FetchError(f"www.mgm.gov.tr radar karesi {i}: {type(err).__name__}")
+
+
+def load(now: datetime | None = None) -> list[Frame]:
+    """Son 15 kareyi (≈84 dakika) temizlenmiş dBZ alanı olarak döner; radar bayatsa hata verir."""
+    with ThreadPoolExecutor(8) as ex:
+        got = list(ex.map(_get, range(1, N_FRAMES + 1)))
+    times = _frame_times([m for _, m in got])
+    now = now or datetime.now(timezone.utc)
+    age = (now - times[-1]).total_seconds() / 60
+    if age > MAX_AGE_MIN:
+        raise FetchError(f"MGM radarı güncel değil (son kare {age:.0f} dakika önce)")
+    raw = np.stack([decode(np.asarray(Image.open(io.BytesIO(b)).convert("RGB"))) for b, _ in got])
+    return [Frame(t, z) for t, z in zip(times, clean(raw))]

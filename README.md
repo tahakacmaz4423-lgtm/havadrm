@@ -1,15 +1,29 @@
 # havadrm — İstanbul kar potansiyeli analizi
 
-İstanbul için 35 günlük kar olasılığı üreten, nedenini açıklayan analiz uygulaması. MGM verisi kullanmaz;
-büyük ölçekli atmosfer sinyallerini (AO, NAO, PNA, MJO, stratosferik polar vorteks) ECMWF ve GEFS ensemble
-tahminleri ve ERA5 klimatolojisiyle birleştirir.
+İstanbul için kar potansiyeli olan günleri önceden bulan, karın öncüllerini nerede izlemek gerektiğini gösteren ve
+radarla saat saat yağış veren kişisel uygulama. Tahminlerde MGM verisi kullanılmaz; MGM'den yalnız İstanbul radar
+görüntüsü alınır.
 
-## Telefondan kullanım
+## Uygulama
 
-Panel her 6 saatte bir GitHub Actions'ta otomatik üretilir ve şu adreste yayınlanır:
-**https://tahakacmaz4423-lgtm.github.io/havadrm/**
+`uygulama/` klasörü, Claude içinde yalnız sahibine açık bir uygulama olarak çalışır. Dört sekmesi vardır:
 
-Elle güncellemek için GitHub'da **Actions → Kar raporu (GitHub Pages) → Run workflow** düğmesini kullan.
+- **Şimdi:** 14 ilçe için 48 saatlik saat saat yağış (ilk 3 saat radar simülasyonu + modeller).
+- **Radar:** Son 84 dakikanın gözlemi, 3 saatlik simülasyon, sözel yorum, ilçelere varış, simülasyonun başarısı.
+- **Kar:** 35 günlük kar olasılığı, o tarihin normaliyle kıyas, uzman değerlendirmesi.
+- **Takip:** Karın öncülleri sırasıyla (vorteks → blok → Sibirya → Kırım/Balkan → İstanbul → Karadeniz).
+
+Veri belgelerini üretmek için:
+
+```bash
+python -m havadrm uygulama --parca radar
+```
+
+```bash
+python -m havadrm uygulama --parca kar
+```
+
+Zamanlanmış görevler bu dosyaları uygulamanın veritabanına yazar. Haritalar `uygulama/harita_uret.py` ile üretilir.
 
 ## Kurulum ve çalıştırma (bilgisayar)
 
@@ -29,12 +43,6 @@ Terminal raporu:
 python -m havadrm rapor
 ```
 
-Statik site üretmek için (GitHub Pages'teki ile aynı):
-
-```bash
-python -m havadrm statik --cikti site
-```
-
 ERA5 1991–2020 kar günü listesi `havadrm/data/era5_istanbul_snow.json` dosyasında hazır gelir; indirme gerekmez.
 
 ## Veri kaynakları
@@ -42,12 +50,14 @@ ERA5 1991–2020 kar günü listesi `havadrm/data/era5_istanbul_snow.json` dosya
 | Sinyal | Kaynak | Kullanım |
 |---|---|---|
 | AO, NAO, PNA (gözlem) | NOAA CPC, CDAS günlük indeksleri | Güncel rejim |
-| AO, NAO, PNA (tahmin) | NOAA CPC, GEFS 31 üye, 15 gün | Rejim olasılığı ve belirsizlik bandı |
+| AO, NAO, PNA (tahmin) | NOAA CPC, GEFS 31 üye, 15 gün | Güncel rejim ve belirsizlik bandı |
 | MJO | BoM Wheeler–Hendon RMM | Faz/genlik, 12 gün gecikmeli etki |
 | Polar vorteks | GFS 10 hPa rüzgarı, 60°K'de 24 boylam (Open-Meteo) | SSW / zayıf vorteks tespiti |
 | İstanbul ensemble | ECMWF IFS ENS 0.25° (51 üye) + NCEP GEFS 0.5° (31 üye) | Gün gün kar olasılığı |
+| Saatlik yağış | ECMWF, ICON-EU, GFS, ARPEGE (Open-Meteo) + MET Norway | İlçe bazında 48 saat |
+| Radar | MGM İstanbul (Çatalca) PPI, 6 dakikada bir | Yağış gözlemi, hareket takibi, 0–3 saat simülasyon |
 | Karadeniz SST | Open-Meteo Marine | Deniz etkili kar kriteri |
-| Klimatoloji | ERA5 1991–2020 (Open-Meteo arşivi) | Taban oran ve koşullu çarpanlar |
+| Klimatoloji | ERA5 1991–2020 (Open-Meteo arşivi) | Normal değer |
 | Polar vorteks geometrisi | ECMWF ENS 10 hPa (15 gün) + GEFS 50 hPa (35 gün) jeopotansiyel | Bölünme / kayma / SSW olasılığı |
 | Soğuk hava boşalması | Ensemble T850, 850 hPa rüzgarı, deniz seviyesi basıncı (Sibirya → Kırım/Balkan → Türkiye) | Sibirya atağı / kutup kaçağı, Türkiye'ye ulaşma olasılığı |
 | Bloklama | Ensemble 500 hPa jeopotansiyel, 10–60°D | Tibaldi–Molteni blok olasılığı |
@@ -65,17 +75,12 @@ ERA5 1991–2020 kar günü listesi `havadrm/data/era5_istanbul_snow.json` dosya
    - yerde tutan kar (yüzey sıcaklığı ≤ 0.5°C),
    - 850 hPa rüzgar yönü,
    - deniz etkili kar koşulu: SST − T850 ≥ 13°C, rüzgar KKB–DKD sektöründe ve ≥ 5 m/s, günde ≥ 6 saat.
-3. **Rejim olasılığı:** ERA5'ten hesaplanan mevsimsel taban oranı, geçmiş veriden çıkarılan çarpanlarla çarpılır:
-   - AO/NAO: aynı gün,
-   - MJO: fazdan 8–16 gün sonra.
-
-   Örnek: "AO ≤ −1.5 iken İstanbul'da kar günü sıklığı normalin 2.3 katı (n=… gün)".
-   GEFS indeks tahmininin ötesinde AO/NAO sıfıra doğru sönümlenir. MJO, tipik doğuya yayılım hızıyla ileri taşınır.
-   SSW ve zayıf vorteks çarpanı (Baldwin & Dunkerton 2001; Domeisen vd. 2020) AO tahmin ufkunun ötesinde eklenir.
-4. **Birleştirme:** `p = w·ensemble + (1−w)·rejim`.
-   - `w`, 1. günde 0.97'dir ve 15. güne kadar 0.60'a iner.
-   - 16–35. günlerde (yalnız GEFS) `w` 0.35'tir.
-   - Ensemble ufkunun ötesinde yalnız rejim olasılığı kullanılır.
+3. **Normal değer:** ERA5 1991–2020 mevsimsel kar günü oranı. AO/NAO/MJO çarpanları gösterilir ama olasılığı
+   değiştirmez: 29 kışlık (3516 gün) kış-dışarıda-bırak doğrulamada taban orana göre beceri katmadılar
+   (Brier beceri skoru −0.002, %95 GA −0.006…+0.003).
+4. **Birleştirme:** `p = w·ensemble + (1−w)·normal`.
+   - `w`, 1. günde 0.97'dir ve 15. güne kadar 0.60'a iner; 16–35. günlerde (yalnız GEFS) 0.35'tir.
+   - Potansiyel penceresi: 3 günlük ortalama olasılık normalin en az 1.5 katı ve en az %12.
 5. **Gerekçe:** Her gün için destekleyen (+) ve sınırlayan (−) etkenler Türkçe olarak yazılır.
 6. **Kutup dinamiği:**
    - Polar vorteks: her üyede vorteks momentleri (Seviour vd. 2013). Merkez < 66°K ise kayma, en/boy oranı > 2.4 ise bölünme; 60°K zonal rüzgar < 0 ise SSW. Kaymanın yönü (Avrupa/Batı Rusya, Sibirya, Pasifik, Kanada) raporlanır.

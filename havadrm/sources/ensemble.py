@@ -45,9 +45,20 @@ def parse_members(hourly: dict) -> tuple[list[datetime], dict[str, np.ndarray]]:
     return times, out
 
 
+CHUNK = 40  # Open-Meteo dakikalık kotası için istek başına en fazla nokta
+
+
 def load(model: str, points: list[Point] = POINTS, forecast_days: int = 16,
          variables: list[str] = VARIABLES, six_hourly: bool = False, tz: str = TZ) -> dict[str, dict]:
-    """Her nokta için {times, data{var: [üye, saat]}} döner."""
+    """Her nokta için {times, data{var: [üye, saat]}} döner. Çok noktalı istekler parçalara bölünür."""
+    out: dict[str, dict] = {}
+    for i in range(0, len(points), CHUNK):
+        out.update(_load_chunk(model, points[i:i + CHUNK], forecast_days, variables, six_hourly, tz))
+    return out
+
+
+def _load_chunk(model: str, points: list[Point], forecast_days: int, variables: list[str],
+                six_hourly: bool, tz: str) -> dict[str, dict]:
     params = {
         "latitude": ",".join(str(p.lat) for p in points),
         "longitude": ",".join(str(p.lon) for p in points),

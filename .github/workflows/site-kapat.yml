@@ -1,0 +1,29 @@
+name: Herkese açık siteyi kapat
+
+# Uygulama artık kişisel: eski GitHub Pages içeriğini boş bir sayfayla değiştirir. Zamanlanmış yayın yoktur.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/site-kapat.yml"]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  kapat:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - run: |
+          mkdir site
+          echo '<!DOCTYPE html><html lang="tr"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Kapalı</title><p>Bu sayfa kapatıldı.</p></html>' > site/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4

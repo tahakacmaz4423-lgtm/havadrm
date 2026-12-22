@@ -165,3 +165,131 @@ def test_vortex_moments_split_and_displacement():
     split = 29000.0 + 40.0 * np.abs(90.0 - lat) * 0.2 - 600.0 * np.cos(2 * lon) * np.exp(-((lat - 65) / 10) ** 2)
     m = polar.moments(split[None])
     assert m["ar"][0] > polar.SPLIT_AR and m["a2"][0] > m["a1"][0]
+
+
+def test_commentary_no_window():
+    from havadrm.analysis import commentary
+    today = date.today()
+    days = [{"date": (today + timedelta(days=i)).isoformat(), "lead": i, "p": 0.02, "base": 0.08, "lift": 0.9,
+             "ens": {"p_cold": 0.0, "t850_min_mean": 4.0, "p_precip": 0.3}, "block": {"p_block": 0.0},
+             "outbreak": {"p_gate": 0.0, "p_reach": 0.0, "p_turkey_cold": 0.0}} for i in range(36)]
+    c = commentary.build({"days": days, "signals": []})
+    assert not c["windows"]
+    assert "potansiyeli görmüyorum" in c["verdict"]
+
+
+# --- denetimde bulunan hatalar -------------------------------------------------
+
+def _days(p, base, n=20, ens=True):
+    e = {"p_cold": 0.27, "p_precip": 0.5, "p_sea_effect": 0.3, "t850_min_mean": -3.0} if ens else None
+    o = {"p_gate": 0.12, "p_reach": 0.1, "p_turkey_cold": 0.2, "p_siberian": 0.0, "p_ne": 0.1, "p_nw": 0.05,
+         "kirim_t850": -4.0, "balkan_t850": -2.0, "sh_west": 1027.0} if ens else None
+    return [{"date": (date(2027, 1, 5) + timedelta(days=i)).isoformat(), "lead": i, "p": p, "base": base, "lift": 1.0,
+             "ens": e, "outbreak": o, "block": {"p_block": 0.13, "p_lon": {30: 0.1, 40: 0.2}} if ens else None} for i in range(n)]
+
+
+def test_normal_january_is_not_a_window():
+    from havadrm.analysis import commentary
+    out = commentary.build({"days": _days(0.12, 0.12), "signals": []})
+    assert out["windows"] == [] and "görmüyorum" in out["verdict"]
+    out = commentary.build({"days": _days(0.30, 0.12), "signals": []})
+    assert out["windows"] and "normali %12" in out["windows"][0]["text"]
+
+
+def test_missing_data_is_not_zero():
+    from havadrm.analysis import commentary
+    days = _days(0.12, 0.12)
+    full = commentary.components(days)[-1]["index"]
+    for d in days[10:]:
+        d["ens"] = d["outbreak"] = d["block"] = None
+    c = commentary.components(days)
+    assert abs(c[-1]["index"] - full) < 10 and not c[-1]["has_model"]
+    days = _days(0.5, 0.12, ens=False)
+    assert commentary.build({"days": days, "signals": []})["windows"] == []
+
+
+def test_recovered_reversal_is_not_ssw(monkeypatch):
+    from havadrm.analysis import regime
+    t = date(2026, 12, 22)
+    monkeypatch.setattr(regime, "today_local", lambda: t)
+    mk = lambda u: [{"date": t - timedelta(days=len(u) - 1 - i), "u": x, "clim": 30.0, "clim_sd": 12.0, "forecast": False}
+                    for i, x in enumerate(u)]
+    v = regime.vortex_summary(mk([2, -3, 10, 30, 52]))
+    assert v["ssw_dates"] == [] and v["state"] == "güçlü vorteks" and v["recovered"]
+    assert regime.vortex_summary(mk([20, 5, -3, -5, 4]))["ssw_dates"]
+
+
+def test_old_cache_is_refused(tmp_path, monkeypatch):
+    import os, time
+    import httpx, pytest
+    from havadrm import net
+    monkeypatch.setattr(net, "CACHE_DIR", tmp_path)
+    monkeypatch.setattr(net.time, "sleep", lambda s: None)
+    url = "https://example.test/x"
+    f = net._cache_path(url + "?{}", "txt")
+    f.write_text("eski")
+    def boom(*a, **k):
+        raise httpx.ConnectError("yok")
+    monkeypatch.setattr(net.httpx, "get", boom)
+    os.utime(f, (time.time() - 5 * 3600,) * 2)
+    net.STALE.clear()
+    assert net.fetch_text(url) == "eski" and net.STALE[0][0] == "example.test"
+    os.utime(f, (time.time() - 5 * 86400,) * 2)
+    with pytest.raises(net.FetchError):
+        net.fetch_text(url)
+
+
+# --- radar ----------------------------------------------------------------------
+
+def _moving(n=15, kmh=(-42.4, -42.4)):
+    from scipy import ndimage as ndi
+    from havadrm.sources.mgm_radar import IN_RANGE, KM_PER_PX
+    g = ndi.gaussian_filter(np.random.default_rng(1).normal(size=(1100, 1100)), 12)
+    g = np.clip((g / g.std() - 0.8) * 18, 0, 45)
+    k = 0.1 / KM_PER_PX
+    return np.array([ndi.shift(g, (-kmh[1] * k * i, kmh[0] * k * i), order=1)[190:910, 190:910] * IN_RANGE for i in range(n)])
+
+
+def test_radar_motion_and_skill():
+    from havadrm.analysis import nowcast
+    st = _moving(11)
+    mv = nowcast.motion(st)
+    assert mv["source"] == "radar"
+    assert abs(mv["u"][360, 360] + 42.4) < 4 and abs(mv["v"][360, 360] + 42.4) < 4
+    r = nowcast.rain_rate(st[-6])
+    ob = nowcast.rain_rate(st[-1])
+    assert nowcast.csi(nowcast.advect(r, nowcast.motion(st[:-5]), 30), ob) > 0.8 > nowcast.csi(r, ob)
+
+
+def test_radar_decode_colours_and_geometry():
+    from havadrm.sources import mgm_radar as R
+    rgb = np.zeros((720, 880, 3), np.uint8)
+    rgb[:, :720] = (148, 201, 255)
+    rgb[300:330, 400:430] = (0, 187, 39)     # ≈ 28 dBZ yeşil
+    rgb[400:430, 300:330] = (255, 255, 222)  # kara: yankı değil
+    z = R.decode(rgb)
+    assert 20 < z[315, 415] < 34 and z[415, 315] == 0 and z[100, 360] == 0
+    x, y = R.to_xy(41.01, 28.98)             # görüntüde "IST" işareti ≈ (408, 397)
+    assert abs(x - 409) < 5 and abs(y - 397) < 5
+
+
+def test_hourly_blend_prefers_radar_then_model():
+    from datetime import datetime, timezone
+    from havadrm.analysis import hourly
+    now = datetime(2027, 1, 5, 12, 0, tzinfo=timezone.utc)
+    rec = lambda mm, t: {"mm": mm, "t": t, "td": t - 0.5, "t850": -9.0, "ws": 5, "wd": 30, "ws700": 10, "wd700": 0}
+    m = {"A": {now + timedelta(hours=i): rec(1.0 if i >= 5 else 0.0, -1.0) for i in range(12)}}
+    nc = [{"m": k, "r": 2.0, "p": 1.0} for k in range(0, 181, 10)]
+    rows = hourly.build(m, now, nc, now, 12)
+    assert rows[0]["src"] == "radar" and rows[0]["kind"] == "kar" and rows[0]["mm"] > 1.5
+    assert rows[4]["kind"] == "yok" and rows[6]["kind"] == "kar" and rows[6]["src"] == "model"
+    assert hourly.snow_fraction(6.0, 5.0, -2.0) == 0
+    u, v = hourly.steering(m, now)
+    assert v < 0 and abs(u) < 1e-6           # kuzeyden esen rüzgar güneye taşır
+
+
+def test_watch_focus_order():
+    from havadrm.analysis import watch
+    w = watch.build({"days": _days(0.12, 0.12), "sst": {"sst": 9.0}, "commentary": {"windows": []}})
+    assert w["focus"] == "blok" and "bloğu" in w["text"]
+    assert all(s["state"] in watch.STATES for s in w["steps"])

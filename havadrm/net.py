@@ -11,7 +11,9 @@ import httpx
 
 from .config import CACHE_DIR
 
-_UA = "havadrm/0.1 (weather research tool)"
+_UA = "havadrm/0.2 (personal weather tool)"
+MAX_STALE = 12 * 3600          # kaynağa ulaşılamazsa en fazla bu kadar eski veri kullanılır
+STALE: list[tuple[str, float]] = []   # (sunucu, yaş saniye): bu çalıştırmada kullanılan eski veriler
 
 
 class FetchError(RuntimeError):
@@ -23,14 +25,22 @@ def _cache_path(key: str, suffix: str) -> Path:
     return CACHE_DIR / f"{h}.{suffix}"
 
 
-def fetch_text(url: str, params: dict[str, Any] | None = None, ttl: float = 3600, timeout: float = 60) -> str:
-    """URL'yi indirir; ttl saniye boyunca diskten döner. Hata olursa eski önbellek varsa onu kullanır."""
+def fetch_text(url: str, params: dict[str, Any] | None = None, ttl: float = 3600, timeout: float = 60,
+               max_stale: float = MAX_STALE) -> str:
+    """URL'yi indirir; ttl saniye boyunca diskten döner.
+
+    Hata olursa yalnız max_stale süresinden yeni önbelleği kullanır ve bunu STALE listesine yazar;
+    daha eskisi sessizce kullanılmaz, hata verilir.
+    """
     key = url + "?" + json.dumps(params or {}, sort_keys=True)
     path = _cache_path(key, "txt")
     if path.exists() and (ttl < 0 or time.time() - path.stat().st_mtime < ttl):
         return path.read_text()
     last_err: Exception | None = None
-    for attempt in range(3):
+    minute_waits = 0
+    attempt = 0
+    while attempt < 3:
+        attempt += 1
         try:
             r = httpx.get(url, params=params, timeout=timeout, headers={"User-Agent": _UA}, follow_redirects=True)
             r.raise_for_status()
@@ -40,13 +50,22 @@ def fetch_text(url: str, params: dict[str, Any] | None = None, ttl: float = 3600
         except httpx.HTTPStatusError as e:
             last_err = e
             if e.response.status_code == 429:
-                break  # kota/limit: tekrar denemek işe yaramaz
-            time.sleep(1.5 * (attempt + 1))
+                # Dakikalık limit: bir dakika bekleyip yeniden dene. Saatlik/günlük limitte beklemek işe yaramaz.
+                if "minute" in e.response.text.lower() and minute_waits < 3:
+                    minute_waits += 1
+                    attempt -= 1
+                    time.sleep(65)
+                    continue
+                break
+            time.sleep(1.5 * attempt)
         except Exception as e:  # noqa: BLE001
             last_err = e
-            time.sleep(1.5 * (attempt + 1))
+            time.sleep(1.5 * attempt)
     if path.exists():
-        return path.read_text()  # bayat ama kullanılabilir
+        age = time.time() - path.stat().st_mtime
+        if age <= max_stale:
+            STALE.append((httpx.URL(url).host, age))
+            return path.read_text()
     raise FetchError(f"{httpx.URL(url).host}: {_describe(last_err)}")
 
 
@@ -66,8 +85,9 @@ def _describe(err: Exception | None) -> str:
     return type(err).__name__ + (f": {err}" if str(err) else "")
 
 
-def fetch_json(url: str, params: dict[str, Any] | None = None, ttl: float = 3600, timeout: float = 90) -> Any:
-    text = fetch_text(url, params=params, ttl=ttl, timeout=timeout)
+def fetch_json(url: str, params: dict[str, Any] | None = None, ttl: float = 3600, timeout: float = 90,
+               max_stale: float = MAX_STALE) -> Any:
+    text = fetch_text(url, params=params, ttl=ttl, timeout=timeout, max_stale=max_stale)
     data = json.loads(text)
     if isinstance(data, dict) and data.get("error"):
         raise FetchError(f"{url}: {data.get('reason')}")
