@@ -105,6 +105,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 /* kar */
 .karust{padding-top:14px;padding-bottom:24px}
 .karust p:not(.buyuk){margin-top:10px;font-size:16px;opacity:.94}
+.karust .ustad{margin:0 0 2px!important;font-weight:700;opacity:1!important}
 .uclu{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:22px}
 .uclu div{border-top:3px solid rgb(255 255 255/.45);padding-top:8px;font-size:14px;line-height:1.35}
 .uclu b{display:block;font-size:34px;font-weight:800;line-height:1.1;letter-spacing:-.03em}
@@ -128,6 +129,12 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 .et{display:grid;grid-template-columns:24px 1fr;gap:10px;padding-top:12px;font-size:15px;line-height:1.42}
 .et i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;line-height:1;color:#fff;background:var(--soft)}
 .et i.a{background:var(--dolgu)}.et i.e{background:var(--kdolgu)}.et i.o{color:var(--bg)}
+.et+h3,.git+h3{margin-top:22px}#neden h3,#gecikme h3{font-size:17px;font-weight:700}
+.et.sade{grid-template-columns:14px 1fr}.et.sade::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--soft);margin-top:7px}
+.hf{display:grid;grid-template-columns:112px 1fr 92px;gap:10px;align-items:center;min-height:46px;border-top:1px solid var(--rule);font-size:15px}
+.hf:last-child{border-bottom:1px solid var(--rule)}.hf>span:last-child{text-align:right;color:var(--soft);font-size:13px;line-height:1.25}.hf b{display:block;font-size:17px;color:var(--ink)}
+.cb{position:relative;height:14px;border-radius:7px;background:var(--surf)}.cb i{position:absolute;inset:0 auto 0 0;border-radius:7px;background:var(--dolgu)}.cb u{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--ink)}
+.gc{padding:14px 0;border-top:1px solid var(--rule)}.gc:last-child{border-bottom:1px solid var(--rule)}
 details{border-top:1px solid var(--rule)}details:last-of-type{border-bottom:1px solid var(--rule)}
 summary{list-style:none;display:grid;grid-template-columns:1fr auto 18px;gap:12px;align-items:center;padding:12px 0;min-height:52px;cursor:pointer;font-weight:600;line-height:1.3}
 summary::-webkit-details-marker{display:none}
@@ -165,7 +172,7 @@ nav a[aria-current]{color:var(--ink)}nav a[aria-current] span{background:var(--d
   </div>
   <div class="sahne" data-u="simdi"><div class="ic hava"><span class="der num" id="der"></span><p class="ne" id="ne">Yükleniyor</p><p class="ek" id="ek"></p></div><svg id="cizim" viewBox="0 0 390 460" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg></div>
   <div data-u="radar" hidden><div class="map" id="rmap" style="aspect-ratio:1"><svg id="rland" viewBox="0 0 504 504" aria-hidden="true"></svg><canvas id="rcan" width="504" height="504" role="img" aria-label="Radar haritası"></canvas><svg id="rtop" viewBox="0 0 504 504" aria-hidden="true"></svg><div id="stamp" class="num"></div></div></div>
-  <div class="ic karust" data-u="kar" hidden><p class="buyuk" id="hukum" role="heading" aria-level="2"></p><p id="hukum2"></p><div class="uclu" id="uclu"></div></div>
+  <div class="ic karust" data-u="kar" hidden><p class="ustad" id="hukum0" hidden>En potansiyel tarih</p><p class="buyuk" id="hukum" role="heading" aria-level="2"></p><p id="hukum2"></p><div class="uclu" id="uclu"></div></div>
   <div data-u="takip" hidden><div class="ic takust"><p class="buyuk" id="tbas" role="heading" aria-level="2"></p><p id="tbas2"></p></div><div class="map" style="aspect-ratio:1120/880"><svg id="tmap" viewBox="-560 -545 1120 880" role="img" aria-label="Takip noktaları haritası"></svg></div></div>
 </div>
 
@@ -194,10 +201,14 @@ nav a[aria-current]{color:var(--ink)}nav a[aria-current] span{background:var(--d
 </section>
 
 <section id="s-kar" class="ic" hidden>
+  <div id="neden"></div>
+  <h2>35 günün kar takvimi</h2>
   <div class="takvim num" id="takvim"></div>
-  <div class="anahtar"><span>%0<i></i>%50 ve üstü</span><span id="winkey"><u></u>Potansiyel penceresi</span></div>
+  <div class="anahtar"><span>%0<i></i>%50 ve üstü</span><span id="winkey"><u></u>En potansiyel tarih</span></div>
   <div class="pick" id="gun" aria-live="polite"></div>
   <div id="pencere"></div>
+  <div id="hafta"></div>
+  <div id="gecikme"></div>
   <h2 style="margin-bottom:10px">Uzman değerlendirmesi</h2>
   <div id="paragraf"></div>
   <h2 style="margin-bottom:10px">Büyük ölçek sinyalleri</h2>

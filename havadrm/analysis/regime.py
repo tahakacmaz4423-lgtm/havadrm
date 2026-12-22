@@ -101,18 +101,8 @@ def vortex_summary(strat: list[dict]) -> dict:
 
 
 def vortex_lift(vs: dict, d: date) -> tuple[float, str]:
-    """Literatür tabanlı çarpan (Baldwin & Dunkerton 2001; Domeisen vd. 2020):
-    SSW sonrası 1–8 hafta içinde AO/NAO negatif fazı ≈ 2/3 olasılıkla baskın olur."""
-    if not vs:
-        return 1.0, ""
-    for sd in vs["ssw_dates"]:
-        lag = (d - sd).days
-        if 7 <= lag <= 55:
-            return 1.4, f"{sd:%d.%m} SSW'sinden {lag} gün sonra (troposfere iniş penceresi)"
-    if vs["z"] <= -1.0:
-        return 1.15, "zayıf polar vorteks"
-    if vs["z"] >= 1.0:
-        return 0.85, "güçlü polar vorteks (soğuk hava kutupta hapis)"
+    """İstanbul için vorteks çarpanı yoktur (1.0): 1979–2025 olay bileşiminde zayıf vorteks/SSW sonrası AO düşse de
+    Türkiye 20–40 gün sonra ortalama 1°C daha ılık, güçlü vorteks sonrası ise normaldir (bkz. analysis/lagged.py)."""
     return 1.0, ""
 
 

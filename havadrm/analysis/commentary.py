@@ -192,12 +192,8 @@ def _big_picture(signals: list[dict]) -> str:
                      + (" (GEFS 2. hafta ortalaması " + f"{by['ao']['forecast_mean']:+.1f}".replace("-", "−") + ")"
                         if by["ao"].get("forecast_mean") is not None else "") + ".")
     if "polar" in by:
-        st = by["polar"]["status"]
-        u = by["polar"]["value"]
-        parts.append(f"Polar vorteks {u:.0f} m/s; "
-                     + ("bölünme/kayma sinyali var, 2–5 hafta sonrası için soğuk hava riskini artırıyor." if st == "destekliyor"
-                        else "güçlü ve kutupta ortalanmış, soğuğu kutupta tutuyor." if st == "aleyhte"
-                        else "belirgin bir bozulma sinyali yok."))
+        parts.append(f"Polar vorteks {by['polar']['value']:.0f} m/s; "
+                     "yavaşlaması Türkiye'ye 20–40 gün sonra genelde ılık dönem olarak yansıyor.")
     if "mjo" in by:
         parts.append(f"MJO faz {by['mjo'].get('phase')} (genlik {by['mjo']['value']:.1f}).")
     parts.append("Not: 1991–2020 ERA5 verisinde AO/NAO/MJO'nun İstanbul kar günlerine tek başına etkisi zayıf; "
@@ -217,11 +213,8 @@ def _watch(days: list[dict], signals: list[dict], windows: list[dict], sst: floa
     elif not blk_days:
         out.append("Skandinavya / Batı Rusya üzerinde blok yok: batılı (zonal) akış sürdükçe soğuk hava İstanbul'a inemez. "
                    "İlk izlenecek şey bu sektörde blok olasılığının %40'ı geçmesi.")
-    if by.get("polar", {}).get("status") == "aleyhte":
-        out.append("Polar vorteks güçlü: kutup kaçağı için GEFS 50 hPa'da rüzgarın belirgin zayıflaması ve "
-                   "bölünme/kayma olasılığının %20'yi aşması beklenmeli.")
     if by.get("ao", {}).get("value", 0) >= 0.5:
-        out.append("AO pozitif: GEFS AO tahmininin negatife dönmesi, Avrupa'ya soğuk hava boşalmasının erken habercisi olur.")
+        out.append("AO pozitif: GEFS AO tahmininin negatife dönmesi, Batı Avrupa'ya soğuk iner; Türkiye için yetmez, asıl işaret İskandinavya bloğudur.")
     if windows:
         w = windows[0]
         out.append(f"{_aralik(w['start'], w['end'])} penceresi için: ECMWF ve GEFS'in yakınsaması, 850 hPa ≤ −5°C üye oranının "
@@ -266,8 +259,13 @@ def build(report: dict) -> dict:
         _period_text("Uzun vade (16–35 gün, eğilim)", _period(days, 16, 35)),
     ) if p]
 
+    from . import candidate  # döngüsel içe aktarma olmasın
+    adaylar = candidate.build(report, comp, wins)
+
     return {
         "verdict": verdict,
+        "aday": adaylar[0] if adaylar else None,
+        "aday2": adaylar[1] if len(adaylar) > 1 else None,
         "windows": wins,
         "paragraphs": paragraphs,
         "watch": _watch(days, report.get("signals", []), wins, (report.get("sst") or {}).get("sst")),

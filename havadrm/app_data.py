@@ -126,9 +126,10 @@ def snow_docs(errors: list[str]) -> dict[str, dict]:
     doc = {"generated": rep["generated"], "days": days, "commentary": com, "watch": watch.build(rep),
            "signals": [{k: s.get(k) for k in ("key", "title", "value", "status", "text")} for s in rep["signals"]],
            "events": rep["outbreak"]["events"], "sst": rep["sst"], "errors": rep["errors"], "method": rep["method"],
-           "points": rep["points"]}
+           "points": rep["points"], "weeks": rep["weeks"], "lagged": rep["lagged"]}
     today = today_local().isoformat()
     hist = {"date": today, "generated": rep["generated"], "verdict": com.get("verdict"),
+            "aday": {k: (com.get("aday") or {}).get(k) for k in ("start", "end", "peak", "p", "base")},
             "p": {d["date"]: d["p"] for d in days if d["source"] != "rejim"}, "base": {d["date"]: d["base"] for d in days}}
     return {"snow": doc, "history": hist}
 
@@ -155,7 +156,7 @@ def build(part: str, out: str) -> dict:
         for k, d in fn(errors).items():
             docs[k] = (PATHS.get(k) or "history/" + d["date"], d)
         if name == "kar":
-            partial = sum(e.startswith(("Ensemble", "Bloklama", "Vorteks", "Soğuk hava")) for e in errors) >= 3
+            partial = sum(e.startswith(("Ensemble", "Bloklama", "Vorteks", "Soğuk hava", "Sistem deseni")) for e in errors) >= 3
             if "snow" in docs:
                 docs["snow"][1]["partial"] = partial
         docs["status_" + name] = ("meta/" + name, {"generated": _iso(datetime.now(timezone.utc)), "errors": errors})

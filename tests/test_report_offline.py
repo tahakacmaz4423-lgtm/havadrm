@@ -6,7 +6,7 @@ import numpy as np
 
 from havadrm import report
 from havadrm.config import POINTS
-from havadrm.sources import ensemble, marine, mjo, stratosphere, teleconnections
+from havadrm.sources import ensemble, marine, mjo, seasonal, stratosphere, teleconnections
 
 from .test_core import _fake_clim
 
@@ -24,6 +24,15 @@ def _fake_ensemble(model, forecast_days=15, points=POINTS, variables=None, six_h
         for p in points:
             z = 29000.0 + 40.0 * (90.0 - p.lat)
             out[p.key] = {"times": times, "data": {variables[0]: np.full((n, H), z)}}
+        return out
+    if variables and "pressure_msl" in variables and "geopotential_height_500hPa" in variables:
+        ev = (day > 4) & (day < 7)
+        for p in points:
+            tr = p.lat <= 45 and p.lon in (20.0, 30.0)
+            out[p.key] = {"times": times, "data": {
+                "geopotential_height_500hPa": np.broadcast_to(np.where(ev & tr, 5250.0, 5480.0), (n, H)).astype(float),
+                "temperature_850hPa": np.broadcast_to(np.where(ev & tr, -12.0, 0.0), (n, H)).astype(float),
+                "pressure_msl": np.full((n, H), 1018.0)}}
         return out
     if variables and "pressure_msl" in variables:
         ev = (day > 4) & (day < 7)
@@ -80,6 +89,9 @@ def test_build_report_offline(monkeypatch):
     monkeypatch.setattr(marine, "load", lambda: {"sst": 10.5, "source": "test"})
     monkeypatch.setattr(report, "load_era5_snow", lambda: clim.snow)
     monkeypatch.setattr(ensemble, "load", _fake_ensemble)
+    monkeypatch.setattr(seasonal, "load", lambda pts: {
+        "weeks": [today + timedelta(days=7 * k) for k in range(7)],
+        "data": {k: {v: [0.0] * 6 + [None] for v in seasonal.VARS} for k in ["merkez", *(p.key for p in pts)]}})
 
     rep = report.build_report_json()
     json.dumps(rep)  # serileştirilebilir olmalı
@@ -90,6 +102,9 @@ def test_build_report_offline(monkeypatch):
     d6 = next(d for d in rep["days"] if d["date"] == cold_day)
     assert any(r["k"] == "+" for r in d6["reasons"])
     assert {c["key"] for c in rep["signals"]} >= {"ao", "nao", "mjo", "vortex", "sst"}
+    a = rep["commentary"]["aday"]
+    assert a["start"] <= (today + timedelta(days=7)).isoformat() and a["end"] >= (today + timedelta(days=4)).isoformat()
+    assert any("yağışlı sistem" in x for x in a["why"]) and len(rep["weeks"]) == 6
     assert not rep["errors"]
     blk_day = next(d for d in rep["days"] if d["date"] == (today + timedelta(days=5)).isoformat())
     assert blk_day["block"]["p_block"] == 1.0
