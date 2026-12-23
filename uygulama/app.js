@@ -335,7 +335,7 @@ function kar() {
   if (R && R.kademe && R.kademe.length) $("uclu").innerHTML = R.kademe.map((x) => `<div>${esc(x.ad)}<b class="soz">${esc(x.s)}</b>geçmişte 10'da ${x.on} ${/^(Kar yok|Zayıf)$/.test(x.s) ? "karsız geçti" : "kar yağdı"}${x.tk && /^(Kar yok|Zayıf)$/.test(x.s) ? `; takvime göre ${x.tk}` : ""}</div>`).join("");
   senaryo(R, H);
   neden(H || (A && A.hafta && c.haftalar) ? null : A, A2);
-  hareket();
+  hareket(); gozum();
   if (s.hareket) $("hafta").innerHTML = ""; else if (c.haftalar && c.haftalar.length) haftalar(c.haftalar, A); else hafta((s.weeks || []).filter((w) => w.end > yakin[yakin.length - 1].date));
   $("sogukozet").innerHTML = D.diyagram && D.diyagram.donemler ? `<h2>Dönem dönem tahmin</h2><p class="soft small" style="margin-bottom:12px">Avrupa, Amerikan ve Kanada modellerinin ortak görüntüsü. 15. günden sonrası yalnız GFS eğilimidir. Üye payı kar olasılığı değildir; yer sıcaklığını hesaba katmaz.</p>`
     + D.diyagram.donemler.map((x) => `<div class="zt"><b>${esc(x.ad)}</b><span${x.uzak ? ' class="soft"' : ""}>${metin(x.t)}</span></div>`).join("") : "";
@@ -435,6 +435,19 @@ function hareket() {
   for (const b of e.querySelectorAll("button.hr")) b.onclick = () => { seciliH = seciliH === b.dataset.h ? null : b.dataset.h; hareketDetay(h); };
   hareketDetay(h);
 }
+// --- gözüm bu haftada: takibe en değer uzak hafta, nedenleriyle -----------------------------
+const GDUR = { kritik: "tamam", "kıpırdanma": "yakin", "erken işaret": "yakin" }, GYON = { "+": "↗ Güçleniyor.", "−": "↘ Zayıflıyor." };
+function gozum() {
+  const g = D.snow.gozum, e = $("gozum"); if (!g) { e.innerHTML = ""; return; }
+  const I = { "+": '<i class="a">+</i>', "·": '<i class="o">·</i>' }, sakin = g.duzey === "sakin", ne = sakin ? g.ad : "bu hafta";
+  e.innerHTML = `<div class="uz"><div class="gbas"><h2>Gözüm bu haftada</h2>${sakin ? "" : `<span class="etk ${GDUR[g.duzey] || ""}">${esc(buyuk(g.duzey))}</span>`}</div><p class="hukm">${esc(g.baslik)}</p><p>${metin(g.alt)}</p>`
+    + `<h3>Neden ${esc(ne)}?</h3>` + (g.neden.map((x) => `<div class="et">${I[x.d]}<span>${metin(x.t)}</span></div>`).join("") || `<p>Şimdilik lehine bir işaret yok.</p>`)
+    + (g.eksik.length ? `<h3>Kar için eksik olan</h3>` + madde(g.eksik, '<i class="e">−</i>') : "")
+    + (g.gidis ? `<h3>Güçleniyor mu?</h3><p>${GYON[g.gidis.d] ? `<b>${GYON[g.gidis.d]}</b> ` : ""}${metin(g.gidis.t)}</p>` : "")
+    + `<h3>Ne zaman, neye bakmalı?</h3><div class="gizle">${g.izle.map((x) => `<div class="zt"><b>${esc(x.t)}</b><span>${metin(x.ne)}</span></div>`).join("")}</div>`
+    + `<p class="soft small">${esc(EMIN[g.guven])}</p>` + (g.uzunu ? `<button class="hgit" id="ggit">Haftanın bütün analizini aç</button>` : "") + "</div>";
+  if ($("ggit")) $("ggit").onclick = () => { seciliH = g.start; hareketDetay(D.snow.hareket); $("hdetay").scrollIntoView({ block: "start" }); };
+}
 const EMIN = { "işe yarıyor": "Bu mesafede işaretler geçmişte gerçekten işe yaradı.", "zayıf": "Bu mesafede işaretler zayıf; çoğu boşa çıkar.", "yalnız izleme": "Bu mesafede işaretler geçmişte tutmadı; yalnız nereye gittiğini izliyoruz." };
 function hareketDetay(h) {
   const w = h.haftalar.find((x) => x.start === seciliH), d = $("hdetay"), EC = { "+": " Avrupa modeli de görüyor.", "−": " Avrupa modeli görmüyor.", "·": " Avrupa modeli kararsız." };
@@ -443,7 +456,7 @@ function hareketDetay(h) {
   const L = D.snow.commentary.haftalar || [], v = L.find((x) => x.start === w.start);
   d.innerHTML = `<h3>${esc(w.ad)}: ${esc(w.duzey)}</h3><p style="margin-top:6px">${esc(EMIN[w.guven])} Hareket puanı ${w.iz.map((x) => x[1]).join(" → ")} (en çok 16).</p>`
     + (w.isaret.length ? `<h4>Ne kıpırdıyor?</h4>` + w.isaret.map((i) => `<div class="et"><i class="${i.kar >= 1.5 ? "a" : "o"}">${i.kar >= 1.5 ? "+" : "·"}</i><span><b>${metin(i.ad)}${i.g > 1 ? ", belirgin" : ""}</b><br>${metin(buyuk(i.ne))}. Geçmişte böyle görününce ${pct(i.p)} kuruldu, olağanı ${pct(i.hep)}.${i.ec ? EC[i.ec] : ""}</span></div>`).join("") : `<h4>Ne kıpırdıyor?</h4><p>İzlediğim sekiz düzenin hiçbiri olağanından belirgin ayrılmıyor.</p>`)
-    + `<h4>Kar için ne demek?</h4><p>${metin(w.kar.t)}</p>` + (v ? `<details class="cok"><summary><span>Haftanın bütün ayrıntıları</span><span></span></summary><div id="hanaliz"></div></details>` : "");
+    + `<h4>Kar için ne demek?</h4><p>${metin(w.kar.t)}</p>` + (v ? `<details class="cok" open><summary><span>Haftanın bütün ayrıntıları</span><span></span></summary><div id="hanaliz"></div></details>` : "");
   if (v) haftaAnaliz(L);
 }
 function haftaAnaliz(L) {

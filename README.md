@@ -201,6 +201,12 @@ Her kaynak ve her belge `net.guvenli` içinde çalışır: beklenmedik bir hata 
 Atmosfer modelleri alınamazsa saatlik tahminin üzerine 3 saatlik radar satırları yazılmaz; önceki tahmin yaşıyla birlikte durur.
 Kaynağa ulaşılamayıp önbellekten okunan veri ayrıca bildirilir. Sınamaları `tests/test_dayaniklilik.py` içindedir.
 
+## Gözüm bu haftada (`forecast/snow` → `gozum`)
+
+`havadrm/analysis/gozum.py` Tahmin sayfasının başında tek bir uzak haftayı nedenleri, eksikleri, bakılacak tarihleri ve gidişiyle anlatır. Hareket puanı "hareketli" olan
+hafta *kritik*, "kıpırdanma" olan *kıpırdanma*, Avrupa modelinin normalin 1,2 katı üstünde gördüğü *erken işaret* sayılır. Hiçbiri yoksa "Şu an kritik hafta yok" yazar ve
+yalnız en yatkın haftayı gösterir.
+
 ## Karar ve senaryo (`forecast/snow` → `karar`)
 
 `analysis/senaryo.py` ortalama yerine üyelere bakar ve bir tarihe oynar: ilk 15 günde en çok üyenin kar gösterdiği 3 gün, sonrasında 5 gün.
