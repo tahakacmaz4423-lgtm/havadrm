@@ -7,6 +7,7 @@ import numpy as np
 
 from ..sources.hourly import local
 from . import kendi
+from .hourly import aralik
 from .thermo import vector_mean_direction
 
 KAR = ("k", "s")
@@ -70,12 +71,14 @@ def build(ilceler: dict[str, dict], merkez: dict, sst: float, now: datetime) -> 
                   "p": max(r["pk"] for r in kar), "sf": max((r["sf"] for r in saf), default="s"),
                   "gec": next((r["t"] for r in saf), None) if saf and kar[0]["sf"] == "s" else None,
                   "yagmur": any(r["sf"][:1] == "y" and r["t"] < kar[0]["t"] for r in R)})
+    for r in L:
+        r["ar"] = aralik(r["cm"])
     L.sort(key=lambda r: -r["cm"])
     pk = max((r["pk"] for x in ilceler.values() for r in x["rows"][:72]), default=0.0)
     if L:
         a = min(L, key=lambda r: r["bas"])
         b = f"Kar {_an(datetime.fromisoformat(a['bas']))} civarı {a['name']} tarafından başlıyor"
-        b += f"; en çok {L[0]['name']}, {L[0]['cm']:.0f} cm civarı." if L[0]["cm"] >= 1 else "; tutacak miktar görünmüyor."
+        b += f"; yerde en çok {L[0]['name']} tutar, {L[0]['cm']:.0f} cm civarı." if L[0]["cm"] >= 1 else "; tutacak miktar görünmüyor."
     else:
         b = "72 saat içinde hiçbir ilçede kar beklemiyorum." + (f" En yüksek saatlik kar olasılığı %{round(100 * pk)}." if pk >= .05 else "")
     return {"var": bool(L), "baslik": b, "pk": round(pk, 2), "ilce": L, "deniz": deniz_etkisi(merkez, sst, now)}

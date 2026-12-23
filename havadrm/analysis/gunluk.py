@@ -6,17 +6,18 @@ from datetime import date
 import numpy as np
 
 from . import kendi
-from .hourly import cm_oran
+from .hourly import tutma
 from .thermo import rh_from_dewpoint
 
 GUN = 7
 KAR_CM = (2.0, 7.0, 15.0)                                    # günlük: hafif < 2 ≤ kar < 7 ≤ yoğun < 15 ≤ çok yoğun (cm)
 YAGMUR_MM = (5.0, 20.0)                                      # günlük: hafif < 5 ≤ yağmur < 20 ≤ şiddetli (mm)
-_oran = np.vectorize(cm_oran, otypes=[float])
+_tutan = np.vectorize(tutma, otypes=[float])
+_yagan = lambda t: 0.7 + 0.4 * np.clip(-t / 5, 0, 1)            # 1 mm suyun kaç cm yağdığı; kar gününü belirler, miktar olarak söylenmez
 
 
 def uyeler(pts: dict[str, dict], sst) -> dict[date, dict[str, np.ndarray]]:
-    """Bir modelin noktaları → {gün: {mm, cm, tmin, tmax: dizi[üye]}}. Kar dört noktanın en çoğu, ötekiler merkez."""
+    """Bir modelin noktaları → {gün: {mm, cm (yağan), tut (yerde kalan), tmin, tmax: dizi[üye]}}. Kar dört noktanın en çoğu, ötekiler merkez."""
     out: dict[date, dict] = {}
     for sira, (k, v) in enumerate(pts.items()):
         T, d = v["times"], v["data"]
@@ -26,7 +27,8 @@ def uyeler(pts: dict[str, dict], sst) -> dict[date, dict[str, np.ndarray]]:
              "sst": np.broadcast_to(np.array([sst(x.date()) for x in T]), t.shape)}
         a["once"] = a["sonra"] = a["mm"]
         P = kendi.birlestir([kendi.puan(a)])
-        cm = np.nan_to_num(a["mm"] * P["kar"] * (P["kar"] >= .5) * _oran(np.nan_to_num(t)))
+        su = np.nan_to_num(a["mm"] * P["kar"] * (P["kar"] >= .5))
+        cm, tut = su * _yagan(np.nan_to_num(t)), su * _tutan(np.nan_to_num(t))
         sulu = np.nan_to_num(a["mm"] * ((P["karma"] >= .5) & (P["kar"] < .5)))
         G = np.array([x.date() for x in T])
         for g in sorted(set(G.tolist())):
@@ -35,6 +37,7 @@ def uyeler(pts: dict[str, dict], sst) -> dict[date, dict[str, np.ndarray]]:
                 continue
             r = out.setdefault(g, {})
             r["cm"] = np.maximum(r.get("cm", 0.0), cm[:, q].sum(1))
+            r["tut"] = np.maximum(r.get("tut", 0.0), tut[:, q].sum(1))
             if sira == 0:
                 r |= {"mm": a["mm"][:, q].sum(1), "sulu": sulu[:, q].sum(1), "tmin": np.nanmin(t[:, q], 1), "tmax": np.nanmax(t[:, q], 1)}
     return {g: r for g, r in out.items() if "mm" in r}
@@ -59,7 +62,7 @@ def build(modeller: dict[str, dict[date, dict]], today: date, p_kar: dict[date, 
             continue
         w = np.concatenate([np.full(len(r["mm"]), (max(len(R) - 1, 1) if n == yari else 1) / len(r["mm"])) for n, r in R.items()])
         w /= w.sum()
-        x = {k: np.concatenate([r[k] for r in R.values()]) for k in ("mm", "cm", "sulu", "tmin", "tmax")}
+        x = {k: np.concatenate([r[k] for r in R.values()]) for k in ("mm", "cm", "tut", "sulu", "tmin", "tmax")}
 
         def orta(v, q=.5, m=None):                           # ağırlıklı yüzdelik
             m = np.ones(len(v), bool) if m is None else m
@@ -70,9 +73,9 @@ def build(modeller: dict[str, dict[date, dict]], today: date, p_kar: dict[date, 
             return float(v[m][o][min(np.searchsorted(c, q * c[-1]), m.sum() - 1)])
         kar, yag = x["cm"] >= 1, x["mm"] >= 1
         p, pk = float(w[yag].sum()), float(p_kar[g])
-        cm, mm = orta(x["cm"], .5, kar), orta(x["mm"], .5, yag)
+        cm, mm = orta(x["tut"], .5, kar), orta(x["mm"], .5, yag)
         sf = kod(pk, cm, max(p, pk), mm, float(w[x["sulu"] >= .5].sum()))
         out.append({"d": g.isoformat(), "sf": sf, "p": round(max(p, pk), 2), "pk": round(pk, 2), "mm": round(mm, 1), "cm": round(cm, 1),
-                    "cmu": round(orta(x["cm"], .9, kar), 1), "ks": f"k{1 + sum(cm >= q for q in KAR_CM)}" if kar.any() else None,
+                    "cmu": round(orta(x["tut"], .9, kar), 1), "ks": f"k{1 + sum(cm >= q for q in KAR_CM)}" if kar.any() else None,
                     "lo": round(orta(x["tmin"])), "hi": round(orta(x["tmax"]))})
     return out

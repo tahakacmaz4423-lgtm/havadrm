@@ -45,9 +45,16 @@ def radar_payi(m: float) -> float:
     return e / (e + 1 - nowcast_.beceri(max(0.0, m)))
 
 
-def cm_oran(t: float) -> float:
-    """1 mm suyun kaç cm kar ettiği: 0° civarında 0,7 (ıslak kar), −5° ve altında 1,1 (kuru kar). Ölçülmemiş, genel meteoroloji değeridir."""
-    return 0.7 + 0.4 * min(1.0, max(0.0, -t / 5))
+def tutma(t: float) -> float:
+    """1 mm kar suyunun yerde kaç cm kar kalınlığı bıraktığı: 0°'de 0,95; 1°'de 0,6; 2°'de 0,2.
+
+    Dört istasyonun ölçülmüş kar kalınlığından (`araclar/kalinlik_olcum.py`, 2010–2025)."""
+    return 1.16 / (1 + math.exp((t - 1.02) / 0.68))
+
+
+def aralik(cm: float) -> list[int]:
+    """Günlük kar kalınlığı tahmini cm iken ölçülen değerin 10 günün yaklaşık 8'inde kaldığı aralık."""
+    return [max(0, round(.4 * cm - 2)), round(3 + 1.2 * cm)]
 
 
 def build(models: dict[str, dict[datetime, dict]], now: datetime, nowcast: list[dict] | None,
@@ -83,7 +90,7 @@ def build(models: dict[str, dict[datetime, dict]], now: datetime, nowcast: list[
         dirs = [r["wd"] for r in rec.values() if r["wd"] is not None]
         amounts = [r["mm"] for r in rec.values()]
         out.append({"t": t.isoformat(), "mm": round(mm, 2), "p": round(P["yagis"], 2), "kind": TUR[sf[:1]], "sf": sf,
-                    "pk": round(P["yagis"] * P["kar"], 2), "snow": round(mm * kar * cm_oran(temp or 0.0), 2), "fs": round(P["kar"], 2),
+                    "pk": round(P["yagis"] * P["kar"], 2), "snow": round(mm * kar * tutma(temp or 0.0), 2), "fs": round(P["kar"], 2),
                     "cc": _r(_mean([r.get("cc") for r in rec.values()])), "temp": _r(temp), "ws": _r(_mean([r["ws"] for r in rec.values()])),
                     "wd": compass_tr(float(vector_mean_direction(np.array(dirs)))) if dirs else None,
                     "lo": round(min(amounts), 1) if amounts else None, "hi": round(max(amounts), 1) if amounts else None,

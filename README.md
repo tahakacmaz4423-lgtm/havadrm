@@ -10,7 +10,7 @@ görüntüsü alınır.
 
 - **Şimdi:** 14 ilçe ve Florya için 72 saatlik saat saat hava (ilk 3 saat radar simülasyonu, sonrası kendi modelimiz), 72 saatte kar (başlangıç saati, ilçe ilçe miktar, Karadeniz bandı) ve 7 günlük tahmin. Hafif kardan çok yoğun kara ikonlar: `uygulama/ikon.js`.
 - **Radar:** Son 84 dakikanın gözlemi (İstanbul ve Balıkesir radarları birleşik), 3 saatlik simülasyon, Florya için varış saati, süre ve tür, Karadeniz bandının yeri ve kayması, ilçelere varış, simülasyonun karnesi.
-- **Kar:** **Tahmin** bölümünde uzman tahmini: hüküm, nedenleri, karın altı koşulundan hangisinin tamam hangisinin eksik olduğu, dönem dönem beklenti, güven ve yanılma payı. **Takvim**de ilk 15 gün için gün gün, sonrası için yalnız haftalık kar olasılığı (16. günden sonra günlük tahminin becerisi yok: `araclar/vade_olcum.py`). **Harita**da 5 haftanın anomali haritası, **Diyagram**da GFS, ECMWF ve GEM üyeleri, **Karne**de geçmiş tahminlerin sonucu.
+- **Kar:** **Tahmin** bölümünde karar, üç kısa neden, karın altı koşulundan hangisinin tamam hangisinin eksik olduğu ve uzak haftalardaki hareket; uzun anlatım, dönem dönem beklenti, güven ve yanılma payı dokununca açılır. **Takvim**de ilk 15 gün için gün gün, sonrası için yalnız haftalık kar olasılığı (16. günden sonra günlük tahminin becerisi yok: `araclar/vade_olcum.py`). **Harita**da 5 haftanın anomali haritası, **Diyagram**da GFS, ECMWF ve GEM üyeleri, **Karne**de geçmiş tahminlerin sonucu.
 - **Takip:** Karın öncülleri sırasıyla (vorteks → blok → Sibirya → Kırım/Balkan → İstanbul → Karadeniz).
 
 Veri belgelerini üretmek için:
@@ -220,7 +220,23 @@ Sınav: her kış, o kış eğitimde yokken tahmin edildi.
 
 Kar dediği 532 saatin 379'unda kar ya da sulu kar yağdı; kar yağan 533 saatin 337'sini yakaladı. Sınırlar: arşivdeki model tahminleri kısa vadelidir
 (yaklaşık ilk gün), 2. ve 3. günün becerisi daha düşük olacaktır; saatin şiddeti zayıf tutar (yoğun kar %20, çok yoğun kar %6);
-mm → cm oranı (0,7–1,1) ve ilçe farkları gözlemle doğrulanmamıştır.
+ilçe farkları gözlemle doğrulanmamıştır.
+
+Yerde tutan kar (`hourly.tutma`): 1 mm kar suyu 0°'de 0,95; 1°'de 0,6; 2°'de 0,2 cm kalınlık bırakır. Atatürk, Sabiha Gökçen, Sarıyer ve
+Kartal'ın ölçülmüş kar kalınlığıyla sınandı (`araclar/kalinlik_olcum.py`, 15 kış, 586 gün, her kış dışarıda):
+
+| | Yeni | Önceki oran |
+|---|---|---|
+| Ortalama hata | 1,50 cm | 1,73 cm |
+| "5 cm ve üstü" deyince tuttu | %68 | %52 |
+| 5 cm ve üstü olduğunda önceden demişti | %27 | %35 |
+
+15 kışın 12'sinde daha iyi; kazanç 0,24 cm (%90 aralığı 0,12–0,33). İlçe satırındaki aralık (0,4×−2 … 1,2×+3), ölçülen değeri günlerin
+%79'unda içerdi. Sınırlar: atmosferin çoğu ERA5'tir, yani tahmin hatası içermez; 15 cm'nin üstünde örnek azdır; aralık günlük toplamlarla ölçüldü.
+
+Denendi, eklenmedi: Karadeniz bandının yerini düzeltmek. Bant saatlerinde model kıyıya fazla (%51 dedi, %46 oldu), güneye az (%36 dedi, %43 oldu)
+yağış veriyor; ama düzeltme doğru yeri seçme oranını havalimanlarında %67,9'dan yalnız %68,1'e çıkardı (%90 aralığı −1,3…+1,8 puan). Yüksek
+çözünürlüklü modellere ek ağırlık vermek de ayırt edilebilir bir kazanç getirmedi (%68,7 → %69,5).
 
 Yeniden eğitim: `araclar/model_indir.py`, `araclar/era5_indir.py`, sonra `araclar/model_egitim.py`.
 
