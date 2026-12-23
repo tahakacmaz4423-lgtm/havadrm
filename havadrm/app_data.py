@@ -255,6 +255,8 @@ def build(part: str, out: str, history: str | None = None) -> dict:
     w = nobet.pencere(docs["hourly"][1] if "hourly" in docs else None, docs["snow"][1]["days"] if "snow" in docs else None, simdi())
     if "hourly" in docs:
         docs["hourly"][1]["nobet"] = w
+    if "snow" in docs:
+        docs["snow"][1]["nobet"] = w                           # radar tek başına tazelenince günlük olasılıktan gelen aralık kaybolmasın
     if part != "radar" and w:
         eski = json.loads((dst / "nobet.json").read_text()) if (dst / "nobet.json").exists() else {}
         (dst / "nobet.json").write_text(json.dumps(eski | {"pencere": w}))

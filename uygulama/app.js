@@ -494,7 +494,7 @@ function yaklasan(y) {
   const an = (t) => { const d = new Date(t); return `${fmt({ weekday: "short" }).format(d)} ${saat(d)}`; };
   const sat = (r) => `<div class="ilkar num">${HAVA.svg(r.sf, 38, false)}<span><b>${esc(r.name)}</b><small>${an(r.bas)} – ${an(r.son)}, ${r.saat} saat${r.gec ? `; ${an(r.gec)} sonrası tam kar` : ""}</small></span><span class="m">${num(r.cm)} cm</span></div>`;
   $("yaklasan").innerHTML = `<h2>72 saatte kar</h2><p>${esc(y.baslik)}</p>` + (y.ilce.length ? `<div style="margin-top:10px">${y.ilce.slice(0, 5).map(sat).join("")}${y.ilce.length > 5 ? `<details class="cok"><summary><span>Diğer ilçeler (${y.ilce.length - 5})</span></summary>${y.ilce.slice(5).map(sat).join("")}</details>` : ""}</div>` : "") + (y.deniz.metin ? `<p class="soft" style="margin-top:10px">${esc(y.deniz.metin)}</p>` : "")
-    + (D.hourly.nobet ? `<p class="soft" style="margin-top:10px">Kar nöbeti: ${an(D.hourly.nobet.bas)} – ${an(D.hourly.nobet.son)} arasında radar kendiliğinden yenilenir; kar yaklaşınca telefonuna haber gelir.</p>` : "");
+    + (nobetAra() && +new Date(nobetAra().son) > Date.now() ? `<p class="soft" style="margin-top:10px">Kar nöbeti: ${an(nobetAra().bas)} – ${an(nobetAra().son)} arasında radar kendiliğinden yenilenir; kar yaklaşınca telefonuna haber gelir.</p>` : "");
 }
 function karne() {
   const g = D.gozlem && D.gozlem.days, C = [];
@@ -671,7 +671,8 @@ async function guncelle(ne) {
 }
 // Kar saatlerinde uygulama açıkken radar kendi kendine tazelenir; kar beklenmiyorsa hiç çalışmaz
 const NOBET_DK = 20;
-const nobetVar = () => { const n = D.hourly && D.hourly.nobet, t = Date.now(); return !!n && t >= +new Date(n.bas) && t <= +new Date(n.son); };
+const nobetAra = () => (D.hourly && D.hourly.nobet) || (D.snow && D.snow.nobet) || null;
+const nobetVar = () => { const n = nobetAra(), t = Date.now(); return !!n && t >= +new Date(n.bas) && t <= +new Date(n.son); };
 let sonDeneme = 0;
 function nobet() {
   if (document.hidden || is.radar || is.kar || !nobetVar() || !D.info || yas(D.info.radar_time) < NOBET_DK || Date.now() - sonDeneme < NOBET_DK * 6e4) return;
