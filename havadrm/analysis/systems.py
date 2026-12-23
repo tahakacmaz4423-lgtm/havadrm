@@ -17,7 +17,7 @@ from pathlib import Path
 
 import numpy as np
 
-from ..config import Point
+from ..config import Point, today_local
 from ..sources import ensemble, seasonal
 
 FIELD_VAR = {"z": "geopotential_height_500hPa", "t": "temperature_850hPa", "p": "pressure_msl"}
@@ -123,7 +123,7 @@ def combine(models: dict[str, dict[date, dict]]) -> dict[date, dict]:
     return out
 
 
-def weekly(ec: dict) -> list[dict]:
+def weekly(ec: dict, today: date | None = None) -> list[dict]:
     """EC46 haftalık sapmaları → haftada en az bir kar günü olasılığı ve o haftanın normali."""
     w = coefficients()["weekly"]
     ist = ec["data"]["merkez"]
@@ -131,6 +131,7 @@ def weekly(ec: dict) -> list[dict]:
     gw = gw / gw.sum()
     out = []
     for i, start in enumerate(ec["weeks"]):
+        lead = max(0, round((start - (today or ec["weeks"][0])).days / 7))      # kaçıncı hafta
         x, ok = w["intercept"], True
         z = {}
         for k, spec in w["index"].items():
@@ -143,7 +144,7 @@ def weekly(ec: dict) -> list[dict]:
         if not ok:
             continue
         # Topluluk ortalaması belirsizliği gizler: iklimsel dağılımın açıklanmayan kısmı üzerinden ortalama al
-        resid = w["spread"] * math.sqrt(1 - WEEK_CORR[min(i, len(WEEK_CORR) - 1)] ** 2)
+        resid = w["spread"] * math.sqrt(1 - WEEK_CORR[min(lead, len(WEEK_CORR) - 1)] ** 2)
         base = w["base"][_doy(start + timedelta(days=3))]
         get = lambda k: ist.get(k, [None] * (i + 1))[i]
         out.append({"start": start.isoformat(), "end": (start + timedelta(days=6)).isoformat(),
@@ -154,7 +155,7 @@ def weekly(ec: dict) -> list[dict]:
 
 
 def load_weeks() -> list[dict]:
-    return weekly(seasonal.load(week_grid()))
+    return [w for w in weekly(seasonal.load(week_grid()), today_local()) if w["end"] >= today_local().isoformat()]
 
 
 def odds_mul(p: float, factor: float) -> float:

@@ -1,17 +1,21 @@
 """Tahmin karnesi için gerçekleşen kar ve kar bildirimi kararı.
 
-Gerçekleşen kar, tahminin normaliyle aynı kaynaktan (Open-Meteo arşivi, ERA5 tabanlı) ve aynı tanımla alınır:
+Gerçekleşen kar, tahminin normaliyle aynı kaynaktan (ERA5; açık arşiv, olmazsa Open-Meteo API) ve aynı tanımla alınır:
 İstanbul'un 4 noktasından herhangi birinde günlük kar (cm). Arşiv birkaç gün geriden gelir. Karşılaştırma uygulamada,
 saklanan günlük raporlarla (history/…) yapılır.
 """
 from __future__ import annotations
 
 import json
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import numpy as np
 
 from ..config import POINTS, TZ, now_local
-from ..net import fetch_json
+from ..net import FetchError, fetch_json
+from ..sources import om
 from .climatology import ARCHIVE_URL
 from .commentary import _aralik, pct
 
@@ -19,10 +23,31 @@ DAYS = 120
 
 
 def observed(today: date) -> dict:
+    try:
+        return _archive(today)
+    except FetchError:
+        return _api(today)
+
+
+def _archive(today: date) -> dict:
+    """ERA5 saatlik karı açık arşivden: günlük toplam yerel güne göre, 1 mm su = 0,7 cm kar (Open-Meteo ile aynı)."""
+    tz = ZoneInfo(TZ)
+    a = datetime.combine(today - timedelta(days=DAYS), datetime.min.time(), tz)
+    key = ("copernicus_era5", "snowfall_water_equivalent")
+    t, v = om.series([key], POINTS, a, datetime.combine(today, datetime.min.time(), tz))[key]
+    per: dict[str, list] = {}
+    for i, h in enumerate(t):                    # h anındaki değer önceki saatin toplamıdır
+        per.setdefault(datetime.fromtimestamp((h - 1) * 3600, tz).date().isoformat(), []).append(v[:, i])
+    days = {d: round(float(np.sum(x, axis=0).max() * 0.7), 1) for d, x in per.items()
+            if len(x) == 24 and np.isfinite(x).all()}
+    return {"generated": now_local().isoformat(timespec="minutes"), "days": days}
+
+
+def _api(today: date) -> dict:
     data = fetch_json(ARCHIVE_URL, params={
         "latitude": ",".join(str(p.lat) for p in POINTS), "longitude": ",".join(str(p.lon) for p in POINTS),
         "start_date": (today - timedelta(days=DAYS)).isoformat(), "end_date": (today - timedelta(days=1)).isoformat(),
-        "daily": "snowfall_sum", "timezone": TZ}, ttl=6 * 3600)
+        "daily": "snowfall_sum", "models": "era5", "timezone": TZ}, ttl=6 * 3600)
     if isinstance(data, dict):
         data = [data]
     days = {}
