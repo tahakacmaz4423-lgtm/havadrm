@@ -741,6 +741,13 @@ def test_senaryo_pencere_disindaki_karli_gunu_de_soyler():
     assert senaryo.baska(g[3:6], {"start": "2022-01-21", "end": "2022-01-23"}) == ""
 
 
+def test_uzun_pencere_olaylara_bolunur():
+    from havadrm.analysis import commentary
+    P = [.57, 0, .95, .87, .04, .38, .67, .63, .51, .2, .15]                          # 16 Ocak 2022 provası
+    L = commentary._bol([{"d": i, "p": p} for i, p in enumerate(P)])
+    assert [(s[0]["d"], s[-1]["d"]) for s in L] == [(0, 0), (2, 3), (5, 8)]
+
+
 # --- uzman tahmini, takip özeti, kar nöbeti ------------------------------------------------
 
 def _uzman_gun(gun, i, **k):

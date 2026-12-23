@@ -223,7 +223,7 @@ def build(rep: dict, comp: list[dict], windows: list[dict]) -> list[dict]:
     near = [i for i in near if comp[i]["has_model"]] or near
     pos = {d["date"]: i for i, d in enumerate(days)}
     out = [_describe(pos[w["start"]], pos[w["end"]], pos[w["peak"]], days, comp, w, rep)
-           for w in sorted(windows, key=lambda w: -w["peak_index"])[:2]]
+           for w in sorted(windows, key=lambda w: (-comp[pos[w["peak"]]]["p"], -w["peak_index"]))[:2]]           # bildirim en olası günü söylesin
     weeks = _weeks(comp)
     while len(out) < 2:
         used = [(date.fromisoformat(a["start"]), date.fromisoformat(a["end"])) for a in out]
