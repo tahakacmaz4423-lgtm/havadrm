@@ -132,6 +132,27 @@ def _neden(rep: dict, anomali: dict | None, ufuk: int) -> list[str]:
     return out
 
 
+def _kisa(rep: dict, ufuk: int) -> list[dict]:
+    """Üç kısa neden: soğuk yeterli mi, soğuğun yolu açık mı, kutup ne yapıyor. {"d": "+" kar lehine / "−" aleyhine / "·", "t"}"""
+    yakin, out = [d for d in rep["days"] if 1 <= d["lead"] <= ufuk and d.get("ens")], []
+    if yakin:
+        t = min(yakin, key=lambda d: _g(d["ens"], "t850_min_mean", 99))
+        tm, (b, _), (k, kd) = _g(t["ens"], "t850_min_mean", 99), _ust(yakin, "block", "p_block"), _ust(yakin, "outbreak", "p_gate")
+        out.append({"d": "−", "t": f"Soğuk yetmiyor: 1500 metrede en düşük {_d(tm)} ({_tarih(t['date'])}), kar için −8° gerekir."} if tm > T850_COLD else
+                   {"d": "+", "t": f"Soğuk yeterli: 1500 metre {_d(tm)} ({_tarih(t['date'])}), sınır −8°."})
+        out.append({"d": "+", "t": f"Soğuğun yolu açılıyor: Kırım ya da Balkan kapısı {pct(k)} olasılıkla açık ({_tarih(kd['date'])})."} if k >= .35 else
+                   {"d": "−", "t": "Kuzeyde blok kuruluyor ama soğuk Karadeniz'e inmiyor." if b >= .4 else "Batıdan ılık hava geliyor; önünü kesecek bir blok yok."})
+    S = {s["key"]: s for s in rep.get("signals") or []}
+    v, ao = (S.get("vortex") or S.get("polar") or {}).get("value"), (S.get("ao") or {}).get("value")
+    if v is not None and (v > 35 or v < 20):
+        out.append({"d": "−", "t": f"Kutup rüzgarı güçlü ({v:.0f} m/s): kutup soğuğu yerinde duruyor."} if v > 35 else
+                   {"d": "+", "t": f"Kutup rüzgarı zayıf ({v:.0f} m/s): etkisi haftalar sonra görülebilir."})
+    elif ao is not None:
+        a = f"{ao:+.1f}".replace("-", "−").replace(".", ",")
+        out.append({"d": "−" if ao > .5 else "+" if ao < -.5 else "·", "t": f"Kutup salınımı (AO) {a}: " + ("kutup soğuğu yerinde duruyor." if ao > .5 else "soğuk kuzeyden taşabiliyor." if ao < -.5 else "belirgin bir yönü yok.")})
+    return out
+
+
 def _donem(ad: str, ds: list[dict], gunluk: dict[str, dict], uzak: bool) -> dict | None:
     ens = [d for d in ds if d.get("ens")]
     if not ens:
@@ -255,7 +276,7 @@ def _bakilacak(rep: dict, k: dict, today: date) -> list[dict]:
 
 
 def build(rep: dict, anomali: dict | None = None, gecmis: list[dict] = ()) -> dict:
-    """Rapor → {baslik, ozet, neden[], malzeme[], malzeme_ad, malzeme_ozet, donem[], modeller[], guven, yanilma[], bakilacak[], degisim}"""
+    """Rapor → {baslik, ozet, kisa[], neden[], malzeme[], malzeme_ad, malzeme_ozet, donem[], modeller[], guven, yanilma[], bakilacak[], degisim}"""
     days, k = rep.get("days") or [], rep.get("karar") or {}
     if not any(d.get("ens") for d in days):
         return {}
@@ -290,7 +311,7 @@ def build(rep: dict, anomali: dict | None = None, gecmis: list[dict] = ()) -> di
         H = hz["haftalar"]
         donem.append({"ad": "Uzak haftalar", "gun": _aralik(H[0]["start"], H[-1]["end"]), "p": None, "uzak": True,
                       "t": " ".join(f"{w['ad']}: {w['duzey']}{', ' + w['yon'] if w['yon'] in ('güçleniyor', 'zayıflıyor') else ''}." for w in H) + " Bu haftalarda gün ya da kar sözü vermiyorum, düzenin kıpırdayıp kıpırdamadığına bakıyorum."})
-    return {"baslik": k.get("baslik") or (rep.get("commentary") or {}).get("verdict") or "", "ozet": ozet, "neden": _neden(rep, anomali, max(hi, 10) if kar_var else 10),
+    return {"baslik": k.get("baslik") or (rep.get("commentary") or {}).get("verdict") or "", "ozet": ozet, "kisa": _kisa(rep, max(hi, 10) if kar_var else 10), "neden": _neden(rep, anomali, max(hi, 10) if kar_var else 10),
             "malzeme": mal, "malzeme_ad": donem_ad, "malzeme_ozet": f"{len(mal)} koşulun {len(tam)} tanesi tamam, {len(eks)} tanesi eksik.",
             "donem": donem, "modeller": _modeller(y), "avrupa": None, "model_ad": (y or {}).get("ad"),
             "guven": _guven(k, k.get("kademe") or []), "yanilma": _yanilma(rep, k, days), "bakilacak": _bakilacak(rep, k, today),
