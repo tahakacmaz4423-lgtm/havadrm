@@ -247,6 +247,7 @@ Karadeniz bandının bulunması yalnız yapay bantlarla sınandı.
 
 `analysis/diyagram.py`: GFS (GEFS, 31 üye, 35 gün), ECMWF (50 üye, 15 gün) ve GEM (21 üye, 16 gün) üyelerinin İstanbul merkez noktasındaki
 850 hPa sıcaklığı ve 6 saatlik yağışı; `uygulama/diyagram.js` çizer. GFS ve ECMWF açık arşivden, GEM Open-Meteo topluluk API'sinden gelir.
+Kar satırı, 6 saatte ≥ 0,1 cm kar yağdıran üyelerin payıdır (16 günde günlük, 35 günde üçer günlük); kar kuralı olasılık hesabıyla aynıdır, ama eriyen kar da sayılır.
 Soğuğu (günlük ortalama ≤ −8°C) gören üye payı, günün 1991–2020 olağanıyla (`data/t850_istanbul.json`, `araclar/diyagram_iklim.py`) kıyaslanır.
 
 GEM'in İstanbul isabeti ölçüldü: son 95 günün ana koşularında 850 hPa sıcaklığında GFS'ten iyi, ECMWF ile başa baş (`araclar/gem_olcum.py`);

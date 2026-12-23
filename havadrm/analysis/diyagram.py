@@ -17,13 +17,14 @@ import numpy as np
 from ..config import GEM, MAIN_POINT, T850_COLD, now_local
 from ..net import FetchError
 from ..sources import ensemble, om
-from . import systems
+from . import snow, systems
 from .commentary import GUN_VADESI, _aralik, _tarih, pct
 
 MODELS = (("gfs", "GFS", "gfs05", 35, "ncep_gfs025"), ("ecmwf", "ECMWF", "ecmwf_ifs025", 15, "ecmwf_ifs025"),
           ("gem", "GEM", GEM[0], GEM[2], None))
 VARS = ["temperature_850hPa", "precipitation"]
 WET = 1.0            # mm / 6 saat
+KAR = 0.1            # cm / 6 saat: üye o anda kar yağdırıyor sayılır (yerde tutması şart değil)
 
 
 @lru_cache
@@ -35,9 +36,9 @@ def _clim(k: str, d: date) -> float:
     return climate()[k][min(d.timetuple().tm_yday, 365) - 1]
 
 
-def six_hourly(rec: dict) -> tuple[list[datetime], np.ndarray, np.ndarray]:
-    """Saatlik ya da 6 saatlik kayıt → (yerel 03/09/15/21 anları, t850[üye, an], önceki 6 saatin yağışı[üye, an])."""
-    ts, t, p = rec["times"], rec["data"][VARS[0]], rec["data"][VARS[1]]
+def six_hourly(rec: dict, toplam: np.ndarray | None = None) -> tuple[list[datetime], np.ndarray, np.ndarray]:
+    """Saatlik ya da 6 saatlik kayıt → (yerel 03/09/15/21 anları, t850[üye, an], önceki 6 saatin yağışı ya da `toplam`ı[üye, an])."""
+    ts, t, p = rec["times"], rec["data"][VARS[0]], rec["data"][VARS[1]] if toplam is None else toplam
     if len(ts) > 1 and ts[1] - ts[0] >= timedelta(hours=6):
         return ts, t, p
     ix = [i for i, x in enumerate(ts) if x.hour % 6 == 3]
@@ -55,6 +56,26 @@ def daily(ts: list[datetime], t: np.ndarray, p: np.ndarray, today: date) -> dict
             continue
         out[d] = {"t": a.mean(axis=1), "mm": np.nan_to_num(p[:, ix]).sum(axis=1), "kar": ((a <= T850_COLD) & (np.nan_to_num(p[:, ix]) >= WET)).any(axis=1)}
     return out
+
+
+def kar_ozeti(ts: list[datetime], k: np.ndarray) -> dict:
+    """k[üye, an] cm → {kar: her anda kar yağdıran üye sayısı, karg: {gün: o gün kar yağdıran üyelerin sıra numaraları}}"""
+    v = k >= KAR
+    gun = np.array([t.date().isoformat() for t in ts])
+    return {"kar": [int(x) for x in v.sum(axis=0)],
+            "karg": {str(g): [int(i) for i in np.flatnonzero(v[:, gun == g].any(axis=1))] for g in dict.fromkeys(gun)}}
+
+
+def kar_cumlesi(recs: list[dict], today: date) -> str:
+    """İlk 15 günde modellerin ortalamasında en çok üyenin kar yağdırdığı gün."""
+    son = (today + timedelta(days=GUN_VADESI)).isoformat()
+    G = sorted({g for r in recs for g in r["karg"] if g <= son})
+    G = [g for g in G if all(g in r["karg"] for r in recs)] or G                # modelleri aynı günlerde kıyasla
+    pay = lambda g: {r["ad"]: len(r["karg"][g]) / r["uye"] for r in recs if g in r["karg"]}
+    g = max(G, key=lambda g: np.mean(list(pay(g).values())))
+    if max(pay(g).values()) < .005:
+        return "İlk 15 günde kar yağdıran üye yok."
+    return f"İlk 15 günde en çok üyenin kar yağdırdığı gün {_tarih(g)}: " + ", ".join(f"{a} {pct(p)}" for a, p in pay(g).items()) + "."
 
 
 def shares(models: dict[str, dict[date, dict]], today: date) -> list[dict]:
@@ -208,25 +229,30 @@ def build(today: date) -> dict:
     recs, days, errs = [], {}, []
     for key, ad, code, n, op in MODELS:
         try:
-            pts = ensemble.load(code, points=[MAIN_POINT], forecast_days=n, variables=VARS, six_hourly=key != "gem")
-            ts, t, p = six_hourly(pts[MAIN_POINT.key])
+            rec = ensemble.load(code, forecast_days=n)[MAIN_POINT.key]          # kar tahminiyle aynı istek: önbellekten gelir
+            ts, t, p = six_hourly(rec)
+            k = six_hourly(rec, snow.member_snow(rec["data"]))[2]
         except (FetchError, KeyError) as e:
             errs.append(f"{ad}: {e}")
             continue
         keep = [i for i, x in enumerate(ts) if x.date() >= today and np.isfinite(t[:, i]).mean() > 0.8]
         ok = np.isfinite(t[:, keep]).all(axis=1)
         ts, t, p = [ts[i] for i in keep], t[ok][:, keep], np.nan_to_num(p[ok][:, keep])
+        k = np.nan_to_num(k[ok][:, keep])
         days[key] = daily(ts, t, p, today)
-        recs.append({"key": key, "ad": ad, "uye": len(t), "t0": ts[0].isoformat(timespec="hours"), "t": _ints(t, 10), "p": _ints(p, 10),
+        recs.append({"key": key, "ad": ad, "uye": len(t), "t0": ts[0].isoformat(timespec="hours"), "t": _ints(t, 10), "p": _ints(p, 10), **kar_ozeti(ts, k),
                      "ana": main_run(op, ts), "anaad": "ana koşu" if op else None})
         if key == "gem":                                 # GEM'de üye 0, bozulmamış kontrol koşusudur
             recs[-1].update(ana=recs[-1]["t"][0], anaad="kontrol koşusu")
     if not recs:
         raise FetchError("diyagram: " + "; ".join(errs))
     rows = shares(days, today)
+    yorum = comment(rows, days, today)
+    yer = next((i for i, x in enumerate(yorum["metin"]) if x.startswith("Aynı dönemde")), len(yorum["metin"]) - 1) + 1
+    yorum["metin"].insert(yer, kar_cumlesi(recs, today))
     n = max((r["lead"] for r in rows), default=15) + 1
     return {"generated": now_local().isoformat(timespec="minutes"), "adim": 6, "modeller": recs, "eksik": errs,
             "normal": [_clim("ort", today + timedelta(days=i)) for i in range(n)],
             "gunler": [{**r, "p5": round(r["p5"], 3), "pk": round(r["pk"], 3), "m": {k: round(v, 3) for k, v in r["m"].items()},
                         "kar": {k: round(v, 3) for k, v in r["kar"].items()}} for r in rows],
-            "donemler": periods(rows, days, today), "yorum": comment(rows, days, today)}
+            "donemler": periods(rows, days, today), "yorum": yorum}

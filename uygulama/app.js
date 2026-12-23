@@ -329,7 +329,7 @@ function kar() {
     const m = d.source !== "rejim", ileri = d.lead > UFUK, o = d.p / (d.base || 1), yon = o >= 1.25 ? ["▲", "normalinin üstünde"] : o <= 0.8 ? ["▼", "normalinin altında"] : ["=", "normalinde"], no = +d.date.slice(8);
     // uzak günlerin yüzdesi takvim normaline yakındır; hepsine "%10" yazmak bilgi vermez, normaline göre yönü yazılır
     const k = !m ? 0 : ileri ? (o >= 1.25 ? 30 : 0) : Math.min(100, Math.round(200 * d.p)), sec = !ileri && win(d.date);
-    return `<button class="gn${k > 48 ? " ak" : ""}${sec ? " win" : ""}${m ? (ileri ? " ileri" : "") : " bos"}" style="--k:${k}%" data-d="${esc(d.date)}" aria-label="${esc(tarih(d.date))}, ${m ? (ileri ? `kar olasılığı ${yon[1]}, yalnız eğilim` : pct(d.p)) : "model verisi yok"}">${!i || no === 1 ? esc(kisa(d.date)) : no}<b>${!m ? "–" : ileri ? yon[0] : pct(d.p)}</b></button>`; }).join("");
+    return `<button class="gn${k > 72 ? " ak" : ""}${sec ? " win" : ""}${m ? (ileri ? " ileri" : "") : " bos"}" style="--k:${k}%" data-d="${esc(d.date)}" aria-label="${esc(tarih(d.date))}, ${m ? (ileri ? `kar olasılığı ${yon[1]}, yalnız eğilim` : pct(d.p)) : "model verisi yok"}">${!i || no === 1 ? esc(kisa(d.date)) : no}<b>${!m ? "–" : ileri ? yon[0] : pct(d.p)}</b></button>`; }).join("");
   if (!days.some((d) => d.date === secili && d.lead <= TAKVIM)) secili = A && !A.hafta ? A.peak : W.length ? W[0].peak : yakin.reduce((a, d) => (d.p > a.p ? d : a)).date;
   for (const b of $("takvim").querySelectorAll("button")) b.onclick = () => { secili = b.dataset.d; gun(); $("gun").scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); };
   gun(); degisim(); karne();
@@ -561,7 +561,7 @@ function diyagramCiz() {
   $("doku").textContent = "Bir ana dokun ya da parmağını kaydır, değerleri burada çıksın.";
   const c = (r, ad, k) => `<span><i${k ? ' class="k"' : ""} style="--c:${r}"></i>${ad}</span>`, M = d.modeller.find((m) => m.key === DY.m);
   $("dlej").innerHTML = (DY.m === "hepsi" ? d.modeller.map((m) => c(DIYAGRAM.RENK[m.key], `${m.ad} ortalaması`)).join("") : c("var(--dolgu)", `${M.uye} üyenin her biri`) + c("var(--ink)", "üyelerin ortalaması") + (M.ana ? c(DIYAGRAM.RENK.gfs, M.anaad) : "")) + c("var(--soft)", "1991–2020 normali", 1);
-  $("dnot").textContent = `${DY.m === "hepsi" ? "Renkli alan her modelin üyelerinin %80'ini kapsar. " : ""}İstanbul merkez noktası. ${d.modeller.map((m) => `${m.ad} ${m.uye} üye`).join(", ")}. GFS'in uzak günlerdeki ölçülmüş soğuk kayması çubuklardan düşülür, diyagramda ham değer çizilir.${d.eksik.length ? " Bu raporda alınamayan model var." : ""} ${saat(new Date(d.generated))}, ${tarih(d.generated.slice(0, 10))} hesabı.`;
+  $("dnot").textContent = `${DY.m === "hepsi" ? "Renkli alan her modelin üyelerinin %80'ini kapsar. " : ""}İstanbul merkez noktası. ${d.modeller.map((m) => `${m.ad} ${m.uye} üye`).join(", ")}. ${d.modeller.some((m) => m.karg) ? "Kar satırı, o gün en az bir kez kar yağdıran üyelerin payıdır; az ya da eriyen kar da sayılır, bu yüzden takvimdeki kar olasılığından (en az 1 cm) yüksek olabilir. " : ""}GFS'in uzak günlerdeki ölçülmüş soğuk kayması çubuklardan düşülür, diyagramda ham değer çizilir.${d.eksik.length ? " Bu raporda alınamayan model var." : ""} ${saat(new Date(d.generated))}, ${tarih(d.generated.slice(0, 10))} hesabı.`;
   payCiz();
 }
 function payCiz() {
@@ -579,7 +579,7 @@ kaydir("dpay", (x) => { if (DY.pay) { DY.gun = DY.pay(x); payCiz(); } });
 kaydir("dciz", (x) => {
   if (!DY.o) return; const { an, L } = DIYAGRAM.oku($("dciz"), D.diyagram, DY.m, DY.o, x); if (an == null) return;
   const t = new Date(an).toISOString(), n = (v) => v.toFixed(1).replace("-", "−").replace(".", ",");
-  $("doku").innerHTML = `<b style="color:var(--ink)">${esc(tarih(t.slice(0, 10)))} ${t.slice(11, 16)}</b> ` + L.map((m) => `${esc(m.ad)}: ortalama ${n(m.ort)}°, en soğuk üye ${n(m.min)}°, en ılık ${n(m.max)}°; ${m.n} üyeden ${m.alt} tanesi −8° altında; yağış ${n(m.mm)} mm.`).join(" ");
+  $("doku").innerHTML = `<b style="color:var(--ink)">${esc(tarih(t.slice(0, 10)))} ${t.slice(11, 16)}</b> ` + L.map((m) => `${esc(m.ad)}: ortalama ${n(m.ort)}°, en soğuk üye ${n(m.min)}°, en ılık ${n(m.max)}°; ${m.n} üyeden ${m.alt} tanesi −8° altında; yağış ${n(m.mm)} mm${m.kar != null ? `; kar yağdıran ${m.kar} üye (${pct(m.kar / m.uye)})${m.gun != null ? `, gün boyunca ${pct(m.gun)}` : ""}` : ""}.`).join(" ");
 });
 // --- haftalık anomali haritası -----------------------------------------------------------
 const AN = { i: 0, g: "avrupa", f: "z500" }, BIRIM = { z500: "m", msl: "hPa", t850: "°C" };
