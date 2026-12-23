@@ -691,3 +691,38 @@ def test_saatlik_karne_vadeye_gore_sayar():
     R = [[s(5 + i // 24, i % 24), .5, .5, "k1" if i in (3, 4) else ""] for i in range(72)]
     k = karne.saat_karne(obs, [{"saat": {"LTFM": R}}, {"p": {}}])
     assert k["1"] == {"n": 24, "yagis": [2, 1, 1, 1], "kar": [2, 1, 1, 1]} and k["2"]["kar"] == [0, 0, 1, 0] and k["3"]["n"] == 0
+
+
+def test_florya_olcumu_mgm_satiri_ve_yedek(monkeypatch):
+    from datetime import datetime, timezone
+    from havadrm.net import FetchError
+    from havadrm.sources import florya
+    r = {"hucre": ["FLORYA\n31 Aralık - 23.55(Yükseklik: 37m)", "", "-1,6", "0,2", "", "20", "91", "1015", "1019,5"], "ad": "Kuvvetli Kar Yağışlı", "yon": 20}
+    x = florya.coz(r, datetime(2026, 12, 31, 21, 2, tzinfo=timezone.utc))        # Türkiye'de 1 Ocak 00.02
+    assert x["t"] == "2026-12-31T20:55+00:00" and x["sicaklik"] == -1.6 and x["sf"] == "k3" and x["hissedilen"] < -6
+    assert [florya.simge(a) for a in ("Çok Bulutlu", "Hafif Yağmurlu", "Sağanak Yağışlı", "Karla Karışık Yağmurlu", "Hafif Kar Yağışlı", "")] == ["", "y1", "y2", "s", "k1", None]
+    for bozuk in (["BAKIRKÖY\n31 Aralık - 23.55"] + r["hucre"][1:], [r["hucre"][0], "", "-"] + r["hucre"][3:]):
+        try:
+            florya.coz(r | {"hucre": bozuk}, datetime(2026, 12, 31, 21, 2, tzinfo=timezone.utc))
+            assert False
+        except FetchError:
+            pass
+    def yok(_):
+        raise FetchError("MGM Florya: kapalı")
+    monkeypatch.setattr(florya, "mgm", yok)
+    monkeypatch.setattr(florya, "havalimani", lambda: {"kaynak": "Atatürk Havalimanı", "t": "2026-12-31T20:50+00:00"})
+    e = []
+    assert florya.son(e)["kaynak"] == "Atatürk Havalimanı" and e == ["MGM Florya: kapalı"]
+
+
+def test_saatlik_sicaklik_olcume_yaslanir():
+    from datetime import datetime, timezone
+    from havadrm.analysis import hourly
+    t0 = datetime(2027, 1, 5, 10, tzinfo=timezone.utc)
+    R = lambda: [{"t": (t0 + timedelta(hours=i)).isoformat(), "temp": 5.0} for i in range(24)]
+    a = R()
+    hourly.olcume_yasla(a, 8.0, t0 + timedelta(minutes=20))
+    assert a[0]["temp"] == 8.0 and 7 < a[1]["temp"] < 8 and 5.8 < a[4]["temp"] < 6.2 and a[23]["temp"] == 5.0
+    b = R()
+    hourly.olcume_yasla(b, 8.0, t0 - timedelta(hours=3))                       # eski ölçümle düzeltme yapılmaz
+    assert b == R()

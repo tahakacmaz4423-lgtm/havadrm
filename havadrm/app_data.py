@@ -1,6 +1,6 @@
 """Kişisel uygulamanın veri belgelerini üretir (her biri ayrı JSON dosyası).
 
-  python -m havadrm uygulama --parca radar   → radar_info, radar_past, radar_sim, hourly   (hafif, sık)
+  python -m havadrm uygulama --parca radar   → radar_info, radar_past, radar_sim, hourly, florya   (hafif, sık)
   python -m havadrm uygulama --parca kar     → snow, history, gozlem, anomali              (ağır, günde 1)
   --gecmis DOSYA: önceki raporlar; bildirim kararı bunlara göre verilir
 Başarısız olan parça için dosya yazılmaz; uygulama son sağlam veriyi yaşıyla birlikte göstermeyi sürdürür.
@@ -10,6 +10,7 @@ from __future__ import annotations
 import base64
 import io
 import json
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -21,7 +22,7 @@ from .analysis import anomali, diyagram, hourly, karne, nowcast, watch, yaklasan
 from .config import today_local
 from .net import FetchError
 from .report import _nan_to_none, build_report
-from .sources import ensemble, marine, metar
+from .sources import ensemble, florya, marine, metar
 from .sources import hourly as src
 from .sources import mgm_radar as radar
 
@@ -51,6 +52,21 @@ def _iso(t: datetime) -> str:
 
 
 def radar_docs(errors: list[str]) -> dict[str, dict]:
+    olcum_hata: list[str] = []
+    with ThreadPoolExecutor(1) as ex:                          # tarayıcı açılırken öteki kaynaklar beklemesin
+        olcum = ex.submit(florya.son, olcum_hata)
+        docs = _radar_docs(errors)
+        x = olcum.result()
+    errors.extend(olcum_hata)
+    if x:
+        docs["florya"] = {"generated": _iso(datetime.now(timezone.utc)), **x}
+        d = docs.get("hourly", {}).get("districts", {}).get("florya")
+        if d:
+            hourly.olcume_yasla(d["rows"], x["sicaklik"], datetime.fromisoformat(x["t"]))
+    return docs
+
+
+def _radar_docs(errors: list[str]) -> dict[str, dict]:
     now = datetime.now(timezone.utc)
     models: dict = {}
     try:
@@ -165,7 +181,7 @@ def snow_docs(errors: list[str], gecmis: list[dict] = ()) -> dict[str, dict]:
 
 
 PATHS = {"radar_info": "radar/info", "radar_past": "radar/past", "radar_sim": "radar/sim", "hourly": "forecast/hourly",
-         "snow": "forecast/snow", "gozlem": "forecast/gozlem",
+         "snow": "forecast/snow", "gozlem": "forecast/gozlem", "florya": "forecast/florya",
          "anomali": "forecast/anomali", "diyagram": "forecast/diyagram"}
 
 

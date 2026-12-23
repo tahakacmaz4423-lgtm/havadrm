@@ -17,6 +17,7 @@ DISTRICTS: list[Point] = [
     Point("sariyer", "Sarıyer", 41.170, 29.050), Point("arnavutkoy", "Arnavutköy", 41.190, 28.740),
     Point("catalca", "Çatalca", 41.143, 28.461), Point("silivri", "Silivri", 41.075, 28.248),
     Point("buyukcekmece", "Büyükçekmece", 41.020, 28.585), Point("bakirkoy", "Bakırköy", 40.980, 28.870),
+    Point("florya", "Florya", 40.976, 28.787),
     Point("kadikoy", "Kadıköy / Üsküdar", 40.995, 29.040), Point("beykoz", "Beykoz", 41.130, 29.110),
     Point("cekmekoy", "Çekmeköy / Sancaktepe", 41.020, 29.220), Point("pendik", "Pendik / Tuzla", 40.880, 29.240),
     Point("sile", "Şile", 41.170, 29.610), Point("adalar", "Adalar", 40.872, 29.125),
