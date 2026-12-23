@@ -271,6 +271,9 @@ if __name__ == "__main__":
     sonuc["kar_model"] = beceri("kar", (tur == 3) * 1., T["yagis"] * T["kar"], ch * fr, ok & np.isfinite(T["kar"]), KK)
     esik["yagis"] = round(float(np.quantile(T["yagis"][ok], 1 - (tur[ok] >= 1).mean())), 3)
     s = ok & (T["yagis"] >= esik["yagis"])
+    yg = s & (T["karma"] < .5)                              # yağmur şiddeti de gerçek tahminlerdeki sıklığa göre: ERA5 eşiği "şiddetli yağmur"u 7 kat fazla söyletiyordu
+    for o, q in (("orta_yagmur", 2), ("yogun_yagmur", 3)):
+        esik[o] = round(float(np.quantile(T[o][yg], 1 - ((tur == 1) & (sid >= q))[yg].mean())), 3)
     ks = s & (T["karma"] >= .5) & (T["kar"] >= .5)
     sonuc["saat"] = {"yagis": [int(s.sum()), int((tur[s] >= 1).sum()), int((tur[ok] >= 1).sum()), int((tur[s] >= 1).sum())],
                      "kar": [int(ks.sum()), int((tur[ks] >= 2).sum()), int((tur[ok] == 3).sum()), int((tur[ks] == 3).sum())]}

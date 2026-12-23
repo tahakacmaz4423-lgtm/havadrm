@@ -183,6 +183,11 @@ Günlük olasılığın hatası (Brier; küçük iyi) ve takvim normalininki: 1�
 Tarihler karlı dönemlerin çevresinden seçildiği için tutma oranları normal bir kıştakinden iyimserdir. Şubat 2024'ten önce ECMWF, hiçbirinde GEM ve radar yoktur.
 Bir olayın raporları birbirine bağlıdır; 38 rapor 38 bağımsız sınav değildir.
 
+## Radar arşivi (`havadrm/radar_arsiv.py`)
+
+MGM yalnız son 84 dakikayı saklar. Radar her tazelendiğinde (elle, sabah raporunda, kar nöbetinde) 250 km içinde yeterli yağış varsa iki radarın kareleri
+`radar_arsiv` koleksiyonuna yazılır; kuru havada yazılmaz. `araclar/radar_arsiv_ac.py` bunları simülasyon sınavının okuduğu biçime çevirir.
+
 ## Kar nöbeti (`havadrm/nobet.py`)
 
 48 saat içinde kar görünüyorsa `python -m havadrm uygulama` çıktısındaki `nobet` bir saat aralığı verir; yoksa boştur ve hiçbir şey çalışmaz.
@@ -219,8 +224,13 @@ Sınav: her kış, o kış eğitimde yokken tahmin edildi.
 | 5° altında yağarken yağmur/kar ayrımı | %91 | %80 |
 
 Kar dediği 532 saatin 379'unda kar ya da sulu kar yağdı; kar yağan 533 saatin 337'sini yakaladı. Sınırlar: arşivdeki model tahminleri kısa vadelidir
-(yaklaşık ilk gün), 2. ve 3. günün becerisi daha düşük olacaktır; saatin şiddeti zayıf tutar (yoğun kar %20, çok yoğun kar %6);
+(yaklaşık ilk gün), 2. ve 3. günün becerisi daha düşük olacaktır; kar şiddetinin saati zayıf tutar (aşağıda);
 ilçe farkları gözlemle doğrulanmamıştır.
+
+Şiddet (`araclar/siddet_olcum.py`): son 4 kışın gerçek tahminlerinde önceki sürüm 539 kar saatinin yalnız 13'üne "kar yağışı", hiçbirine "yoğun" diyordu
+(gerçekte 71 ve 4); "şiddetli yağmur"u ise 44 saat yerine 310 saat söylüyordu. Düzeltilince "kar yağışı ve üstü" 69 saat söylenir; tam saatinde %20, ±3 saat içinde %83 tutar
+(rastgele %48). Saat yerine gün sorulunca kuvvetlenme (orta ya da yoğun kar) öngörülebilir: 18 kışta beceri 0,38, hiç görülmemiş 4 kışın gerçek tahminlerinde 0,14 (53 gün).
+"Yoğun kar" ayrı olarak doğrulanamadı: 4 kışta yalnız 3 gün var ve söylenen 8 saatin hiçbiri tutmadı. Çevre noktaları, 700 hPa nemi, kararsızlık gibi ek alanlar denendi, kazanç vermedi.
 
 Yerde tutan kar (`hourly.tutma`): 1 mm kar suyu 0°'de 0,95; 1°'de 0,6; 2°'de 0,2 cm kalınlık bırakır. Atatürk, Sabiha Gökçen, Sarıyer ve
 Kartal'ın ölçülmüş kar kalınlığıyla sınandı (`araclar/kalinlik_olcum.py`, 15 kış, 586 gün, her kış dışarıda):

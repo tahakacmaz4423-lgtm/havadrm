@@ -19,6 +19,10 @@ OLAY = {"yagis": "yagis", "kar": "tur", "karma": "tur", "orta_kar": "siddet", "y
         "orta_yagmur": "siddet", "yogun_yagmur": "siddet"}
 
 
+# Ortak görüş düzeltmesi bunlara uygulanmaz: son 4 kışta yalnız 7 yoğun kar saati var, onlardan öğrenilen düzeltme şiddeti sıfıra bastırıyordu
+KAR_SIDDET = ("orta_kar", "yogun_kar", "cok_yogun_kar")
+
+
 def fetch(wd: np.ndarray) -> np.ndarray:
     """Rüzgarın Karadeniz'den gelme derecesi (0–1): 25° yönünde 1, 25°±75° dışında 0."""
     return np.clip(np.cos(np.radians(wd - 25.0) * 90 / 75), 0, None) * (np.abs((wd - 25 + 180) % 360 - 180) < 75)
@@ -72,6 +76,9 @@ def birlestir(P: list[dict], k: dict | None = None) -> dict[str, np.ndarray]:
     for o in OLAY:
         x = np.stack([p[o] for p in P])
         n = np.isfinite(x).sum(0)
+        if o in KAR_SIDDET:
+            out[o] = np.where(n > 0, np.nansum(sig(x), 0) / np.maximum(n, 1), np.nan)
+            continue
         m = np.where(n > 0, np.nansum(x, 0) / np.maximum(n, 1), np.nan)
         a, b, *c = k["ortak"][o]
         f = np.clip((n - 1) / 2, 0, 1)                       # tek modelde düzeltme yok, üç ve fazlasında tam
@@ -81,6 +88,15 @@ def birlestir(P: list[dict], k: dict | None = None) -> dict[str, np.ndarray]:
             z = z + f * c[0] * np.where(n > 0, np.nansum(np.where(np.isfinite(x), q, 0), 0) / np.maximum(n, 1), 0)
         out[o] = sig(z)
     return out
+
+
+def kuvvetlenme(p: list[float]) -> float:
+    """Bir gün içinde karın bir ara hafiften kuvvetliye (havalimanı ölçüsüyle orta ya da yoğun) dönme olasılığı.
+
+    p: kar beklenen saatlerin orta_kar olasılıkları. Saatini söylemek zordur, gününü söylemek daha kolaydır: 18 kışta (ERA5) öğrenildi,
+    son 4 kışın gerçek tahminlerinde sınandı (`araclar/siddet_olcum.py`)."""
+    q = float(np.clip(1 - np.prod(1 - np.clip(np.nan_to_num(np.asarray(p, float)), 0, .99)), 1e-3, .999)) if len(p) else 0.0
+    return float(sig(-0.719 + 0.657 * np.log(q / (1 - q)))) if q else 0.0
 
 
 KAR = ("hafif kar", "kar", "yoğun kar", "çok yoğun kar")

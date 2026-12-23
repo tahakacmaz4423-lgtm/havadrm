@@ -94,7 +94,7 @@ def build(models: dict[str, dict[datetime, dict]], now: datetime, nowcast: list[
                     "cc": _r(_mean([r.get("cc") for r in rec.values()])), "temp": _r(temp), "ws": _r(_mean([r["ws"] for r in rec.values()])),
                     "wd": compass_tr(float(vector_mean_direction(np.array(dirs)))) if dirs else None,
                     "lo": round(min(amounts), 1) if amounts else None, "hi": round(max(amounts), 1) if amounts else None,
-                    "src": src, "n": len(rec)})
+                    "src": src, "n": len(rec)} | ({"po": round(P["orta_kar"], 2)} if sf[:1] == "k" and P["orta_kar"] == P["orta_kar"] else {}))
     return out
 
 
