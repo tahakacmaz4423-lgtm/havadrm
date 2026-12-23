@@ -3,6 +3,7 @@ import json
 from datetime import datetime, timedelta, timezone
 
 import numpy as np
+import pytest
 
 from araclar import radar_arsiv_ac
 from havadrm import radar_arsiv
@@ -10,6 +11,11 @@ from havadrm.analysis import kendi, yaklasan
 from havadrm.sources.mgm_radar import SIZE, Frame
 
 T0 = datetime(2027, 1, 20, 9, 0, tzinfo=timezone.utc)
+
+
+@pytest.fixture(autouse=True)
+def _bos_bellek():
+    radar_arsiv._kare.clear()                                                          # başka testlerin indirdiği kareler karışmasın
 
 
 def _alan(mm, t=-2.0):
