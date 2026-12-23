@@ -19,9 +19,9 @@ def _an(t: datetime) -> str:
     return f"{GUN[x.weekday()]} {x:%H.00}"
 
 
-def deniz_etkisi(m: dict[str, dict[datetime, dict]], sst: float, now: datetime) -> dict:
+def deniz_etkisi(m: dict[str, dict[datetime, dict]], sst: float, now: datetime, saat: int = 72) -> dict:
     """Merkez noktası üzerinden saat saat deniz etkisi: güç, deniz − 1500 m farkı, yön; en güçlü an ve bandın süresi."""
-    H = [now.replace(minute=0, second=0, microsecond=0) + timedelta(hours=i) for i in range(72)]
+    H = [now.replace(minute=0, second=0, microsecond=0) + timedelta(hours=i) for i in range(saat)]
     G = []
     for t in H:
         R = [r[t] for r in m.values() if t in r and None not in (r[t].get("t850"), r[t].get("wd850"), r[t].get("ws850"))]

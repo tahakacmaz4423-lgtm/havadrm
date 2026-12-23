@@ -12,6 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
+from functools import lru_cache
 
 import httpx
 import numpy as np
@@ -20,7 +21,7 @@ from scipy import ndimage as ndi
 
 from ..net import FetchError
 
-URL = "https://www.mgm.gov.tr/FTPDATA/uzal/radar/ist/istppi{i}.jpg"
+URL = "https://www.mgm.gov.tr/FTPDATA/uzal/radar/{kod}/{kod}{urun}{i}.jpg"
 PAGE = "https://www.mgm.gov.tr/sondurum/radar.aspx?rG=anm&rR=34C"
 N_FRAMES = 15
 STEP_MIN = 6
@@ -142,24 +143,24 @@ def _frame_times(modified: list[datetime]) -> list[datetime]:
     return [last - timedelta(minutes=STEP_MIN * (N_FRAMES - 1 - i)) for i in range(N_FRAMES)]
 
 
-def _get(i: int) -> tuple[bytes, datetime]:
+def _get(i: int, kod: str = "ist", urun: str = "ppi") -> tuple[bytes, datetime]:
     err: Exception | None = None
     for _ in range(3):
         try:
-            r = httpx.get(URL.format(i=i), timeout=30, headers={"User-Agent": "Mozilla/5.0"})
+            r = httpx.get(URL.format(i=i, kod=kod, urun=urun), timeout=30, headers={"User-Agent": "Mozilla/5.0"})
             r.raise_for_status()
             if not r.headers.get("content-type", "").startswith("image"):
                 raise ValueError("görüntü değil")
             return r.content, parsedate_to_datetime(r.headers["last-modified"])
         except Exception as e:  # noqa: BLE001
             err = e
-    raise FetchError(f"www.mgm.gov.tr radar karesi {i}: {type(err).__name__}")
+    raise FetchError(f"www.mgm.gov.tr radar karesi {kod}{urun}{i}: {type(err).__name__}")
 
 
-def load(now: datetime | None = None) -> list[Frame]:
+def load(now: datetime | None = None, kod: str = "ist") -> list[Frame]:
     """Son 15 kareyi (≈84 dakika) temizlenmiş dBZ alanı olarak döner; radar bayatsa hata verir."""
     with ThreadPoolExecutor(8) as ex:
-        got = list(ex.map(_get, range(1, N_FRAMES + 1)))
+        got = list(ex.map(lambda i: _get(i, kod), range(1, N_FRAMES + 1)))
     times = _frame_times([m for _, m in got])
     now = now or datetime.now(timezone.utc)
     age = (now - times[-1]).total_seconds() / 60
@@ -167,3 +168,74 @@ def load(now: datetime | None = None) -> list[Frame]:
         raise FetchError(f"MGM radarı güncel değil (son kare {age:.0f} dakika önce)")
     raw = np.stack([decode(np.asarray(Image.open(io.BytesIO(b)).convert("RGB"))) for b, _ in got])
     return [Frame(t, z) for t, z in zip(times, clean(raw))]
+
+
+# ---------------------------------------------------------------------------
+# İkinci radar (Balıkesir) ve bulut tepesi (MAX ürünü)
+
+BLK = (39.74, 27.62)                 # Balıkesir radarı: kıyı çizgisi İstanbul görüntüsüyle %99 örtüşecek biçimde bulundu
+
+
+@lru_cache
+def _blk_izgara() -> tuple[np.ndarray, np.ndarray]:
+    """İstanbul ızgarasının her pikseli Balıkesir görüntüsünde nereye düşer (y, x)"""
+    p0, dx, dy = math.radians(LAT0), _dx / 6371.0, _dy / 6371.0
+    c = np.hypot(dx, dy) + 1e-12
+    la = np.arcsin(np.cos(c) * math.sin(p0) + dy * np.sin(c) * math.cos(p0) / c)
+    lo = math.radians(LON0) + np.arctan2(dx * np.sin(c), c * math.cos(p0) * np.cos(c) - dy * math.sin(p0) * np.sin(c))
+    q0, dl = math.radians(BLK[0]), lo - math.radians(BLK[1])
+    c = np.arccos(np.clip(math.sin(q0) * np.sin(la) + math.cos(q0) * np.cos(la) * np.cos(dl), -1, 1)) + 1e-12
+    k = 6371.0 * c / np.sin(c)
+    return (360 - k * (math.cos(q0) * np.sin(la) - math.sin(q0) * np.cos(la) * np.cos(dl)) / KM_PER_PX,
+            360 + k * np.cos(la) * np.sin(dl) / KM_PER_PX)
+
+
+def birlestir(ist: list[Frame], blk: list[Frame]) -> int:
+    """Balıkesir'e daha yakın yerlerde iki radarın güçlü olanını kullanır (uzakta ışın yerden yükselir, alçak yağışı kaçırır). → eşleşen kare sayısı"""
+    y, x = _blk_izgara()
+    uzak = np.hypot(x - 360, y - 360) * KM_PER_PX
+    yakin, n = uzak < RANGE, 0
+    for f in ist:
+        g = min(blk, key=lambda b: abs((b.time - f.time).total_seconds()))
+        if abs((g.time - f.time).total_seconds()) > STEP_MIN * 60:
+            continue
+        z = ndi.map_coordinates(g.dbz, [y, x], order=0, mode="constant", cval=0.0)
+        f.dbz = np.where(yakin, np.maximum(f.dbz, z), f.dbz).astype(np.float32)
+        n += 1
+    return n
+
+
+PANEL, HARITA, KM_MAX = 60, 660, 500.0 / 660           # MAX görüntüsü: üstte ve sağda 60 piksellik düşey kesit, 250 km menzil
+KM_DUSEY = 5.1 / 20                                    # kesitte 20 piksel = 5,1 km
+
+
+def tepe_coz(rgb: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """MAX görüntüsü → (her sütunun, her satırın yankı tepesi km; yankı yoksa 0). Tepe: en az 10 dBZ, yerden kesintisiz yükselen kısım."""
+    q = rgb >> 3
+    z = np.nan_to_num(_LUT[q[..., 0], q[..., 1], q[..., 2]])
+
+    def tepe(p):                                       # p: [konum, yükseklik] (0 = yer)
+        out = np.zeros(len(p))
+        for i, s in enumerate(p >= 10):
+            k = np.flatnonzero(s)
+            if len(k) < 2:
+                continue
+            kop = np.flatnonzero(np.diff(k) > 3)       # kesit çizgisi 1–2 piksel boşluk bırakır; daha büyüğü ayrı, gürültü olabilir
+            out[i] = (k[kop[0]] if len(kop) else k[-1]) + 1
+        return ndi.median_filter(out, 5) * KM_DUSEY
+    return tepe(z[:PANEL, :HARITA][::-1].T), tepe(z[PANEL:PANEL + HARITA, HARITA:HARITA + PANEL])
+
+
+def bulut_tepesi(son: Frame, x: float, y: float, yaricap: float = 25.0) -> float | None:
+    """(x, y) çevresindeki yağışın bulut tepesi, km (üst sınır tahmini): doğu–batı ve kuzey–güney kesitlerinin küçüğü. Yankı yoksa None."""
+    b, _ = _get(N_FRAMES, urun="max")
+    tx, ty = tepe_coz(np.asarray(Image.open(io.BytesIO(b)).convert("RGB")))
+    m = (np.hypot(_xx - x, _yy - y) * KM_PER_PX <= yaricap) & (son.dbz >= 10) & (RANGE < 240)
+    if m.sum() < 15:
+        return None
+    o = KM_PER_PX / KM_MAX
+    i = np.clip(((_xx[m] - 360) * o + HARITA / 2).astype(int), 0, HARITA - 1)
+    j = np.clip(((_yy[m] - 360) * o + HARITA / 2).astype(int), 0, HARITA - 1)
+    h = np.minimum(tx[i], ty[j])
+    h = h[h > 0]
+    return round(float(np.percentile(h, 75)), 1) if len(h) >= 10 else None

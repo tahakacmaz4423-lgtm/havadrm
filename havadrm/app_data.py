@@ -18,7 +18,7 @@ import numpy as np
 from PIL import Image
 
 from . import net
-from .analysis import anomali, diyagram, hourly, karne, nowcast, watch, yaklasan
+from .analysis import anomali, bant, diyagram, hourly, karne, nowcast, watch, yaklasan
 from .config import today_local
 from .net import FetchError
 from .report import _nan_to_none, build_report
@@ -28,6 +28,7 @@ from .sources import mgm_radar as radar
 
 CROP = 252                       # ±252 piksel ≈ ±259 km, İstanbul merkezli
 CENTRE = (41.05, 28.98)
+FLORYA = "florya"
 # mm/sa sınıfları: uygulamadaki renk ölçeğiyle aynı sırada
 CLASSES = [0.1, 0.3, 0.8, 2.0, 4.0, 8.0, 16.0, 32.0]
 LIMIT = 240_000                  # belge başına bayt sınırı (uygulama veritabanı 256 KiB)
@@ -80,19 +81,28 @@ def _radar_docs(errors: list[str]) -> dict[str, dict]:
     docs: dict[str, dict] = {}
     series: dict = {}
     t0 = None
+    with ThreadPoolExecutor(2) as ex:
+        F = {k: ex.submit(radar.load, kod=k) for k in ("ist", "blk")}
     try:
-        frames = radar.load()
+        frames = F["ist"].result()
     except FetchError as e:
         errors.append(f"Radar: {e}")
         frames = None
     if frames:
+        try:
+            ikinci = radar.birlestir(frames, F["blk"].result()) > 0
+        except FetchError as e:                                # ikinci radar olmadan da çalışır; yalnız güney ve batı daha kör kalır
+            errors.append(f"Balıkesir radarı: {e}")
+            ikinci = False
         stack = np.stack([f.dbz for f in frames])
         steer = hourly.steering(main, now) if main else None
-        mv = nowcast.motion(stack, steer)
-        sim = nowcast.simulate(stack[-1], mv)
-        checks = nowcast.hindcast(stack, steer)
+        deniz = yaklasan.deniz_etkisi(main, sst, now, 2) if main else {}
+        hareket = lambda st, yon: bant.hareket(st, yon, deniz.get("yon"))
+        mv = hareket(stack, steer)
+        sim, olas = nowcast.simulate(stack, mv)
+        checks = nowcast.hindcast(stack, steer, hareket)
         info = nowcast.interpret(frames, mv, sim, checks, CENTRE, snowing)
-        series = nowcast.district_series(src.DISTRICTS, frames, sim)
+        series = nowcast.district_series(src.DISTRICTS, frames, sim, olas, snowing)
         t0 = frames[-1].time
         x, y = radar.to_xy(*CENTRE)
         x0, y0 = int(round(x)) - CROP, int(round(y)) - CROP
@@ -101,8 +111,9 @@ def _radar_docs(errors: list[str]) -> dict[str, dict]:
             "generated": _iso(now), "radar_time": _iso(t0), **info, "snowing": snowing,
             "u": round(float(mv["u"][iy, ix])), "v": round(float(mv["v"][iy, ix])),
             "half_km": round(CROP * radar.KM_PER_PX, 1), "centre": list(CENTRE), "origin": [radar.LAT0, radar.LON0],
-            "offset_px": [x0, y0], "km_per_px": radar.KM_PER_PX, "classes": CLASSES,
+            "offset_px": [x0, y0], "km_per_px": radar.KM_PER_PX, "classes": CLASSES, "ikinci": ikinci, "sinama": nowcast.model()["sinama"],
         }
+        docs["radar_karne"] = {"t": _iso(t0), "alan": round(float((frames[-1].dbz > 0).sum()) * radar.KM_PER_PX ** 2), "c": checks}
         past = [{"t": _iso(f.time), "png": _png(nowcast.rain_rate(f.dbz), x0, y0, 1)} for f in frames[::2]]
         docs["radar_past"] = {"generated": _iso(now), "frames": past}
         docs["radar_sim"] = {"generated": _iso(now), "frames": [{"m": m, "png": _png(r, x0, y0, 2)} for m, r in sim.items()]}
@@ -118,10 +129,27 @@ def _radar_docs(errors: list[str]) -> dict[str, dict]:
             if rows:
                 out[p.key] = {"name": p.name, "lat": p.lat, "lon": p.lon, "summary": hourly.summary(rows), "rows": rows,
                               "nowcast": series.get(p.key)}
+        if series and FLORYA in out:
+            docs["radar_info"] |= _florya_radar(out[FLORYA], deniz, now, frames, stack, errors)
         docs["hourly"] = {"generated": _iso(now), "radar_time": _iso(t0) if t0 else None,
                           "sources": sorted({m for v in models.values() for m in v}), "districts": out,
                           "yaklasan": yaklasan.build(out, main, sst, now)}
     return docs
+
+
+def _florya_radar(yer: dict, d: dict, now: datetime, frames: list, stack: np.ndarray, errors: list[str]) -> dict:
+    """Radar sekmesinin Florya bölümü ve Karadeniz bandı"""
+    x, y = radar.to_xy(yer["lat"], yer["lon"])
+    try:
+        tepe = radar.bulut_tepesi(frames[-1], x, y)
+    except (FetchError, OSError, ValueError) as e:
+        errors.append(f"Bulut yüksekliği: {e}")
+        tepe = None
+    out = {"florya": nowcast.nokta_yorumu(yer["name"], yer["nowcast"], frames[-1].time, now, yer["rows"], tepe)}
+    s = yer["rows"][0]["fs"] if yer["rows"] else None
+    tur = None if s is None else "kar" if s >= .6 else "sulu kar" if s >= .3 else "yağmur"
+    out["bant"] = bant.bul(stack, (yer["lat"], yer["lon"]), yer["name"], d.get("yon"), d.get("fark"), tur, frames[-1].time)
+    return out
 
 
 def snow_docs(errors: list[str], gecmis: list[dict] = ()) -> dict[str, dict]:
@@ -204,7 +232,7 @@ def build(part: str, out: str, history: str | None = None) -> dict:
             continue
         errors: list[str] = []
         for k, d in fn(errors).items():
-            docs[k] = (PATHS.get(k) or "history/" + d["date"], d)
+            docs[k] = (PATHS.get(k) or ("radar_karne/" + d["t"][:16].replace(":", "") if k == "radar_karne" else "history/" + d["date"]), d)
         if name == "kar":
             partial = sum(e.startswith(("Ensemble", "Bloklama", "Vorteks", "Soğuk hava", "Sistem deseni")) for e in errors) >= 3
             if "snow" in docs:

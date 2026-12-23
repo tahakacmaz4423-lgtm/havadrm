@@ -9,7 +9,7 @@ görüntüsü alınır.
 `uygulama/` klasörü, Claude içinde yalnız sahibine açık bir uygulama olarak çalışır. Dört sekmesi vardır:
 
 - **Şimdi:** 14 ilçe ve Florya için 72 saatlik saat saat hava (ilk 3 saat radar simülasyonu, sonrası kendi modelimiz), 72 saatte kar (başlangıç saati, ilçe ilçe miktar, Karadeniz bandı) ve 7 günlük tahmin. Hafif kardan çok yoğun kara ikonlar: `uygulama/ikon.js`.
-- **Radar:** Son 84 dakikanın gözlemi, 3 saatlik simülasyon, sözel yorum, ilçelere varış, simülasyonun başarısı.
+- **Radar:** Son 84 dakikanın gözlemi (İstanbul ve Balıkesir radarları birleşik), 3 saatlik simülasyon, Florya için varış saati, süre ve tür, Karadeniz bandının yeri ve kayması, ilçelere varış, simülasyonun karnesi.
 - **Kar:** ilk 15 gün için gün gün, sonrası için yalnız haftalık kar olasılığı (16. günden sonra günlük tahminin becerisi yok: `araclar/vade_olcum.py`), normaliyle kıyas, uzman değerlendirmesi. **Harita** bölümünde 5 haftanın anomali haritası, **Diyagram** bölümünde GFS, ECMWF ve GEM üyeleri.
 - **Takip:** Karın öncülleri sırasıyla (vorteks → blok → Sibirya → Kırım/Balkan → İstanbul → Karadeniz).
 
@@ -58,7 +58,7 @@ ERA5 1991–2020 kar günü listesi `havadrm/data/era5_istanbul_snow.json` dosya
 | Saatlik hava | Kendi modelimiz; girdisi ECMWF, ICON-EU, GFS, ARPEGE'nin ham atmosfer alanları | İlçe bazında 72 saat |
 | Florya'da anlık ölçüm | MGM "Son Gözlemler" sayfası (tarayıcıyla açılır, yaklaşık 5 dakikada bir yenilenir); olmazsa Atatürk Havalimanı METAR'ı | Şimdi sekmesi, Florya'nın saatlik sıcaklığını ölçüme yaslama |
 | Havalimanı gözlemi | METAR (IEM arşivi): LTBA, LTFJ, LTFM | Saatlik modelin karnesi, gerçekleşen kar |
-| Radar | MGM İstanbul (Çatalca) PPI, 6 dakikada bir | Yağış gözlemi, hareket takibi, 0–3 saat simülasyon |
+| Radar | MGM İstanbul (Çatalca) PPI ve MAX, MGM Balıkesir PPI, 6 dakikada bir | Yağış gözlemi, hareket takibi, 0–3 saat simülasyon, Karadeniz bandı, bulut tepesi |
 | Karadeniz SST | Open-Meteo Marine | Deniz etkili kar kriteri |
 | Klimatoloji | ERA5 1991–2020 (Open-Meteo arşivi) | Normal değer |
 | Polar vorteks geometrisi | ECMWF ENS 10 hPa (15 gün) + GEFS 50 hPa (35 gün) jeopotansiyel | Bölünme / kayma / SSW olasılığı |
@@ -166,6 +166,25 @@ Yeniden eğitim: `araclar/model_indir.py`, `araclar/era5_indir.py`, sonra `aracl
 
 ECMWF'nin kar isabeti (`araclar/ecmwf_kar_olcum.py`, 2016–2024 kışları, havalimanı gözlemine göre beceri): 1. gün 0,62; 5. gün 0,58; 7. gün 0,33;
 9. gün 0,34; 12. gün 0,13; 14. gün 0,03. GEFS ile aynı 67 başlangıçta karşılaştırma ağırlığı değiştirmeye yetecek fark göstermedi.
+
+## Radar simülasyonu (0–3 saat)
+
+Ardışık karelerden hareket bulunur, son görüntü ileri taşınır; taşınan yağış, yerinde kalan yağış ve son yarım saatteki büyüme/sönme
+birlikte tartılıp olasılığa çevrilir (`analysis/nowcast.py`, katsayılar `data/radar_model.json`).
+
+Sınav (`araclar/radar_topla.py`, `araclar/radar_sinav.py`): 96 yağışlı başlangıç, denenen bölge ayarda yokken. Beceri: 1 kusursuz, 0 hep ortalamayı söylemek.
+
+| Kaç dakika sonrası | Yeni | Yalnız taşıma | Yağış yerinde kalsa |
+|---|---|---|---|
+| 12 | 0,72 | 0,69 | 0,62 |
+| 30 civarı (24–36) | 0,58 | 0,52 | 0,43 |
+| 60 | 0,45 | 0,36 | 0,22 |
+| 90 | 0,40 | 0,30 | 0,14 |
+| 120 | 0,36 | 0,27 | 0,08 |
+
+Saatlik tahminde radarın payı bu beceriyle azalır, kalanı kendi modelimizindir: 12. dakikada %61, 1. saatte %44, 2. saatte %40, 3. saatte %36.
+Sınırlar: sınav tek bir günün (23.12.2026) yağmurudur, kar yok; 120 dakikanın ötesi ölçülmedi; iki becerinin ölçüldüğü yer ve zaman farklı olduğundan pay yaklaşıktır.
+Karadeniz bandının bulunması yalnız yapay bantlarla sınandı.
 
 ## İstanbul diyagramları (`forecast/diyagram`)
 
