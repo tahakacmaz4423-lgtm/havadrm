@@ -142,6 +142,21 @@ python -m pytest -q
 yolu → altı koşul (blok, soğuğun Karadeniz'in kuzeyine inmesi, İstanbul üzerinde soğuk, soğukla aynı gün yağış, Karadeniz bandı, yerde tutacak
 soğuk) → dönem dönem beklenti → güven → nerede yanılabileceği → fikrini neyin değiştireceği. Koşullar kar bekleniyorsa o döneme, beklenmiyorsa ilk 10 güne bakar.
 
+## Geçmiş kar provası (`araclar/prova.py`)
+
+2022–2026 arasındaki 6 kar olayının 10, 7, 5, 3 ve 1 gün öncesi ile kar yağmayan 8 dönem, o günün arşivlenmiş ham tahminleriyle baştan sona yeniden çalıştırıldı (38 rapor; gerçek: ERA5, ≥ 1 cm).
+
+| Söylediği | Tutan |
+|---|---|
+| "Kar geliyor" | 21 iddianın 18'i |
+| "Kar bekliyorum" | 8 iddianın 5'i |
+| "Kar ihtimali ciddi" | 4 iddianın 2'si |
+| "Kar beklemiyorum" | 5 seferin 5'inde kar yağmadı |
+
+Günlük olasılığın hatası (Brier; küçük iyi) ve takvim normalininki: 1–3. gün 0,07 / 0,17, 4–7. gün 0,08 / 0,23, 8–15. gün 0,13 / 0,15. Yani 8. günden sonra kazanç azdır.
+Tarihler karlı dönemlerin çevresinden seçildiği için tutma oranları normal bir kıştakinden iyimserdir. Şubat 2024'ten önce ECMWF, hiçbirinde GEM ve radar yoktur.
+Bir olayın raporları birbirine bağlıdır; 38 rapor 38 bağımsız sınav değildir.
+
 ## Kar nöbeti (`havadrm/nobet.py`)
 
 48 saat içinde kar görünüyorsa `python -m havadrm uygulama` çıktısındaki `nobet` bir saat aralığı verir; yoksa boştur ve hiçbir şey çalışmaz.
