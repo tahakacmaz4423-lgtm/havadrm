@@ -142,6 +142,22 @@ python -m pytest -q
 yolu → altı koşul (blok, soğuğun Karadeniz'in kuzeyine inmesi, İstanbul üzerinde soğuk, soğukla aynı gün yağış, Karadeniz bandı, yerde tutacak
 soğuk) → dönem dönem beklenti → güven → nerede yanılabileceği → fikrini neyin değiştireceği. Koşullar kar bekleniyorsa o döneme, beklenmiyorsa ilk 10 güne bakar.
 
+## Uzak haftalarda hareket (`havadrm/analysis/hareket.py`)
+
+"O gün kar yağacak" demez, hangi haftada hava düzeninin olağanından ayrıldığını izler. Sekiz düzenin (Balkan ve Batı Rusya soğuğu, Türkiye oluğu, kuzeyli akış,
+Britanya sırtı, İskandinavya, Ural ve Grönland blokları) haftalık sapması GEFS'in 35 günlük 31 üyesinden alınır; eski tahminlerdeki dağılımın üst %20'sine giren 1, üst %10'una giren
+2 puandır. Bugünkü koşu 3 ve 7 gün öncekilerle karşılaştırılır; ECMWF 46 günlük tahmini ikinci görüştür (tutma oranı ölçülmedi).
+
+Eşikler 2000–2019'un 257 eski tahmininden (`araclar/hareket_olcum.py`), sınav o ölçüme girmeyen 2020–2026 kışlarının 78 gerçek tahmininden (`araclar/hareket_sinav.py`):
+
+| Mesafe | İşaret verilen düzen kuruldu (olağanı) | Kar |
+|---|---|---|
+| 8–14. gün | %33–51 (%14–20) | puan ≥ 6: %62, puan 0: %17 (normal %34); 4–5 puan karı artırmadı |
+| 15–21. gün | %20–37 (%14–19) | söylemiyor |
+| 22. günden sonra | ilk ölçümde seçilenler sınavda tutmadı | söylemiyor; yalnız izlenir |
+
+Sıklıklar iki ölçümün birleşimidir; puanı 6 ve üstü olan yalnız 37 hafta var. Haber, puanı iki rapor üst üste yüksek kalan ve ECMWF'nin karşı çıkmadığı yakın hafta için bir kez gider.
+
 ## Geçmiş kar provası (`araclar/prova.py`)
 
 2022–2026 arasındaki 6 kar olayının 10, 7, 5, 3 ve 1 gün öncesi ile kar yağmayan 8 dönem, o günün arşivlenmiş ham tahminleriyle baştan sona yeniden çalıştırıldı (38 rapor; gerçek: ERA5, ≥ 1 cm).
@@ -166,7 +182,7 @@ Aynı yağış için 6 saat içinde ikinci haber verilmez. Aralık gelene kadar 
 ## Karar ve senaryo (`forecast/snow` → `karar`)
 
 `analysis/senaryo.py` ortalama yerine üyelere bakar ve bir tarihe oynar: ilk 15 günde en çok üyenin kar gösterdiği 3 gün, sonrasında 5 gün.
-Uzak tarih, üyelerin payı normalin en az 1,25 katıysa ve ECMWF'nin haftalık tahmini karşı çıkmıyorsa "hedef", değilse "zayıf aday" diye yazılır.
+Yakında kar yoksa başlık bunu söyler; uzak dönem için tarih ve yüzde değil, haftaların hareketi yazılır (aşağıda).
 Kar gelen üyelerden soğuğun şiddeti, yolu, kar miktarı, o günlerin haritası ve varsa öncü işaret çıkarılır; öteki üyeler karşı senaryodur.
 Her iddianın yanında aynı yöntemin 1999–2020 kışlarındaki isabeti yazar (`araclar/iddia_olcum.py`): üyelerin %60'ı buluşunca 1–5 gün önceden ≈ 9/10,
 6–9 gün önceden ≈ 8/10; 16. günden sonra ≈ 3/10, yani takvimden belirgin iyi değil. ECMWF bu sınamada yoktur. İddialar `history`de saklanır, Karne'de sonuçlanır.

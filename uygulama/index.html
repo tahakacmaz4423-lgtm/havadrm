@@ -174,6 +174,10 @@ button.hf[aria-expanded=true]{background:var(--surf);box-shadow:-10px 0 0 var(--
 .zt{display:grid;grid-template-columns:96px 1fr;gap:12px;padding:12px 0;border-top:1px solid var(--rule);font-size:15px;line-height:1.42}.zt:last-of-type{border-bottom:1px solid var(--rule)}.zt b{font-weight:700}
 .sen{border-top:1px solid var(--rule)}.sen>div{padding:13px 0;border-bottom:1px solid var(--rule)}.sen h3{font-size:16px;font-weight:700;margin:0 0 3px}.sen p{line-height:1.45}#senaryo .sen+details{border-top:0}#senaryo .dsvg+p+details{margin-top:18px}
 #hanaliz h4{font-size:16px;font-weight:700;margin:20px 0 2px}#hanaliz .zt{display:grid;grid-template-columns:104px 1fr;gap:10px;padding-top:10px;font-size:15px;line-height:1.42}#hanaliz .zt b{font-weight:700}
+.hr{display:grid;grid-template-columns:minmax(0,1fr) 44px 108px;gap:10px;align-items:center;width:100%;min-height:60px;border:0;border-top:1px solid var(--rule);background:none;color:inherit;text-align:left;border-radius:0;padding:8px 0;font-size:16px}.hr:last-of-type{border-bottom:1px solid var(--rule)}.hr b{font-weight:700}.hr small{display:block;font-size:13px;color:var(--soft);font-weight:600;margin-top:2px}.hr>span:last-child{text-align:right}
+.hr[aria-expanded=true]{background:var(--surf);box-shadow:-10px 0 0 var(--surf),10px 0 0 var(--surf)}
+.mb{display:flex;align-items:flex-end;gap:4px;height:34px}.mb i{flex:1;border-radius:3px 3px 0 0;background:var(--soft);opacity:.5}.mb i:last-child{background:var(--dolgu);opacity:1}
+#hdetay h4{font-size:16px;font-weight:700;margin:20px 0 2px}
 button.hf:last-of-type{border-bottom:1px solid var(--rule)}.hgit{border:0;width:100%;min-height:48px;margin-top:12px;border-radius:14px;background:var(--mavi);color:var(--bg);font-weight:700;font-size:16px}
 .gc{padding:14px 0;border-top:1px solid var(--rule)}.gc:last-child{border-bottom:1px solid var(--rule)}
 details{border-top:1px solid var(--rule)}details:last-of-type{border-bottom:1px solid var(--rule)}
@@ -255,6 +259,7 @@ nav a[aria-current]{color:var(--ink)}nav a[aria-current] span{background:var(--d
 <section id="s-kar" class="ic" hidden>
   <div class="bolum" id="bolum" role="group" aria-label="Kar bölümleri"><button data-b="ozet">Tahmin</button><button data-b="takvim">Takvim</button><button data-b="harita" id="haritab" hidden>Harita</button><button data-b="diyagram" id="diyagramb" hidden>Diyagram</button><button data-b="karne">Karne</button></div>
   <div data-k="ozet">
+  <div id="hareket" hidden></div>
   <div id="uzman"></div>
   <div id="sinyal"></div>
   </div>

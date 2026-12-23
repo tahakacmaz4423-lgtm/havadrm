@@ -191,21 +191,11 @@ def _yanilma(rep: dict, k: dict, days: list[dict]) -> list[dict]:
                     + ("ihtimal küçük, gözüm orada." if r["pay"] < .15 else "bu payı küçümsemiyorum, bir sonraki raporda artarsa kararım değişir.")})
     u = k.get("uzak")
     if u and k.get("hedef") == "uzak":
-        out.append({"b": "Uzak tarih", "t": f"{u['ad']} için gün seçmenin güvenilir bir yolu yok. Geçmişte 16. günden sonraki kar günlerini hiçbir yöntem takvimden belirgin iyi bilemedi. Bu tarihi plan yapmak için değil, izlemek için kullan."})
+        out.append({"b": "Uzak haftalar", "t": "Hareket görmek kar görmek değildir. 8–14 gün kala işaretler gerçekten işe yarıyor; 15. günden sonra düzenin hareketleneceği biraz, karın geleceği hiç bilinemedi. Bu haftaları plan yapmak için değil, izlemek için kullan."})
     ek = [e for e in rep.get("errors") or [] if e.startswith(("Ensemble", "Bloklama", "Soğuk hava", "ECMWF 46"))]
     if ek:
         out.append({"b": "Eksik veri", "t": "Bu raporda bazı kaynaklar alınamadı; güvenimi buna göre düşük tut."})
     return out
-
-
-def _avrupa(rep: dict, r: dict | None) -> str | None:
-    """Uzak tarih için Avrupa modelinin haftalık görüşü (35 günlük üyeler yalnız GFS'te var)."""
-    w = r and next((w for w in rep.get("weeks") or [] if w["start"] <= (r.get("peak") or r["start"]) <= w["end"]), None)
-    if not w or not w.get("base"):
-        return None
-    o = w["p"] / w["base"]
-    return (f"ECMWF'nin 46 günlük tahmininde {_aralik(w['start'], w['end'])} haftasında en az bir kar günü olasılığı {pct(w['p'])}, normali {pct(w['base'])}: "
-            + ("destekliyor." if o >= 1.1 else "desteklemiyor." if o <= .9 else "ne destekliyor ne karşı çıkıyor."))
 
 
 def _modeller(r: dict | None) -> list[dict]:
@@ -234,7 +224,7 @@ def _degisim(k: dict, gecmis: list[dict], days: list[dict], bugun: str) -> str |
         s = f"{ad} raporuna göre en büyük değişiklik {_tarih(g)}: kar olasılığı {pct(v)} iken {pct(P[g])} oldu. " + ("Sinyal güçleniyor." if f > 0 else "Sinyal zayıflıyor.")
     esk = next((i for i in old.get("iddia") or [] if i.get("u") == (k.get("hedef") == "uzak")), None)
     r = k.get(k.get("hedef", ""), None)
-    if esk and r:
+    if esk and r and k.get("hedef") == "yakin":
         ayni = esk["start"] <= r["end"] and esk["end"] >= r["start"]
         s += " Tarihim yerinde duruyor." if ayni else f" O gün {_aralik(esk['start'], esk['end'])} demiştim, tarihim değişti."
     return s
@@ -244,6 +234,11 @@ def _bakilacak(rep: dict, k: dict, today: date) -> list[dict]:
     """Fikrimi değiştirecek somut işaretler, tarihiyle."""
     out = []
     r = k.get(k.get("hedef", ""), None)
+    hz = rep.get("hareket")
+    if k.get("hedef") == "uzak" and hz and hz["haftalar"]:
+        w = next((w for w in hz["haftalar"] if w["start"] == hz["ozet"]["hafta"]), None)
+        out.append({"t": "Uzak haftalarda", "ne": "Bir haftanın hareket puanı, o haftaya 8–14 gün kala 6'yı bulsun ve Avrupa modeli karşı çıkmasın. Geçmişte karı gerçekten artıran eşik bu."})
+        r = {"start": w["start"]} if w else None
     if not r:
         return out
     a = date.fromisoformat(r["start"])
@@ -266,7 +261,7 @@ def build(rep: dict, anomali: dict | None = None, gecmis: list[dict] = ()) -> di
         return {}
     today = date.fromisoformat(days[0]["date"])
     sst = (rep.get("sst") or {}).get("sst")
-    y, u = k.get("yakin"), k.get("uzak")
+    y, u, hz = k.get("yakin"), k.get("uzak"), rep.get("hareket")
     kar_var = k.get("hedef") == "yakin" and bool(y)
     # koşullar kar bekleniyorsa o döneme, beklenmiyorsa ilk 10 güne bakar: soru "neden var" ya da "neden yok"
     lo, hi = (y["lead"], y["lead"] + (date.fromisoformat(y["end"]) - date.fromisoformat(y["start"])).days) if kar_var else (1, 10)
@@ -282,23 +277,21 @@ def build(rep: dict, anomali: dict | None = None, gecmis: list[dict] = ()) -> di
         if k.get("ayrica"):
             ozet.append(k["ayrica"])
     else:
-        ozet.append((k.get("alt") or "").split(". ")[0].rstrip(".") + "." if (k.get("alt") or "").find("gününe kadar") > 0 else "Yakın günlerde belirgin bir kar sinyali yok.")
+        yok = next((x for x in (k.get("baslik") or "", (k.get("alt") or "").split(". ")[0]) if "gününe kadar" in x), None)
+        ozet.append(f"{yok.rstrip('.')}." if yok else "Yakın günlerde belirgin bir kar sinyali yok.")
         if ana:
             ozet.append(f"Asıl eksik, {ana['ad'] if ana['ad'].startswith('İ') else ana['ad'][0].lower() + ana['ad'][1:]}: {ana['simdi'][0].lower() + ana['simdi'][1:]}, gereken {ana['gerek'][0].lower() + ana['gerek'][1:]}.")
-        if u:
-            ozet.append(f"Uzakta gözüm {u['ad']} döneminde" + (": üyeler o günlerde normalin belirgin üstünde kar gösteriyor." if u.get("guc") == "belirgin" else ", ama bu şimdilik zayıf bir aday, takvimin söylediğinden fazlası değil."))
+        if hz:
+            ozet.append(f"{hz['ozet']['b']}. {hz['ozet']['t']}".strip())
     gun = {g["d"]: g for g in rep.get("gunluk") or []}
     donem = [x for x in (_donem("İlk 3 gün", [d for d in days if 0 <= d["lead"] <= 2], gun, False), _donem("4–7. gün", [d for d in days if 3 <= d["lead"] <= 6], gun, False),
                          _donem("8–15. gün", [d for d in days if 7 <= d["lead"] <= GUN_VADESI], {}, False)) if x]
-    hf = (rep.get("commentary") or {}).get("haftalar") or []
-    if hf:
-        en = max(hf, key=lambda w: w["hp"] / max(w["hbase"], .01))
-        n = sum(w["hp"] >= 1.1 * w["hbase"] for w in hf)
-        donem.append({"ad": "16. günden sonrası", "gun": _aralik(max(hf[0]["start"], (today + timedelta(GUN_VADESI + 1)).isoformat()), hf[-1]["end"]), "p": None, "uzak": True,
-                      "t": ("Haftaların hiçbirinde kar olasılığı normalin belirgin üstünde değil. " if not n else f"{n} haftada kar olasılığı normalin üstünde. ")
-                      + f"Normale göre en iyi hafta {_aralik(en['start'], en['end'])}: {pct(en['hp'])}, normali {pct(en['hbase'])}. Bu vadede yalnız eğilim söylenebilir."})
+    if hz and hz["haftalar"]:
+        H = hz["haftalar"]
+        donem.append({"ad": "Uzak haftalar", "gun": _aralik(H[0]["start"], H[-1]["end"]), "p": None, "uzak": True,
+                      "t": " ".join(f"{w['ad']}: {w['duzey']}{', ' + w['yon'] if w['yon'] in ('güçleniyor', 'zayıflıyor') else ''}." for w in H) + " Bu haftalarda gün ya da kar sözü vermiyorum, düzenin kıpırdayıp kıpırdamadığına bakıyorum."})
     return {"baslik": k.get("baslik") or (rep.get("commentary") or {}).get("verdict") or "", "ozet": ozet, "neden": _neden(rep, anomali, max(hi, 10) if kar_var else 10),
             "malzeme": mal, "malzeme_ad": donem_ad, "malzeme_ozet": f"{len(mal)} koşulun {len(tam)} tanesi tamam, {len(eks)} tanesi eksik.",
-            "donem": donem, "modeller": _modeller(y if kar_var else u or y), "avrupa": None if kar_var else _avrupa(rep, u), "model_ad": (y if kar_var else u or y or {}).get("ad"),
+            "donem": donem, "modeller": _modeller(y), "avrupa": None, "model_ad": (y or {}).get("ad"),
             "guven": _guven(k, k.get("kademe") or []), "yanilma": _yanilma(rep, k, days), "bakilacak": _bakilacak(rep, k, today),
             "degisim": _degisim(k, list(gecmis), days, days[0]["date"])}
