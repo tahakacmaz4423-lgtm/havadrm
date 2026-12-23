@@ -139,7 +139,10 @@ python -m pytest -q
 `analysis/diyagram.py`: GFS (GEFS, 31 üye, 35 gün), ECMWF (50 üye, 15 gün) ve GEM (21 üye, 16 gün) üyelerinin İstanbul merkez noktasındaki
 850 hPa sıcaklığı ve 6 saatlik yağışı; `uygulama/diyagram.js` çizer. GFS ve ECMWF açık arşivden, GEM Open-Meteo topluluk API'sinden gelir.
 Soğuğu (günlük ortalama ≤ −5°C) gören üye payı, günün 1991–2020 olağanıyla (`data/t850_istanbul.json`, `araclar/diyagram_iklim.py`) kıyaslanır.
-GEM yalnız diyagramlarda ve bu bölümün yorumundadır; İstanbul isabeti ölçülmediği için kar yüzdesi hesabına girmez.
+
+GEM'in İstanbul isabeti ölçüldü: son 95 günün ana koşularında 850 hPa sıcaklığında GFS'ten iyi, ECMWF ile başa baş (`araclar/gem_olcum.py`);
+2001–2016 kışlarında kar gününü GEFS'ten 1–3 gün önceden daha zayıf, 4–9 gün önceden en az onun kadar iyi bildi ve ikisinin ortalaması GEFS'ten iyi çıktı
+(`araclar/gem_kar_olcum.py`). Bu yüzden kar yüzdesine 4–15. günlerde ¼ ağırlıkla girer (ECMWF ½, GEFS ¼). 10. günden sonra ölçülebilir katkısı yok.
 Bir model alınamazsa diğerleriyle devam edilir.
 
 ## Yol haritası

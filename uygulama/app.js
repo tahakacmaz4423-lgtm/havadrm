@@ -27,7 +27,7 @@ const SOZ = {
   gefs: ["GEFS", "Amerikan hava tahmin modeli. Burada 35 güne kadar 31 üyesiyle kullanılıyor."],
   ecmwf: ["ECMWF", "Avrupa hava tahmin modeli. İlk 15 günde günlük, 46 güne kadar haftalık tahmini kullanılıyor."],
   gfs: ["GFS", "Amerikan hava tahmin modeli. 31 üyesi 35 güne kadar gidiyor; uzak günlerin tek kaynağı bu."],
-  gem: ["GEM", "Kanada hava tahmin modeli. 21 üye, 16 gün. Yalnız diyagramlarda kullanılıyor, kar yüzdesine girmiyor."],
+  gem: ["GEM", "Kanada hava tahmin modeli. 21 üye, 16 gün. Kar yüzdesine 4. günden 15. güne kadar dörtte bir ağırlıkla giriyor."],
   dbz: ["dBZ", "Radarın yağıştan aldığı yankının gücü. 20 civarı hafif, 40 ve üstü kuvvetli yağıştır."],
 };
 const SOZ_RE = [["h850", /850 hPa/], ["h500", /500 hPa/], ["h10", /(?<!\d)10 hPa/], ["oluk", /(?<!\p{L})olu[kğ]\p{L}*/u], ["blok", /(?<!\p{L})[Bb]lo[kğ]\p{L}*/u], ["mjo", /MJO/], ["nao", /NAO/], ["ao", /(?<!\p{L})AO/u], ["vorteks", /(?<!\p{L})[Vv]orteks\p{L}*/u], ["uye", /(?<!\p{L})(?:model )?üye\p{L}*/u], ["gefs", /GEFS/], ["ecmwf", /ECMWF/], ["gfs", /GFS/], ["gem", /GEM/], ["dbz", /dBZ/]];
