@@ -306,6 +306,9 @@ def test_candidate_always_present():
     a = out["aday"]
     assert out["windows"] == [] and a["start"] <= days[20]["date"] <= a["end"]
     assert a["strength"] == "düşük" and a["why"] and a["need"] and a["confidence"] == "düşük"
+    assert a["hafta"] and date.fromisoformat(a["start"]).weekday() == 0 and "haftası" in a["range"]   # 15. günden sonra gün yok
+    days[18]["p"] = days[19]["p"] = 0.6                   # uzak ve güçlü görünse de pencere sayılmaz
+    assert commentary.build({"days": days, "signals": []})["windows"] == []
     # model verisi hiç yoksa da bir tarih verilir
     assert commentary.build({"days": _days(0.1, 0.1, ens=False), "signals": []})["aday"]
     # pencere varsa aday penceredir
@@ -346,6 +349,37 @@ def test_weekly_neutral_equals_normal_and_missing_week_dropped():
                         today=date(2026, 12, 7))
     assert abs(w5[-1]["p"] - w5[-1]["base"]) < 0.04      # uzak hafta, sinyal yok: normale döner
     assert systems.week_factor(w, date(2027, 3, 1)) == 1.0
+
+
+def test_gefs_drift_removed_only_for_gefs():
+    from havadrm.analysis import systems
+    pts = {p.key: {"times": [datetime(2027, 1, 10) + timedelta(hours=6 * i) for i in range(24)],
+                   "data": {v: np.random.default_rng(0).normal(m, s, (20, 24)) for v, m, s in
+                            (("geopotential_height_500hPa", 5400, 60), ("temperature_850hPa", -3, 4), ("pressure_msl", 1018, 6))}}
+           for p in systems.grid()}
+    d, t = date(2027, 1, 13), date(2026, 12, 23)
+    raw, ec, gf = (systems.analyse(pts, m, t)[d] for m in (None, "ecmwf_ifs025", "gfs05"))
+    assert raw == ec and gf["p_pattern"] < raw["p_pattern"] and gf["p_cold"] <= raw["p_cold"]
+
+
+def test_far_week_uses_ec46_and_weight_drops():
+    from havadrm.analysis import commentary
+    from havadrm.report import ensemble_weight
+    days = _days(0.02, 0.12, n=36)
+    s = date.fromisoformat(days[20]["date"])
+    s -= timedelta(days=s.weekday())
+    for d in days:
+        d["p"] = 0.2 if s.isoformat() <= d["date"] <= (s + timedelta(days=6)).isoformat() else d["p"]
+    wk = {"start": s.isoformat(), "end": (s + timedelta(days=6)).isoformat(), "p": 0.55, "base": 0.35}
+    a = commentary.build({"days": days, "signals": [], "weeks": [wk]})["aday"]
+    assert a["start"] == wk["start"] and a["hp"] == 0.55 and a["strength"] == "hafif" and "%55" in a["why"][0]
+    days[20]["system"] = {"p_trough": 0.5, "p_cold": 0.05}
+    L = commentary.build({"days": days, "signals": [], "weeks": [wk]})["haftalar"]
+    h = next(x for x in L if x["start"] == wk["start"])
+    assert h["one_cikan"] and sum(x["one_cikan"] for x in L) == 1 and h["takip"] == "yüksek"
+    assert [x["d"] for x in h["desen"]][:2] == ["+", "−"] and h["izle"][0]["ne"].startswith("Bu hafta 15 günlük")
+    w = [ensemble_weight(i) for i in range(36)]
+    assert w[0] == w[1] == 0.97 and 0.6 < w[13] < 0.7 and w[16] == w[35] == 0.10 and w == sorted(w, reverse=True)
 
 
 def test_vortex_slowdown_starts_calendar():

@@ -22,8 +22,15 @@ from ..sources import ensemble, seasonal
 
 FIELD_VAR = {"z": "geopotential_height_500hPa", "t": "temperature_850hPa", "p": "pressure_msl"}
 # EC46 haftalık ortalamasının gerçekleşenle tipik ilişkisi (1., 2., ... hafta); kalan belirsizlik olasılığa katılır.
-# Yayımlanmış uzatılmış tahmin becerilerinin kaba, temkinli özetidir.
-WEEK_CORR = (0.90, 0.65, 0.40, 0.30, 0.25, 0.20, 0.20)
+# GEFSv12'nin 2000–2019 kışlarındaki 257 eski tahmininde beş göstergenin ortalaması (araclar/vade_olcum.py, 100 üyeye
+# uyarlanmış). WEEK_SLOPE: tahmin edilen sapmanın ne kadarının gerçekleştiği. EC46'nın kendi geçmişi sınanmadı.
+WEEK_CORR = (0.90, 0.62, 0.28, 0.20, 0.10, 0.10, 0.10)
+WEEK_SLOPE = (1.0, 0.90, 0.75, 0.45, 0.45, 0.45, 0.45)
+# GEFS'in vadeyle büyüyen sistematik kayması (gösterge sapması, sd; aynı ölçümden). Çıkarılmazsa uzak haftalar hep
+# olduğundan soğuk görünür. ECMWF için ölçülmedi, 0 alınır.
+DRIFT_LEAD = (2, 6, 11, 18, 25, 32)
+DRIFT = {"gfs05": {"balkan": (.03, .10, .18, .25, .25, .24), "rusya": (0, .07, .14, .23, .24, .15),
+                   "oluk": (.10, .07, .11, .11, .05, .03), "ncp": (0, .03, .08, .07, .10, .06)}}
 WEEK_VAR = {"p": "pressure_msl_anomaly", "s": "temperature_2m_anomaly"}
 
 
@@ -87,7 +94,7 @@ def _index(means: dict, days: list[date], spec: dict) -> np.ndarray:
     return raw - np.array([spec["clim"][_doy(d)] for d in days])[:, None]
 
 
-def analyse(pts: dict) -> dict[date, dict]:
+def analyse(pts: dict, model: str | None = None, today: date | None = None) -> dict[date, dict]:
     """Bir modelin ızgara noktaları → {gün: {p_pattern, p_trough, p_cold, p_ridge, p_isk}}."""
     c = coefficients()
     daily = c["daily"]
@@ -100,6 +107,8 @@ def analyse(pts: dict) -> dict[date, dict]:
     z = {}
     for k, spec in daily["index"].items():
         z[k] = _smooth(_index(means, days, spec), daily["smooth"]) / spec["sd"]
+        if k in DRIFT.get(model, {}):
+            z[k] = z[k] - np.interp([(d - (today or days[0])).days for d in days], DRIFT_LEAD, DRIFT[model][k])[:, None]
         logit = logit + spec["coef"] * z[k]
     isk = _smooth(_index(means, days, c["isk"]), 7) / c["isk"]["sd"]
     off = np.array([_logit(daily["base"][_doy(d)]) for d in days])[:, None]
@@ -111,7 +120,7 @@ def analyse(pts: dict) -> dict[date, dict]:
 
 def load(model: str, days: int) -> dict[date, dict]:
     return analyse(ensemble.load(model, points=grid(), forecast_days=days, variables=list(FIELD_VAR.values()),
-                                 six_hourly=True))
+                                 six_hourly=True), model, today_local())
 
 
 def combine(models: dict[str, dict[date, dict]]) -> dict[date, dict]:
@@ -140,7 +149,7 @@ def weekly(ec: dict, today: date | None = None) -> list[dict]:
                 ok = False
                 break
             z[k] = sum(s * sum(vs) / len(vs) for s, vs in v) / spec["sd"]
-            x += spec["coef"] * z[k]
+            x += spec["coef"] * z[k] * WEEK_SLOPE[min(lead, len(WEEK_SLOPE) - 1)]
         if not ok:
             continue
         # Topluluk ortalaması belirsizliği gizler: iklimsel dağılımın açıklanmayan kısmı üzerinden ortalama al
@@ -156,6 +165,11 @@ def weekly(ec: dict, today: date | None = None) -> list[dict]:
 
 def load_weeks() -> list[dict]:
     return [w for w in weekly(seasonal.load(week_grid()), today_local()) if w["end"] >= today_local().isoformat()]
+
+
+def week_base(start: date) -> float:
+    """Pazartesi başlayan haftada en az bir kar günü görülmesinin normali."""
+    return coefficients()["weekly"]["base"][_doy(start + timedelta(days=3))]
 
 
 def odds_mul(p: float, factor: float) -> float:
