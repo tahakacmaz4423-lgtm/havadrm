@@ -10,7 +10,7 @@ görüntüsü alınır.
 
 - **Şimdi:** 14 ilçe ve Florya için 72 saatlik saat saat hava (ilk 3 saat radar simülasyonu, sonrası kendi modelimiz), 72 saatte kar (başlangıç saati, ilçe ilçe miktar, Karadeniz bandı) ve 7 günlük tahmin. Hafif kardan çok yoğun kara ikonlar: `uygulama/ikon.js`.
 - **Radar:** Son 84 dakikanın gözlemi (İstanbul ve Balıkesir radarları birleşik), 3 saatlik simülasyon, Florya için varış saati, süre ve tür, Karadeniz bandının yeri ve kayması, ilçelere varış, simülasyonun karnesi.
-- **Kar:** ilk 15 gün için gün gün, sonrası için yalnız haftalık kar olasılığı (16. günden sonra günlük tahminin becerisi yok: `araclar/vade_olcum.py`), normaliyle kıyas, uzman değerlendirmesi. **Harita** bölümünde 5 haftanın anomali haritası, **Diyagram** bölümünde GFS, ECMWF ve GEM üyeleri.
+- **Kar:** **Tahmin** bölümünde uzman tahmini: hüküm, nedenleri, karın altı koşulundan hangisinin tamam hangisinin eksik olduğu, dönem dönem beklenti, güven ve yanılma payı. **Takvim**de ilk 15 gün için gün gün, sonrası için yalnız haftalık kar olasılığı (16. günden sonra günlük tahminin becerisi yok: `araclar/vade_olcum.py`). **Harita**da 5 haftanın anomali haritası, **Diyagram**da GFS, ECMWF ve GEM üyeleri, **Karne**de geçmiş tahminlerin sonucu.
 - **Takip:** Karın öncülleri sırasıyla (vorteks → blok → Sibirya → Kırım/Balkan → İstanbul → Karadeniz).
 
 Veri belgelerini üretmek için:
@@ -136,9 +136,22 @@ Uygulama her zaman bir **potansiyel tarih** verir (`analysis/candidate.py`): en 
 python -m pytest -q
 ```
 
+## Uzman tahmini (`forecast/snow` → `uzman`)
+
+`analysis/uzman.py` yeni bir olasılık hesaplamaz; raporun ölçülmüş sayılarını bir tahmincinin sırasıyla okur: hüküm → büyük resim ve soğuğun
+yolu → altı koşul (blok, soğuğun Karadeniz'in kuzeyine inmesi, İstanbul üzerinde soğuk, soğukla aynı gün yağış, Karadeniz bandı, yerde tutacak
+soğuk) → dönem dönem beklenti → güven → nerede yanılabileceği → fikrini neyin değiştireceği. Koşullar kar bekleniyorsa o döneme, beklenmiyorsa ilk 10 güne bakar.
+
+## Kar nöbeti (`havadrm/nobet.py`)
+
+48 saat içinde kar görünüyorsa `python -m havadrm uygulama` çıktısındaki `nobet` bir saat aralığı verir; yoksa boştur ve hiçbir şey çalışmaz.
+`python -m havadrm nobet` bu aralıkta radarı 15 dakikada bir tazeler ve kar 90 dakika içinde bir ilçeye ulaşacaksa haber metniyle biter.
+Aynı yağış için 6 saat içinde ikinci haber verilmez. Aralık gelene kadar radar da indirilmez. Uygulama açıkken aynı saatlerde ekran da kendi kendine tazelenir.
+
 ## Karar ve senaryo (`forecast/snow` → `karar`)
 
 `analysis/senaryo.py` ortalama yerine üyelere bakar ve bir tarihe oynar: ilk 15 günde en çok üyenin kar gösterdiği 3 gün, sonrasında 5 gün.
+Uzak tarih, üyelerin payı normalin en az 1,25 katıysa ve ECMWF'nin haftalık tahmini karşı çıkmıyorsa "hedef", değilse "zayıf aday" diye yazılır.
 Kar gelen üyelerden soğuğun şiddeti, yolu, kar miktarı, o günlerin haritası ve varsa öncü işaret çıkarılır; öteki üyeler karşı senaryodur.
 Her iddianın yanında aynı yöntemin 1999–2020 kışlarındaki isabeti yazar (`araclar/iddia_olcum.py`): üyelerin %60'ı buluşunca 1–5 gün önceden ≈ 9/10,
 6–9 gün önceden ≈ 8/10; 16. günden sonra ≈ 3/10, yani takvimden belirgin iyi değil. ECMWF bu sınamada yoktur. İddialar `history`de saklanır, Karne'de sonuçlanır.

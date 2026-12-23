@@ -734,6 +734,13 @@ def test_saatlik_sicaklik_olcume_yaslanir():
     assert b == R()
 
 
+def test_senaryo_pencere_disindaki_karli_gunu_de_soyler():
+    from havadrm.analysis import senaryo
+    g = [{"date": f"2022-01-{d}", "lead": d - 18, "p5": p} for d, p in ((18, .8), (19, .97), (20, .0), (21, .6), (22, .94), (23, .9), (24, .5), (25, .7))]
+    assert senaryo.baska(g, {"start": "2022-01-21", "end": "2022-01-23"}) == "Ayrıca kar beklediğim günler: 19 Ocak, 25 Ocak."
+    assert senaryo.baska(g[3:6], {"start": "2022-01-21", "end": "2022-01-23"}) == ""
+
+
 # --- uzman tahmini, takip özeti, kar nöbeti ------------------------------------------------
 
 def _uzman_gun(gun, i, **k):

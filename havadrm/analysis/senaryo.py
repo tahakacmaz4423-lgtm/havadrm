@@ -288,6 +288,12 @@ def karar(y: dict | None, u: dict | None, kd: list[dict]) -> dict:
     return {"baslik": bas, "alt": alt, "hedef": "uzak" if u else "yakin"}
 
 
+def baska(gun: list[dict], y: dict) -> str:
+    """Seçilen pencere dışında, ilk 9 günde üyelerin çoğunun kar gösterdiği günler: başlık en güçlü dönemi seçer, bunlar gözden kaçmasın."""
+    g = [_tarih(x["date"]) for x in gun if 1 <= x["lead"] <= 9 and x["p5"] >= .6 and not y["start"] <= x["date"] <= y["end"]]
+    return f"Ayrıca kar beklediğim günler: {', '.join(g)}." if g else ""
+
+
 def build(today: date, sst, base, haftalik=lambda d: 1.0) -> dict:
     """sst: gün → °C; base: gün → normal kar günü olasılığı; haftalik: gün → EC46 olasılık çarpanı."""
     M, A = {}, {}
@@ -335,4 +341,8 @@ def build(today: date, sst, base, haftalik=lambda d: 1.0) -> dict:
     kd = kademe(M, today, base)
     for r in out.values():
         r["ozet"] = _yalniz(r)
-    return {**karar(out.get("yakin"), out.get("uzak"), kd), **out, "kademe": kd, "hafta": hafta, "gunler": gun}
+    k = karar(out.get("yakin"), out.get("uzak"), kd)
+    if k["hedef"] == "yakin" and "yakin" in out:
+        k["ayrica"] = baska(gun, out["yakin"])
+        k["alt"] = f"{k['ayrica']} {k['alt']}".strip()
+    return {**k, **out, "kademe": kd, "hafta": hafta, "gunler": gun}

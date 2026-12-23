@@ -279,6 +279,8 @@ def build(rep: dict, anomali: dict | None = None, gecmis: list[dict] = ()) -> di
         ozet.append(f"{y['ad']} arasında İstanbul'da kar bekliyorum." if y["isabet"] >= .45 else f"{y['ad']} arasında kar ihtimali ciddi, ama kesin değil.")
         if y["uye"][0]:
             ozet.append(f"{y['uye'][1]} model üyesinin {'tamamı' if y['uye'][0] == y['uye'][1] else str(y['uye'][0]) + ' tanesi'} bu dönemde kar yağdırıyor; kar veren üyelerin ortası {y['cm'][1]:.0f} cm.")
+        if k.get("ayrica"):
+            ozet.append(k["ayrica"])
     else:
         ozet.append((k.get("alt") or "").split(". ")[0].rstrip(".") + "." if (k.get("alt") or "").find("gününe kadar") > 0 else "Yakın günlerde belirgin bir kar sinyali yok.")
         if ana:
