@@ -129,10 +129,12 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 .gn b{display:block;font-size:17px;font-weight:800;line-height:1.25}
 .gn.ak{color:#fff}.gn.win{box-shadow:0 0 0 3px var(--kirmizi)}
 .gn.bos{background:none;border:1.5px dashed var(--rule);color:var(--soft)}
+.gn.ileri{border:1.5px dashed var(--soft);padding-top:3.5px}.gn.ileri b{font-weight:600}
 .gn[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:1px}
 .gn:focus-visible{outline:3px solid var(--mavi)}
 .anahtar{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--soft);margin-top:12px;align-items:center}
 .anahtar i{display:inline-block;width:64px;height:10px;border-radius:5px;margin:0 6px;background:linear-gradient(90deg,var(--surf),var(--dolgu))}
+.anahtar em{display:inline-block;width:15px;height:15px;border-radius:4px;border:1.5px dashed var(--soft);margin-right:6px;vertical-align:-2px}
 .anahtar u{display:inline-block;width:13px;height:13px;border-radius:4px;border:3px solid var(--kirmizi);margin-right:6px;vertical-align:-2px}
 .pick{scroll-margin:16px 0 calc(90px + env(safe-area-inset-bottom,0px));background:var(--surf);border-radius:20px;padding:18px;margin-top:18px}
 .pick h3{font-size:18px;font-weight:700}
@@ -265,9 +267,9 @@ nav a[aria-current]{color:var(--ink)}nav a[aria-current] span{background:var(--d
   </div>
   <div data-k="takvim" hidden>
   <div id="gunluk">
-  <h2>15 günün kar takvimi</h2>
+  <h2>30 günün kar takvimi</h2>
   <div class="takvim num" id="takvim"></div>
-  <div class="anahtar"><span>%0<i></i>%50 ve üstü</span><span id="winkey"><u></u>En potansiyel tarih</span></div>
+  <div class="anahtar"><span>%0<i></i>%50 ve üstü</span><span><em></em>16. günden sonra yalnız eğilim: ▲ normalinin üstünde, = normalinde, ▼ altında</span><span id="winkey"><u></u>En potansiyel tarih</span></div>
   <div class="pick" id="gun" aria-live="polite"></div>
   </div>
   <div id="pencere"></div>
@@ -296,7 +298,7 @@ nav a[aria-current]{color:var(--ink)}nav a[aria-current] span{background:var(--d
   <div id="dmetin"></div>
   <div id="sogukozet"></div>
   <h2>Soğuğu gören üyeler</h2>
-  <p class="soft small">Her günün çubuğu, 1500 metrede −5°C altını gösteren üyelerin payı. Çizgi o günün olağanı. Çubuk çizgiyi aşarsa soğuk işareti var demektir.</p>
+  <p class="soft small">Her günün çubuğu, 1500 metrede −8°C altını gösteren üyelerin payı. Çizgi o günün olağanı. Çubuk çizgiyi aşarsa soğuk işareti var demektir.</p>
   <div class="dsvg" id="dpay" style="aspect-ratio:360/140"></div>
   <p class="soft small num" id="dpoku" aria-live="polite"></p>
   <h2>İstanbul diyagramı</h2>

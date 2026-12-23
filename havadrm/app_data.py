@@ -212,7 +212,7 @@ def snow_docs(errors: list[str], gecmis: list[dict] = ()) -> dict[str, dict]:
     try:
         out["diyagram"] = diyagram.build(today_local())
         errors.extend(f"Diyagram: {e}" for e in out["diyagram"]["eksik"])
-        hist["soguk"] = {g["date"]: g["p5"] for g in out["diyagram"]["gunler"]}
+        hist["soguk8"] = {g["date"]: g["p5"] for g in out["diyagram"]["gunler"]}
     except (FetchError, KeyError, ValueError, OSError) as e:
         errors.append(f"Diyagram: {e}")
     try:

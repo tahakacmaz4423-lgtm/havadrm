@@ -50,10 +50,21 @@ def today_local() -> date:
 
 # Kar fiziği eşikleri
 T850_SNOW = -3.0          # °C, bu değerin altında yağış kar olarak inmeye başlar (yağış şiddetiyle birlikte)
-T850_COLD = -5.0          # °C, kıyıya kadar tutan kar için klasik eşik
+# Havalimanı gözlemleriyle ölçüldü (araclar/esik_olcum.py, 34 654 yağışlı saat): −9…−8'de yağışın %77'si kar, −8…−7'de %36'sı,
+# −6…−5'te %5'i (%84 yağmur). T850_SNOW ise tek başına kullanılmaz; ıslak termometre şartıyla birlikte faz tanısıdır
+# (o şart sağlanınca −6…−5'te bile gözlemin %92'si kar; eşiği −8'e çekmek hatayı büyütüyor).
+T850_COLD = -8.0          # °C, yağışın sahilde de kar olması için yeterli soğuk
+T850_MIXED = -6.0         # °C, bunun üstünde yağış yağmurdur; −8 ile −6 arası çoğu zaman yağmur ya da karla karışık
 WETBULB_SNOW = 1.0        # °C, yüzey ıslak termometre eşiği
 T2M_ACCUM = 0.5           # °C, karın yerde tutması için yüzey sıcaklığı
 SEA_EFFECT_DT = 13.0      # °C, deniz yüzeyi − 850 hPa farkı (göl/deniz etkili kar kriteri)
+
+
+def sea_effect_t850(sst: float) -> float:
+    """Karadeniz bandının kar getirdiği 850 hPa üst sınırı: bant için su ile fark, kar için T850_COLD birlikte sağlanmalı."""
+    return min(sst - SEA_EFFECT_DT, T850_COLD)
+
+
 SEA_EFFECT_DIR = (330.0, 80.0)   # derece, Karadeniz üzerinden İstanbul'a fetch veren rüzgar sektörü (KKB→DKD)
 
 # Open-Meteo ensemble modelleri: (kod, ad, gün). GEFS 0.25° basınç seviyesi değişkeni vermediği için
@@ -68,4 +79,4 @@ CACHE_DIR = Path(os.environ.get("HAVADRM_CACHE", Path.cwd() / ".cache"))
 
 # Klimatoloji dönemi (ERA5)
 CLIM_START = "1991-01-01"
-CLIM_END = "2020-12-31"
+CLIM_END = "2026-06-30"

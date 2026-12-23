@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
+from ..config import T850_COLD, T850_MIXED, sea_effect_t850
 from .commentary import GUN_VADESI, _aralik, _g, _tarih, pct
 from .thermo import compass_uzun
 
@@ -52,8 +53,8 @@ def malzeme(days: list[dict], lo: int, hi: int, sst: float | None) -> list[dict]
     if ens:
         c, cd = _ust(ens, "ens", "p_cold")
         t = min(ens, key=lambda d: _g(d["ens"], "t850_min_mean", 99))
-        ekle("İstanbul üzerinde yeterli soğuk", _durum(c, .25, .50), f"1500 metrede en düşük ortalama {_d(_g(t['ens'], 't850_min_mean', 99))} ({_tarih(t['date'])})", "−5° ve altı",
-             "Kar tanesinin yere kadar erimeden inmesi için gereken soğuk.")
+        ekle("İstanbul üzerinde yeterli soğuk", _durum(c, .25, .50), f"1500 metrede en düşük ortalama {_d(_g(t['ens'], 't850_min_mean', 99))} ({_tarih(t['date'])})", "−8° ve altı",
+             "Havalimanı gözlemlerinde −8'in altında yağışın çoğu kar, −7 ile −5 arasında çoğu yağmur ya da karla karışık.")
         # yağışın soğukla aynı güne denk gelmesi gerekir
         ayni = max(ens, key=lambda d: min(_g(d["ens"], "p_cold"), _g(d["ens"], "p_precip")))
         gun = cd if c < .05 else ayni
@@ -63,7 +64,7 @@ def malzeme(days: list[dict], lo: int, hi: int, sst: float | None) -> list[dict]
              "Yağmurdan sonra gelen soğuk kar getirmez; ikisi aynı güne denk gelmeli.")
         s, sd = _ust(ens, "ens", "p_sea_effect")
         ekle("Karadeniz bandı", _durum(s, .20, .40), _en(s, sd),
-             f"1500 metrede {_d(sst - 13)} altı ve kuzeydoğu rüzgarı" if sst is not None else "Soğuk hava ve kuzeydoğu rüzgarı",
+             f"1500 metrede {_d(sea_effect_t850(sst))} altı ve kuzeydoğu rüzgarı" if sst is not None else "Soğuk hava ve kuzeydoğu rüzgarı",
              "Sıcak denizden beslenen bantlar İstanbul'un en bol karını getirir. Şart değildir, miktarı büyütür.")
         z = min(ens, key=lambda d: _g(d["ens"], "t2_min_mean", 99))
         tz = _g(z["ens"], "t2_min_mean", 99)
@@ -109,10 +110,10 @@ def _neden(rep: dict, anomali: dict | None, ufuk: int) -> list[str]:
                 sebep.append(f"Sibirya yükseği güçlü ({sib:.0f} hPa, {_tarih(sd['date'])}), yani doğuda soğuk hava var; onu Karadeniz'e itecek rüzgar eksik.")
         if yon == "güney":
             sebep.append("İstanbul'un 1500 metresinde rüzgar çoğu gün güneyden ve batıdan; bu hava ılıktır.")
-        elif yon == "kuzey" and tm > -5:
+        elif yon == "kuzey" and tm > T850_COLD:
             sebep.append("Rüzgar çoğu gün kuzeyden, ama getirdiği hava yeterince soğuk değil.")
-        sebep.append(f"Sonuç: 1500 metrede en soğuk gün {_tarih(t['date'])}, ortalama {_d(tm)}; kar için −5° gerekir." if tm > -5 else
-                     f"Sonuç: 1500 metrede ortalama {_d(tm)} ({_tarih(t['date'])}); kar için gereken −5°'nin altına iniyor.")
+        sebep.append(f"Sonuç: 1500 metrede en soğuk gün {_tarih(t['date'])}, ortalama {_d(tm)}; kar için −8° gerekir." if tm > T850_COLD else
+                     f"Sonuç: 1500 metrede ortalama {_d(tm)} ({_tarih(t['date'])}); kar için gereken −8°'nin altına iniyor.")
         out.append(" ".join(sebep))
     S = {s["key"]: s for s in rep.get("signals") or []}
     u = []
@@ -151,7 +152,7 @@ def _donem(ad: str, ds: list[dict], gunluk: dict[str, dict], uzak: bool) -> dict
         w = [d for d in ens if _g(d["ens"], "p_precip") >= .5]
         c.append(f"Yağış ihtimali en çok {_tarih(max(ens, key=lambda d: _g(d['ens'], 'p_precip'))['date'])} civarında." if w else "Yağış için öne çıkan bir gün yok.")
     tz = min(_g(d["ens"], "t2_min_mean", 99) for d in ens)
-    c.append(f"1500 metrede en düşük ortalama {_d(tm)}" + (": kar için ılık." if tm > -2 else ": sınıra yakın ama yetmiyor." if tm > -5 else ": kar için yeterli." if p >= .15 else
+    c.append(f"1500 metrede en düşük ortalama {_d(tm)}" + (": kar için ılık." if tm > T850_MIXED else (": sınırda; karı yere yakın soğuk belirler." if p >= .3 else ": sınırda, yağış olursa yağmur ya da karla karışık.") if tm > T850_COLD else ": kar için yeterli." if p >= .15 else
                                                           ": yukarısı soğuk ama yer ılık kalıyor." if tz > 2 else ": soğuk yeterli ama yağışla aynı güne gelmiyor."))
     c.append(f"En yüksek kar olasılığı {pct(p)} ({_tarih(en['date'])}), o günün normali {pct(_g(en, 'base'))}.")
     return {"ad": ad, "gun": _aralik(ds[0]["date"], ds[-1]["date"]), "t": " ".join(c), "p": round(p, 3), "uzak": uzak}
@@ -177,7 +178,7 @@ def _yanilma(rep: dict, k: dict, days: list[dict]) -> list[dict]:
             pk = max(g, key=lambda d: _g(d, "p"))
             t = _g(pk["ens"], "t850_min_mean", -9)
             tz = _g(pk["ens"], "t2_min_mean", 0)
-            if t > -7 or tz > 2:
+            if t > T850_COLD - 1 or tz > 2:
                 out.append({"b": "Kar yerine yağmur", "t": f"1500 metre {_d(t)}, yer {_d(tz)}: bir iki derece ılık kalırsa sahil ilçelerinde kar, yağmura ya da sulu kara döner. En büyük riskim bu."})
             P = (pk["ens"].get("p_snow_point") or {})
             if P and max(P.values()) - P.get("merkez", 0) >= .15:
@@ -246,7 +247,7 @@ def _bakilacak(rep: dict, k: dict, today: date) -> list[dict]:
         out.append({"t": _aralik(x["start"], x["end"]), "ne": f"{x['ad']}. Kar gösteren üyelerin {pct(x['kar'])} kadarında var, ötekilerin {pct(x['diger'])} kadarında."})
     gun = lambda n: (a - timedelta(n))
     for lo, hi, ne in ((12, 5, "İskandinavya ya da Batı Rusya'da blok olasılığı %40'ı geçsin."), (5, 2, "Kırım'da 1500 metre −10°'nin ya da Romanya'da −8°'nin altına insin ve rüzgar kuzeyden essin."),
-                       (3, 1, "İstanbul'da 1500 metre −5°'nin altında kalsın ve Avrupa ile Amerikan modeli aynı günü göstersin.")):
+                       (3, 1, "İstanbul'da 1500 metre −8°'nin altında kalsın ve Avrupa ile Amerikan modeli aynı günü göstersin.")):
         if gun(hi) > today:
             out.append({"t": _aralik(max(gun(lo), today).isoformat(), gun(hi).isoformat()), "ne": ne})
     if a - timedelta(GUN_VADESI) > today:

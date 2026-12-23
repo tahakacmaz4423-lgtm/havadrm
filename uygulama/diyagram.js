@@ -8,14 +8,14 @@ const DIYAGRAM = (() => {
   const ms = (iso) => Date.parse(iso.slice(0, 13) + ":00:00Z");          // yerel saat, takvim aritmetiği için UTC sayılır
   function olcek(d, mods, gun) {
     const a = Date.parse(d.generated.slice(0, 10) + "T00:00:00Z"), b = a + gun * 864e5, X = (t) => L + (R - L) * (t - a) / (b - a);
-    let lo = -8, hi = 8, pm = 5;
+    let lo = -12, hi = 8, pm = 5;
     for (const m of mods) { const t0 = ms(m.t0); m.t.forEach((u, k) => u.forEach((v, i) => { if (v == null || t0 + i * d.adim * SAAT > b) return; lo = Math.min(lo, v / 10); hi = Math.max(hi, v / 10); if (mods.length === 1) pm = Math.max(pm, m.p[k][i] / 10); })); if (mods.length > 1) m.t[0].forEach((_, i) => { pm = Math.max(pm, ort(m.p, i)); }); }
     lo = Math.floor(lo / 4) * 4; hi = Math.ceil(hi / 4) * 4; pm = Math.min(pm, 30);
     return { a, b, X, lo, hi, pm, Y: (v) => T1 - (T1 - T0) * (v - lo) / (hi - lo), P: (v) => P1 - (P1 - P0) * Math.min(v, pm) / pm };
   }
   function ciz(el, d, secim, gun, ad) {
     const mods = secim === "hepsi" ? d.modeller : d.modeller.filter((m) => m.key === secim), o = olcek(d, mods, gun), { X, Y, P, a, b, lo, hi, pm } = o, eksi = (v) => String(v).replace("-", "−");
-    let s = `<rect x="${L}" y="${Y(-5)}" width="${R - L}" height="${T1 - Y(-5)}" fill="var(--dolgu)" opacity=".1"/>`;
+    let s = `<rect x="${L}" y="${Y(-8)}" width="${R - L}" height="${T1 - Y(-8)}" fill="var(--dolgu)" opacity=".1"/>`;
     for (let v = lo; v <= hi; v += hi - lo > 28 ? 8 : 4) s += `<path d="M${L} ${Y(v)}H${R}" stroke="var(--rule)"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${eksi(v)}</text>`;
     for (const v of [0, pm]) s += `<path d="M${L} ${P(v)}H${R}" stroke="var(--rule)"/><text x="${L - 6}" y="${P(v) + 4}" text-anchor="end">${Math.round(v)}</text>`;
     for (let k = 0; k < gun; k++) { const t = a + k * 864e5, g = new Date(t), et = gun > 16 ? k % 7 === 0 : k % 3 === 0; if (et) s += `<path d="M${X(t)} ${T0}V${P1}" stroke="var(--rule)"/><text x="${X(t) + (k ? 0 : 0)}" y="${P1 + 17}" text-anchor="${k ? "middle" : "start"}">${ad(g.toISOString().slice(0, 10))}</text>`; }
@@ -35,7 +35,7 @@ const DIYAGRAM = (() => {
       if (secim !== "hepsi" && m.ana) s += `<path d="${yol(uc(m, (i) => kes(m.ana[i], (v) => Y(v / 10))))}" fill="none" stroke="${RENK.gfs}" stroke-width="1.8"/>`;
       s += `<path d="${yol(uc(m, (i) => kes(ort(m.t, i), Y)))}" fill="none" stroke="${c}" stroke-width="2.6" stroke-linejoin="round"/><path d="${yol(uc(m, (i) => P(ort(m.p, i) || 0)))}" fill="none" stroke="${c}" stroke-width="2"/>`;
     }
-    s += `<text x="${L + 5}" y="${T1 - 6}" class="et5">−5° altı: kar için yeterli soğuk</text><text x="${L + 5}" y="${T0 + 11}">1500 m sıcaklığı, °C</text><text x="${L + 5}" y="${P0 + 10}">Yağış, mm / 6 saat</text><path class="imlec" stroke="var(--ink)" stroke-width="1.2" visibility="hidden"/>`;
+    s += `<text x="${L + 5}" y="${T1 - 6}" class="et5">−8° altı: kar için yeterli soğuk</text><text x="${L + 5}" y="${T0 + 11}">1500 m sıcaklığı, °C</text><text x="${L + 5}" y="${P0 + 10}">Yağış, mm / 6 saat</text><path class="imlec" stroke="var(--ink)" stroke-width="1.2" visibility="hidden"/>`;
     el.innerHTML = `<svg viewBox="0 0 360 318" width="360" height="318" role="img" aria-label="${mods.map((m) => m.ad).join(", ")} topluluk diyagramı">${s}</svg>`;
     return o;
   }
@@ -46,7 +46,7 @@ const DIYAGRAM = (() => {
     for (const m of d.modeller) { if (secim !== "hepsi" && m.key !== secim) continue;
       const i = Math.round((t - ms(m.t0)) / (d.adim * SAAT)); if (i < 0 || i >= m.t[0].length) continue;
       an = ms(m.t0) + i * d.adim * SAAT; const v = m.t.map((u) => u[i]).filter((q) => q != null); if (!v.length) continue;
-      out.push({ ad: m.ad, ort: ort(m.t, i), min: Math.min(...v) / 10, max: Math.max(...v) / 10, alt: v.filter((q) => q <= -50).length, n: v.length, mm: ort(m.p, i) }); }
+      out.push({ ad: m.ad, ort: ort(m.t, i), min: Math.min(...v) / 10, max: Math.max(...v) / 10, alt: v.filter((q) => q <= -80).length, n: v.length, mm: ort(m.p, i) }); }
     if (an != null) { const c = el.querySelector(".imlec"); c.setAttribute("d", `M${o.X(an)} ${T0}V${P1}`); c.setAttribute("visibility", "visible"); }
     return { an, L: out };
   }

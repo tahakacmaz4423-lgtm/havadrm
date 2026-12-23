@@ -1,6 +1,6 @@
 """İstanbul topluluk diyagramları: GFS (GEFS), ECMWF ve GEM üyelerinin 850 hPa sıcaklığı ve yağışı, sade yorumuyla.
 
-Diyagram ham model değerini gösterir. Yorum, soğuğu (850 hPa günlük ortalama ≤ −5°C) gören üyelerin payını o günün
+Diyagram ham model değerini gösterir. Yorum, soğuğu (850 hPa günlük ortalama ≤ −8°C) gören üyelerin payını o günün
 1991–2020 olağanıyla (data/t850_istanbul.json, `araclar/diyagram_iklim.py`) kıyaslar; modeller eşit ağırlıklıdır.
 15. günden sonra yalnız GEFS vardır; oradaki payda modelin ölçülmüş soğuk kayması (systems.DRIFT) düşülür.
 """
@@ -14,7 +14,7 @@ from pathlib import Path
 
 import numpy as np
 
-from ..config import GEM, MAIN_POINT, T850_COLD, T850_SNOW, now_local
+from ..config import GEM, MAIN_POINT, T850_COLD, now_local
 from ..net import FetchError
 from ..sources import ensemble, om
 from . import systems
@@ -53,17 +53,17 @@ def daily(ts: list[datetime], t: np.ndarray, p: np.ndarray, today: date) -> dict
         a = t[:, ix]
         if d < today or len(ix) < 3 or not np.isfinite(a).all():
             continue
-        out[d] = {"t": a.mean(axis=1), "mm": np.nan_to_num(p[:, ix]).sum(axis=1), "kar": ((a <= T850_SNOW) & (np.nan_to_num(p[:, ix]) >= WET)).any(axis=1)}
+        out[d] = {"t": a.mean(axis=1), "mm": np.nan_to_num(p[:, ix]).sum(axis=1), "kar": ((a <= T850_COLD) & (np.nan_to_num(p[:, ix]) >= WET)).any(axis=1)}
     return out
 
 
 def shares(models: dict[str, dict[date, dict]], today: date) -> list[dict]:
-    """Gün gün: soğuğu ve karı gören üyelerin payı, modellerin payları ve olağanı."""
+    """Gün gün: soğuğu (≤ −8°C) ve karı gören üyelerin payı, modellerin payları ve olağanı. p5/n5 adları eski eşikten kalmadır."""
     sd = systems.coefficients()["daily"]["index"]["balkan"]["sd"]
     out = []
     for d in sorted({d for m in models.values() for d in m}):
         lead = (d - today).days
-        r = {"date": d.isoformat(), "lead": lead, "n5": _clim("f5", d), "m": {}, "kar": {}}
+        r = {"date": d.isoformat(), "lead": lead, "n5": _clim("f8", d), "m": {}, "kar": {}}
         for k, m in models.items():
             if d in m:
                 off = float(np.interp(lead, systems.DRIFT_LEAD, systems.DRIFT["gfs05"]["balkan"])) * sd if k == "gfs" and lead > GUN_VADESI else 0.0
@@ -89,7 +89,7 @@ def coldest(rows: list[dict], lo: int, hi: int) -> dict | None:
     _, w, p, n = best
     ms = {k: float(np.mean([x["m"][k] for x in w if k in x["m"]])) for k in AD if sum(k in x["m"] for x in w) >= 2}
     return {"start": w[0]["date"], "end": w[-1]["date"], "p": p, "n": n, "m": ms, "kar": max(x["pk"] for x in w),
-            "durum": "güçlü" if p >= 0.4 and p >= 1.5 * n else "var" if p >= 1.3 * n and p >= 0.15 else "olağan" if p >= 0.7 * n else "yok"}
+            "durum": "güçlü" if p >= 0.3 and p >= 1.5 * n else "var" if p >= 1.3 * n and p >= 0.1 else "olağan" if p >= 0.7 * n else "yok"}
 
 
 def periods(rows: list[dict], models: dict[str, dict[date, dict]], today: date) -> list[dict]:
@@ -162,7 +162,7 @@ def comment(rows: list[dict], models: dict[str, dict[date, dict]], today: date) 
         r = _aralik(a["start"], a["end"])
         bas = {"güçlü": f"Güçlü soğuk işareti: {r}", "var": f"Soğuk işareti var: {r}", "olağan": f"Olağan düzeyde soğuk: {r}",
                "yok": "15 günde soğuk işareti yok"}[a["durum"]]
-        text.append(f"İlk 15 günün en soğuk dönemi {r}: üyelerin {pct(a['p'])} kadarı 1500 metrede −5°C altını görüyor, "
+        text.append(f"İlk 15 günün en soğuk dönemi {r}: üyelerin {pct(a['p'])} kadarı 1500 metrede −8°C altını görüyor, "
                     f"bu tarihlerin olağanı {pct(a['n'])}.")
         if len(a["m"]) > 1:
             fark = max(a["m"].values()) - min(a["m"].values())

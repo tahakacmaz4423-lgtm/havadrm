@@ -14,7 +14,7 @@ const renk = (r) => COL[ESIK.filter((e) => r >= e).length - 1];
 const virgul = (t) => esc(t).replace(/(\d)\.(\d+)(?=\s?(?:°C|×|m\/s))/g, "$1,$2").replace(/\b(\d+)\.(\d)\b/g, "$1,$2").replace(/-(?=\d+(?:,\d+)?\s?°C)/g, "−");
 // --- terim sözlüğü: metindeki ilk geçişe dokununca açıklama açılır -------------------
 const SOZ = {
-  h850: ["850 hPa", "Yaklaşık 1500 metre yükseklik. Yağışın kar mı yağmur mu olacağını en iyi buradaki sıcaklık gösterir. İstanbul'da kar için genelde −5°C ve altı gerekir."],
+  h850: ["850 hPa", "Yaklaşık 1500 metre yükseklik. Yağışın kar mı yağmur mu olacağını en iyi buradaki sıcaklık gösterir. İstanbul'da kar için −8°C ve altı gerekir; −8 ile −6 arasında çoğu zaman yağmur ya da karla karışık yağar, −6'nın üstünde yağmur."],
   h500: ["500 hPa", "Yaklaşık 5,5 kilometre yükseklik. Hava sistemlerini taşıyan büyük akım burada izlenir."],
   h10: ["10 hPa", "Yaklaşık 30 kilometre yükseklik, stratosfer. Kutup rüzgarının gücü burada ölçülür."],
   oluk: ["Oluk", "Yüksekte güneye sarkan soğuk hava dalgası. Üzerimize gelirse bulut ve yağış getirir."],
@@ -298,6 +298,7 @@ const YON = { K: "kuzey", KKD: "kuzey-kuzeydoğu", KD: "kuzeydoğu", DKD: "doğu
 
 // --- kar -------------------------------------------------------------------------
 const UFUK = 15;   // gün gün tahminin son günü; sonrası yalnız haftalık
+const TAKVIM = 30; // takvimin son günü; UFUK'tan sonrası kesik çerçeveli, haftalık eğilim
 function kar() {
   const s = D.snow;
   if (!s) { $("hukum").textContent = "Kar raporu henüz gelmedi"; $("tbas").textContent = "Takip rehberi kar raporuyla birlikte gelecek"; $("gk").textContent = "–"; $("gkt").textContent = "Kar raporu bekleniyor"; $("gtt").textContent = "Takip rehberi bekleniyor"; return; }
@@ -324,10 +325,12 @@ function kar() {
     + D.diyagram.donemler.map((x) => `<div class="zt"><b>${esc(x.ad)}</b><span${x.uzak ? ' class="soft"' : ""}>${metin(x.t)}</span></div>`).join("") : "";
   const win = (d) => (A && d >= A.start && d <= A.end) || W.some((w) => d >= w.start && d <= w.end), bos = (new Date(days[0].date + "T12:00:00Z").getUTCDay() + 6) % 7;
   $("winkey").hidden = !yakin.some((d) => win(d.date));
-  $("takvim").innerHTML = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"].map((g) => `<span>${g}</span>`).join("") + "<span></span>".repeat(bos) + yakin.map((d, i) => {
-    const m = d.source !== "rejim", k = m ? Math.min(100, Math.round(200 * d.p)) : 0, no = +d.date.slice(8);
-    return `<button class="gn${k > 48 ? " ak" : ""}${win(d.date) ? " win" : ""}${m ? "" : " bos"}" style="--k:${k}%" data-d="${esc(d.date)}" aria-label="${esc(tarih(d.date))}, ${m ? pct(d.p) : "model verisi yok"}">${!i || no === 1 ? esc(kisa(d.date)) : no}<b>${m ? pct(d.p) : "–"}</b></button>`; }).join("");
-  if (!yakin.some((d) => d.date === secili)) secili = A && !A.hafta ? A.peak : W.length ? W[0].peak : yakin.reduce((a, d) => (d.p > a.p ? d : a)).date;
+  $("takvim").innerHTML = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"].map((g) => `<span>${g}</span>`).join("") + "<span></span>".repeat(bos) + days.filter((d) => d.lead <= TAKVIM).map((d, i) => {
+    const m = d.source !== "rejim", ileri = d.lead > UFUK, o = d.p / (d.base || 1), yon = o >= 1.25 ? ["▲", "normalinin üstünde"] : o <= 0.8 ? ["▼", "normalinin altında"] : ["=", "normalinde"], no = +d.date.slice(8);
+    // uzak günlerin yüzdesi takvim normaline yakındır; hepsine "%10" yazmak bilgi vermez, normaline göre yönü yazılır
+    const k = !m ? 0 : ileri ? (o >= 1.25 ? 30 : 0) : Math.min(100, Math.round(200 * d.p)), sec = !ileri && win(d.date);
+    return `<button class="gn${k > 48 ? " ak" : ""}${sec ? " win" : ""}${m ? (ileri ? " ileri" : "") : " bos"}" style="--k:${k}%" data-d="${esc(d.date)}" aria-label="${esc(tarih(d.date))}, ${m ? (ileri ? `kar olasılığı ${yon[1]}, yalnız eğilim` : pct(d.p)) : "model verisi yok"}">${!i || no === 1 ? esc(kisa(d.date)) : no}<b>${!m ? "–" : ileri ? yon[0] : pct(d.p)}</b></button>`; }).join("");
+  if (!days.some((d) => d.date === secili && d.lead <= TAKVIM)) secili = A && !A.hafta ? A.peak : W.length ? W[0].peak : yakin.reduce((a, d) => (d.p > a.p ? d : a)).date;
   for (const b of $("takvim").querySelectorAll("button")) b.onclick = () => { secili = b.dataset.d; gun(); $("gun").scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); };
   gun(); degisim(); karne();
   $("pencere").innerHTML = (c.windows || []).map((w) => `<h2>${esc(tarih(w.start))} – ${esc(tarih(w.end))}: ${esc(w.strength)}</h2><p>${esc(w.text)}</p>`).join("");
@@ -565,8 +568,8 @@ function payCiz() {
   const d = D.diyagram, y = d.yorum;
   if (DY.gun == null || !d.gunler[DY.gun]) { const h = y.yakin && y.yakin.durum !== "yok" ? y.yakin : y.uzak || y.yakin; DY.gun = h ? Math.max(0, d.gunler.findIndex((g) => g.date === h.start) + 1) : 0; }
   DY.pay = DIYAGRAM.pay($("dpay"), d, DY.gun, kisaT);
-  const g = d.gunler[DY.gun], AD = Object.fromEntries(d.modeller.map((m) => [m.key, m.ad])), once = D.hist.filter((h) => h.soguk && h.soguk[g.date] != null && h.date < d.generated.slice(0, 10)).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
-  $("dpoku").innerHTML = `<b style="color:var(--ink)">${esc(tarih(g.date))}: ${pct(g.p5)}</b>, olağanı ${pct(g.n5)}. ${Object.entries(g.m).map(([k, v]) => `${esc(AD[k])} ${pct(v)}`).join(", ")}. Soğuk ve yağış birlikte ${pct(g.pk)}.${once ? ` ${esc(tarih(once.date))} raporunda ${pct(once.soguk[g.date])} idi.` : ""}`;
+  const g = d.gunler[DY.gun], AD = Object.fromEntries(d.modeller.map((m) => [m.key, m.ad])), once = D.hist.filter((h) => h.soguk8 && h.soguk8[g.date] != null && h.date < d.generated.slice(0, 10)).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
+  $("dpoku").innerHTML = `<b style="color:var(--ink)">${esc(tarih(g.date))}: ${pct(g.p5)}</b>, olağanı ${pct(g.n5)}. ${Object.entries(g.m).map(([k, v]) => `${esc(AD[k])} ${pct(v)}`).join(", ")}. Soğuk ve yağış birlikte ${pct(g.pk)}.${once ? ` ${esc(tarih(once.date))} raporunda ${pct(once.soguk8[g.date])} idi.` : ""}`;
 }
 $("dmod").onclick = (e) => { const b = e.target.closest("button"); if (b) { DY.m = b.dataset.m; diyagramCiz(); } };
 $("dsure").onclick = (e) => { const b = e.target.closest("button"); if (b) { DY.s = +b.dataset.s; diyagramCiz(); } };
@@ -576,7 +579,7 @@ kaydir("dpay", (x) => { if (DY.pay) { DY.gun = DY.pay(x); payCiz(); } });
 kaydir("dciz", (x) => {
   if (!DY.o) return; const { an, L } = DIYAGRAM.oku($("dciz"), D.diyagram, DY.m, DY.o, x); if (an == null) return;
   const t = new Date(an).toISOString(), n = (v) => v.toFixed(1).replace("-", "−").replace(".", ",");
-  $("doku").innerHTML = `<b style="color:var(--ink)">${esc(tarih(t.slice(0, 10)))} ${t.slice(11, 16)}</b> ` + L.map((m) => `${esc(m.ad)}: ortalama ${n(m.ort)}°, en soğuk üye ${n(m.min)}°, en ılık ${n(m.max)}°; ${m.n} üyeden ${m.alt} tanesi −5° altında; yağış ${n(m.mm)} mm.`).join(" ");
+  $("doku").innerHTML = `<b style="color:var(--ink)">${esc(tarih(t.slice(0, 10)))} ${t.slice(11, 16)}</b> ` + L.map((m) => `${esc(m.ad)}: ortalama ${n(m.ort)}°, en soğuk üye ${n(m.min)}°, en ılık ${n(m.max)}°; ${m.n} üyeden ${m.alt} tanesi −8° altında; yağış ${n(m.mm)} mm.`).join(" ");
 });
 // --- haftalık anomali haritası -----------------------------------------------------------
 const AN = { i: 0, g: "avrupa", f: "z500" }, BIRIM = { z500: "m", msl: "hPa", t850: "°C" };
@@ -631,10 +634,12 @@ function gun() {
   for (const b of $("takvim").querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.d === secili);
   const bas = `<h3>${esc(tarih(d.date, { weekday: "long", day: "numeric", month: "long" }))}</h3>`;
   if (d.source === "rejim") { $("gun").innerHTML = bas + `<p class="soft" style="margin-top:6px">Bu gün için model verisi yok. Geçmişte bu tarihte kar olasılığı ${pct(d.base)}.</p>`; return; }
+  const w = d.lead > UFUK && D.snow.hareket && D.snow.hareket.haftalar.find((x) => d.date >= x.start && gunNo(d.date) - gunNo(x.start) < 7);
+  const uzak = d.lead > UFUK ? `<p class="small" style="margin-top:8px">${d.lead} gün sonrası için tek gün seçilemez. Bu yüzde büyük ölçüde takvimin normalidir; önemli olan ondan ayrılıp ayrılmadığı.${w ? ` ${esc(w.ad)} haftasının hareketi: <b>${esc(w.duzey)}</b>, ${esc(HYON[w.yon].replace(/^\S+ /, ""))}.` : ""}</p>` : "";
   const m = Math.max(d.p, d.base, 0.2), bar = (v, ad, c) => `<b class="num ${c}">${pct(v)}</b><div class="${c ? "g" : ""}"><i style="width:${100 * v / m}%"></i>${ad}</div>`;
   const bilgi = Object.entries(d.models || {}).map(([k, v]) => `${esc(k)} ${pct(v)}`).concat(d.t850 != null ? [`1500 m'de en düşük ${num(d.t850)}°C`] : [], [`güven ${esc(d.confidence.toLocaleLowerCase("tr"))}`]).join(" · ");
   const im = (k) => (k === "+" ? '<i class="a">+</i>' : k === "−" || k === "-" ? '<i class="e">−</i>' : '<i class="o">·</i>');
-  $("gun").innerHTML = bas + `<div class="kiyas">${bar(d.p, "kar olasılığı", "")}${bar(d.base, "bu tarihin normali", "n")}</div><p class="soft small" style="margin-top:8px">${bilgi}</p>` + (d.reasons || []).slice(0, 5).map((x) => `<div class="et">${im(x.k)}<span>${metin(x.t)}</span></div>`).join("");
+  $("gun").innerHTML = bas + `<div class="kiyas">${bar(d.p, "kar olasılığı", "")}${bar(d.base, "bu tarihin normali", "n")}</div><p class="soft small" style="margin-top:8px">${bilgi}</p>${uzak}` + (d.reasons || []).slice(0, 5).map((x) => `<div class="et">${im(x.k)}<span>${metin(x.t)}</span></div>`).join("");
 }
 
 // --- takip -------------------------------------------------------------------------
