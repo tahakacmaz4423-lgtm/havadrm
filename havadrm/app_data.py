@@ -17,7 +17,7 @@ import numpy as np
 from PIL import Image
 
 from . import net
-from .analysis import anomali, hourly, karne, nowcast, watch
+from .analysis import anomali, diyagram, hourly, karne, nowcast, watch
 from .config import today_local
 from .net import FetchError
 from .report import _nan_to_none, build_report
@@ -143,12 +143,18 @@ def snow_docs(errors: list[str]) -> dict[str, dict]:
         out["anomali"] = anomali.build(today_local())
     except (FetchError, KeyError, ValueError, OSError) as e:
         errors.append(f"Haftalık anomali haritası: {e}")
+    try:
+        out["diyagram"] = diyagram.build(today_local())
+        errors.extend(f"Diyagram: {e}" for e in out["diyagram"]["eksik"])
+        hist["soguk"] = {g["date"]: g["p5"] for g in out["diyagram"]["gunler"]}
+    except (FetchError, KeyError, ValueError, OSError) as e:
+        errors.append(f"Diyagram: {e}")
     return out
 
 
 PATHS = {"radar_info": "radar/info", "radar_past": "radar/past", "radar_sim": "radar/sim", "hourly": "forecast/hourly",
          "snow": "forecast/snow", "gozlem": "forecast/gozlem",
-         "anomali": "forecast/anomali"}
+         "anomali": "forecast/anomali", "diyagram": "forecast/diyagram"}
 
 
 def build(part: str, out: str, history: str | None = None) -> dict:

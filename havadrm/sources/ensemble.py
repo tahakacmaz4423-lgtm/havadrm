@@ -52,10 +52,11 @@ CHUNK = 40  # Open-Meteo dakikalık kotası için istek başına en fazla nokta
 def load(model: str, points: list[Point] = POINTS, forecast_days: int = 16,
          variables: list[str] = VARIABLES, six_hourly: bool = False, tz: str = TZ) -> dict[str, dict]:
     """Her nokta için {times, data{var: [üye, saat]}} döner. Çok noktalı istekler parçalara bölünür."""
-    try:
-        return arsiv.load(model, points, forecast_days, variables, six_hourly, tz)
-    except FetchError as e:
-        ARSIV_HATA.add(str(e))
+    if model in arsiv.MODELS:
+        try:
+            return arsiv.load(model, points, forecast_days, variables, six_hourly, tz)
+        except FetchError as e:
+            ARSIV_HATA.add(str(e))
     out: dict[str, dict] = {}
     for i in range(0, len(points), CHUNK):
         out.update(_load_chunk(model, points[i:i + CHUNK], forecast_days, variables, six_hourly, tz))

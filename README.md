@@ -10,7 +10,7 @@ görüntüsü alınır.
 
 - **Şimdi:** 14 ilçe için 48 saatlik saat saat yağış (ilk 3 saat radar simülasyonu + modeller).
 - **Radar:** Son 84 dakikanın gözlemi, 3 saatlik simülasyon, sözel yorum, ilçelere varış, simülasyonun başarısı.
-- **Kar:** ilk 15 gün için gün gün, sonrası için yalnız haftalık kar olasılığı (16. günden sonra günlük tahminin becerisi yok: `araclar/vade_olcum.py`), normaliyle kıyas, uzman değerlendirmesi. **Harita** bölümünde 5 haftanın anomali haritası.
+- **Kar:** ilk 15 gün için gün gün, sonrası için yalnız haftalık kar olasılığı (16. günden sonra günlük tahminin becerisi yok: `araclar/vade_olcum.py`), normaliyle kıyas, uzman değerlendirmesi. **Harita** bölümünde 5 haftanın anomali haritası, **Diyagram** bölümünde GFS, ECMWF ve GEM üyeleri.
 - **Takip:** Karın öncülleri sırasıyla (vorteks → blok → Sibirya → Kırım/Balkan → İstanbul → Karadeniz).
 
 Veri belgelerini üretmek için:
@@ -133,6 +133,14 @@ Uygulama her zaman bir **potansiyel tarih** verir (`analysis/candidate.py`): en 
 ```bash
 python -m pytest -q
 ```
+
+## İstanbul diyagramları (`forecast/diyagram`)
+
+`analysis/diyagram.py`: GFS (GEFS, 31 üye, 35 gün), ECMWF (50 üye, 15 gün) ve GEM (21 üye, 16 gün) üyelerinin İstanbul merkez noktasındaki
+850 hPa sıcaklığı ve 6 saatlik yağışı; `uygulama/diyagram.js` çizer. GFS ve ECMWF açık arşivden, GEM Open-Meteo topluluk API'sinden gelir.
+Soğuğu (günlük ortalama ≤ −5°C) gören üye payı, günün 1991–2020 olağanıyla (`data/t850_istanbul.json`, `araclar/diyagram_iklim.py`) kıyaslanır.
+GEM yalnız diyagramlarda ve bu bölümün yorumundadır; İstanbul isabeti ölçülmediği için kar yüzdesi hesabına girmez.
+Bir model alınamazsa diğerleriyle devam edilir.
 
 ## Yol haritası
 

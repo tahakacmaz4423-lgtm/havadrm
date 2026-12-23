@@ -536,3 +536,36 @@ def test_anomali_merkezi_yamaci_saymaz():
     a = 200 * np.exp(-((la - 60) / 25) ** 2 - ((x - 20) / 45) ** 2)
     m = anomali.centres(a, "z500")
     assert m == [[60.0, 20.0, 200.0]]
+
+
+# --- topluluk diyagramları ----------------------------------------------------------
+
+def _uye(today, ort, n=20, gun=16):
+    ts = [datetime.combine(today, datetime.min.time()) + timedelta(hours=3 + 6 * i) for i in range(4 * gun)]
+    t = np.stack([[ort(u, (x.date() - today).days) for x in ts] for u in range(n)]).astype(float)
+    return ts, t, np.full_like(t, 2.0)
+
+
+def test_diyagram_soguk_isareti_olaganla_kiyaslanir():
+    from havadrm.analysis import diyagram
+    t = date(2026, 12, 23)
+    # 8–10. günlerde üyelerin yarısı −9°C, kalan zaman ve üyeler +4°C
+    soguk = {"ecmwf": diyagram.daily(*_uye(t, lambda u, d: -9 if u < 10 and 8 <= d <= 10 else 4), t)}
+    r = diyagram.shares(soguk, t)
+    c = diyagram.comment(r, soguk, t)
+    assert c["yakin"]["start"] == "2026-12-31" and c["yakin"]["durum"] == "güçlü" and "Güçlü" in c["baslik"]
+    assert r[9]["p5"] == 0.5 and r[9]["pk"] == 0.5 and c["ayrisma"] == "2026-12-31"
+    dn = diyagram.periods(r, soguk, t)
+    assert dn[0]["start"] == "2026-12-23" and dn[-1]["end"] == r[-1]["date"] and any(x["pk"] == 0.5 and "%50" in x["t"] for x in dn)
+    assert all((date.fromisoformat(b["start"]) - date.fromisoformat(a["end"])).days == 1 for a, b in zip(dn, dn[1:]))
+    ilik = {"gem": diyagram.daily(*_uye(t, lambda u, d: 4), t)}
+    c = diyagram.comment(diyagram.shares(ilik, t), ilik, t)
+    assert c["yakin"]["durum"] == "yok" and c["ayrisma"] is None and c["uzak"] is None
+
+
+def test_diyagram_saatlik_kayit_alti_saate_iner():
+    from havadrm.analysis import diyagram
+    ts = [datetime(2026, 12, 23) + timedelta(hours=i) for i in range(24)]
+    rec = {"times": ts, "data": {"temperature_850hPa": np.arange(24.)[None], "precipitation": np.ones((1, 24))}}
+    a, t, p = diyagram.six_hourly(rec)
+    assert [x.hour for x in a] == [3, 9, 15, 21] and t[0, 1] == 9 and p[0].tolist() == [4, 6, 6, 6]

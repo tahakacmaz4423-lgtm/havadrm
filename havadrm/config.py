@@ -54,6 +54,7 @@ SEA_EFFECT_DIR = (330.0, 80.0)   # derece, Karadeniz üzerinden İstanbul'a fetc
 # 850 hPa verisi olan ve 35 güne uzanan 0.5° koşusu kullanılır.
 ECMWF = ("ecmwf_ifs025", "ECMWF IFS ENS", 15)
 GEFS = ("gfs05", "NCEP GEFS", 35)
+GEM = ("gem_global", "GEM GEPS", 16)      # Kanada; 21 üye, yalnız Open-Meteo API'sinden
 
 HORIZON_DAYS = 35
 
