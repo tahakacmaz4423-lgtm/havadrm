@@ -58,23 +58,19 @@ def radar_docs(errors: list[str]) -> dict[str, dict]:
     with ThreadPoolExecutor(1) as ex:                          # tarayıcı açılırken öteki kaynaklar beklemesin
         olcum = ex.submit(florya.son, olcum_hata)
         docs = _radar_docs(errors)
-        x = olcum.result()
-    errors.extend(olcum_hata)
+        x = net.guvenli("Florya ölçümü", olcum_hata, olcum.result)
+    errors.extend(olcum_hata + net.bayat())
     if x:
         docs["florya"] = {"generated": _iso(simdi()), **x}
         d = docs.get("hourly", {}).get("districts", {}).get("florya")
         if d:
-            hourly.olcume_yasla(d["rows"], x["sicaklik"], datetime.fromisoformat(x["t"]))
+            net.guvenli("Florya ölçümü", errors, lambda: hourly.olcume_yasla(d["rows"], x["sicaklik"], datetime.fromisoformat(x["t"])))
     return docs
 
 
 def _radar_docs(errors: list[str]) -> dict[str, dict]:
     now = simdi()
-    models: dict = {}
-    try:
-        models = src.open_meteo(src.DISTRICTS)
-    except (FetchError, KeyError, ValueError, TypeError) as e:
-        errors.append(f"Saatlik atmosfer verisi: {e}")
+    models = net.guvenli("Saatlik atmosfer verisi", errors, lambda: src.open_meteo(src.DISTRICTS), {})
     sst = marine.load()["sst"] if models else 10.0
     main = models.get("fatih", {})
     first = hourly.build(main, now, None, None, 1, sst) if main else []
@@ -84,17 +80,9 @@ def _radar_docs(errors: list[str]) -> dict[str, dict]:
     t0 = None
     with ThreadPoolExecutor(2) as ex:
         F = {k: ex.submit(radar.load, kod=k) for k in ("ist", "blk")}
-    try:
-        frames = F["ist"].result()
-    except FetchError as e:
-        errors.append(f"Radar: {e}")
-        frames = None
-    if frames:
-        try:
-            ikinci = radar.birlestir(frames, F["blk"].result()) > 0
-        except FetchError as e:                                # ikinci radar olmadan da çalışır; yalnız güney ve batı daha kör kalır
-            errors.append(f"Balıkesir radarı: {e}")
-            ikinci = False
+    frames = net.guvenli("Radar", errors, F["ist"].result)
+    if frames:                                                 # ikinci radar olmadan da çalışır; yalnız güney ve batı daha kör kalır
+        ikinci = net.guvenli("Balıkesir radarı", errors, lambda: radar.birlestir(frames, F["blk"].result()) > 0, False)
         stack = np.stack([f.dbz for f in frames])
         steer = hourly.steering(main, now) if main else None
         deniz = yaklasan.deniz_etkisi(main, sst, now, 2) if main else {}
@@ -130,13 +118,22 @@ def _radar_docs(errors: list[str]) -> dict[str, dict]:
             if rows:
                 out[p.key] = {"name": p.name, "lat": p.lat, "lon": p.lon, "summary": hourly.summary(rows), "rows": rows,
                               "nowcast": series.get(p.key)}
-        if series and FLORYA in out:
-            docs["radar_info"] |= _florya_radar(out[FLORYA], deniz, now, frames, stack, errors)
-        docs["hourly"] = {"generated": _iso(now), "radar_time": _iso(t0) if t0 else None,
-                          "sources": sorted({m for v in models.values() for m in v}), "districts": out,
-                          "yaklasan": yaklasan.build(out, main, sst, now)}
+        if series and FLORYA in out:                           # model yoksa yağışın türü bilinmez: satırlar verilmez
+            yer = out[FLORYA] if models else out[FLORYA] | {"rows": []}
+            docs["radar_info"] |= net.guvenli("Florya radar yorumu", errors, lambda: _florya_radar(yer, deniz, now, frames, stack, errors), {})
+        if models:                                             # yalnız radarla 3 saat çıkar; önceki 72 saatlik tahminin üzerine yazılmaz
+            docs["hourly"] = {"generated": _iso(now), "radar_time": _iso(t0) if t0 else None,
+                              "sources": sorted({m for v in models.values() for m in v}), "districts": out,
+                              "yaklasan": yaklasan.build(out, main, sst, now)}
+            kucult(docs["hourly"])
     return docs
 
+
+def kucult(h: dict) -> None:
+    """Saatlik belge sınıra yaklaşırsa bütün ilçelerin son saatleri altışar altışar atılır; en az 48 saat kalır."""
+    while len(json.dumps(_nan_to_none(h), ensure_ascii=False).encode()) > LIMIT and (n := max(len(x["rows"]) for x in h["districts"].values())) > 48:
+        for x in h["districts"].values():
+            x["rows"] = x["rows"][:n - 6]
 
 def _florya_radar(yer: dict, d: dict, now: datetime, frames: list, stack: np.ndarray, errors: list[str]) -> dict:
     """Radar sekmesinin Florya bölümü ve Karadeniz bandı"""
@@ -193,32 +190,28 @@ def snow_docs(errors: list[str], gecmis: list[dict] = ()) -> dict[str, dict]:
         return {}
     out = kar_belgesi(rep)
     hist = out["history"]
-    try:                                                       # saatlik modelin karnesi: havalimanlarında ne dediğimiz saklanır
+
+    def saat():                                                # saatlik modelin karnesi: havalimanlarında ne dediğimiz saklanır
         now, yer = simdi(), list(metar.HAVALIMANI.values())
         atm = src.open_meteo(yer)
         hist["saat"] = {p.key: [[r["t"][:13], r["p"], r["pk"], r["sf"]] for r in hourly.build(atm.get(p.key, {}), now, None, None, 72, rep["sst"]["sst"])]
                         for p in yer}
-    except (FetchError, KeyError, ValueError, TypeError) as e:
-        errors.append(f"Saatlik karne kaydı: {e}")
-    try:
-        out["gozlem"] = karne.observed(today_local())
-        out["gozlem"] |= karne.havalimani(today_local(), gecmis) | {"sinama": karne.sinama()}
-    except (FetchError, KeyError, ValueError) as e:
-        errors.append(f"Gerçekleşen kar (karne): {e}")
-    try:
-        out["anomali"] = anomali.build(today_local())
-    except (FetchError, KeyError, ValueError, OSError) as e:
-        errors.append(f"Haftalık anomali haritası: {e}")
-    try:
-        out["diyagram"] = diyagram.build(today_local())
-        errors.extend(f"Diyagram: {e}" for e in out["diyagram"]["eksik"])
-        hist["soguk8"] = {g["date"]: g["p5"] for g in out["diyagram"]["gunler"]}
-    except (FetchError, KeyError, ValueError, OSError) as e:
-        errors.append(f"Diyagram: {e}")
-    try:
-        out["snow"]["uzman"] = uzman.build(rep, out.get("anomali"), gecmis)
-    except (KeyError, ValueError, TypeError, IndexError) as e:
-        errors.append(f"Uzman tahmini: {e}")
+
+    def gozlem():                                              # biri alınamazsa belge yazılmaz, uygulamada önceki karne kalır
+        out["gozlem"] = karne.observed(today_local()) | karne.havalimani(today_local(), gecmis) | {"sinama": karne.sinama()}
+
+    def diy():
+        d = diyagram.build(today_local())
+        hist["soguk8"] = {g["date"]: g["p5"] for g in d["gunler"]}
+        errors.extend(f"Diyagram: {e}" for e in d["eksik"])
+        out["diyagram"] = d
+    net.guvenli("Saatlik karne kaydı", errors, saat)
+    net.guvenli("Gerçekleşen kar (karne)", errors, gozlem)
+    if a := net.guvenli("Haftalık anomali haritası", errors, lambda: anomali.build(today_local())):
+        out["anomali"] = a
+    net.guvenli("Diyagram", errors, diy)
+    out["snow"]["uzman"] = net.guvenli("Uzman tahmini", errors, lambda: uzman.build(rep, out.get("anomali"), gecmis), {})
+    errors.extend(e for e in net.bayat() if e.split(":")[0] not in {x.split(":")[0] for x in errors})
     return out
 
 
@@ -247,10 +240,10 @@ def build(part: str, out: str, history: str | None = None) -> dict:
         if part not in (name, "hepsi"):
             continue
         errors: list[str] = []
-        for k, d in fn(errors).items():
+        for k, d in net.guvenli("Radar bölümü" if name == "radar" else "Kar raporu", errors, lambda: fn(errors), {}).items():
             docs[k] = (PATHS.get(k) or ("radar_karne/" + d["t"][:16].replace(":", "") if k == "radar_karne" else "history/" + d["date"]), d)
         if name == "kar":
-            partial = sum(e.startswith(("Ensemble", "Bloklama", "Vorteks", "Soğuk hava", "Sistem deseni")) for e in errors) >= 3
+            partial = sum(e.startswith(("Ensemble", "Bloklama", "Vorteks", "Soğuk hava", "Sistem deseni")) for e in errors) >= 3 or ("snow" in docs and not docs["snow"][1].get("karar"))
             if "snow" in docs:
                 docs["snow"][1]["partial"] = partial
         docs["status_" + name] = ("meta/" + name, {"generated": _iso(simdi()), "errors": errors})

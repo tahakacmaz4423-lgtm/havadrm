@@ -239,7 +239,7 @@ def _watch(days: list[dict], signals: list[dict], windows: list[dict], sst: floa
         out.append("Skandinavya / Batı Rusya üzerinde blok yok: batılı (zonal) akış sürdükçe soğuk hava İstanbul'a inemez. "
                    "İlk izlenecek şey bu sektörde blok olasılığının %40'ı geçmesi.")
     if by.get("ao", {}).get("value", 0) >= 0.5:
-        out.append("AO pozitif: GEFS AO tahmininin negatife dönmesi, Batı Avrupa'ya soğuk iner; Türkiye için yetmez, asıl işaret İskandinavya bloğudur.")
+        out.append("AO pozitif. Negatife dönerse soğuk önce Batı Avrupa'ya iner; Türkiye için bu yetmez, asıl işaret İskandinavya bloğudur.")
     if windows:
         w = windows[0]
         out.append(f"{_aralik(w['start'], w['end'])} penceresi için: ECMWF ve GEFS'in yakınsaması, 850 hPa ≤ −8°C üye oranının "

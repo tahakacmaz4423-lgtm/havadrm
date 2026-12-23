@@ -138,7 +138,7 @@ def summary(rows: list[dict]) -> str:
                                                     f"{d.day}.{d.month:02d}")
     kinds = {r["kind"] for r in block}
     kind = "kar" if kinds == {"kar"} else "yağmur" if kinds == {"yağmur"} else "yağış" if "yağış" in kinds else "karla karışık yağış"
-    start = "Şu anda" if f is rows[0] else f"{day(a).capitalize()} {a:%H.00}'dan itibaren".replace("'dan", " saatinden")
-    end = f"{b:%H.00}" if day(a) == day(b) else f"{day(b)} {b:%H.00}"
+    start = "Şu anda" if f is rows[0] else f"{day(a).capitalize()} {a:%H:00}'dan itibaren".replace("'dan", " saatinden")
+    end = f"{b:%H:00}" if day(a) == day(b) else f"{day(b)} {b:%H:00}"
     amount = f"{total:.1f}".replace(".", ",")
     return f"{start} {kind}, {end} saatine kadar (toplam {amount} mm)."

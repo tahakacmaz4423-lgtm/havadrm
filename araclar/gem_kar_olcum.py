@@ -6,7 +6,6 @@ aynı lojistik formül; her kış dışarıda bırakılarak sınanır. Beceri: t
 Sınır: eski tahminlerde GEM 4 üye (bugün 21), GEFS bugünkünden eski sürüm; ECMWF bu sınamada yok.
 """
 import re
-import struct
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor

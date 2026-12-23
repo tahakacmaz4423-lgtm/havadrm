@@ -160,7 +160,7 @@ def periods(rows: list[dict], models: dict[str, dict[date, dict]], today: date) 
     grup += [v for v in hafta.values() if len(v) >= 2]
     out = []
     for v in grup:
-        f, mm, p5, n5, pk = float(np.mean([x["f"] for x in v])), float(np.mean([x["mm"] for x in v])), *(max(x[k] for x in v) for k in ("p5", "n5", "pk"))
+        f, mm, p5, pk = float(np.mean([x["f"] for x in v])), float(np.mean([x["mm"] for x in v])), *(max(x[k] for x in v) for k in ("p5", "pk"))
         uzak = v[0]["lead"] > GUN_VADESI
         ad = ("ılık" if f >= 2.5 or uzak and f >= 1.5 else "normalden serin" if f <= -1.5 else "mevsim normaline yakın")
         ad = f"Eğilim {ad}" if uzak else {"ılık": "Ilık"}.get(ad, ad[0].upper() + ad[1:])

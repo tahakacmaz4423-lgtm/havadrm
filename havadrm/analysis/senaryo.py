@@ -21,11 +21,10 @@ from .climatology import SNOW_EVENT_CM
 from .commentary import GUN_VADESI, _aralik, _tarih, pct
 
 # (son vade, [(üye payı alt sınırı, geçmişte tutan pay)]): pencerede en az bir kar günü oldu mu
-ISABET = ((5, ((.6, .91), (.3, .51), (0, .05))), (9, ((.6, .83), (.3, .36), (0, .06))),
-          (GUN_VADESI, ((.6, .48), (.3, .29), (0, .10))), (99, ((.6, .42), (.3, .31), (0, .25))))
-# "kar yok" iddiasının geçmişte doğru çıkan payı: (ilk gün, son gün, üye payı < %15 iken, %15–30 iken)
-YOK = ((1, 5, .92, .58), (1, 9, .87, .53), (10, GUN_VADESI, .79, .67))
-KAT = 1.25                       # uzak dönem, normalinin bu katını geçmeden "hedef" sayılmaz
+ISABET = ((5, ((.6, .84), (.3, .41), (0, .04))), (9, ((.6, .78), (.3, .28), (0, .04))),
+          (GUN_VADESI, ((.6, .40), (.3, .25), (0, .08))), (99, ((.6, .37), (.3, .25), (0, .22))))
+# "kar yok" iddiasının geçmişte doğru çıkan payı: (ilk gün, son gün, üye payı < %15 iken, %15–30 iken, modele hiç bakmadan)
+YOK = ((1, 5, .95, .64, .78), (1, 9, .91, .66, .68), (10, GUN_VADESI, .82, .73, .75))
 AD = {"gfs": "GFS", "ecmwf": "ECMWF", "gem": "GEM"}
 KOD = {"gfs": GEFS, "ecmwf": ECMWF, "gem": GEM}
 # bölge: (noktalar, yüksekken ne denir, alçakken ne denir)
@@ -251,20 +250,15 @@ def metin(r: dict, uzak: bool) -> list[dict]:
 def kademe(M: dict, today: date, base) -> list[dict]:
     """1–5, 6–9 ve 10–15. günler için kısa hüküm ve o hükmün geçmişteki isabeti (on üzerinden)."""
     out = []
-    for (lo, hi, az, orta), ilk in zip(YOK, (1, 6, 10)):
+    for (lo, hi, az, orta, tk), ilk in zip(YOK, (1, 6, 10)):
         w = sec(M, today, base, ilk, hi, 3, 1.0)
         if not w:
             continue
         p, h = w["pay"], isabet(w["lead"], w["pay"])
         # "yok" hükmü 1. günden o güne kadar olan bütün dönem için sınandı; önceki günlerde kar varsa kullanılmaz
         s = ("Kar var", h) if h >= .75 else ("Büyük ihtimal", h) if h >= .45 else ("Olası", h) if p >= .3 else ("Zayıf", orta) if p >= .15 else ("Kar yok", az)
-        out.append({"lo": ilk, "hi": hi, "ad": _aralik((today + timedelta(ilk)).isoformat(), (today + timedelta(hi)).isoformat()), "s": s[0], "on": round(10 * s[1]), "var": p >= .3, "pay": round(p, 3)})
+        out.append({"lo": ilk, "hi": hi, "ad": _aralik((today + timedelta(ilk)).isoformat(), (today + timedelta(hi)).isoformat()), "s": s[0], "on": min(9, round(10 * s[1])), "tk": round(10 * tk), "var": p >= .3, "pay": round(p, 3)})
     return out
-
-
-def guc(u: dict) -> str:
-    """Uzak tarihin gücü: "hedef" demek için üyeler normalin belirgin üstünde olmalı ve Avrupa modelinin haftalık tahmini karşı çıkmamalı."""
-    return "belirgin" if u["pay"] >= KAT * u["base"] and u.get("ec", 1.0) >= .95 else "zayıf"
 
 
 def karar(y: dict | None, u: dict | None, kd: list[dict]) -> dict:
@@ -277,15 +271,12 @@ def karar(y: dict | None, u: dict | None, kd: list[dict]) -> dict:
     yok = [k for k in kd if k["hi"] <= 9 and not k["var"]]
     alt = f"{_tarih((date.fromisoformat(y['start']) + timedelta(yok[-1]['hi'] - y['lead'])).isoformat())} gününe kadar kar beklemiyorum. " if yok and y else ""
     bas = alt.strip(" .") or "Yakın günler için model verisi yok"
-    if u:
-        g = guc(u)
-        bas = f"Kar hedefim {u['ad']}" if g == "belirgin" else f"Zayıf aday: {u['ad']}"
-        alt += f"{u['ad']} arasında en az bir kar günü gösteren üyeler {pct(u['pay'])}, bu dönemin normali {pct(u['base'])}. "
-        alt += (f"Normalin üstünde, ama uzak: bu mesafede 10 iddianın {round(10 * u['isabet'])} tanesi tuttu." if g == "belirgin" else
-                "Avrupa modeli ise bu haftayı normalin altında görüyor; hedef saymıyorum, izliyorum." if u["pay"] >= KAT * u["base"] else
-                "Takvimden belirgin farkı yok; önümdeki en olası dönem bu, o yüzden izliyorum.")
+    if u:                                                      # bu mesafede üye sayısı takvimden iyi bilmiyor: tarih izlenir, hedef diye sunulmaz
+        bas = bas if yok and y else f"İzlediğim dönem: {u['ad']}"
+        alt += (f"15. günden sonra en çok üyenin kar gösterdiği dönem {u['ad']}: {pct(u['pay'])}, normali {pct(u['base'])}. "
+                "Bu mesafede üye sayısı geçmişte takvimden daha iyi bilemedi; kar sözü değil, izlenecek tarih.")
     alt = alt.strip()
-    return {"baslik": bas, "alt": alt, "hedef": "uzak" if u else "yakin"}
+    return {"baslik": bas, "alt": alt, "hedef": "uzak" if u else "yok"}
 
 
 def baska(gun: list[dict], y: dict) -> str:
@@ -319,7 +310,6 @@ def build(today: date, sst, base, haftalik=lambda d: 1.0) -> dict:
             r = tarif(M, A, w, today)
             if ad == "uzak":
                 r["ec"] = round(float(np.mean([haftalik(d) for d in w["g"]])), 2)
-                r["guc"] = guc(r)
             out[ad] = {**r, "satir": metin(r, ad == "uzak")}
     gun = []
     for i in range(34):

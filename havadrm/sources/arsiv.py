@@ -10,11 +10,13 @@ Her geçerlilik anı için o ana uzanan en yeni koşu kullanılır; günün baş
 from __future__ import annotations
 
 import json
+import os
 import time
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 from functools import lru_cache
 from multiprocessing import get_context
+from zipfile import BadZipFile
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -245,6 +247,19 @@ def cube(model: str) -> dict:
         raise val
     return val
 
+AZ_UYE = 10                      # haftalık alanda bundan az tam üye kalırsa hafta o modelden okunmaz
+
+
+def ortak_uyeler(hafta: dict[str, list]) -> None:
+    """Haftalık alanlarda yalnız bütün alanları tam olan üyeler kalır (yerinde): katmanlar üyeleri sırayla eşler, tek alanı eksik üye sırayı kaydırmasın."""
+    for i in range(len(next(iter(hafta.values())))):
+        X = {f: h[i] for f, h in hafta.items() if h[i]}
+        if not X:
+            continue
+        tam = np.logical_and.reduce([np.isfinite(a).all(axis=1) for _, a in X.values()])
+        for f, (d, a) in X.items():
+            hafta[f][i] = (d, a[tam].astype("float32")) if tam.sum() >= AZ_UYE else None
+
 
 def _build(model: str) -> dict:
     from ..analysis import anomali
@@ -264,11 +279,14 @@ def _build(model: str) -> dict:
     wk = anomali.weeks(today)                          # iki modelde aynı haftalar; kapsanmayan hafta None
     path = net.CACHE_DIR / f"arsiv_{tag}_{len(pts)}h.npz"
     if path.exists():
-        with np.load(path) as z:
-            out = {f: (z[f + "_t"], z[f + "_d"], z[f]) for f in fields}
-            out[WEEKS] = (wk, {f: [([date.fromisoformat(x) for x in z[f"h_{f}_{i}_g"]], z[f"h_{f}_{i}"]) if f"h_{f}_{i}" in z else None
-                                   for i in range(len(wk))] for f in GLOBAL})
-        return out
+        try:
+            with np.load(path) as z:
+                out = {f: (z[f + "_t"], z[f + "_d"], z[f]) for f in fields}
+                out[WEEKS] = (wk, {f: [([date.fromisoformat(x) for x in z[f"h_{f}_{i}_g"]], z[f"h_{f}_{i}"]) if f"h_{f}_{i}" in z else None
+                                       for i in range(len(wk))] for f in GLOBAL})
+            return out
+        except (BadZipFile, EOFError, OSError, KeyError, ValueError):      # yarım kalmış dosya: sil, yeniden indir
+            path.unlink(missing_ok=True)
 
     # (koşu, adım) → alanlar. ECMWF birikimleri koşu başından olduğu için dönem başı da gerekir.
     need: dict[tuple[datetime, int], set] = {}
@@ -313,14 +331,17 @@ def _build(model: str) -> dict:
     hafta = {}
     for f in GLOBAL:
         rows = anomali.member_weeks(out[f][0], lambda j, f=f: snap(f, j), wk)
-        hafta[f] = [(d, a[np.isfinite(a).all(axis=1)].astype("float32")) if d else None for d, a in (x or (None, None) for x in rows)]
+        hafta[f] = [x or None for x in rows]
+    ortak_uyeler(hafta)
     net.CACHE_DIR.mkdir(parents=True, exist_ok=True)
     for old in net.CACHE_DIR.glob(f"arsiv_{model}_*.npz"):
         old.unlink()
-    np.savez_compressed(path, **{f: x[2] for f, x in out.items()}, **{f + "_t": x[0] for f, x in out.items()},
+    yarim = path.with_name("yarim_" + path.name)               # yazarken kesilirse eksik dosya önbellek sanılmasın
+    np.savez_compressed(yarim, **{f: x[2] for f, x in out.items()}, **{f + "_t": x[0] for f, x in out.items()},
                         **{f + "_d": x[1] for f, x in out.items()},
                         **{f"h_{f}_{i}": x[1] for f in GLOBAL for i, x in enumerate(hafta[f]) if x},
                         **{f"h_{f}_{i}_g": [d.isoformat() for d in x[0]] for f in GLOBAL for i, x in enumerate(hafta[f]) if x})
+    os.replace(yarim, path)
     out[WEEKS] = (wk, hafta)
     return out
 

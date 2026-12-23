@@ -32,12 +32,6 @@ Zamanlanmış görevler bu dosyaları uygulamanın veritabanına yazar. Haritala
 pip install -r requirements.txt
 ```
 
-Web paneli (http://127.0.0.1:8000):
-
-```bash
-python -m havadrm sunucu
-```
-
 Terminal raporu:
 
 ```bash
@@ -195,13 +189,19 @@ Bir olayın raporları birbirine bağlıdır; 38 rapor 38 bağımsız sınav de�
 `python -m havadrm nobet` bu aralıkta radarı 15 dakikada bir tazeler ve kar 90 dakika içinde bir ilçeye ulaşacaksa haber metniyle biter.
 Aynı yağış için 6 saat içinde ikinci haber verilmez. Aralık gelene kadar radar da indirilmez. Uygulama açıkken aynı saatlerde ekran da kendi kendine tazelenir.
 
+## Kaynak bozulursa
+
+Her kaynak ve her belge `net.guvenli` içinde çalışır: beklenmedik bir hata yalnız o parçayı düşürür, nedeni uygulamada yazar, ötekiler gelir.
+Atmosfer modelleri alınamazsa saatlik tahminin üzerine 3 saatlik radar satırları yazılmaz; önceki tahmin yaşıyla birlikte durur.
+Kaynağa ulaşılamayıp önbellekten okunan veri ayrıca bildirilir. Sınamaları `tests/test_dayaniklilik.py` içindedir.
+
 ## Karar ve senaryo (`forecast/snow` → `karar`)
 
 `analysis/senaryo.py` ortalama yerine üyelere bakar ve bir tarihe oynar: ilk 15 günde en çok üyenin kar gösterdiği 3 gün, sonrasında 5 gün.
 Yakında kar yoksa başlık bunu söyler; uzak dönem için tarih ve yüzde değil, haftaların hareketi yazılır (aşağıda).
 Kar gelen üyelerden soğuğun şiddeti, yolu, kar miktarı, o günlerin haritası ve varsa öncü işaret çıkarılır; öteki üyeler karşı senaryodur.
-Her iddianın yanında aynı yöntemin 1999–2020 kışlarındaki isabeti yazar (`araclar/iddia_olcum.py`): üyelerin %60'ı buluşunca 1–5 gün önceden ≈ 9/10,
-6–9 gün önceden ≈ 8/10; 16. günden sonra ≈ 3/10, yani takvimden belirgin iyi değil. ECMWF bu sınamada yoktur. İddialar `history`de saklanır, Karne'de sonuçlanır.
+Her iddianın yanında aynı yöntemin 1999–2020 kışlarındaki isabeti yazar (`araclar/iddia_olcum.py`): üyelerin %60'ı buluşunca 1–5 gün önceden ≈ 8/10,
+6–9 gün önceden ≈ 8/10; 10. günden sonra ≈ 4/10. 16. günden sonrası takvimden iyi değil: uzak tarih "hedef" diye sunulmaz. ECMWF bu sınamada yoktur. İddialar `history`de saklanır, Karne'de sonuçlanır.
 
 ## Kendi saatlik modelimiz (`havadrm/analysis/kendi.py`)
 

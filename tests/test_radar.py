@@ -88,11 +88,11 @@ def test_florya_yorumu():
     sat = [{"t": (T0 + timedelta(hours=i)).isoformat(), "sf": "y1" if i == 0 else "k1", "fs": .1 if i == 0 else .9} for i in range(5)]
     seri = [{"m": m, "r": 1.0 if 40 <= m <= 90 else 0.0, "p": .8 if 40 <= m <= 90 and m != 60 else .1} for m in range(0, 181, 10)]
     o = nowcast.nokta_yorumu("Florya", seri, T0, T0 + timedelta(minutes=10), sat, 3.0)
-    assert o["gelis"] == 30 and o["sure"] == 60 and o["tur"] == "yağmur" and "12.40" in o["metin"][0] and "kar türüne" in " ".join(o["metin"])
+    assert o["gelis"] == 30 and o["sure"] == 60 and o["tur"] == "yağmur" and "12:40" in o["metin"][0] and "kar türüne" in " ".join(o["metin"])
     k = nowcast.nokta_yorumu("Florya", [r | {"p": .05} for r in seri], T0, T0, sat)
     assert k["gelis"] is None and "görünmüyor" in k["metin"][0]
     b = nowcast.nokta_yorumu("Florya", [r | {"p": .3 if r["m"] == 90 else .05} for r in seri], T0, T0, sat)
-    assert b["gelis"] is None and "13.30" in b["metin"][0] and "%30" in b["metin"][0]
+    assert b["gelis"] is None and "13:30" in b["metin"][0] and "%30" in b["metin"][0]
     assert nowcast.nokta_yorumu("Florya", seri, T0, T0 + timedelta(hours=5), sat) == {}
     assert nowcast.kar_siddeti(1.0) < .5 and nowcast.intensity(1.5) == "hafif" and nowcast.intensity(1.5, True) == "orta"
 

@@ -1,4 +1,4 @@
-"""Komut satırı: `python -m havadrm rapor` veya `python -m havadrm sunucu`."""
+"""Komut satırı: `python -m havadrm rapor` ya da `python -m havadrm uygulama`."""
 from __future__ import annotations
 
 import argparse
@@ -19,16 +19,8 @@ def main() -> None:
     n = sub.add_parser("nobet", help="Kar beklenen saatlerde radarı tazele, kar yaklaşınca bitip haber metnini yaz")
     n.add_argument("--cikti", default="uygulama_veri", help="Çıktı klasörü")
     n.add_argument("--dakika", type=float, default=105, help="En çok ne kadar sürsün")
-    s = sub.add_parser("sunucu", help="Web paneli başlat")
-    s.add_argument("--host", default="127.0.0.1")
-    s.add_argument("--port", type=int, default=8000)
     args = ap.parse_args()
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(message)s")
-
-    if args.cmd == "sunucu":
-        import uvicorn
-        uvicorn.run("havadrm.api:app", host=args.host, port=args.port)
-        return
 
     if args.cmd == "uygulama":
         from .app_data import build

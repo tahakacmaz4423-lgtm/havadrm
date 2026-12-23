@@ -16,7 +16,7 @@ GUN = ("Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pa
 
 def _an(t: datetime) -> str:
     x = local(t)
-    return f"{GUN[x.weekday()]} {x:%H.00}"
+    return f"{GUN[x.weekday()]} {x:%H:00}"
 
 
 def deniz_etkisi(m: dict[str, dict[datetime, dict]], sst: float, now: datetime, saat: int = 72) -> dict:

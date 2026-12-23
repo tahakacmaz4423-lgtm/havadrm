@@ -41,6 +41,6 @@ def load() -> dict:
         vals = np.array([np.nan if v is None else v for v in data["hourly"]["sea_surface_temperature"]], dtype=float)
         if np.isfinite(vals).any():
             return {"sst": float(np.nanmean(vals)), "source": "Open-Meteo Marine (SST analiz/tahmin)"}
-    except (FetchError, KeyError):
+    except (FetchError, KeyError, ValueError, TypeError):
         pass
     return {"sst": climatology(today_local()), "source": "Klimatoloji (yaklaşık)"}
