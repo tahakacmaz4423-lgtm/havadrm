@@ -38,11 +38,29 @@ def parse_members(hourly: dict) -> tuple[list[datetime], dict[str, np.ndarray]]:
         var = m.group("var")
         n = int(m.group("n") or 0)
         groups.setdefault(var, {})[n] = vals
-    out = {}
-    for var, members in groups.items():
-        arr = np.array([[np.nan if v is None else v for v in members[k]] for k in sorted(members)], dtype=float)
-        out[var] = arr
-    return times, out
+    N = sorted({n for m in groups.values() for n in m})      # üyeler sırayla değil numarayla eşlenir; bir alanı gelmeyen üyenin o alanı NaN olur
+    bos = [None] * len(times)
+    return times, {var: np.array([[np.nan if v is None else v for v in m.get(n, bos)] for n in N], dtype=float) for var, m in groups.items()}
+
+
+ZORUNLU = ("temperature_2m", "precipitation", "temperature_850hPa")
+
+
+def tam_uyeler(out: dict[str, dict]) -> dict[str, dict]:
+    """Zorunlu alanlarından biri, en dolu üyenin %80'inden azını taşıyan üye bütün noktalardan çıkarılır: yarım üye "kar yok" oyu vermesin."""
+    kal = None
+    for r in out.values():
+        for v in ZORUNLU:
+            if v in r["data"]:
+                n = np.isfinite(r["data"][v]).sum(axis=1)
+                q = n >= 0.8 * max(n.max(), 1)
+                if kal is None:
+                    kal = q
+                elif len(kal) == len(q):
+                    kal = kal & q
+    if kal is None or kal.all():
+        return out
+    return {k: {**r, "data": {v: a[kal] for v, a in r["data"].items()}} for k, r in out.items()}
 
 
 ARSIV_HATA: set[str] = set()   # bu çalıştırmada arşivden alınamayanlar (günlüğe yazılır)
@@ -54,13 +72,13 @@ def load(model: str, points: list[Point] = POINTS, forecast_days: int = 16,
     """Her nokta için {times, data{var: [üye, saat]}} döner. Çok noktalı istekler parçalara bölünür."""
     if model in arsiv.MODELS:
         try:
-            return arsiv.load(model, points, forecast_days, variables, six_hourly, tz)
+            return tam_uyeler(arsiv.load(model, points, forecast_days, variables, six_hourly, tz))
         except FetchError as e:
             ARSIV_HATA.add(str(e))
     out: dict[str, dict] = {}
     for i in range(0, len(points), CHUNK):
         out.update(_load_chunk(model, points[i:i + CHUNK], forecast_days, variables, six_hourly, tz))
-    return out
+    return tam_uyeler(out)
 
 
 def _load_chunk(model: str, points: list[Point], forecast_days: int, variables: list[str],

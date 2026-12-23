@@ -43,7 +43,7 @@ def six_hourly(rec: dict, toplam: np.ndarray | None = None) -> tuple[list[dateti
     ts, t, p = rec["times"], rec["data"][VARS[0]], rec["data"][VARS[1]] if toplam is None else toplam
     if len(ts) > 1 and ts[1] - ts[0] >= timedelta(hours=6):
         return ts, t, p
-    ix = [i for i, x in enumerate(ts) if x.hour % 6 == 3]
+    ix = [i for i, x in enumerate(ts) if x.hour % 6 == 3 and i >= 5]          # ilk dilim altı saatin tamamını içermiyorsa atılır
     pr = np.stack([p[:, max(0, i - 5):i + 1].sum(axis=1) for i in ix], axis=1)
     return [ts[i] for i in ix], t[:, ix], pr
 
@@ -66,12 +66,15 @@ def kar_yagisi(d: dict[str, np.ndarray]) -> np.ndarray:
     return np.where(ok, np.nan_to_num(d["precipitation"]), 0.0)
 
 
-def kar_ozeti(ts: list[datetime], k: np.ndarray) -> dict:
-    """k[üye, an] mm → {kar: her anda kar yağdıran üye sayısı, karg: {gün: o gün kar yağdıran üyelerin sıra numaraları}}"""
+def kar_ozeti(ts: list[datetime], k: np.ndarray, saatlik: tuple | None = None) -> dict:
+    """k[üye, an] mm; saatlik: (anlar, [üye, an] mm) verilirse gün payları ondan, takvim gününün kendi saatleriyle hesaplanır.
+    → {kar: her anda kar yağdıran üye sayısı, karg: {gün: o gün kar yağdıran üyelerin sıra numaraları}}"""
     v = k >= KAR
-    gun = np.array([t.date().isoformat() for t in ts])
-    return {"kar": [int(x) for x in v.sum(axis=0)],
-            "karg": {str(g): [int(i) for i in np.flatnonzero(v[:, gun == g].any(axis=1))] for g in dict.fromkeys(gun)}}
+    T, K = saatlik or (ts, k)
+    gun = np.array([(t - timedelta(hours=1)).date().isoformat() for t in T])          # damga, biten aralığın sonudur
+    q = lambda g: np.nan_to_num(K[:, gun == g]).sum(axis=1) >= KAR if saatlik else v[:, gun == g].any(axis=1)
+    G = {t.date().isoformat() for t in ts}
+    return {"kar": [int(x) for x in v.sum(axis=0)], "karg": {str(g): [int(i) for i in np.flatnonzero(q(g))] for g in dict.fromkeys(gun) if g in G}}
 
 
 def kar_cumlesi(recs: list[dict], today: date) -> str:
@@ -241,7 +244,8 @@ def build(today: date) -> dict:
         try:
             rec = ensemble.load(code, forecast_days=n)[MAIN_POINT.key]          # kar tahminiyle aynı istek: önbellekten gelir
             ts, t, p = six_hourly(rec)
-            k = six_hourly(rec, kar_yagisi(rec["data"]))[2]
+            kh = kar_yagisi(rec["data"])
+            k = six_hourly(rec, kh)[2]
         except (FetchError, KeyError) as e:
             errs.append(f"{ad}: {e}")
             continue
@@ -250,7 +254,7 @@ def build(today: date) -> dict:
         ts, t, p = [ts[i] for i in keep], t[ok][:, keep], np.nan_to_num(p[ok][:, keep])
         k = np.nan_to_num(k[ok][:, keep])
         days[key] = daily(ts, t, p, today)
-        recs.append({"key": key, "ad": ad, "uye": len(t), "t0": ts[0].isoformat(timespec="hours"), "t": _ints(t, 10), "p": _ints(p, 10), **kar_ozeti(ts, k),
+        recs.append({"key": key, "ad": ad, "uye": len(t), "t0": ts[0].isoformat(timespec="hours"), "t": _ints(t, 10), "p": _ints(p, 10), **kar_ozeti(ts, k, (rec["times"], kh[ok])),
                      "ana": main_run(op, ts), "anaad": "ana koşu" if op else None})
         if key == "gem":                                 # GEM'de üye 0, bozulmamış kontrol koşusudur
             recs[-1].update(ana=recs[-1]["t"][0], anaad="kontrol koşusu")

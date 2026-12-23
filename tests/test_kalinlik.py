@@ -3,7 +3,7 @@ from havadrm.analysis import hourly, uzman
 
 def test_tutma_sicaklikla_azalir():
     v = [hourly.tutma(t) for t in (-8, -2, 0, 1, 2, 4)]
-    assert v == sorted(v, reverse=True) and v[0] < 1.2 and .9 < v[2] < 1 and v[-1] < .05
+    assert v == sorted(v, reverse=True) and v[0] < 1.2 and 1 < v[2] < 1.15 and v[-1] < .05
 
 
 def test_aralik_tahmini_icerir():

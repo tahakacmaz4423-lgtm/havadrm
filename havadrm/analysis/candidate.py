@@ -79,7 +79,7 @@ def _describe(lo: int, hi: int, peak: int, days: list[dict], comp: list[dict], w
             yok.append(f"Yağış olasılığı düşük: {pct(wet)}.")
         if sea >= 0.2:
             var.append(f"Karadeniz etkili kar koşulu olasılığı {pct(sea)}.")
-    gate, reach = top("outbreak", "p_gate"), top("outbreak", "p_reach")
+    gate, reach = top("outbreak", "p_gate"), top("outbreak", "p_reach_ist")
     if gate >= 0.2:
         var.append(f"Kuzeyden soğuk hava girişi olasılığı {pct(gate)}, Türkiye'ye ulaşması {pct(reach)}.")
     elif any(d.get("outbreak") for d in ds):
@@ -89,7 +89,7 @@ def _describe(lo: int, hi: int, peak: int, days: list[dict], comp: list[dict], w
         var.append(f"Öncesinde Avrupa'da blok olasılığı {pct(blk)}: batılı ılık akışı keser.")
     for w in (rep.get("weeks") or []):
         if w["start"] <= pk["date"] <= w["end"]:
-            txt = (f"ECMWF 46 günlük tahminine göre {_aralik(w['start'], w['end'])} haftasında en az bir kar günü olasılığı "
+            txt = (f"ECMWF 46 günlük tahmininin basınç ve sıcaklığından benim hesabıma göre {_aralik(w['start'], w['end'])} haftasında en az bir kar günü olasılığı "
                    f"{pct(w['p'])}, normali {pct(w['base'])}.")
             if w["p"] >= 1.1 * w["base"]:
                 var.append(txt)
@@ -171,7 +171,7 @@ def _describe_week(ix: list[int], comp: list[dict], rep: dict) -> dict:
                                                          else "normal düzeyde")))
     var, yok = [], []
     if ec:
-        txt = f"ECMWF 46 günlük tahminine göre bu hafta en az bir kar günü olasılığı {pct(hp)}, normali {pct(hbase)}."
+        txt = f"ECMWF 46 günlük tahmininin basınç ve sıcaklığından benim hesabıma göre bu hafta en az bir kar günü olasılığı {pct(hp)}, normali {pct(hbase)}."
         if hp >= 1.1 * hbase:
             var.append(txt)
         elif hp <= 0.9 * hbase:

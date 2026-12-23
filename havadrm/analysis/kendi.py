@@ -91,12 +91,13 @@ def birlestir(P: list[dict], k: dict | None = None) -> dict[str, np.ndarray]:
 
 
 def kuvvetlenme(p: list[float]) -> float:
-    """Bir gün içinde karın bir ara hafiften kuvvetliye (havalimanı ölçüsüyle orta ya da yoğun) dönme olasılığı.
+    """Kar beklenen günde en az bir saatin orta ya da yoğun (havalimanı ölçüsü) geçme olasılığı; önce hafif yağması şart değildir.
 
-    p: kar beklenen saatlerin orta_kar olasılıkları. Saatini söylemek zordur, gününü söylemek daha kolaydır: 18 kışta (ERA5) öğrenildi,
-    son 4 kışın gerçek tahminlerinde sınandı (`araclar/siddet_olcum.py`)."""
+    p: kar beklenen saatlerin orta_kar olasılıkları. Saatini söylemek zordur, gününü söylemek daha kolaydır: 18 kışta (ERA5) öğrenildi ve
+    dışarıda bırakılan kışlarda sınandı (beceri 0,41). Gerçek tahminlerde yalnız 7 fırtına var (beceri 0,13; aralığı sıfırı içerir), yani
+    orada henüz kanıtlanmadı (`araclar/siddet_olcum.py`)."""
     q = float(np.clip(1 - np.prod(1 - np.clip(np.nan_to_num(np.asarray(p, float)), 0, .99)), 1e-3, .999)) if len(p) else 0.0
-    return float(sig(-0.719 + 0.657 * np.log(q / (1 - q)))) if q else 0.0
+    return float(sig(-0.803 + 0.711 * np.log(q / (1 - q)))) if q else 0.0
 
 
 KAR = ("hafif kar", "kar", "yoğun kar", "çok yoğun kar")

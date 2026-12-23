@@ -167,6 +167,11 @@ def load(now: datetime | None = None, kod: str = "ist") -> list[Frame]:
     age = (now - times[-1]).total_seconds() / 60
     if age > MAX_AGE_MIN:
         raise FetchError(f"MGM radarı güncel değil (son kare {age:.0f} dakika önce)")
+    if age < -STEP_MIN:
+        raise FetchError(f"MGM radarının saati ileride ({-age:.0f} dakika)")
+    ayni = sum(a[0] == b[0] for a, b in zip(got, got[1:]))
+    if ayni > 2:                                       # yinelenen kareler hareketi durmuş gösterir, kare saatleri de tutmaz
+        raise FetchError(f"MGM radarı aynı kareyi yineliyor ({ayni} kez)")
     raw = np.stack([decode(np.asarray(Image.open(io.BytesIO(b)).convert("RGB"))) for b, _ in got])
     return [Frame(t, z) for t, z in zip(times, clean(raw))]
 

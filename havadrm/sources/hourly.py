@@ -56,7 +56,10 @@ def _archive(points: list[Point]) -> dict[str, dict[str, dict[datetime, dict]]]:
     def at(m, v, i):
         t, a = raw[(m, v)]
         ok = np.isfinite(a[i])
-        return np.interp(hrs, t[ok], a[i][ok], left=np.nan, right=np.nan) if ok.any() else np.full(len(hrs), np.nan)
+        if ok.sum() < 2:
+            return np.full(len(hrs), np.nan)
+        j = np.clip(np.searchsorted(t[ok], hrs), 1, ok.sum() - 1)                # 6 saatten uzun boşluk doldurulmaz
+        return np.where(t[ok][j] - t[ok][j - 1] <= 6, np.interp(hrs, t[ok], a[i][ok], left=np.nan, right=np.nan), np.nan)
 
     def rain(m, i):                              # [t, t+1) saatinin yağışı: t+1'i içeren dönemden
         t, a = raw[(m, "precipitation")]

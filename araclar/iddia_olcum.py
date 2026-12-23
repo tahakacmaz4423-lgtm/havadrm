@@ -38,7 +38,7 @@ def taban(v, n, haric):
 
 if __name__ == "__main__":
     d = Path(sys.argv[1] if len(sys.argv) > 1 else ".cache/subx")
-    g = np.random.default_rng(0)
+    g, g0 = np.random.default_rng(0), np.random.default_rng(1)
     for model in ("GEFS", "GEM"):
         R = kayit(d, model)
         print(f"\n{model}: {len(R)} rapor; üyelerin kar günü sıklığı {np.mean([k[:, :30].mean() for _, k in R]):.3f}")
@@ -86,3 +86,19 @@ if __name__ == "__main__":
                 if g[0].month in (12, 1, 2) and all(x in snow for x in g) and max(k[:, i:i + 3].any(1).mean() for i in range(a, b - 1)) < .3:
                     n, kar = n + 1, kar + any(snow[x] for x in g)
             print(f"{model} {a}–{b}. gün 'kar yok' iddiası: {n} rapor, {n - kar} tanesi doğru (%{100 * (n - kar) / max(n, 1):.0f})")
+    # uygulamadaki dönemlerle aynı: her dönemin kendi en karlı 3 günü (senaryo.kademe); iki modelin raporları birlikte
+    print("\ndönem | en çok üye payı | rapor | dönemde kar yağmadı | takvim tek başına (öteki kışlar)")
+    R = [(s, k) for model in ("GEFS", "GEM") for s, k in kayit(d, model)]
+    for a, b in ((1, 5), (6, 9), (10, 15)):
+        S = []
+        for s, k in R:
+            g = [s + timedelta(i) for i in range(a, b + 1)]
+            if s.month in (12, 1, 2) and k.shape[1] > b and all(x in snow for x in g):
+                S.append((max(k[:, i:i + 3].any(1).mean() for i in range(a, b - 1)), not any(snow[x] for x in g), 1 - taban(g[0], b - a + 1, s.year + (s.month > 7)), s.year + (s.month > 7)))
+        S = np.array(S, float)
+        for lo, hi in ((0, .15), (.15, .3), (.3, .6), (.6, 1.01)):
+            q = (S[:, 0] >= lo) & (S[:, 0] < hi)
+            if q.sum() >= 8:
+                K = np.unique(S[q, 3])
+                B = [np.concatenate([S[q & (S[:, 3] == y), 1] for y in g0.choice(K, len(K))]).mean() for _ in range(500)]
+                print(f"  {a:2}–{b:2} | %{100 * lo:.0f}–{100 * min(hi, 1):.0f} | {q.sum():3d} | %{100 * S[q, 1].mean():.0f} [%90: {100 * np.quantile(B, .05):.0f}–{100 * np.quantile(B, .95):.0f}] | %{100 * S[q, 2].mean():.0f}")

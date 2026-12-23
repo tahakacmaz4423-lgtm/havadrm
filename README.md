@@ -48,7 +48,7 @@ ERA5 1991–2026 kar günü listesi `havadrm/data/era5_istanbul_snow.json` dosya
 | AO, NAO, PNA (tahmin) | NOAA CPC, GEFS 31 üye, 15 gün | Güncel rejim ve belirsizlik bandı |
 | MJO | BoM Wheeler–Hendon RMM | Faz/genlik, 12 gün gecikmeli etki |
 | Polar vorteks | GFS 10 hPa rüzgarı, 60°K'de 24 boylam (Open-Meteo) | SSW / zayıf vorteks tespiti |
-| İstanbul ensemble | ECMWF IFS ENS 0.25° (51 üye) + NCEP GEFS 0.5° (31 üye) | Gün gün kar olasılığı |
+| İstanbul ensemble | ECMWF IFS ENS 0.25° (50 üye) + NCEP GEFS 0.5° (31 üye) | Gün gün kar olasılığı |
 | Saatlik hava | Kendi modelimiz; girdisi ECMWF, ICON-EU, GFS, ARPEGE'nin ham atmosfer alanları | İlçe bazında 72 saat |
 | Florya'da anlık ölçüm | MGM "Son Gözlemler" sayfası (tarayıcıyla açılır, yaklaşık 5 dakikada bir yenilenir); olmazsa Atatürk Havalimanı METAR'ı | Şimdi sekmesi, Florya'nın saatlik sıcaklığını ölçüme yaslama |
 | Havalimanı gözlemi | METAR (IEM arşivi): LTBA, LTFJ, LTFM | Saatlik modelin karnesi, gerçekleşen kar |
@@ -93,7 +93,7 @@ sıcaklığının 1991–2020 normalinden sapmasını 2,5° ızgarada (90° K �
 
 1979–2025 NCEP/NCAR yeniden analizi ve ERA5 kar günleriyle (desen: 1991–2020) sınandı (`araclar/desen_egitim.py`):
 
-- **Bölgesel basınç deseni** (`analysis/systems.py`): Türkiye–Balkan oluğu, Balkan soğuğu, Kuzey Denizi–Hazar farkı (NCP), Britanya–Norveç sırtı. Desen bilindiğinde günlük ve haftalık beceri normale göre +0,35 ve +0,31 (kışlar dışarıda bırakılarak). Desenin kendisi ECMWF/GEFS üyelerinden ve 46 günlük ECMWF EC46'dan alınır. EC46 ağırlığı geçmiş tahminlerle sınanmadı.
+- **Bölgesel basınç deseni** (`analysis/systems.py`): Türkiye–Balkan oluğu, Balkan soğuğu, Kuzey Denizi–Hazar farkı (NCP), Britanya–Norveç sırtı. Desen bilindiğinde günlük ve haftalık beceri normale göre +0,35 ve +0,32 (normal, ölçek ve katsayılar sınanan kış görülmeden). Desenin kendisi ECMWF/GEFS üyelerinden ve 46 günlük ECMWF EC46'dan alınır. EC46 ağırlığı geçmiş tahminlerle sınanmadı.
 - **İskandinavya bloğu**: Türkiye 1–10 gün sonra 1,4°C soğur; kar günü 1–10 gün sonra 1,49, 10–20 gün sonra 1,37 kat.
 - **Kutup rüzgarının yavaşlaması**: AO 10–20 gün sonra düşer, ama Türkiye 20–40 gün sonra ortalama 1°C **ılık** geçer (kar günü 0,93 kat). Gösterilir, olasılığı değiştirmez.
 - **MJO**: faz 7–8'den 20–40 gün sonra kar günü 1,19 kat, faz 5–6'dan sonra 0,91 kat.
@@ -114,7 +114,8 @@ Uygulama her zaman bir **potansiyel tarih** verir (`analysis/candidate.py`): en 
    - yerde tutan kar (yüzey sıcaklığı ≤ 0.5°C),
    - 850 hPa rüzgar yönü,
    - deniz etkili kar koşulu: SST − T850 ≥ 13°C ve 850 hPa ≤ −8°C, rüzgar KKB–DKD sektöründe ve ≥ 5 m/s, günde ≥ 6 saat.
-   "Yeterli soğuk" eşiği havalimanı gözlemleriyle ölçüldü (`araclar/esik_olcum.py`, 2005–2022, 34 654 yağışlı saat):
+   "Yeterli soğuk" eşiği havalimanı ve meteoroloji istasyonu gözlemleriyle ölçüldü (`araclar/esik_olcum.py`, 2005–2022, Kasım–Mart, 5 istasyon, 34 654 yağışlı saat).
+   Kesin sınır değildir; olasılık hesabında kullanılmaz, "soğuk yeterli mi" göstergesi ve diyagram içindir:
 
    | 850 hPa | kar | karışık | yağmur |
    |---|---|---|---|
@@ -131,7 +132,7 @@ Uygulama her zaman bir **potansiyel tarih** verir (`analysis/candidate.py`): en 
    değiştirmez: 29 kışlık (3516 gün) kış-dışarıda-bırak doğrulamada taban orana göre beceri katmadılar
    (Brier beceri skoru −0.002, %95 GA −0.006…+0.003).
 4. **Birleştirme:** `p = w·ensemble + (1−w)·normal`.
-   - `w`, 1. günde 0.97'dir ve 15. güne kadar 0.60'a iner; 16–35. günlerde (yalnız GEFS) 0.35'tir.
+   - `w`, 1. günde 0.97, 13. günde 0.67, 14. günde 0.45, 15. günde 0.30, 16. günden sonra 0.10'dur (`report.py`); basınç deseni yarım ağırlıkla katılır. ECMWF +14. günde biter, +15. gün GEFS ve GEM'indir.
    - Potansiyel penceresi: 3 günlük ortalama olasılık normalin en az 1.5 katı ve en az %12.
 5. **Gerekçe:** Her gün için destekleyen (+) ve sınırlayan (−) etkenler Türkçe olarak yazılır.
 6. **Kutup dinamiği:**
@@ -149,7 +150,7 @@ python -m pytest -q
 ## Uzman tahmini (`forecast/snow` → `uzman`)
 
 `analysis/uzman.py` yeni bir olasılık hesaplamaz; raporun ölçülmüş sayılarını bir tahmincinin sırasıyla okur: hüküm → büyük resim ve soğuğun
-yolu → altı koşul (blok, soğuğun Karadeniz'in kuzeyine inmesi, İstanbul üzerinde soğuk, soğukla aynı gün yağış, Karadeniz bandı, yerde tutacak
+yolu → altı koşul (blok, soğuğun Karadeniz'in kuzeyine inmesi, İstanbul üzerinde soğuk, soğukla aynı üyede ve aynı saatlerde yağış, Karadeniz bandı, yerde tutacak
 soğuk) → dönem dönem beklenti → güven → nerede yanılabileceği → fikrini neyin değiştireceği. Koşullar kar bekleniyorsa o döneme, beklenmiyorsa ilk 10 güne bakar.
 
 ## Uzak haftalarda hareket (`havadrm/analysis/hareket.py`)
@@ -162,11 +163,12 @@ Eşikler 2000–2019'un 257 eski tahmininden (`araclar/hareket_olcum.py`), sına
 
 | Mesafe | İşaret verilen düzen kuruldu (olağanı) | Kar |
 |---|---|---|
-| 8–14. gün | %33–51 (%14–20) | puan ≥ 6: %57, puan 0: %16 (normal %25); 4–5 puan sınavda karı artırmadı |
+| 8–14. gün | %33–51 (%14–20) | puan ≥ 6: %57 (37 hafta), puan 0: %16 (normal %25) |
 | 15–21. gün | %20–37 (%14–19) | söylemiyor |
 | 22. günden sonra | ilk ölçümde seçilenler sınavda tutmadı | söylemiyor; yalnız izlenir |
 
-Sıklıklar iki ölçümün birleşimidir; puanı 6 ve üstü olan yalnız 37 hafta var. Haber, puanı iki rapor üst üste yüksek kalan ve ECMWF'nin karşı çıkmadığı yakın hafta için bir kez gider.
+Tablo iki ölçümün **birleşimidir**, bağımsız sınav değildir. Yalnız sınavda (78 tahmin, 8–14. gün): puan ≥ 6 yalnız 4 hafta, 2'sinde kar (normal %35); 4–5 puan 14 hafta, %14;
+1–3 puan %11; puan 0 %26. Düzenlerin kendisi sınavda da olağanının 2–6 katı sıklıkta kuruldu; kar için puanın işe yaradığı bağımsız olarak kanıtlanmadı. Haber, puanı iki rapor üst üste yüksek kalan ve ECMWF'nin karşı çıkmadığı yakın hafta için bir kez gider.
 
 ## Geçmiş kar provası (`araclar/prova.py`)
 
@@ -174,14 +176,14 @@ Sıklıklar iki ölçümün birleşimidir; puanı 6 ve üstü olan yalnız 37 ha
 
 | Söylediği | Tutan |
 |---|---|
-| "Kar geliyor" | 21 iddianın 18'i |
+| "Kar geliyor" | 18 iddianın 16'sı |
 | "Kar bekliyorum" | 8 iddianın 5'i |
-| "Kar ihtimali ciddi" | 4 iddianın 2'si |
-| "Kar beklemiyorum" | 5 seferin 5'inde kar yağmadı |
+| "Kar ihtimali ciddi" | 6 iddianın 3'ü |
+| "Kar beklemiyorum" | 6 seferin 6'sında kar yağmadı |
 
-Günlük olasılığın hatası (Brier; küçük iyi) ve takvim normalininki: 1–3. gün 0,07 / 0,17, 4–7. gün 0,08 / 0,23, 8–15. gün 0,13 / 0,15. Yani 8. günden sonra kazanç azdır.
+Günlük olasılığın hatası (Brier; küçük iyi) ve takvim normalininki: 1–3. gün 0,06 / 0,17, 4–7. gün 0,08 / 0,24, 8–15. gün 0,13 / 0,15. Yani 8. günden sonra kazanç azdır.
 Tarihler karlı dönemlerin çevresinden seçildiği için tutma oranları normal bir kıştakinden iyimserdir. Şubat 2024'ten önce ECMWF, hiçbirinde GEM ve radar yoktur.
-Bir olayın raporları birbirine bağlıdır; 38 rapor 38 bağımsız sınav değildir.
+Bir olayın raporları birbirine bağlıdır; 38 rapor 38 bağımsız sınav değildir. Prova, dosyaların o sabah saat 08:41'de yayımlanmış olup olmadığını bilemez; arşivde yayın saati yok.
 
 ## Radar arşivi (`havadrm/radar_arsiv.py`)
 
@@ -213,7 +215,7 @@ yalnız en yatkın haftayı gösterir.
 Yakında kar yoksa başlık bunu söyler; uzak dönem için tarih ve yüzde değil, haftaların hareketi yazılır (aşağıda).
 Kar gelen üyelerden soğuğun şiddeti, yolu, kar miktarı, o günlerin haritası ve varsa öncü işaret çıkarılır; öteki üyeler karşı senaryodur.
 Her iddianın yanında aynı yöntemin 1999–2020 kışlarındaki isabeti yazar (`araclar/iddia_olcum.py`): üyelerin %60'ı buluşunca 1–5 gün önceden ≈ 8/10,
-6–9 gün önceden ≈ 8/10; 10. günden sonra ≈ 4/10. 16. günden sonrası takvimden iyi değil: uzak tarih "hedef" diye sunulmaz. ECMWF bu sınamada yoktur. İddialar `history`de saklanır, Karne'de sonuçlanır.
+6–9 gün önceden ≈ 8/10 (GEFS ve GEM'in yeniden tahminleri; kar: yer sıcaklığı ≤ 2° ve yağış ≥ 1 mm, yani uygulamanın kar hesabının sadesi); 10. günden sonra ≈ 4/10. 16. günden sonrası takvimden iyi değil: uzak tarih "hedef" diye sunulmaz. ECMWF bu sınamada yoktur. İddialar `history`de saklanır, Karne'de sonuçlanır.
 
 ## Kendi saatlik modelimiz (`havadrm/analysis/kendi.py`)
 
@@ -225,31 +227,32 @@ Sınav: her kış, o kış eğitimde yokken tahmin edildi.
 
 | Sınav | Yeni model | Önceki kural |
 |---|---|---|
-| Gerçek model tahminleri, 4 kış: yağış becerisi | 0,57 | 0,48 |
-| Gerçek model tahminleri, 4 kış: kar becerisi | 0,52 | 0,39 |
+| Gerçek model tahminleri, 3 kış ve 2026/27'nin 23 Aralık'a kadarı: yağış becerisi | 0,57 | 0,48 |
+| Aynısı, kar becerisi | 0,52 | 0,39 |
 | 2005–2022 (ERA5 atmosferi), 18 kış: kar becerisi | 0,60 | 0,38 |
 | 5° altında yağarken yağmur/kar ayrımı | %91 | %80 |
 
-Kar dediği 532 saatin 379'unda kar ya da sulu kar yağdı; kar yağan 533 saatin 337'sini yakaladı. Sınırlar: arşivdeki model tahminleri kısa vadelidir
-(yaklaşık ilk gün), 2. ve 3. günün becerisi daha düşük olacaktır; kar şiddetinin saati zayıf tutar (aşağıda);
+Eşikler de sınanan kış görülmeden seçildi. Kar dediği 500 saatin 372'sinde kar ya da sulu kar yağdı; kar yağan 533 saatin 331'ini yakaladı. Sınırlar: arşivdeki model
+tahminleri kısa vadelidir (kaç saat önceden oldukları kayıtlı değil), 2. ve 3. günün becerisi daha düşük olacaktır; kar şiddetinin saati zayıf tutar (aşağıda);
 ilçe farkları gözlemle doğrulanmamıştır.
 
-Şiddet (`araclar/siddet_olcum.py`): son 4 kışın gerçek tahminlerinde önceki sürüm 539 kar saatinin yalnız 13'üne "kar yağışı", hiçbirine "yoğun" diyordu
-(gerçekte 71 ve 4); "şiddetli yağmur"u ise 44 saat yerine 310 saat söylüyordu. Düzeltilince "kar yağışı ve üstü" 69 saat söylenir; tam saatinde %20, ±3 saat içinde %83 tutar
-(rastgele %48). Saat yerine gün sorulunca kuvvetlenme (orta ya da yoğun kar) öngörülebilir: 18 kışta beceri 0,38, hiç görülmemiş 4 kışın gerçek tahminlerinde 0,14 (53 gün).
-"Yoğun kar" ayrı olarak doğrulanamadı: 4 kışta yalnız 3 gün var ve söylenen 8 saatin hiçbiri tutmadı. Çevre noktaları, 700 hPa nemi, kararsızlık gibi ek alanlar denendi, kazanç vermedi.
+Şiddet (`araclar/siddet_olcum.py`): katsayılar ve eşikler sınanan kış görülmeden. "Kar yağışı ve üstü" 116 saat söylendi, 69 saat oldu; tam saatinde %17, ±3 saat içinde %72 tuttu
+(rastgele %48). "Şiddetli yağmur" 45 saat söylendi, 44 saat oldu (tam saatinde %16, ±3 saatte %51). Kar beklenen günde en az bir saatin orta ya da yoğun geçmesi daha iyi bilinir:
+18 kışta (ERA5, 328 istasyon günü, 72 fırtına) beceri 0,41 (%90 aralığı 0,31–0,50). Gerçek tahminlerde yalnız 50 istasyon günü ve **7 fırtına** var: beceri 0,13 (−0,12…+0,23), yani
+orada kanıtlanmadı. "Yoğun kar" doğrulanamadı: 3 olay var ve söylenen 16 saatin hiçbiri tutmadı. Çevre noktaları, 700 hPa nemi, kararsızlık gibi ek alanlar kazanç vermedi.
 
-Yerde tutan kar (`hourly.tutma`): 1 mm kar suyu 0°'de 0,95; 1°'de 0,6; 2°'de 0,2 cm kalınlık bırakır. Atatürk, Sabiha Gökçen, Sarıyer ve
-Kartal'ın ölçülmüş kar kalınlığıyla sınandı (`araclar/kalinlik_olcum.py`, 15 kış, 586 gün, her kış dışarıda):
+Yerde tutan kar (`hourly.tutma`): 1 mm kar suyu 0°'de 1,1; 1°'de 0,6; 2°'de 0,1 cm kalınlık bırakır. Atatürk, Sabiha Gökçen, Sarıyer ve
+Kartal'da 24 saatlik **net örtü artışıyla** sınandı (`araclar/kalinlik_olcum.py`, 339 gün; iki uçtaki kalınlığı da bildirilmiş günler, sınanan kış hiçbir aşamada görülmeden):
 
 | | Yeni | Önceki oran |
 |---|---|---|
-| Ortalama hata | 1,50 cm | 1,73 cm |
-| "5 cm ve üstü" deyince tuttu | %68 | %52 |
-| 5 cm ve üstü olduğunda önceden demişti | %27 | %35 |
+| Ortalama hata | 1,53 cm | 1,83 cm |
+| "5 cm ve üstü" deyince tuttu | %69 | %42 |
+| 5 cm ve üstü olduğunda (27 gün) önceden demişti | %33 | %37 |
 
-15 kışın 12'sinde daha iyi; kazanç 0,24 cm (%90 aralığı 0,12–0,33). İlçe satırındaki aralık (0,4×−2 … 1,2×+3), ölçülen değeri günlerin
-%79'unda içerdi. Sınırlar: atmosferin çoğu ERA5'tir, yani tahmin hatası içermez; 15 cm'nin üstünde örnek azdır; aralık günlük toplamlarla ölçüldü.
+Kazanç 0,30 cm ama %90 aralığı sıfırı içerir (−0,07…+0,47); 13 kışın 6'sında daha iyi. İlçe satırındaki aralık (0,4×−2 … 1,2×+3), ölçülen değeri günlerin
+%83'ünde içerdi. Sınırlar: kar beklenen 250 gün, kalınlığın bir ucu bildirilmediği için dışarıda kaldı; atmosferin çoğu ERA5'tir, yani tahmin hatası içermez;
+büyük karların üçte ikisi önceden söylenemedi; aralık bir günden uzun toplamlarda ve ara erimede sınanmadı.
 
 Denendi, eklenmedi: Karadeniz bandının yerini düzeltmek. Bant saatlerinde model kıyıya fazla (%51 dedi, %46 oldu), güneye az (%36 dedi, %43 oldu)
 yağış veriyor; ama düzeltme doğru yeri seçme oranını havalimanlarında %67,9'dan yalnız %68,1'e çıkardı (%90 aralığı −1,3…+1,8 puan). Yüksek
@@ -290,7 +293,7 @@ Yalnız yer isabetine bakılırsa görüntüyü olduğu gibi kaydırmakla aynı 
 
 ARPEGE'nin yağış alanıyla harmanlamak denendi, yer isabetini düşürdüğü için eklenmedi (60. dakikada beceri 0,46 → 0,38; dört bölge, tek gün).
 
-Saatlik tahminde radarın payı bu beceriyle azalır, kalanı kendi modelimizindir: 12. dakikada %61, 1. saatte %44, 2. saatte %40, 3. saatte %36.
+Saatlik tahminde radarın payı bu beceriyle azalır, kalanı kendi modelimizindir: 12. dakikada %61, 1. saatte %44, 2. saatte %40, 3. saatte %36; radarın görmediği dakikalar modelindir. İki saatten sonrası sınanmadığı için varış saati söylenmez, karede "sınanmadı" yazar.
 Sınırlar: sınav tek bir günün (23.12.2026) yağmurudur, kar yok; 120 dakikanın ötesi ölçülmedi; iki becerinin ölçüldüğü yer ve zaman farklı olduğundan pay yaklaşıktır.
 Karadeniz bandının bulunması yalnız yapay bantlarla sınandı.
 

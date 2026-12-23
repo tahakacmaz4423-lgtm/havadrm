@@ -171,7 +171,7 @@ def gelen_cumle(g: dict) -> str:
     if g["pay"] < 0.6:
         return f"Türkiye'ye havanın nereden geleceği belirsiz: üyelerin yalnız %{round(100 * g['pay'])} kadarı benzer yönü gösteriyor."
     ne = {-1: "Bu hava İstanbul'un mevsim normalinden soğuk", 1: "Bu hava İstanbul'un mevsim normalinden ılık", 0: "Bu hava İstanbul'un mevsim normaline yakın"}[g["c"]]
-    return f"Hava Türkiye'ye ağırlıkla {YON[g['yon']]}, {g['ad']} tarafından geliyor. {ne}. {pay}"
+    return f"Haftalık ortalama akış Türkiye'ye ağırlıkla {YON[g['yon']]}, {g['ad']} yönünden. {ne}. {pay}"
 
 
 def oklar(u, v, t: np.ndarray, dag: np.ndarray, uzak: list | None = None, n: int = 3) -> list[dict]:

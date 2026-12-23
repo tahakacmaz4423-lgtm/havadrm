@@ -8,20 +8,20 @@ from .commentary import _t, _tarih, pct
 STATES = ("tamam", "yaklaşıyor", "uzak", "veri yok")
 
 
-KISA = {"vorteks": "kutup vorteksi zayıfladı", "sibirya": "Sibirya yükseği batıya uzandı", "kirim": "Kırım kapısı", "balkan": "Balkan kapısı",
+KISA = {"vorteks": "kutup vorteksi zayıfladı", "sibirya": "Sibirya yükseğinin batıya uzanması bekleniyor", "kirim": "Kırım kapısı", "balkan": "Balkan kapısı",
         "istanbul": "İstanbul üzerinde yeterli soğuk", "karadeniz": "Karadeniz bandı"}
 
 
 def _olasi(ad: str, x: tuple) -> str:
     """"en çok %0" yerine düz söz"""
-    return f"{ad} beklenmiyor" if x[0] < .01 else f"{ad} olasılığı en çok {pct(x[0])} ({_tarih(x[1])})"
+    return f"{ad} beklenmiyor" if x[0] <= 0 else f"{ad} olasılığı en çok {pct(x[0])} ({_tarih(x[1])})"
 
 
 def ozet(steps: list[dict]) -> str:
-    """Tek cümle: ne oluştu, ne eksik, o yüzden ne bekleniyor."""
+    """Tek cümle: ne bekleniyor, ne eksik. Bunlar bugünkü gözlem değil, tahmindeki en elverişli günlerdir."""
     S = {s["key"]: s["state"] for s in steps}
-    blok = next((s["name"] for s in steps if s["key"] == "blok"), "blok")
-    on = [f"{blok} kuruldu" if k == "blok" else KISA[k] for k in ("blok", "sibirya") if S.get(k) == "tamam"]
+    blok, gun = next(((s["name"], s.get("date")) for s in steps if s["key"] == "blok"), ("blok", None))
+    on = [f"{blok} bekleniyor{f' ({_tarih(gun)})' if gun else ''}" if k == "blok" else KISA[k] for k in ("blok", "sibirya") if S.get(k) == "tamam"]
     kapi = [KISA[k] for k in ("kirim", "balkan") if S.get(k) == "tamam"]
     if S.get("istanbul") == "tamam":
         return "Soğuk İstanbul'a ulaşıyor" + (" ve Karadeniz bandı da kurulabilir." if S.get("karadeniz") == "tamam" else "; kar için yağışın aynı saatlere denk gelmesi gerekiyor.")
@@ -29,10 +29,12 @@ def ozet(steps: list[dict]) -> str:
         return f"{' ve '.join(kapi)} açılıyor, yani soğuk yola çıktı; ama İstanbul üzerinde henüz kar için yeterli soğuk görünmüyor."
     yakin = [KISA[k] for k in ("kirim", "balkan") if S.get(k) == "yaklaşıyor"]
     eksik = f"{yakin[0]} henüz tam açılmadı" if yakin else "soğuğu bize getirecek kapılar (Kırım ve Balkanlar) kapalı"
+    if any(S.get(k) == "veri yok" for k in ("blok", "kirim", "balkan", "istanbul")):
+        return "Kar koşullarının bir bölümünün verisi alınamadı; bu raporda kar var ya da yok demiyorum."
     if on:
-        t = " ve ".join(on)
-        return f"{t[0].upper() + t[1:]}, yani ilk koşul{'lar' if len(on) > 1 else ''} hazır. Ama {eksik}; o yüzden yakında kar beklemiyorum."
-    return f"Henüz ilk koşullar bile oluşmadı: batılı akışı kesecek bir blok yok ve {eksik}. O yüzden yakında kar beklemiyorum."
+        t = "; ".join(on)
+        return f"{t[0].upper() + t[1:]}, yani ilk koşul{'lar' if len(on) > 1 else ''} oluşabilir. Ama {eksik}; o yüzden yakında kar beklemiyorum."
+    return f"Tahminlerde ilk koşullar bile yok: batılı akışı kesecek bir blok görünmüyor ve {eksik}. O yüzden yakında kar beklemiyorum."
 
 
 def _best(days: list[dict], lo: int, hi: int, f, high: bool = True):
@@ -88,19 +90,19 @@ def build(rep: dict) -> dict:
     k = _best(days, 0, 12, ob("p_ne"))
     kt = _best(days, 0, 12, ob("kirim_t850"), high=False)
     add("kirim", "Kırım (kuzeydoğu kapısı)", 46.0, 34.0, "2–5 gün önce", "850 hPa −10°C altı ve rüzgar kuzey–doğu arası", k,
-        _state(k and k[0], .15, .35), f"{_olasi('Kapının açılma', k) if k[0] >= .01 else 'Kapı kapalı'}; en soğuk {_t(kt[0])}" if k else "Veri alınamadı",
+        _state(k and k[0], .15, .35), f"{_olasi('Kapının açılma', k) if k[0] > 0 else 'Kapı kapalı'}; en soğuk {_t(kt[0])}" if k else "Veri alınamadı",
         "İstanbul'un en kuvvetli karları genelde bu kapıdan gelir.")
 
     n = _best(days, 0, 12, ob("p_nw"))
     nt = _best(days, 0, 12, ob("balkan_t850"), high=False)
     add("balkan", "Romanya–Bulgaristan (Balkan kapısı)", 44.5, 26.0, "1–3 gün önce", "850 hPa −8°C altı ve rüzgar kuzeybatı–kuzeydoğu arası", n,
-        _state(n and n[0], .15, .35), f"{_olasi('Kapının açılma', n) if n[0] >= .01 else 'Kapı kapalı'}; en soğuk {_t(nt[0])}" if n else "Veri alınamadı",
+        _state(n and n[0], .15, .35), f"{_olasi('Kapının açılma', n) if n[0] > 0 else 'Kapı kapalı'}; en soğuk {_t(nt[0])}" if n else "Veri alınamadı",
         "Soğuk hava Trakya'ya buradan girer.")
 
     c = _best(days, 0, 10, ens("p_cold"))
     ct = _best(days, 0, 10, ens("t850_min_mean"), high=False)
     add("istanbul", "İstanbul üzeri (1500 m)", 41.01, 28.98, "0–3 gün önce", "850 hPa −8°C altı, üyelerin en az yarısında", c,
-        _state(c and c[0], .25, .50), f"{f'En çok {pct(c[0])} ({_tarih(c[1])})' if c[0] >= .01 else 'Hiçbir üyede yok'}; en soğuk ortalama {_t(ct[0])}" if c else "Veri alınamadı",
+        _state(c and c[0], .25, .50), f"{f'En çok {pct(c[0])} ({_tarih(c[1])})' if c[0] > 0 else 'Hiçbir üyede yok'}; en soğuk ortalama {_t(ct[0])}" if c else "Veri alınamadı",
         "Yağışın kar olarak inmesi için gereken soğuk.")
 
     e = _best(days, 0, 10, ens("p_sea_effect"))

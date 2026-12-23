@@ -1,8 +1,9 @@
 """Kar kalınlığı ölçümü: saatlik modelin "yerde kaç cm tutar" hesabı, dört istasyonun ölçülmüş kar kalınlığıyla kıyaslanır.
 
   python araclar/model_indir.py && python araclar/kalinlik_olcum.py        # ilk seferinde ≈ 2 dk; girdiler .cache/egitim
-Gözlem: NOAA Global Hourly, 06 UTC kar kalınlığı (AJ1); hedef, bir günde artan kalınlık. Atmosfer: 2010–2022 ERA5, 2023/24'ten sonra dört
-modelin ortalaması. Katsayılar (`hourly.tutma`) her seferinde bir kış dışarıda bırakılarak sınanır.
+Gözlem: NOAA Global Hourly, 06 UTC kar kalınlığı (AJ1); hedef, 24 saatte yerdeki örtünün net artışı (yağan karın toplamı değil). Günün iki ucunda da
+kalınlık bildirilmiş olmalı; bildirilmemiş kalınlık sıfır sayılmaz (açıkça bildirilen sıfır sayılır). Atmosfer: 2010–2022 ERA5, 2023/24'ten sonra dört
+modelin ortalaması. Kar olasılıkları da katsayılar (`hourly.tutma`) da sınanan kışı görmemiş modelden gelir.
 """
 import csv
 import io
@@ -33,7 +34,7 @@ def indir(job):
         import httpx
         r = httpx.get(f"{ISD}/{y}/{k}99999.csv", timeout=90)
         f.write_text(r.text if r.status_code == 200 else "DATE\n")
-    kal, var = {}, set()
+    kal, var = {}, set()                                      # var: yağış ya da kalınlık bildirimi olan saatler (yalnız dışlananları saymak için)
     for r in csv.DictReader(io.StringIO(f.read_text())):
         t = datetime.fromisoformat(r["DATE"]).replace(tzinfo=UTC)
         a = (r.get("AJ1") or "").split(",")
@@ -82,7 +83,7 @@ def ornekler():
         for k, kal, var in ex.map(indir, [(k, y) for k in IST for y in range(2009, 2026)]):
             G[k][0].update(kal)
             G[k][1].update(var)
-    out = []
+    out, dis = [], []
 
     def ekle(k, y, h, w, T):
         kal, var = G[k]
@@ -90,23 +91,31 @@ def ornekler():
             t = int(h[i - 1]) + 1                             # gün: [t−24, t), t = 06 UTC
             if t % 24 != 6 or t not in var or not np.isfinite(w[i - 24:i] + T[i - 24:i]).all():
                 continue
-            a, b = kal.get(t, 0), kal.get(t - 24, 0)
+            if t not in kal or t - 24 not in kal:
+                x = kal.get(t, 0) - kal.get(t - 24, 0)
+                dis.append((w[i - 24:i].sum() >= .05, x))
+                continue
+            a, b = kal[t], kal[t - 24]
             if max(a, b) < 90 and (w[i - 24:i].sum() >= .05 or a > b):         # 90 cm üstü hatalı kayıt
                 out.append((y, max(a - b, 0), w[i - 24:i], T[i - 24:i]))
-    for k in IST:
-        for y in range(2010, 2023):
+    ESKI = me.eski_kislar()
+    for y in range(2010, 2023):
+        m = me.egit({}, ESKI[1], None, ESKI, ESKI[2]["kis"] != y)
+        for k in IST:
             h = np.arange(saat(y - 1, 11, 1, 6), saat(y, 4, 5, 6))
             a = era5(me.ST.index(k), h)
-            ekle(k, y, h, su(a["mm"], kendi.birlestir([kendi.puan(a)])), a["t"])
+            ekle(k, y, h, su(a["mm"], kendi.birlestir([kendi.puan(a, m)], m)), a["t"])
     H, K = me.saatler()
     A = [me.alanlar(m, H, sst(H)) for m in me.MODEL]
-    P = kendi.birlestir([kendi.puan(a) for a in A])
+    P = np.load(me.D / "sinama.npy", allow_pickle=True).item()["T"]
     mm, T = (np.nanmean([a[c] for a in A], 0) for c in ("mm", "t"))
     for k in IST:
         s = me.ST.index(k)
         for y in np.unique(K):
             q = np.where(K == y)[0]
             ekle(k, int(y), H[q], su(mm[s][q], {o: x[s][q] for o, x in P.items()}), T[s][q])
+    dis = np.array(dis, float)
+    print("kalınlığın iki ucundan biri bildirilmediği için dışlanan gün", len(dis), "| kar beklenen", int(dis[:, 0].sum()), "| eksik sıfır sayılsa 5 cm ve üstü artış olacak", int((dis[:, 1] >= 5).sum()))
     return out
 
 

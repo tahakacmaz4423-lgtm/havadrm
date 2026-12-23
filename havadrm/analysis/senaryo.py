@@ -23,8 +23,9 @@ from .commentary import GUN_VADESI, _aralik, _tarih, pct
 # (son vade, [(üye payı alt sınırı, geçmişte tutan pay)]): pencerede en az bir kar günü oldu mu
 ISABET = ((5, ((.6, .84), (.3, .41), (0, .04))), (9, ((.6, .78), (.3, .28), (0, .04))),
           (GUN_VADESI, ((.6, .40), (.3, .25), (0, .08))), (99, ((.6, .37), (.3, .25), (0, .22))))
-# "kar yok" iddiasının geçmişte doğru çıkan payı: (ilk gün, son gün, üye payı < %15 iken, %15–30 iken, modele hiç bakmadan)
-YOK = ((1, 5, .95, .64, .78), (1, 9, .91, .66, .68), (10, GUN_VADESI, .82, .73, .75))
+# dönemde hiç kar yağmayanların payı: (ilk gün, son gün, üye payı < %15 iken, %15–30 iken, modele hiç bakmadan); eski GEFS ve GEM tahminleri, aynı dönemler
+YOK = ((1, 5, .95, .64, .77), (6, 9, .92, .71, .79), (10, GUN_VADESI, .82, .72, .73))
+GEM_FROM = 4      # gün; GEM daha kısa vadede kar tahminine katkı vermedi (araclar/gem_kar_olcum.py)
 AD = {"gfs": "GFS", "ecmwf": "ECMWF", "gem": "GEM"}
 KOD = {"gfs": GEFS, "ecmwf": ECMWF, "gem": GEM}
 # bölge: (noktalar, yüksekken ne denir, alçakken ne denir)
@@ -50,14 +51,21 @@ def isabet(lead: int, pay: float) -> float:
 
 
 def uyeler(pts: dict, sst) -> dict[date, dict]:
-    """{gün: {kar: [üye] cm, t: [üye] en soğuk 850 hPa, yon, mm, deniz}}"""
+    """{gün: {kar: [üye] cm (en karlı nokta), nokta: [nokta, üye] cm, t: [üye] en soğuk 850 hPa, yon, mm, deniz}}"""
     pp = {k: snow.member_day_stats(v["times"], v["data"], sst) for k, v in pts.items()}
     m, out = pp[MAIN_POINT.key], {}
     for d, r in m.items():
         if all(d in x for x in pp.values()):
-            out[d] = {"kar": np.max([x[d]["snow_cm"] for x in pp.values()], axis=0), "t": r["t850_min"], "tort": r["t850_mean"], "mm": r["precip_mm"],
-                      "yon": r.get("wdir850"), "deniz": np.max([x[d]["sea_hours"] for x in pp.values()], axis=0) if "sea_hours" in r else None}
+            N = np.stack([x[d]["snow_cm"] for x in pp.values()])
+            out[d] = {"kar": N.max(axis=0), "nokta": N, "t": r["t850_min"], "tort": r["t850_mean"], "mm": r["precip_mm"],
+                      "yon": r.get("wdir850"), "deniz": np.max([x[d]["sea_hours"] for x in pp.values()], axis=0) if all("sea_hours" in x[d] for x in pp.values()) else None}
     return out
+
+
+def modeller(M: dict[str, dict], today: date, gunler: list[date]) -> dict[str, dict]:
+    """O günlerde sözü olan modeller; takvim (report) ile senaryo aynı listeyi kullanır."""
+    a, b = ((g - today).days for g in (gunler[0], gunler[-1]))
+    return {k: m for k, m in M.items() if (k == "gfs" or b <= GUN_VADESI) and (k != "gem" or a >= GEM_FROM)}
 
 
 def pay(M: dict[str, dict], gunler: list[date]) -> dict[str, float]:
@@ -66,8 +74,8 @@ def pay(M: dict[str, dict], gunler: list[date]) -> dict[str, float]:
 
 
 def _kapsar(m: dict, gunler: list[date]) -> bool:
-    """Model pencerenin en çok bir gününü (ufkunun sonu) eksik bırakabilir."""
-    return sum(d in m for d in gunler) >= max(len(gunler) - 1, 1)
+    """Model pencerenin her gününü vermeli: iki günle üç günlük oy kullanılmaz."""
+    return all(d in m for d in gunler)
 
 
 def ortak(p: dict[str, float]) -> float:
@@ -85,7 +93,7 @@ def sec(M: dict, today: date, base, lo: int, hi: int, n: int, w: float, haftalik
     best = None
     for i in range(lo, hi - n + 2):
         g = [today + timedelta(i + k) for k in range(n)]
-        p = pay(M, g)
+        p = pay(modeller(M, today, g), g)
         if not p or not (set(p) & {"gfs", "ecmwf"}):
             continue
         # kar günleri kümelenir: n günlük pencerenin normali bağımsız günlerden küçüktür (ERA5: 3 günde ≈ 1.9, 5 günde ≈ 2.6 bağımsız gün)
@@ -176,7 +184,7 @@ def tarif(M: dict, A: dict, w: dict, today: date) -> dict:
     kar = cat(lambda k: H[k])
     r = {"start": g[0].isoformat(), "end": g[-1].isoformat(), "ad": _aralik(g[0].isoformat(), g[-1].isoformat()), "lead": w["lead"], "pay": round(w["pay"], 3), "base": round(w["base"], 3),
          "isabet": isabet(w["lead"], w["pay"]), "uye": [n1, n], "m": {k: [int(H[k].sum()), len(H[k])] for k in H}}
-    toplam = cat(lambda k: np.sum([M[k][d]["kar"] for d in G[k]], axis=0))
+    toplam = cat(lambda k: np.sum([M[k][d]["nokta"] for d in G[k]], axis=0).max(axis=0))        # önce aynı noktanın günleri toplanır, sonra en karlı nokta seçilir
     soguk = cat(lambda k: np.min([M[k][d]["t"] for d in G[k]], axis=0))
     ort = cat(lambda k: np.mean([M[k][d]["tort"] for d in G[k]], axis=0))
     mm = cat(lambda k: np.sum([M[k][d]["mm"] for d in G[k]], axis=0))
@@ -218,11 +226,11 @@ def _yalniz(r: dict) -> str:
 
 
 def metin(r: dict, uzak: bool) -> list[dict]:
-    """Senaryonun başlıklı, kısa cümleleri."""
+    """Senaryonun başlıklı, kısa cümleleri. uzak: gün ve santimetre verilmez."""
     out = []
     n1, n = r["uye"]
     mod = " (" + ", ".join(f"{AD[k]} {a}/{b}" for k, (a, b) in r["m"].items()) + ")" if len(r["m"]) > 1 else ""
-    out.append({"b": "Kaç üye görüyor", "t": f"{_kac(r['uye'])} bu {(date.fromisoformat(r['end']) - date.fromisoformat(r['start'])).days + 1} günde kar yağdırıyor{mod}." + (f" En çok işaret edilen gün {_tarih(r['peak'])}." if n1 else "")})
+    out.append({"b": "Kaç üye görüyor", "t": f"{_kac(r['uye'])} bu {(date.fromisoformat(r['end']) - date.fromisoformat(r['start'])).days + 1} günde kar yağdırıyor{mod}" + (f"; modellerin ağırlığıyla {pct(r['pay'])}." if n1 and len(r["m"]) > 1 else ".") + (f" En çok işaret edilen gün {_tarih(r['peak'])}." if n1 and not uzak else "")})
     if n1:
         t = f"Kar gelen üyelerde 1500 metre {r['t'][1]:.0f}°C'ye iniyor (en sert üye {r['t'][0]:.0f}°C)."
         if r.get("yol") and r["yol"][0][1] > 0:
@@ -234,7 +242,8 @@ def metin(r: dict, uzak: bool) -> list[dict]:
         if r.get("harita"):
             out.append({"b": "O günlerin haritası", "t": "; ".join(f"{x['ad']}, normalden {'+' if x['m'] > 0 else '−'}{abs(x['m'])} m" for x in r["harita"]) + ". Kar gelen üyelerin ortak yanı bu; haritalar buna benzemeye başlarsa iddia güçlenir."})
         a, o, b, enc = r["cm"]
-        out.append({"b": "Ne kadar", "t": f"Kar gelen üyelerin ortası {o:.0f} cm, çoğu {a:.0f}–{b:.0f} cm arasında; en uç üye {enc:.0f} cm." if n1 >= 4 else f"Kar gelen üyelerde en çok {enc:.0f} cm. Bu kadar az üyeyle miktar konuşulmaz."})
+        if not uzak:                                           # 15. günden sonra miktar söylenmez
+            out.append({"b": "Ne kadar", "t": f"Kar gelen üyelerin ortası {o:.0f} cm, çoğu {a:.0f}–{b:.0f} cm arasında; en uç üye {enc:.0f} cm." if n1 >= 4 else f"Kar gelen üyelerde en çok {enc:.0f} cm. Bu kadar az üyeyle miktar konuşulmaz."})
     for x in r["oncu"]:
         esik = f"normalin {abs(x['esik'])} m {'üstü' if x['esik'] >= 0 else 'altı'}"
         out.append({"b": "Öncü işaret: " + _aralik(x["start"], x["end"]), "t": f"{x['ad']}. Üst hava haritasında (500 hPa) eşik {esik}. Kar gelen üyelerin {pct(x['kar'])} kadarında var, ötekilerin {pct(x['diger'])} kadarında. "
@@ -314,9 +323,9 @@ def build(today: date, sst, base, haftalik=lambda d: 1.0) -> dict:
     gun = []
     for i in range(34):
         d = today + timedelta(i)
-        p = pay(M if i <= GUN_VADESI else {k: v for k, v in M.items() if k == "gfs"}, [d])
+        p = pay(modeller(M, today, [d]), [d])
         if p:
-            gun.append({"date": d.isoformat(), "lead": i, "p5": round(ortak(p), 3), "n5": round(float(base(d)), 3)})
+            gun.append({"date": d.isoformat(), "lead": i, "m": sorted(p), "p5": round(ortak(p), 3), "n5": round(float(base(d)), 3)})
     # takip edilen haftaların kendi senaryosu (GEFS üyeleri, Pazartesi–Pazar)
     hafta, ge = {}, {k: v for k, v in M.items() if k == "gfs"}
     p0 = today + timedelta(GUN_VADESI + 1)
@@ -329,8 +338,8 @@ def build(today: date, sst, base, haftalik=lambda d: 1.0) -> dict:
             r = tarif(ge, A, {"g": gv, "p": p, "pay": ortak(p), "base": 0.0, "lead": (gv[0] - today).days}, today)
             hafta[g[0].isoformat()] = [x for x in metin(r, True) if x["b"] != "Tutmazsa ne olur" and not x["b"].startswith("Öncü")]
     kd = kademe(M, today, base)
-    for r in out.values():
-        r["ozet"] = _yalniz(r)
+    if "yakin" in out:                                        # uzak dönem için miktar ve yol söylenmez
+        out["yakin"]["ozet"] = _yalniz(out["yakin"])
     k = karar(out.get("yakin"), out.get("uzak"), kd)
     if k["hedef"] == "yakin" and "yakin" in out:
         k["ayrica"] = baska(gun, out["yakin"])

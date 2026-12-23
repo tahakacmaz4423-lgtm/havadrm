@@ -46,14 +46,14 @@ def radar_payi(m: float) -> float:
 
 
 def tutma(t: float) -> float:
-    """1 mm kar suyunun yerde kaç cm kar kalınlığı bıraktığı: 0°'de 0,95; 1°'de 0,6; 2°'de 0,2.
+    """1 mm kar suyunun yerde kaç cm kar kalınlığı bıraktığı: 0°'de 1,1; 1°'de 0,6; 2°'de 0,1.
 
-    Dört istasyonun ölçülmüş kar kalınlığından (`araclar/kalinlik_olcum.py`, 2010–2025)."""
-    return 1.16 / (1 + math.exp((t - 1.02) / 0.68))
+    Dört istasyonda 24 saatlik net örtü artışından (`araclar/kalinlik_olcum.py`, 2010–2025)."""
+    return 1.18 / (1 + math.exp((t - 1.02) / 0.44))
 
 
 def aralik(cm: float) -> list[int]:
-    """Günlük kar kalınlığı tahmini cm iken ölçülen değerin 10 günün yaklaşık 8'inde kaldığı aralık."""
+    """Kar kalınlığı tahmini cm iken ölçülen değerin 10 günün yaklaşık 8'inde kaldığı aralık. 24 saatlik artışla sınandı; daha uzun toplamda yaklaşıktır."""
     return [max(0, round(.4 * cm - 2)), round(3 + 1.2 * cm)]
 
 
@@ -71,14 +71,16 @@ def build(models: dict[str, dict[datetime, dict]], now: datetime, nowcast: list[
             seg = [r for r in nowcast if t <= radar_time + timedelta(minutes=r["m"]) < t + timedelta(hours=1)]
             seg = [r for r in seg if radar_time + timedelta(minutes=r["m"]) >= now - timedelta(minutes=15)]
             if seg:
-                rad = (_mean([r["r"] for r in seg]), max(r["p"] for r in seg), _mean([r["m"] for r in seg]))
+                # radarın saatin ne kadarını gördüğü: içinde bulunulan saatte kalan dakikalara, sonrakilerde 60 dakikaya göre
+                kalan = 60 - (now - t).total_seconds() / 60 if i == 0 else 60
+                rad = (_mean([r["r"] for r in seg]), max(r["p"] for r in seg), _mean([r["m"] for r in seg]), min(1.0, 10 * len(seg) / max(kalan, 10)))
         if P is None and rad is None:
             continue
         mm = _mean([max(0.0, r["mm"]) if r["mm"] is not None else None for r in rec.values()])      # yuvarlama eksi verebiliyor
         P = P or {o: float("nan") for o in kendi.OLAY} | {"yagis": 0.0, "karma": 0.0, "kar": 0.0}
         src = "model"
         if rad is not None:
-            w = radar_payi(rad[2]) if mm is not None else 1.0
+            w = radar_payi(rad[2]) * rad[3] if mm is not None else 1.0          # görmediği dakikalar modelin
             mm = w * rad[0] + (1 - w) * (mm or 0.0)
             P["yagis"] = w * rad[1] + (1 - w) * P["yagis"]
             src = "radar"

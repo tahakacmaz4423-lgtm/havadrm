@@ -7,6 +7,7 @@ kıyas, uygulamanın önceki sürümünün kuralıdır.
 import csv
 import json
 import sys
+from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -19,6 +20,7 @@ from havadrm.sources import marine, metar  # noqa: E402
 
 TUR = {"yok": 0, "yağmur": 1, "sulu kar": 2, "kar": 3, "dolu": 1}
 ST = list(metar.ISTASYON)
+AYLAR = (11, 12, 1, 2, 3)      # üst seviye alanı bu aylarda gözleme bakılmadan, kesintisiz indirildi (era5_indir.py)
 HAVA = np.array([k in IEM for k in ST])                         # havalimanları
 
 
@@ -41,6 +43,7 @@ def gozlem(H):
     tur, sid, tmp = np.full((len(ST), len(H)), -1), np.zeros((len(ST), len(H)), int), np.full((len(ST), len(H)), np.nan)
     yer = {int(h): i for i, h in enumerate(H)}
     for s, k in enumerate(ST):
+        G = defaultdict(list)
         for y in range(KISLAR[0] - 1, KISLAR[-1] + 1):
             f = D / f"g_{k}_{y}.csv"
             if not f.exists():
@@ -49,11 +52,12 @@ def gozlem(H):
                 i = yer.get((int(r[0]) - 1) // 60)
                 if i is None:
                     continue
-                t, q = TUR[r[1]], siddet(r)
-                tur[s, i] = max(tur[s, i], t) if {t, tur[s, i]} != {1, 3} else 2
-                sid[s, i] = max(sid[s, i], q)
+                G[i].append((r[1], siddet(r)))
                 if r[5]:
                     tmp[s, i] = float(r[5])
+        for i, R in G.items():
+            t, sid[s, i] = metar.ozetle(R)
+            tur[s, i] = TUR[t]
     return tur, sid, tmp
 
 
@@ -121,16 +125,14 @@ def eski_kislar():
     z = np.load(D / "era5.npz")
     h, U = z["h"], z["ust"]
     dizi = {v: {int(k.rsplit("_", 1)[1]): z[k] for k in z.files if k.startswith(v)} for v in ("temperature_2m", "dew_point_2m", "precipitation")}
-    sat = {}
+    sat = defaultdict(list)
     for s, k in enumerate(ST):
         for y in range(2005, 2023):
             f = D / f"g_{k}_{y}.csv"
             for r in csv.reader(f.open()) if f.exists() else ():
-                if (r[1] != "yok" or HAVA[s]) and r[5]:
-                    a = sat.setdefault((s, (int(r[0]) - 1) // 60), [0, 0])
-                    t = TUR[r[1]]
-                    a[0] = max(a[0], t) if {a[0], t} != {1, 3} else 2
-                    a[1] = max(a[1], siddet(r))
+                if (r[1] != "yok" or HAVA[s]) and r[5] and datetime.fromtimestamp(int(r[0]) * 60, timezone.utc).month in AYLAR:
+                    sat[s, (int(r[0]) - 1) // 60].append((r[1], siddet(r)))
+    sat = {k: (TUR[t], q) for k, R in sat.items() for t, q in [metar.ozetle(R)]}
     K = sorted(sat)
     s, t = np.array([k[0] for k in K]), np.array([k[1] for k in K])
     Z = [datetime.fromtimestamp(int(x) * 3600, timezone.utc) for x in t]
@@ -257,28 +259,39 @@ if __name__ == "__main__":
         sonuc[o + "_sinif"] = [int(q.sum()), int(y[q].sum()), round(float(y[q & s].mean()), 2), round(float(y[q].mean()), 3)]
         print(f"  {o:14s} n={q.sum()} olay={int(y[q].sum())} oran {y[q].mean():.3f} beceri {1 - np.mean((T[o][q] - y[q]) ** 2) / np.var(y[q] * 1.):.3f} eşik {esik[o]} | sınıf söylenince tuttu {y[q & s].mean():.2f}")
     # 2. sınama: gerçek model tahminleri, 2023/24'ten bu yana; o kış eğitimde yok
+    def gormeden(disi, kis):
+        """`kis` kışının olasılıkları; model `disi` kışlarının hiçbirini görmez"""
+        k = egit(A, HD, np.broadcast_to(~np.isin(KIS, disi), tur.shape), ESKI)
+        P = kendi.birlestir([kendi.puan({o: v[:, KIS == kis] for o, v in x.items()}, k) for x in A.values()], k)
+        return {o: P[o] for o in kendi.OLAY}
     T = {o: np.full(tur.shape, np.nan) for o in kendi.OLAY}
     for y in KISLAR:
-        k = egit(A, HD, np.broadcast_to(KIS != y, tur.shape), ESKI)
-        P = kendi.birlestir([kendi.puan(x, k) for x in A.values()], k)
-        for o in T:
-            T[o][:, KIS == y] = P[o][:, KIS == y]
+        for o, v in gormeden([y], y).items():
+            T[o][:, KIS == y] = v
     ch, fr = (np.nanmean(x, 0) for x in zip(*[eski_kural(x) for x in A.values()]))
     ok = HD["yagis"][1] & np.isfinite(T["yagis"]) & np.isfinite(ch * fr)
-    KK = np.broadcast_to(KIS, tur.shape)
+    KK, KK_ = np.broadcast_to(KIS, tur.shape), lambda q: np.broadcast_to(q, tur.shape)
     print("2) gerçek model tahminleri, havalimanları, saat", int(ok.sum()), "kar saati", int((tur == 3)[ok].sum()))
     sonuc["yagis_model"] = beceri("yağış", (tur >= 1) * 1., T["yagis"], ch, ok, KK)
     sonuc["kar_model"] = beceri("kar", (tur == 3) * 1., T["yagis"] * T["kar"], ch * fr, ok & np.isfinite(T["kar"]), KK)
-    esik["yagis"] = round(float(np.quantile(T["yagis"][ok], 1 - (tur[ok] >= 1).mean())), 3)
-    s = ok & (T["yagis"] >= esik["yagis"])
+    kes = lambda p, y: round(float(np.quantile(p, 1 - y.mean())), 3)
+    # sınanan kışın eşiği de öteki kışlardan: onların, hem kendileri hem sınanan kış eğitimde yokken bulunan olasılıklarından
+    yagan, sik = np.nanmean([x["mm"] for x in A.values()], 0) >= .05, np.zeros(tur.shape)
+    for y in KISLAR:
+        I = [(gormeden([y, z], z)["yagis"], z) for z in KISLAR if z != y]
+        sik[:, KIS == y] = kes(np.concatenate([p[ok[:, KIS == z]] for p, z in I]), np.concatenate([tur[:, KIS == z][ok[:, KIS == z]] >= 1 for _, z in I]))
+    print("  o kışı görmeden seçilen yağış eşikleri", {y: float(sik[0, KIS == y][0]) for y in KISLAR})
+    esik["yagis"] = kes(T["yagis"][ok], tur[ok] >= 1)
+    s = ok & (T["yagis"] >= sik) & (yagan | (T["yagis"] >= np.maximum(.5, sik)))          # canlı simgenin kuralıyla aynı (hourly.build)
     yg = s & (T["karma"] < .5)                              # yağmur şiddeti de gerçek tahminlerdeki sıklığa göre: ERA5 eşiği "şiddetli yağmur"u 7 kat fazla söyletiyordu
     for o, q in (("orta_yagmur", 2), ("yogun_yagmur", 3)):
         esik[o] = round(float(np.quantile(T[o][yg], 1 - ((tur == 1) & (sid >= q))[yg].mean())), 3)
     ks = s & (T["karma"] >= .5) & (T["kar"] >= .5)
     sonuc["saat"] = {"yagis": [int(s.sum()), int((tur[s] >= 1).sum()), int((tur[ok] >= 1).sum()), int((tur[s] >= 1).sum())],
                      "kar": [int(ks.sum()), int((tur[ks] >= 2).sum()), int((tur[ok] == 3).sum()), int((tur[ks] == 3).sum())]}
-    print("  saatlik ikon: dediği, tuttu, gerçekte, yakaladı", sonuc["saat"])
-    np.save(D / "sinama.npy", {"T": T, "tur": tur, "sid": sid, "ok": ok, "mm": np.nanmean([x["mm"] for x in A.values()], 0)}, allow_pickle=True)
+    sonuc["donem"] = {str(y): [str(gun[np.flatnonzero(ok.any(0) & (KIS == y))[-1]]), int((ok & KK_(KIS == y)).sum())] for y in KISLAR}
+    print("  saatlik ikon: dediği, tuttu, gerçekte, yakaladı", sonuc["saat"], "| kış: son gözlem, saat", sonuc["donem"])
+    np.save(D / "sinama.npy", {"T": T, "esik": sik, "tur": tur, "sid": sid, "ok": ok, "mm": np.nanmean([x["mm"] for x in A.values()], 0)}, allow_pickle=True)
     k = egit(A, HD, np.ones(tur.shape, bool), ESKI)
     k |= {"esik": esik, "sinama": sonuc}
     print({o: np.round(w, 2).tolist() for o, w in k["w"].items()}, k["ortak"])

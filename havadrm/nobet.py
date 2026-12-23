@@ -75,6 +75,8 @@ def tut(cikti: str, dakika: float = 105, aralik: float = 15) -> dict:
     bitis = time.monotonic() + 60 * dakika
     while True:
         p = S.get("pencere")
+        if p and simdi() >= datetime.fromisoformat(p["son"]):          # süresi geçmiş aralık: radar indirmeden biter
+            return {"files": [], "arsiv": [], "errors": [], "bildirim": None, "surdur": False}
         if p and simdi() < datetime.fromisoformat(p["bas"]):          # kar saati gelmedi: radar bile indirilmez
             kalan = (datetime.fromisoformat(p["bas"]) - simdi()).total_seconds()
             if kalan > bitis - time.monotonic():

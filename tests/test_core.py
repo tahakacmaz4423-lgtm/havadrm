@@ -598,7 +598,7 @@ def test_diyagram_saatlik_kayit_alti_saate_iner():
     ts = [datetime(2026, 12, 23) + timedelta(hours=i) for i in range(24)]
     rec = {"times": ts, "data": {"temperature_850hPa": np.arange(24.)[None], "precipitation": np.ones((1, 24))}}
     a, t, p = diyagram.six_hourly(rec)
-    assert [x.hour for x in a] == [3, 9, 15, 21] and t[0, 1] == 9 and p[0].tolist() == [4, 6, 6, 6]
+    assert [x.hour for x in a] == [9, 15, 21] and t[0, 0] == 9 and p[0].tolist() == [6, 6, 6]              # 03:00 dilimi eksik: atılır
 
 
 def test_gem_yariyi_paylasir_ve_ruzgarsiz_model_deniz_etkisini_bozmaz():
@@ -623,7 +623,7 @@ def _senaryo_uye(today, n, gun, kar_uye, kar_gun):
         k = np.zeros(n)
         if i in kar_gun:
             k[:kar_uye] = 5.0
-        out[today + timedelta(i)] = {"kar": k, "t": np.where(k > 0, -9.0, 2.0), "tort": np.where(k > 0, -8.0, 3.0), "mm": np.full(n, 4.0), "yon": np.full(n, 40.0), "deniz": np.full(n, 12.0)}
+        out[today + timedelta(i)] = {"kar": k, "nokta": k[None], "t": np.where(k > 0, -9.0, 2.0), "tort": np.where(k > 0, -8.0, 3.0), "mm": np.full(n, 4.0), "yon": np.full(n, 40.0), "deniz": np.full(n, 12.0)}
     return dict(out)
 
 
@@ -725,7 +725,7 @@ def test_saatlik_karne_vadeye_gore_sayar():
     obs = {"LTFM": {int(datetime.fromisoformat(s(5 + i // 24, i % 24) + ":00+00:00").timestamp() // 3600): ("kar", 1) if i in (3, 30) else ("yok", 0) for i in range(48)}}
     R = [[s(5 + i // 24, i % 24), .5, .5, "k1" if i in (3, 4) else ""] for i in range(72)]
     k = karne.saat_karne(obs, [{"saat": {"LTFM": R}}, {"p": {}}])
-    assert k["1"] == {"n": 24, "yagis": [2, 1, 1, 1], "kar": [2, 1, 1, 1]} and k["2"]["kar"] == [0, 0, 1, 0] and k["3"]["n"] == 0
+    assert k["1"] == {"n": 24, "yagis": [2, 1, 1, 1], "kar": [2, 1, 1, 1], "brier": [.25, .25]} and k["2"]["kar"] == [0, 0, 1, 0] and k["3"]["n"] == 0
 
 
 def test_florya_olcumu_mgm_satiri_ve_yedek(monkeypatch):
@@ -832,7 +832,7 @@ def test_hareket_haberi_iki_rapor_ister_ve_bir_kez_gider():
 # --- uzman tahmini, takip özeti, kar nöbeti ------------------------------------------------
 
 def _uzman_gun(gun, i, **k):
-    e = {"t850_min_mean": k.get("t", 0.0), "p_cold": k.get("c", 0.0), "p_precip": k.get("y", .4), "p_sea_effect": k.get("s", 0.0), "t2_min_mean": k.get("t2", 6.0),
+    e = {"t850_min_mean": k.get("t", 0.0), "p_cold": k.get("c", 0.0), "p_precip": k.get("y", .4), "p_soguk_yagis": min(k.get("c", 0.0), k.get("y", .4)), "p_sea_effect": k.get("s", 0.0), "t2_min_mean": k.get("t2", 6.0),
          "wdir850": k.get("yon", 200.0), "model_spread": .1, "p_snow_point": {"merkez": .2, "sile": .6}}
     return {"date": (gun + timedelta(i)).isoformat(), "lead": i, "p": k.get("p", .02), "base": .1, "ens": e, "block": {"p_block": k.get("b", .1)},
             "outbreak": {"p_gate": k.get("k", 0.0), "sh_west": 1030.0}}
@@ -846,7 +846,7 @@ def test_uzman_tahmini_kar_yokken_asil_eksigi_soyler():
     D = {m["ad"]: m["durum"] for m in u["malzeme"]}
     assert D["Kuzeyde engelleyici yüksek (blok)"] == "tamam" and D["İstanbul üzerinde yeterli soğuk"] == "eksik" and len(D) == 6
     assert "Asıl eksik" in " ".join(u["ozet"]) and "soğuk bizim tarafa akmıyor" in " ".join(u["neden"])
-    assert "10'da 9" in u["guven"] and [d["ad"] for d in u["donem"]] == ["İlk 3 gün", "4–7. gün", "8–15. gün"]
+    assert "10'da 9" in u["guven"] and [d["ad"] for d in u["donem"]] == ["Bugün–2. gün", "3–6. gün", "7–15. gün"]
     assert uzman.build({"days": [{"date": t.isoformat(), "lead": 0}]}) == {}
 
 
@@ -866,8 +866,8 @@ def test_uzman_tahmini_kar_beklerken_nedeni_ve_riski_soyler():
 def test_takip_ozeti_ne_olustu_ne_eksik():
     from havadrm.analysis import watch
     s = lambda **k: [{"key": a, "name": "İskandinavya bloğu" if a == "blok" else a, "state": k.get(a, "uzak")} for a in ("vorteks", "blok", "sibirya", "kirim", "balkan", "istanbul", "karadeniz")]
-    assert watch.ozet(s(blok="tamam", sibirya="tamam")).startswith("İskandinavya bloğu kuruldu ve Sibirya yükseği batıya uzandı, yani ilk koşullar hazır. Ama")
-    assert "ilk koşullar bile oluşmadı" in watch.ozet(s()) and "yola çıktı" in watch.ozet(s(kirim="tamam")) and "ulaşıyor" in watch.ozet(s(istanbul="tamam"))
+    assert watch.ozet(s(blok="tamam", sibirya="tamam")).startswith("İskandinavya bloğu bekleniyor; Sibirya yükseğinin batıya uzanması bekleniyor, yani ilk koşullar oluşabilir. Ama")
+    assert "verisi alınamadı" in watch.ozet(s(kirim="veri yok")) and "ilk koşullar bile yok" in watch.ozet(s()) and "yola çıktı" in watch.ozet(s(kirim="tamam")) and "ulaşıyor" in watch.ozet(s(istanbul="tamam"))
 
 
 def test_kar_nobeti_yalniz_kar_varken_ve_bir_kez_haber():

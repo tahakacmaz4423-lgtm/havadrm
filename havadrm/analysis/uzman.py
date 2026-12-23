@@ -24,7 +24,7 @@ def _durum(v: float, sinir: float, tam: float) -> str:
 
 
 def _en(p: float, d: dict) -> str:
-    return "Hiçbir üyede yok" if p < .01 else f"En yüksek {pct(p)} ({_tarih(d['date'])})"
+    return "Hiçbir üyede yok" if p <= 0 else f"En yüksek {pct(p)} ({_tarih(d['date'])})"
 
 
 def _ust(ds: list[dict], part: str, k: str) -> tuple[float, dict | None]:
@@ -52,15 +52,12 @@ def malzeme(days: list[dict], lo: int, hi: int, sst: float | None) -> list[dict]
     if ens:
         c, cd = _ust(ens, "ens", "p_cold")
         t = min(ens, key=lambda d: _g(d["ens"], "t850_min_mean", 99))
-        ekle("İstanbul üzerinde yeterli soğuk", _durum(c, .25, .50), f"1500 metrede en düşük ortalama {_d(_g(t['ens'], 't850_min_mean', 99))} ({_tarih(t['date'])})", "−8° ve altı",
-             "Havalimanı gözlemlerinde −8'in altında yağışın çoğu kar, −7 ile −5 arasında çoğu yağmur ya da karla karışık.")
-        # yağışın soğukla aynı güne denk gelmesi gerekir
-        ayni = max(ens, key=lambda d: min(_g(d["ens"], "p_cold"), _g(d["ens"], "p_precip")))
-        gun = cd if c < .05 else ayni
-        y = _g(gun["ens"], "p_precip")
-        ekle("Soğukla aynı gün yağış", _durum(y if c >= .25 else min(y, .3) if c >= .1 else 0.0, .30, .50),
-             f"{_tarih(gun['date'])}: yağış {pct(y)}, soğuk {pct(_g(gun['ens'], 'p_cold'))}", "İkisi de en az %50",
-             "Yağmurdan sonra gelen soğuk kar getirmez; ikisi aynı güne denk gelmeli.")
+        ekle("İstanbul üzerinde yeterli soğuk", _durum(c, .25, .50), f"1500 metrede en düşük ortalama {_d(_g(t['ens'], 't850_min_mean', 99))} ({_tarih(t['date'])})", "Genellikle −8° ve altı",
+             "İstasyon gözlemlerinde −8'in altında yağışın çoğu kar, −7 ile −5 arasında çoğu yağmur ya da karla karışık.")
+        y, gun = _ust(ens, "ens", "p_soguk_yagis")
+        if gun:
+            ekle("Soğukla aynı anda yağış", _durum(y, .30, .50), _en(y, gun), "Üyelerin en az %50'si",
+                 "Aynı üyede, aynı saatlerde hem −8° hem en az 1 mm yağış olmalı. Yağmurdan sonra gelen soğuk kar getirmez.")
         s, sd = _ust(ens, "ens", "p_sea_effect")
         ekle("Karadeniz bandı", _durum(s, .20, .40), _en(s, sd),
              f"1500 metrede {_d(sea_effect_t850(sst))} altı ve kuzeydoğu rüzgarı" if sst is not None else "Soğuk hava ve kuzeydoğu rüzgarı",
@@ -101,8 +98,8 @@ def _neden(rep: dict, anomali: dict | None, ufuk: int) -> list[str]:
                 sebep.append(f"Bunu mümkün kılan, kuzeydeki blok ({pct(b)}, {_tarih(bd['date'])}): batıdan gelen ılık havanın önünü kesiyor.")
         else:
             if b >= .4:
-                sebep.append(f"Kuzeyde blok kuruluyor ({pct(b)}, {_tarih(bd['date'])}), bu ilk koşul. Ama soğuk bizim tarafa akmıyor: Kırım ve Balkan kapısı "
-                              + ("kapalı kalıyor." if k < .01 else f"en çok {pct(k)} olasılıkla açılıyor."))
+                sebep.append(f"Kuzeyde blok bekleniyor ({pct(b)}, {_tarih(bd['date'])}), bu ilk koşul. Ama soğuk bizim tarafa akmıyor: Kırım ve Balkan kapısı "
+                              + ("kapalı kalıyor." if k <= 0 else f"en çok {pct(k)} olasılıkla açılıyor."))
             else:
                 sebep.append(f"Kuzeyde batılı akışı kesecek bir blok yok (en çok {pct(b)}). Akış açık kaldıkça soğuk hava kutup çevresinde kalır, bize Atlantik havası gelir.")
             if sib >= 1035:
@@ -111,7 +108,7 @@ def _neden(rep: dict, anomali: dict | None, ufuk: int) -> list[str]:
             sebep.append("İstanbul'un 1500 metresinde rüzgar çoğu gün güneyden ve batıdan; bu hava ılıktır.")
         elif yon == "kuzey" and tm > T850_COLD:
             sebep.append("Rüzgar çoğu gün kuzeyden, ama getirdiği hava yeterince soğuk değil.")
-        sebep.append(f"Sonuç: 1500 metrede en soğuk gün {_tarih(t['date'])}, ortalama {_d(tm)}; kar için −8° gerekir." if tm > T850_COLD else
+        sebep.append(f"Sonuç: 1500 metrede en soğuk gün {_tarih(t['date'])}, ortalama {_d(tm)}; kar için genellikle −8° gerekir." if tm > T850_COLD else
                      f"Sonuç: 1500 metrede ortalama {_d(tm)} ({_tarih(t['date'])}); kar için gereken −8°'nin altına iniyor.")
         out.append(" ".join(sebep))
     S = {s["key"]: s for s in rep.get("signals") or []}
@@ -138,15 +135,15 @@ def _kisa(rep: dict, ufuk: int) -> list[dict]:
     if yakin:
         t = min(yakin, key=lambda d: _g(d["ens"], "t850_min_mean", 99))
         tm, (b, _), (k, kd) = _g(t["ens"], "t850_min_mean", 99), _ust(yakin, "block", "p_block"), _ust(yakin, "outbreak", "p_gate")
-        out.append({"d": "−", "t": f"Soğuk yetmiyor: 1500 metrede en düşük {_d(tm)} ({_tarih(t['date'])}), kar için −8° gerekir."} if tm > T850_COLD else
+        out.append({"d": "−", "t": f"Soğuk yetmiyor: 1500 metrede en düşük {_d(tm)} ({_tarih(t['date'])}), kar için genellikle −8° gerekir."} if tm > T850_COLD else
                    {"d": "+", "t": f"Soğuk yeterli: 1500 metre {_d(tm)} ({_tarih(t['date'])}), sınır −8°."})
         out.append({"d": "+", "t": f"Soğuğun yolu açılıyor: Kırım ya da Balkan kapısı {pct(k)} olasılıkla açık ({_tarih(kd['date'])})."} if k >= .35 else
-                   {"d": "−", "t": "Kuzeyde blok kuruluyor ama soğuk Karadeniz'e inmiyor." if b >= .4 else "Batıdan ılık hava geliyor; önünü kesecek bir blok yok."})
+                   {"d": "−", "t": "Kuzeyde blok bekleniyor ama soğuk Karadeniz'e inmiyor." if b >= .4 else "Batıdan ılık hava geliyor; önünü kesecek bir blok yok."})
     S = {s["key"]: s for s in rep.get("signals") or []}
     v, ao = (S.get("vortex") or S.get("polar") or {}).get("value"), (S.get("ao") or {}).get("value")
     if v is not None and (v > 35 or v < 20):
-        out.append({"d": "−", "t": f"Kutup rüzgarı güçlü ({v:.0f} m/s): kutup soğuğu yerinde duruyor."} if v > 35 else
-                   {"d": "+", "t": f"Kutup rüzgarı zayıf ({v:.0f} m/s): etkisi haftalar sonra görülebilir."})
+        out.append({"d": "−", "t": f"Kutup rüzgarı güçlü (10 hPa, {v:.0f} m/s): soğuk genelde kutup çevresinde kalır; tek başına kar kararı vermez."} if v > 35 else
+                   {"d": "+", "t": f"Kutup rüzgarı zayıf (10 hPa, {v:.0f} m/s): etkisi haftalar sonra görülebilir."})
     elif ao is not None:
         a = f"{ao:+.1f}".replace("-", "−").replace(".", ",")
         out.append({"d": "−" if ao > .5 else "+" if ao < -.5 else "·", "t": f"Kutup salınımı (AO) {a}: " + ("kutup soğuğu yerinde duruyor." if ao > .5 else "soğuk kuzeyden taşabiliyor." if ao < -.5 else "belirgin bir yönü yok.")})
@@ -157,6 +154,8 @@ def _donem(ad: str, ds: list[dict], gunluk: dict[str, dict], uzak: bool) -> dict
     ens = [d for d in ds if d.get("ens")]
     if not ens:
         return None
+    if len(ens) < len(ds):
+        ad += f" ({len(ens)}/{len(ds)} günün verisi var)"
     t = min(ens, key=lambda d: _g(d["ens"], "t850_min_mean", 99))
     en = max(ens, key=lambda d: _g(d, "p"))
     p, tm = _g(en, "p"), _g(t["ens"], "t850_min_mean", 99)
@@ -258,7 +257,7 @@ def _bakilacak(rep: dict, k: dict, today: date) -> list[dict]:
     hz = rep.get("hareket")
     if k.get("hedef") == "uzak" and hz and hz["haftalar"]:
         w = next((w for w in hz["haftalar"] if w["start"] == hz["ozet"]["hafta"]), None)
-        out.append({"t": "Uzak haftalarda", "ne": "Bir haftanın hareket puanı, o haftaya 8–14 gün kala 6'yı bulsun ve Avrupa modeli karşı çıkmasın. Geçmişte karı gerçekten artıran eşik bu."})
+        out.append({"t": "Uzak haftalarda", "ne": "Bir haftanın hareket puanı, o haftaya 8–14 gün kala 6'yı bulsun ve Avrupa modeli karşı çıkmasın. Eski tahminlerde kar bu eşikten sonra belirgin arttı."})
         r = {"start": w["start"]} if w else None
     if not r:
         return out
@@ -305,8 +304,8 @@ def build(rep: dict, anomali: dict | None = None, gecmis: list[dict] = ()) -> di
         if hz:
             ozet.append(f"{hz['ozet']['b']}. {hz['ozet']['t']}".strip())
     gun = {g["d"]: g for g in rep.get("gunluk") or []}
-    donem = [x for x in (_donem("İlk 3 gün", [d for d in days if 0 <= d["lead"] <= 2], gun, False), _donem("4–7. gün", [d for d in days if 3 <= d["lead"] <= 6], gun, False),
-                         _donem("8–15. gün", [d for d in days if 7 <= d["lead"] <= GUN_VADESI], {}, False)) if x]
+    donem = [x for x in (_donem("Bugün–2. gün", [d for d in days if 0 <= d["lead"] <= 2], gun, False), _donem("3–6. gün", [d for d in days if 3 <= d["lead"] <= 6], gun, False),
+                         _donem("7–15. gün", [d for d in days if 7 <= d["lead"] <= GUN_VADESI], {}, False)) if x]
     if hz and hz["haftalar"]:
         H = hz["haftalar"]
         donem.append({"ad": "Uzak haftalar", "gun": _aralik(H[0]["start"], H[-1]["end"]), "p": None, "uzak": True,

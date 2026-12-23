@@ -17,7 +17,7 @@ from ..config import POINTS, TZ, now_local
 from ..net import FetchError, fetch_json
 from ..sources import metar, om
 from .climatology import ARCHIVE_URL
-from .commentary import _aralik, pct
+from .commentary import _aralik, _tarih, pct
 
 DAYS = 120
 
@@ -67,19 +67,27 @@ def havalimani(today: date, gecmis: list[dict]) -> dict:
 
 
 def saat_karne(obs: dict[str, dict[int, tuple[str, int]]], gecmis: list[dict]) -> dict:
-    """{vade: {n, yagis: [söylenen, tutan, olan, yakalanan], kar: [...]}}; vade 1 = ilk 24 saat"""
-    out = {str(v): {"n": 0, "yagis": [0, 0, 0, 0], "kar": [0, 0, 0, 0]} for v in (1, 2, 3)}
+    """{vade: {n, yagis: [söylenen, tutan, olan, yakalanan], kar: [...], brier: [yağış, kar]}}; vade 1 = ilk 24 saat.
+
+    Vade, üretim anından (`an`; eski kayıtlarda ilk satırın saati) geçen süredir; listede eksik saat olması kaydırmaz."""
+    out = {str(v): {"n": 0, "yagis": [0, 0, 0, 0], "kar": [0, 0, 0, 0], "brier": [0.0, 0.0]} for v in (1, 2, 3)}
+    sa = lambda t: int(datetime.fromisoformat(t).timestamp() // 3600)
     for h in gecmis:
         for k, R in (h.get("saat") or {}).items():
-            for i, (t, _p, _k, sf) in enumerate(R):
-                s = int(datetime.fromisoformat(t + ":00+00:00").timestamp() // 3600)
-                o = obs.get(k, {}).get(s)
-                if o is None or i // 24 > 2:
+            bas = sa(h["an"]) if h.get("an") else min((sa(r[0] + ":00+00:00") for r in R), default=0)
+            for t, p, pk, sf in R:
+                s = sa(t + ":00+00:00")
+                o, v = obs.get(k, {}).get(s), (s - bas) // 24
+                if o is None or not 0 <= v <= 2:
                     continue
-                r = out[str(i // 24 + 1)]
+                r = out[str(v + 1)]
                 r["n"] += 1
+                for j, (q, ol) in enumerate(((p, o[0] != "yok"), (pk, o[0] == "kar"))):
+                    r["brier"][j] += ((q or 0.0) - ol) ** 2
                 for ad, de, ol in (("yagis", bool(sf), o[0] != "yok"), ("kar", sf[:1] in ("k", "s") and bool(sf), o[0] in ("kar", "sulu kar"))):
                     r[ad] = [a + int(b) for a, b in zip(r[ad], (de, de and ol, ol, de and ol))]
+    for r in out.values():
+        r["brier"] = [round(x / r["n"], 3) if r["n"] else None for x in r["brier"]]
     return out
 
 
@@ -125,11 +133,19 @@ def alert(new: dict, history: list[dict]) -> str | None:
     return None
 
 
+def _donem_ad(d: dict) -> str:
+    """{kışın yılı: [son gözlem günü, saat]} → "3 kış ve bu kışın 23 Aralık'a kadarki bölümü" """
+    tam = [y for y, (son, _) in d.items() if son >= f"{y}-03-25"]
+    yarim = next((son for y, (son, _) in d.items() if y not in tam), None)
+    t = f"Son {len(tam)} kış" if tam else "Geçmiş kışlar"
+    return t + (f" ve başlamış olan kışın {_tarih(yarim)} gününe kadarki bölümü" if yarim else "")
+
+
 def sinama() -> str:
     """Saatlik modelin eğitimde görmediği kışlardaki sınav sonucu, tek paragraf."""
     from . import kendi
-    s = kendi.katsayi()["sinama"]["saat"]
+    s, d = kendi.katsayi()["sinama"]["saat"], kendi.katsayi()["sinama"].get("donem") or {}
     y, k = s["yagis"], s["kar"]
-    return (f"Geçmiş kışlarla sınadım; her kış, model onu hiç görmeden tahmin edildi. Bir gün kala yağış dediği her 100 saatin {100 * y[1] / y[0]:.0f} tanesi yağışlı çıktı. "
+    return (f"{_donem_ad(d)} ile sınadım; her kış, model ve eşikleri o kışı hiç görmeden kuruldu. Sınama, modellerin arşivlenmiş kısa vadeli tahminleriyledir; kaç saat öncesinden olduğu bilinmiyor. Yağış dediği her 100 saatin {100 * y[1] / y[0]:.0f} tanesi yağışlı çıktı. "
             f"Kar dediği {k[0]} saatin {k[1]} tanesinde kar ya da sulu kar yağdı, kar yağan {k[2]} saatin {k[3]} tanesini yakaladı. "
             "Saatin şiddetini (hafif, orta, yoğun) tutturmak daha zor; şiddet ikonunu 3 saat ileri geri düşün.")

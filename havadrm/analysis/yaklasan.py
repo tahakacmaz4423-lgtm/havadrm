@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 import numpy as np
 
 from ..sources.hourly import local
+from ..config import T850_COLD
 from . import kendi
 from .hourly import aralik
 from .thermo import vector_mean_direction
@@ -37,14 +38,19 @@ def deniz_etkisi(m: dict[str, dict[datetime, dict]], sst: float, now: datetime, 
     if ust[1] < 0.05:
         ust = max(G, key=lambda g: g[2])                     # etki yok: en büyük sıcaklık farkının olduğu an
     bant = [g for g in G if g[1] >= BANT]
+    kar = [g for g in bant if g[5] <= T850_COLD]              # bant bulutu fark 13°'yi geçince kurulur; kar olması için ayrıca −8° gerekir
     out = {"guc": round(ust[1], 2), "fark": round(ust[2], 1), "an": ust[0].isoformat(), "yon": round(ust[3]), "ruzgar": round(ust[4] * 3.6),
            "t850": round(ust[5], 1), "sst": round(sst, 1), "saat": len(bant)}
     if bant:
         out |= {"bas": bant[0][0].isoformat(), "son": bant[-1][0].isoformat()}
         yer = ("en çok Çatalca, Arnavutköy ve Avrupa yakasının batısı alır" if 45 <= ust[3] < 200 else "bant şehrin tamamına girer, kuzey ilçeler daha çok alır"
                if ust[3] < 45 or ust[3] >= 350 else "en çok Boğaz'ın doğusu, Beykoz, Çekmeköy ve Şile alır")
-        out["metin"] = (f"Karadeniz bandı kurulabilir: {_an(bant[0][0])} ile {_an(bant[-1][0])} arasında {len(bant)} saat. Deniz {out['sst']:.0f}°, 1500 metre {out['t850']:.0f}°; "
-                        f"fark {out['fark']:.0f}°. Bu rüzgarda {yer}.")
+        Y = [np.mean([r[g[0]]["mm"] for r in m.values() if g[0] in r and r[g[0]].get("mm") is not None] or [np.nan]) for g in bant]
+        kuru = np.isfinite(Y).any() and np.nansum(Y) < .5
+        out["metin"] = (f"Karadeniz {'kar ' if kar else 'yağış '}bandı için koşullar {'uygun' if kar else 'var ama kar için ılık'}: {_an(bant[0][0])} ile {_an(bant[-1][0])} arasında {len(bant)} saat. Deniz {out['sst']:.0f}°, 1500 metre {out['t850']:.0f}°; "
+                        f"fark {out['fark']:.0f}°. Bu rüzgarda {yer}."
+                        + ("" if kar else " Kar için 1500 metrede genellikle −8° gerekir; bu bant yağmur ya da karla karışık getirir.")
+                        + (" Modeller o saatlerde belirgin yağış göstermiyor; bant çıkarsa radarda belli olur." if kuru else ""))
     else:
         neden = []
         if ust[2] < 13:
@@ -88,6 +94,9 @@ def build(ilceler: dict[str, dict], merkez: dict, sst: float, now: datetime) -> 
         a = min(L, key=lambda r: r["bas"])
         b = f"Kar {_an(datetime.fromisoformat(a['bas']))} civarı {a['name']} tarafından başlıyor"
         b += f"; yerde en çok {L[0]['name']} tutar, {L[0]['cm']:.0f} cm civarı." if L[0]["cm"] >= 1 else "; tutacak miktar görünmüyor."
+    elif not any(x["rows"] for x in ilceler.values()):
+        b = "72 saatin tahmini alınamadı; kar var ya da yok diyemiyorum."
     else:
-        b = "72 saat içinde hiçbir ilçede kar beklemiyorum." + (f" En yüksek saatlik kar olasılığı %{round(100 * pk)}." if pk >= .05 else "")
+        n = max(len(x["rows"][:72]) for x in ilceler.values())
+        b = f"{'72' if n >= 70 else n} saat içinde hiçbir ilçede kar beklemiyorum." + (f" En yüksek saatlik kar olasılığı %{round(100 * pk)}." if pk >= .05 else "")
     return {"var": bool(L), "baslik": b, "pk": round(pk, 2), "ilce": L, "deniz": deniz_etkisi(merkez, sst, now)}

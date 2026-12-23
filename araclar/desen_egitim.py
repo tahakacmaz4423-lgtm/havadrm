@@ -111,25 +111,41 @@ def main():
     sel = sel[sel < len(y) - 5]
     win = np.array([d.year + (d.month > 6) for d in days])[sel]
     out = {"source": "NCEP/NCAR yeniden analizi + ERA5 kar günleri, 1991–2020"}
+    kis_hep = np.array([d.year + (d.month > 6) for d in days])
+    ayri = {}                                                   # {kış: o kış hiç görülmeden kurulan desen}; araclar/vade_olcum.py bununla sınar
     for name, specs, n, target in (("daily", DAILY, 3, y), ("weekly", WEEKLY, 7, yw)):
         rec = {"smooth": n, "index": {}}
-        base_all = np.array([target[near(k) & era].mean() for k in range(365)])
-        cols = [np.ones(len(sel))]
-        for k, spec in specs.items():
-            raw = index(fields, spec)
-            clim = np.array([raw[near(d)].mean() for d in range(365)])
-            clim = np.array([clim[np.arange(d - 10, d + 11) % 365].mean() for d in range(365)])
-            a = smooth(raw - clim[doy], n)[sel]
-            rec["index"][k] = {"field": spec[0], "terms": spec[1], "sd": round(float(a.std()), 3),
-                               "clim": [round(float(v), 1) for v in clim]}
-            cols.append(a / a.std())
-        X, t, base = np.column_stack(cols), target[sel], base_all[doy[sel]]
-        off = np.log(base / (1 - base))
-        p = np.zeros(len(t))
+        ham = {k: index(fields, spec) for k, spec in specs.items()}
+
+        def hazirla(haric=None):
+            """Normal, ölçek ve kar sıklığı `haric` kışı görülmeden: (tasarım matrisi, kar sıklığı, [normal], [ölçek])"""
+            al = era & (kis_hep != haric)
+            yakin = [near(k) for k in range(365)]
+            base_all = np.array([target[q & al].mean() for q in yakin])
+            cols, C, SD, gor = [np.ones(len(sel))], [], [], win != haric
+            for raw in ham.values():
+                clim = np.array([raw[q & (kis_hep != haric)].mean() for q in yakin])
+                clim = np.array([clim[np.arange(d - 10, d + 11) % 365].mean() for d in range(365)])
+                a = smooth(raw - clim[doy], n)[sel]
+                SD.append(float(a[gor].std())), C.append(clim)
+                cols.append(a / SD[-1])
+            return np.column_stack(cols), base_all, C, SD
+        t = target[sel]
+        logit = lambda x: np.log(x / (1 - x))
+        p, base = np.zeros(len(t)), np.zeros(len(t))
         for q in np.unique(win):
             te = win == q
-            p[te] = 1 / (1 + np.exp(-(X[te] @ fit(X[~te], t[~te], off[~te]) + off[te])))
-        b = fit(X, t, off)
+            X, ba, C, SD = hazirla(q)
+            off = logit(ba[doy[sel]])
+            b = fit(X[~te], t[~te], off[~te])
+            p[te], base[te] = 1 / (1 + np.exp(-(X[te] @ b + off[te]))), ba[doy[sel]][te]
+            if name == "daily":
+                ayri[int(q)] = {"intercept": float(b[0]), "base": ba.tolist(), "index": {k: {"field": s[0], "terms": s[1], "sd": sd, "clim": c.tolist(), "coef": float(v)}
+                                                                                       for (k, s), sd, c, v in zip(specs.items(), SD, C, b[1:])}}
+        X, base_all, C, SD = hazirla()
+        for (k, spec), clim, sd in zip(specs.items(), C, SD):
+            rec["index"][k] = {"field": spec[0], "terms": spec[1], "sd": round(sd, 3), "clim": [round(float(v), 1) for v in clim]}
+        b = fit(X, t, logit(base_all[doy[sel]]))
         rec["spread"] = round(float((X[:, 1:] @ b[1:]).std()), 4)  # desen puanının iklimsel dağılımı
         rec["intercept"] = round(float(b[0]), 4)
         for k, v in zip(specs, b[1:]):
@@ -153,6 +169,7 @@ def main():
     clim = np.array([raw[near(d)].mean() for d in range(365)])
     out["isk"] = {"field": "z", "terms": spec[1], "sd": round(float(smooth(raw - clim[doy], 7)[sel].std()), 1),
                   "clim": [round(float(v), 1) for v in clim]}
+    Path(".cache/desen_ayri.json").write_text(json.dumps(ayri))
     (DATA / "desen.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")))
 
 

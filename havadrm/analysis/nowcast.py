@@ -28,6 +28,7 @@ from ..sources.hourly import local
 from .thermo import compass_tr, compass_uzun
 
 LEADS = list(range(10, 181, 10))   # dakika
+SINANAN = 120                      # dakika; ötesi gözlemle sınanmadı (araclar/radar_sinav.py): saat söylenmez
 RAIN_MIN = 0.1                     # mm/sa
 ESIK = 0.4                         # bu olasılığın üstü yağış sayılır; süre uzayıp olasılıklar düştükçe EN_AZ'a kadar iner
 EN_AZ = 0.25
@@ -301,9 +302,9 @@ def at_point(rate: np.ndarray, x: float, y: float, radius: float) -> tuple[float
 
 
 def csi(fc: np.ndarray, ob: np.ndarray, tol_px: int = 5) -> float | None:
-    """Yağış var/yok başarısı (5 km toleranslı kritik başarı indeksi, 0–1)."""
+    """Yağış var/yok başarısı (5 km toleranslı kritik başarı indeksi, 0–1). İkisi de kuruysa None; yalnız biri kuruysa puan sıfıra yakındır."""
     f, o = (fc >= RAIN_MIN) & IN_RANGE, (ob >= RAIN_MIN) & IN_RANGE
-    if o.sum() < 150 or f.sum() < 150:
+    if max(o.sum(), f.sum()) < 150:
         return None
     disk = np.hypot(*np.mgrid[-tol_px:tol_px + 1, -tol_px:tol_px + 1]) <= tol_px
     fd, od = ndi.binary_dilation(f, disk), ndi.binary_dilation(o, disk)
@@ -330,7 +331,8 @@ def hindcast(stack: np.ndarray, steer=None, hareket=motion) -> list[dict]:
 
 def interpret(frames: list[Frame], mv: dict, sim: dict[int, np.ndarray], checks: list[dict],
               centre: tuple[float, float], snow_now: bool = False) -> dict:
-    """Radarın sözel yorumu: nerede yağış var, nereye gidiyor, İstanbul'a ne zaman ulaşır."""
+    """Radarın sözel yorumu: nerede yağış var, nereye gidiyor, İstanbul'a ne zaman ulaşır. sim: `simulate`nin olasılıktan gelen alanları;
+    haritadaki temsilî kareler (`kareler`) burada kullanılmaz, yoksa varış saati rastgele dokuya bağlı olurdu."""
     last = frames[-1].dbz
     cx, cy = to_xy(*centre)
     dist = np.hypot(_XX - cx, _YY - cy) * KM_PER_PX
@@ -374,13 +376,15 @@ def interpret(frames: list[Frame], mv: dict, sim: dict[int, np.ndarray], checks:
     wet_now = (rain_rate(last)[disk] >= RAIN_MIN).mean() >= 0.15
     if wet_now:
         end = next((m for m in sorted(sim) if (sim[m][disk] >= RAIN_MIN).mean() < 0.08), None)
-        lines.append(f"Simülasyona göre yağış saat {_saat(frames[-1].time, end)} civarında İstanbul'dan uzaklaşır." if end
+        lines.append(f"Simülasyona göre yağış saat {_saat(frames[-1].time, end)} civarında İstanbul'dan uzaklaşır." if end and end <= SINANAN
+                     else "Simülasyona göre yağış en az iki saat daha sürer." if end
                      else "Simülasyona göre yağış önümüzdeki 3 saat boyunca aralıklı sürer.")
     elif eta:
         what = "daha yaygın yağış" if near.any() else "yağış"
-        lines.append(f"Simülasyona göre {what} saat {_saat(frames[-1].time, eta)} civarında İstanbul'a ulaşır.")
+        lines.append(f"Simülasyona göre {what} saat {_saat(frames[-1].time, eta)} civarında İstanbul'a ulaşır." if eta <= SINANAN else
+                     f"İki saatten sonra {what} İstanbul'a yaklaşabilir; bu kadar ilerisi sınanmadığı için saat vermiyorum.")
     elif e.any():
-        lines.append("Simülasyona göre önümüzdeki 3 saatte radardaki yağışlar İstanbul'a ulaşmaz.")
+        lines.append("Simülasyona göre önümüzdeki 2 saatte radardaki yağışlar İstanbul'a ulaşmaz.")
     if a_old > 300 or a_now > 300:
         ch = (a_now - a_old) / max(a_old, 100)
         if abs(ch) >= 0.25:
@@ -412,10 +416,10 @@ def _cevre(rate: np.ndarray, x: float, y: float, km: float = 8.0) -> float:
     return float(np.percentile(w, 90)) if w.size else 0.0
 
 
-def district_series(points: list, frames: list[Frame], sim: dict[int, np.ndarray], P: dict[int, np.ndarray], snow: bool = False,
+def district_series(points: list, frames: list[Frame], sim: dict[int, np.ndarray], P: dict[int, np.ndarray], kar=None,
                     kare: dict[int, np.ndarray] | None = None) -> dict[str, list[dict]]:
     """{ilçe: [{m(dakika), r, p, y}]}: şimdiden +180 dakikaya. r: yağarsa beklenen şiddet × yağış payı; y: yağış bekleniyor (1/0);
-    e: haritadaki karede 8 km çevrenin en kuvvetli onda biri"""
+    e: haritadaki karede 8 km çevrenin en kuvvetli onda biri. kar(ilçe anahtarı, dakika): o yerde o an yağış kar mı (yankı–şiddet bağıntısı değişir)"""
     now = rain_rate(frames[-1].dbz)
     out = {}
     for p in points:
@@ -426,7 +430,7 @@ def district_series(points: list, frames: list[Frame], sim: dict[int, np.ndarray
             if m:
                 pr = at_point(P[m], x, y, 2.0)[0]
             e = _cevre(now if m == 0 else (kare or sim)[m], x, y)
-            if snow:
+            if kar and kar(p.key, m):
                 r, e = kar_siddeti(r), kar_siddeti(e)
             rows.append({"m": m, "r": round(r, 2), "p": round(pr, 2), "y": int(r > 0 and (pr >= ESIK or m > 0 and at_point(sim[m], x, y, 2.0)[1] >= 0.5)), "e": round(e, 1)})
         out[p.key] = rows
@@ -467,10 +471,13 @@ def nokta_yorumu(ad: str, seri: list[dict], t0, now, satirlar: list[dict], tepe:
     out = {"ad": ad, "olas": round(olas, 2), "simdi": isl[0], "gelis": None, "sure": None, "tur": None, "tepe": tepe}
     if not any(isl) and olas >= .2:
         u = max(R, key=lambda r: r["p"])
+        if u["m"] > SINANAN:
+            out["metin"] = [f"{_ek(ad, 'e')} iki saatten sonra {tur(u['m']) or 'yağış'} uğrayabilir; olasılığı %{round(100 * olas)}. Bu kadar ilerisi sınanmadı, saat vermiyorum."]
+            return out
         out["metin"] = [f"{_ek(ad, 'e')} saat {_saat(t0, u['m'])} civarında {tur(u['m']) or 'yağış'} uğrayabilir; olasılığı %{round(100 * olas)}."]
         return out
     if not any(isl):
-        out["metin"] = [f"{_ek(ad, 'de')} saat {_saat(t0, R[-1]['m'])} öncesinde yağış görünmüyor."]
+        out["metin"] = [f"{_ek(ad, 'de')} saat {_saat(t0, min(R[-1]['m'], SINANAN))} öncesinde yağış görünmüyor."]
         return out
     i = isl.index(True)
     # kısa kesintiler aynı yağış sayılır: 20 dakikadan uzun ara bitirir
@@ -488,7 +495,8 @@ def nokta_yorumu(ad: str, seri: list[dict], t0, now, satirlar: list[dict], tepe:
     e = max(R[i:j + 1], key=lambda r: r.get("e", 0))              # çevrede daha kuvvetli çekirdek varsa söylenir: haritayla yazı ayrışmasın
     guc = intensity(e.get("e", 0), tur(e["m"]) == "kar")
     yakin = f", yakınında {guc}" if e.get("e", 0) > ust["r"] and guc != out["siddet"] else ""
-    L = [f"{_ek(ad, 'de')} şu an {ne} var." if isl[0] else f"{_ek(ad, 'e')} saat {_saat(t0, R[i]['m'])} civarında {ne} ulaşır."]
+    L = [f"{_ek(ad, 'de')} şu an {ne} var." if isl[0] else f"{_ek(ad, 'e')} saat {_saat(t0, R[i]['m'])} civarında {ne} ulaşır." if R[i]["m"] <= SINANAN else
+         f"{_ek(ad, 'e')} iki saatten sonra {ne} ulaşabilir; bu kadar ilerisi sınanmadı, saat vermiyorum."]
     L.append(f"{'En az ' + _saatlik(sure) if acik else 'Yaklaşık ' + _saatlik(sure)} sürer; en güçlü anında {out['siddet']}{yakin}.")
     son = tur(R[j]["m"])
     if son and out["tur"] and son != out["tur"]:

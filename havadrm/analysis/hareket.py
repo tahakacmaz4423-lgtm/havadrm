@@ -6,7 +6,8 @@ girenler sayılır. Bugünkü, 3 gün ve 7 gün önceki koşular aynı hafta iç
 
 Eşikler `araclar/hareket_olcum.py` ile 2000–2019'dan (257 eski tahmin) alındı, `araclar/hareket_sinav.py` ile o ölçüme girmeyen
 2020–2026 kışlarının 78 gerçek tahmininde sınandı; sıklıklar ikisinin birleşimidir (data/hareket.json). Sonuç:
-8–14. gün: tek tek düzenler olağanının 2–3 katı sıklıkta kuruluyor; kar yalnız puan 6 ve üstünde belirgin artıyor.
+8–14. gün: tek tek düzenler olağanının 2–3 katı sıklıkta kuruluyor; kar yalnız puan 6 ve üstünde belirgin artıyor
+(37 hafta; bunların yalnız 4'ü sınavdan, 2'sinde kar yağdı).
 15–21. gün: düzenler olağanının yaklaşık 1,5 katı; karı söylemiyor. Sonrası: ilk ölçümde seçilen işaretler sınavda tutmadı;
 puan gösterilir ama hüküm verilmez.
 """
