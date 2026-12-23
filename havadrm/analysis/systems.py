@@ -158,7 +158,7 @@ def weekly(ec: dict, today: date | None = None) -> list[dict]:
         get = lambda k: ist.get(k, [None] * (i + 1))[i]
         out.append({"start": start.isoformat(), "end": (start + timedelta(days=6)).isoformat(),
                     "p": float(np.sum(gw * _sigmoid(x + _logit(base) + resid * gx))), "base": base,
-                    "t_anom": get("temperature_2m_anomaly"), "precip_anom": get("precipitation_anomaly"),
+                    "z": {k: round(float(v), 2) for k, v in z.items()}, "t_anom": get("temperature_2m_anomaly"), "precip_anom": get("precipitation_anomaly"),
                     "snow_mean": get("snowfall_mean"), "snow_anom": get("snowfall_anomaly")})
     return out
 

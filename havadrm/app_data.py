@@ -19,7 +19,7 @@ from PIL import Image
 
 from . import net
 from . import nobet
-from .analysis import anomali, bant, diyagram, hourly, karne, nowcast, uzman, watch, yaklasan
+from .analysis import anomali, bant, diyagram, hareket, hourly, karne, nowcast, uzman, watch, yaklasan
 from .config import simdi, today_local
 from .net import FetchError
 from .report import _nan_to_none, build_report
@@ -170,14 +170,17 @@ def kar_belgesi(rep: dict) -> dict[str, dict]:
     doc = {"generated": rep["generated"], "days": days, "commentary": com, "watch": watch.build(rep),
            "signals": [{k: s.get(k) for k in ("key", "title", "value", "status", "text")} for s in rep["signals"]],
            "events": rep["outbreak"]["events"], "sst": rep["sst"], "errors": rep["errors"], "method": rep["method"],
-           "points": rep["points"], "karar": rep.get("karar"), "gunluk": rep.get("gunluk") or [], "weeks": rep["weeks"], "lagged": rep["lagged"]}
+           "points": rep["points"], "karar": rep.get("karar"), "gunluk": rep.get("gunluk") or [], "weeks": rep["weeks"], "lagged": rep["lagged"],
+           "hareket": rep.get("hareket")}
     today = today_local().isoformat()
     hist = {"date": today, "generated": rep["generated"], "verdict": com.get("verdict"),
             "aday": {k: (com.get("aday") or {}).get(k) for k in ("start", "end", "peak", "p", "base", "hafta")},
             "p": {d["date"]: d["p"] for d in days if d["source"] != "rejim"}, "base": {d["date"]: d["base"] for d in days}}
     k = rep.get("karar") or {}
-    hist["iddia"] = [{"u": ad == "uzak", **{x: k[ad][x] for x in ("start", "end", "pay", "isabet")}} for ad in ("yakin", "uzak")
-                     if ad in k and (ad == "uzak" or k[ad]["isabet"] >= .25)]
+    hist["iddia"] = [{"u": ad == "uzak", **{x: k[ad][x] for x in ("start", "end", "pay", "isabet")}} for ad in ("yakin",) if ad in k and k[ad]["isabet"] >= .25]
+    H = (rep.get("hareket") or {}).get("haftalar") or []
+    hist["iddia"] += [{"u": True, "start": w["start"], "end": w["end"], "pay": None, "isabet": w["kar"]["p"]} for w in H if w["duzey"] == "hareketli"]
+    hist["hareket"] = {w["start"]: [w["puan"]] for w in H}
     hist["hafta"] = {w["start"]: [round(w["p"], 3), round(w["base"], 3)] for w in rep["weeks"]}
     return {"snow": doc, "history": hist}
 
@@ -267,6 +270,12 @@ def build(part: str, out: str, history: str | None = None) -> dict:
         manifest.append({"path": path, "file_path": str(f.resolve()), "bytes": f.stat().st_size})
     note = None
     if history and not partial and "history" in docs:
-        note = karne.alert(docs["history"][1], gecmis)
+        h = docs["history"][1]
+        note = karne.alert(h, gecmis)
+        if not note and "snow" in docs and (note := hareket.haber(docs["snow"][1].get("hareket"), gecmis)):
+            for w in docs["snow"][1]["hareket"]["haftalar"]:
+                if w.pop("haber", None):
+                    h["hareket"][w["start"]].append(1)                # bu hafta için bir daha haber verilmesin
+            (dst / "history.json").write_text(json.dumps(_nan_to_none(h), ensure_ascii=False, separators=(",", ":")))
     return {"files": manifest, "errors": all_errors, "partial": partial, "bildirim": note, "nobet": w,
             "arsiv_hata": sorted(ensemble.ARSIV_HATA)}

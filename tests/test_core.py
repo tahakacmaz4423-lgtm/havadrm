@@ -748,6 +748,58 @@ def test_uzun_pencere_olaylara_bolunur():
     assert [(s[0]["d"], s[-1]["d"]) for s in L] == [(0, 0), (2, 3), (5, 8)]
 
 
+# --- uzak haftalarda hareket ------------------------------------------------------------------
+
+def _hareket(gun_z):
+    """gun_z: koşu başına {işaret: sd}; bütün haftalarda aynı sapma → yaz() girdisi (yeniden eskiye)"""
+    from havadrm.analysis import hareket as H
+    T, son, K = H.tablo()["isaret"], date(2027, 1, 4), []
+    a, b = H.haftalar(son)[0][0], H.haftalar(son)[-1][1]
+    for n, z in zip((0, 3, 7), gun_z):
+        run = son - timedelta(n)
+        g = [a + timedelta(i) for i in range((b - a).days + 1) if (a + timedelta(i) - run).days <= 35]
+        K.append((run, {k: np.array([[x["nrm"][H._doy(d)] + (z.get(k, 0) + np.interp((d - run).days, H.tablo()["hafta"], x["kayma"])) * x["sd"] for d in g]] * 3) for k, x in T.items()}, g))
+    return H, K
+
+
+def test_hareket_duzeyi_vadeyi_asmaz():
+    guclu = {k: 2.0 for k in ("balkan", "ncp", "rusya", "blok")}
+    H, K = _hareket([guclu, guclu, {}])
+    h = H.yaz(K, [])
+    d = [(w["lead"], w["duzey"]) for w in h["haftalar"]]
+    assert d[0][1] == "hareketli" and all(x == "izlemede" for lead, x in d if lead > H.ORTA)
+    assert all(x == "kıpırdanma" for lead, x in d if H.YAKIN < lead <= H.ORTA)
+    assert h["haftalar"][0]["yon"] == "güçleniyor" and h["haftalar"][0]["puan"] == 8 and [p for _, p in h["haftalar"][0]["iz"]] == [0, 8, 8]
+    assert "hareketli" in h["ozet"]["b"] and h["ozet"]["hafta"] == h["haftalar"][0]["start"]
+    json.dumps(h)
+
+
+def test_hareket_yoksa_hep_tarih_gosterilmez():
+    H, K = _hareket([{}, {}, {}])
+    h = H.yaz(K, [])
+    assert h["ozet"]["hafta"] is None and "hareket yok" in h["ozet"]["b"] and "%" not in h["ozet"]["t"]
+    k = {"hedef": "uzak", "baslik": "Zayıf aday: 17–21 Ocak", "alt": "1 Ocak gününe kadar kar beklemiyorum. 17–21 Ocak arasında üyeler %32."}
+    H.basliga(k, h)
+    assert k["baslik"] == "1 Ocak gününe kadar kar beklemiyorum" and "%" not in k["alt"]
+    y = {"hedef": "yakin", "baslik": "Kar geliyor", "alt": "a"}
+    H.basliga(y, h)
+    assert y["baslik"] == "Kar geliyor"
+
+
+def test_hareket_haberi_iki_rapor_ister_ve_bir_kez_gider():
+    guclu = {k: 2.0 for k in ("balkan", "ncp", "rusya", "blok")}
+    H, K = _hareket([guclu, guclu, guclu])
+    w0 = H.yaz(K, [])["haftalar"][0]["start"]
+    yeni = lambda ec=(): H.yaz(K, list(ec))
+    assert H.haber(yeni(), []) is None                                             # ilk rapor: beklenir
+    assert H.haber(yeni(), [{"date": "2027-01-03", "hareket": {w0: [2]}}]) is None  # bir önceki rapor sakindi
+    n = H.haber(yeni(), [{"date": "2027-01-03", "hareket": {w0: [6]}}])
+    assert n and len(n) <= 230 and "kar yağdı" in n
+    assert H.haber(yeni(), [{"date": "2027-01-02", "hareket": {w0: [8, 1]}}, {"date": "2027-01-03", "hareket": {w0: [8]}}]) is None
+    karsi = [{"start": w0, "z": {"balkan": -1, "rusya": -1, "ncp": -1, "sirt": 0}}]
+    assert H.haber(yeni(karsi), [{"date": "2027-01-03", "hareket": {w0: [6]}}]) is None
+
+
 # --- uzman tahmini, takip özeti, kar nöbeti ------------------------------------------------
 
 def _uzman_gun(gun, i, **k):

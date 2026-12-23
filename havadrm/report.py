@@ -5,7 +5,7 @@ import logging
 import math
 from datetime import date, datetime, timedelta
 
-from .analysis import blocking, candidate, commentary, explain, gunluk, lagged, outbreak, polar, senaryo, snow, systems
+from .analysis import blocking, candidate, commentary, explain, gunluk, hareket, lagged, outbreak, polar, senaryo, snow, systems
 from .analysis.climatology import Climatology, load_era5_snow
 from .analysis.regime import RegimeModel
 from . import net
@@ -221,6 +221,8 @@ def build_report() -> dict:
     }
     rep["karar"] = _safe(lambda: senaryo.build(today, lambda d: marine.outlook(sst["sst"], today, d), clim.base_rate,
                                               lambda d: systems.week_factor(weeks, d)), "Karar ve senaryo", errors)
+    rep["hareket"] = _safe(lambda: hareket.build(weeks), "Uzak hafta hareketi", errors)
+    hareket.basliga(rep["karar"], rep["hareket"])
     rep["gunluk"] = _safe(lambda: gunluk.build(uye_gun, today, {date.fromisoformat(d["date"]): d["p"] for d in rep["days"]}, ECMWF[1]),
                           "Gün gün tahmin", errors, [])
     rep["commentary"] = commentary.build(rep)
@@ -318,7 +320,7 @@ METHOD_NOTES = [
     "Basınç deseni: Türkiye–Balkan oluğu, Britanya–Norveç sırtı, Kuzey Denizi–Hazar farkı, Balkan ve Rusya soğuğu ile Ukrayna–Türkiye basınç farkından kar olasılığı (1991–2020, NCEP/NCAR + ERA5). Her kış dışarıda bırakılarak sınandı: desen doğru bilindiğinde beceri +0.34; uzun vadede desen tahmininin hatası buna eklenir.",
     "46 günlük tahmin: ECMWF EC46 haftalık basınç ve sıcaklık sapmaları aynı yöntemle haftalık kar olasılığına çevrilir; normal değeri olasılık oranının karekökü kadar (en çok 2 kat) değiştirir. Haftalara göre güveni GEFS'in 2000–2019 eski tahminlerinden alındı (gerçekle ilişkisi 2. haftada 0.62, 3. haftada 0.28, 4. haftada 0.20); EC46'nın kendisi sınanmadı.",
     "Gecikmeli etkiler: 1979–2025'te olay bileşimiyle ölçüldü. Yalnız İskandinavya bloğu (11–20 gün sonra ×1.18) ve MJO 7–8 (20–40 gün sonra ×1.10) normal değeri değiştirir; kutup rüzgarının etkisi gösterilir ama kar olasılığını değiştirmez, çünkü sınamada isabeti artırmadı.",
-    "Potansiyel tarih: kar olasılığı × √(normale oran) en yüksek olan dönem; güçlü bir sinyal olmasa da her zaman gösterilir ve gücü yazılır. İlk 15 günde gün aralığı, sonrasında yalnız hafta verilir.",
+    "Uzak haftalarda hareket: sekiz büyük ölçekli düzenin haftalık sapması GEFS'in 35 günlük 31 üyesinden; eski tahminlerin üst %20'sine giren 1, üst %10'una giren 2 puan. 2000–2019'da ayarlandı, 2020–2026 kışlarında sınandı: 8–14. günde düzenler olağanının 2–3 katı sıklıkta kuruldu, 15–21. günde yaklaşık 1,5 katı; 22. günden sonra işaretler tutmadığı için hüküm verilmez.",
     "Nihai olasılık = w·ensemble + (1−w)·normal değer; w 1. günde 0.97, 13. günde 0.67, 15. günde 0.30, 16. günden sonra 0.10'dur; 2000–2019 kışlarının 257 eski GEFS tahmininde ölçüldü. GEFS'in uzak vadede Balkanları olduğundan soğuk gösteren kayması desenden çıkarılır.",
     "Deniz etkili kar kriteri: SST − T850 ≥ 13°C, 850 hPa rüzgarı KKB–DKD sektöründe ve ≥ 5 m/s, günde ≥ 6 saat.",
     "Polar vorteks geometrisi: vorteks momentleri (Seviour vd. 2013) — ECMWF ENS 10 hPa (15 gün) ve GEFS 50 hPa (35 gün) üyelerinde merkez enlemi < 66°K kayma, en/boy oranı > 2.4 bölünme; SSW = 60°K jeostrofik zonal rüzgar < 0. Kaba ızgara (10°×20°) nedeniyle yaklaşık tanıdır.",
