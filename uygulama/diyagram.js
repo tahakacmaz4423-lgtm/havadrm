@@ -50,7 +50,7 @@ const DIYAGRAM = (() => {
     if (an != null) { const c = el.querySelector(".imlec"); c.setAttribute("d", `M${o.X(an)} ${T0}V${P1}`); c.setAttribute("visibility", "visible"); }
     return { an, L: out };
   }
-  function pay(el, d, sec, ad) {
+  function pay(el, d, sec, ad, etiket) {
     const G = d.gunler, B0 = 12, B1 = 112, ust = Math.max(0.4, Math.ceil(10 * Math.max(...G.map((g) => Math.max(g.p5, g.n5)))) / 10), w = (R - L) / G.length, Y = (v) => B1 - (B1 - B0) * v / ust;
     let s = "";
     for (let v = 0; v <= ust + 1e-6; v += ust > 0.5 ? 0.25 : 0.1) s += `<path d="M${L} ${Y(v)}H${R}" stroke="var(--rule)"/><text x="${L - 5}" y="${Y(v) + 4}" text-anchor="end">%${Math.round(100 * v)}</text>`;
@@ -58,7 +58,7 @@ const DIYAGRAM = (() => {
       if (i % 7 === 0) s += `<text x="${i ? x + w / 2 : x}" y="${B1 + 17}" text-anchor="${i ? "middle" : "start"}">${ad(g.date)}</text>`; });
     s += `<path d="${yol(G.map((g, i) => [L + (i + 0.5) * w, Y(g.n5)]))}" fill="none" stroke="var(--ink)" stroke-width="1.8"/>`;
     const k = G.findIndex((g) => g.lead > 15); if (k > 0) s += `<path d="M${L + k * w} ${B0 - 8}V${B1}" stroke="var(--soft)" stroke-dasharray="3 3"/><text x="${L + k * w + 5}" y="${B0 + 1}">yalnız GFS</text>`;
-    el.innerHTML = `<svg viewBox="0 0 360 140" width="360" height="140" role="img" aria-label="Gün gün soğuğu gören üyelerin payı">${s}</svg>`;
+    el.innerHTML = `<svg viewBox="0 0 360 140" width="360" height="140" role="img" aria-label="${etiket || "Gün gün soğuğu gören üyelerin payı"}">${s}</svg>`;
     return (x) => Math.min(G.length - 1, Math.max(0, Math.floor((x * 360 - L) / w)));
   }
   return { ciz, oku, pay, RENK };

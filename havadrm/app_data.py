@@ -128,11 +128,14 @@ def snow_docs(errors: list[str]) -> dict[str, dict]:
     doc = {"generated": rep["generated"], "days": days, "commentary": com, "watch": watch.build(rep),
            "signals": [{k: s.get(k) for k in ("key", "title", "value", "status", "text")} for s in rep["signals"]],
            "events": rep["outbreak"]["events"], "sst": rep["sst"], "errors": rep["errors"], "method": rep["method"],
-           "points": rep["points"], "weeks": rep["weeks"], "lagged": rep["lagged"]}
+           "points": rep["points"], "karar": rep.get("karar"), "weeks": rep["weeks"], "lagged": rep["lagged"]}
     today = today_local().isoformat()
     hist = {"date": today, "generated": rep["generated"], "verdict": com.get("verdict"),
             "aday": {k: (com.get("aday") or {}).get(k) for k in ("start", "end", "peak", "p", "base", "hafta")},
             "p": {d["date"]: d["p"] for d in days if d["source"] != "rejim"}, "base": {d["date"]: d["base"] for d in days}}
+    k = rep.get("karar") or {}
+    hist["iddia"] = [{"u": ad == "uzak", **{x: k[ad][x] for x in ("start", "end", "pay", "isabet")}} for ad in ("yakin", "uzak")
+                     if ad in k and (ad == "uzak" or k[ad]["isabet"] >= .25)]
     hist["hafta"] = {w["start"]: [round(w["p"], 3), round(w["base"], 3)] for w in rep["weeks"]}
     out = {"snow": doc, "history": hist}
     try:

@@ -162,7 +162,8 @@ dialog h2{margin:0 0 8px;font-size:22px}dialog button{width:100%;min-height:50px
 button.hf{width:100%;border:0;border-top:1px solid var(--rule);background:none;color:inherit;text-align:left;border-radius:0;padding:4px 0}
 button.hf[aria-pressed=true]{background:var(--surf);box-shadow:-10px 0 0 var(--surf),10px 0 0 var(--surf)}button.hf[aria-pressed=true]>span:first-child{font-weight:800}
 .hf small{display:block;font-size:13px;color:var(--soft);font-weight:600}
-#sogukozet .zt{display:grid;grid-template-columns:96px 1fr;gap:12px;padding:12px 0;border-top:1px solid var(--rule);font-size:15px;line-height:1.42}#sogukozet .zt:last-of-type{border-bottom:1px solid var(--rule)}#sogukozet .zt b{font-weight:700}
+.zt{display:grid;grid-template-columns:96px 1fr;gap:12px;padding:12px 0;border-top:1px solid var(--rule);font-size:15px;line-height:1.42}.zt:last-of-type{border-bottom:1px solid var(--rule)}.zt b{font-weight:700}
+.sen{border-top:1px solid var(--rule)}.sen>div{padding:13px 0;border-bottom:1px solid var(--rule)}.sen h3{font-size:16px;font-weight:700;margin:0 0 3px}.sen p{line-height:1.45}#senaryo details{margin-top:18px}
 #hanaliz h4{font-size:16px;font-weight:700;margin:20px 0 2px}#hanaliz .zt{display:grid;grid-template-columns:104px 1fr;gap:10px;padding-top:10px;font-size:15px;line-height:1.42}#hanaliz .zt b{font-weight:700}
 button.hf:last-of-type{border-bottom:1px solid var(--rule)}.hgit{border:0;width:100%;min-height:48px;margin-top:12px;border-radius:14px;background:var(--mavi);color:var(--bg);font-weight:700;font-size:16px}
 .gc{padding:14px 0;border-top:1px solid var(--rule)}.gc:last-child{border-bottom:1px solid var(--rule)}
@@ -236,6 +237,7 @@ nav a[aria-current]{color:var(--ink)}nav a[aria-current] span{background:var(--d
 <section id="s-kar" class="ic" hidden>
   <div class="bolum" id="bolum" role="group" aria-label="Kar bölümleri"><button data-b="ozet">Özet</button><button data-b="harita" id="haritab" hidden>Harita</button><button data-b="diyagram" id="diyagramb" hidden>Diyagram</button><button data-b="detay">Detay</button><button data-b="karne">Karne</button></div>
   <div data-k="ozet">
+  <div id="senaryo"></div>
   <div id="sogukozet"></div>
   <div id="neden"></div>
   <div id="hafta"></div>
@@ -285,7 +287,8 @@ nav a[aria-current]{color:var(--ink)}nav a[aria-current] span{background:var(--d
   <h2 style="margin-bottom:10px">Büyük ölçek sinyalleri</h2>
   <div id="sinyal"></div>
   </div>
-  <div data-k="karne" hidden><div id="degisim"></div><div id="karne"></div></div>
+  <div data-k="karne" hidden><div id="degisim"></div><div id="iddia"></div>
+  <div id="karne"></div></div>
   <p class="not" id="not3"></p>
 </section>
 
