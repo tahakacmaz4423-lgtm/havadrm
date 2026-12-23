@@ -105,6 +105,7 @@ const ANOMALI = (() => {
     return d;
   }
   const isaretli = (v, n = 0) => (+v.toFixed(n) < 0 ? "−" : "+") + Math.abs(v).toFixed(n).replace(".", ",");
+  const cizili = new Map();
   function ciz(tuval, svg, D, i, tur, g, koyu) {
     const f = tur === "g850" ? "t850" : tur, ger = tur === "g850"; // g850: sapma değil, gerçek sıcaklık
     const hafta = D.weeks[i], { w, h, ileri, geri } = G[g], W = w * K, H = h * K, { P, T } = izgara(g), A = alan(hafta, f), e = ESIK[f].map((x) => x / D.olcek[f]), tema = koyu ? "koyu" : "acik", C = CIZGI[tema], av = g === "avrupa";
@@ -113,17 +114,19 @@ const ANOMALI = (() => {
     const N = normal(D, i, f), GR = GER[tema].map(hex), kat = (v) => { let n = 0; while (n < 10 && v > GER.e[n]) n++; return n; };
     tuval.width = W; tuval.height = H;
     const cx = tuval.getContext("2d"), im = cx.createImageData(W, H), px = im.data;
-    for (let n = 0; n < T.length; n++) {
+    const anh = [D.generated, i, tur, g, tema].join("|"), sakli = cizili.get(anh); // çizilmiş zemin saklanır: haftalar ve düğmeler arasında gidip gelirken yeniden hesaplanmaz
+    if (!sakli) for (let n = 0; n < T.length; n++) {
       const lo = P[2 * n], la = P[2 * n + 1], m = 4 * n, dag = f !== "z500" && iki(A.dag, NX, A.ny, 2.5, lo, la) > 0.5, c = dag ? gri : ger ? (av || la > 1 ? GR[kat(N(lo, la) + deger(A, lo, la) * D.olcek.t850)] : notr) : rgb[basamak(deger(A, lo, la), e)];
       const s = dag || ger ? 0 : 0.62 * (1 - Math.min(1, Math.max(0, iki(uz, 72, uy, 5, lo, la) * 1.6 - 0.3))), t = T[n] / 255, k = koyu ? 0.8 + 0.2 * t : 1 - 0.055 * t; // soluk: üyeler uzlaşmıyor; kara denizden ayrılır
       for (let q = 0; q < 3; q++) px[m + q] = (c[q] + (notr[q] - c[q]) * s) * k; px[m + 3] = 255;
     }
-    cx.putImageData(im, 0, 0);
+    if (!sakli) { cizili.set(anh, im); if (cizili.size > 6) cizili.delete(cizili.keys().next().value); }
+    cx.putImageData(sakli || im, 0, 0);
     const I = ileri(29, 41), dolu = [], ic = (x, y, p = 14) => x > p && x < w - p && y > p && y < h - p;
     const bos = (x, y, a, b) => !dolu.some((q) => Math.abs(q[0] - x) < q[2] + a && Math.abs(q[1] - y) < q[3] + b), al = (x, y, a, b) => dolu.push([x, y, a, b]);
     const kasali = (d, renk, kal, ek = "", uc = "round") => `<path d="${d}" fill="none" stroke="${C.kasa}" stroke-width="${kal + 2.6}" stroke-linejoin="round" stroke-linecap="${uc}" stroke-opacity=".85"/><path d="${d}" fill="none" stroke="${renk}" stroke-width="${kal}" stroke-linejoin="round" stroke-linecap="${uc}" ${ek}/>`;
     const yazi = (x, y, b, t, renk = C.ink, ek = "") => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${b}" fill="${renk}" ${ek}>${t}</text>`;
-    let alt = "", ust = "", yz = "";
+    let alt = "", ust = "", yz = ""; const sonra = []; // etiketi oklardan sonra yerleşenler
     al(I[0] + (av ? 18 : 5), I[1] + (av ? 12 : 0), av ? 28 : 16, av ? 18 : 9);
     // gerçek alan (normal + sapma)
     if (N && av) {
@@ -133,7 +136,7 @@ const ANOMALI = (() => {
         for (const s of [-16, -12, -4, 0, 4, 8]) alt += `<path d="${esdeger(z, nx, ny, a, s + 1e-3).map(M).join("")}" fill="none" stroke="${C.ink}" stroke-opacity="${s ? 0.3 : 0.6}" stroke-width="${s ? 0.8 : 1.4}"/>`;
         for (const [ad, la, lo] of SEHIR) { const [x, y] = ileri(lo, la); if (!ic(x, y, 22) || !bos(x, y, 17, 11)) continue; al(x, y, 17, 12); yz += yazi(x, y + 2, 15, `${isaretli(N(lo, la) + deger(A, lo, la) * D.olcek.t850, 0).replace("+", "")}°`) + yazi(x, y + 13, 10.5, ad, C.ink, 'style="font-weight:600"'); } }
       if (f === "t850") for (const p of esdeger(z, nx, ny, a, -8)) { if (p.length < 14) continue; alt += kasali(M(p), C.soguk, 2, 'stroke-dasharray="2 5"');
-        const o = [0.5, 0.3, 0.7, 0.15, 0.85].map((q) => p[(p.length * q) | 0]).find((q) => ic(q[0], q[1], 24) && bos(q[0], q[1], 14, 9)); if (o) { al(o[0], o[1], 14, 9); yz += `<rect x="${o[0] - 14}" y="${o[1] - 8}" width="28" height="16" rx="8" fill="${C.kasa}" stroke="${C.soguk}" stroke-width="1.4"/>` + yazi(o[0], o[1] + 4.2, 12, "−8°", C.soguk, 'stroke="none"'); } }
+        sonra.push(() => { const o = [0.5, 0.3, 0.7, 0.15, 0.85, 0.4, 0.6].map((q) => p[(p.length * q) | 0]).find((q) => ic(q[0], q[1], 24) && bos(q[0], q[1], 14, 9)); if (o) { al(o[0], o[1], 14, 9); yz += `<rect x="${o[0] - 14}" y="${o[1] - 8}" width="28" height="16" rx="8" fill="${C.kasa}" stroke="${C.soguk}" stroke-width="1.4"/>` + yazi(o[0], o[1] + 4.2, 12, "−8°", C.soguk, 'stroke="none"'); } }); }
       else { const adim = f === "z500" ? 80 : 5; let lo = Infinity, hi = -Infinity; for (const v of z) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
         for (let v = Math.ceil(lo / adim) * adim; v < hi; v += adim) alt += `<path d="${esdeger(z, nx, ny, a, v + 1e-3).map(M).join("")}" fill="none" stroke="${C.ink}" stroke-opacity=".5" stroke-width="${f === "msl" && v % 20 === 0 ? 1.7 : 0.9}"/>`; }
     }
@@ -147,6 +150,7 @@ const ANOMALI = (() => {
       if (f === "t850") for (const o of hafta.ok) { const q = o.p.map(([la, lo]) => ileri(lo, la)).filter((x) => x && ic(x[0], x[1], 10)); if (q.length === o.p.length) ust += ok(o.p, o.c, 4.5); }
       if (f !== "z500" && gl.ad && gl.pay >= 0.6) { const son = gl.p.slice(0, -1), [a, b] = [gl.p[gl.p.length - 2], gl.p[gl.p.length - 1]]; ust += ok([...son, [a[0] + 0.15 * (b[0] - a[0]), a[1] + 0.15 * (b[1] - a[1])]], gl.c, 6.5); }
     }
+    for (const f of sonra) f();
     // sıcaklık ve (eski belgede) sapma merkezleri: yazı sığmazsa aynı kütlenin içinde yakın bir yere kayar
     if (!ger && (f === "t850" || !hafta.eksen)) { let say = 0;
       for (const [la, lo, v] of [...hafta.alan[f].merkez].sort((a, b) => Math.abs(b[2]) - Math.abs(a[2]))) {

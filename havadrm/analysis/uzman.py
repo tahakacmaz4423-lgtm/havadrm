@@ -10,7 +10,6 @@ from datetime import date, timedelta
 
 from ..config import T850_COLD, T850_MIXED, sea_effect_t850
 from .commentary import GUN_VADESI, _aralik, _g, _tarih, pct
-from .thermo import compass_uzun
 
 GUNEY = (110.0, 290.0)                   # 850 hPa rüzgarı bu yönler arasından esiyorsa hava güneyden ya da batıdan gelir: ılık
 TAMAM, SINIR, EKSIK = "tamam", "sınırda", "eksik"
@@ -166,8 +165,8 @@ def _guven(k: dict, kd: list[dict]) -> str:
     yok = [x for x in kd if not x["var"]]
     if not yok:
         return ""
-    s = "; ".join(f"{x['ad']} için 10'da {x['on']}" for x in yok)
-    return f"\"Kar yok\" dediğimde eski kışlarda haklı çıkma oranım: {s}."
+    s = "; ".join(f"{x['ad']} için 10'da {x['on']}" + (f" (takvim tek başına {x['tk']})" if x.get("tk") else "") for x in yok)
+    return f"\"Kar yok\" dediğimde eski kışlarda haklı çıkma oranım: {s}. Takvimle fark küçükse güven modelden değil, mevsimden geliyor demektir."
 
 
 def _yanilma(rep: dict, k: dict, days: list[dict]) -> list[dict]:
@@ -262,7 +261,7 @@ def build(rep: dict, anomali: dict | None = None, gecmis: list[dict] = ()) -> di
         return {}
     today = date.fromisoformat(days[0]["date"])
     sst = (rep.get("sst") or {}).get("sst")
-    y, u, hz = k.get("yakin"), k.get("uzak"), rep.get("hareket")
+    y, hz = k.get("yakin"), rep.get("hareket")
     kar_var = k.get("hedef") == "yakin" and bool(y)
     # koşullar kar bekleniyorsa o döneme, beklenmiyorsa ilk 10 güne bakar: soru "neden var" ya da "neden yok"
     lo, hi = (y["lead"], y["lead"] + (date.fromisoformat(y["end"]) - date.fromisoformat(y["start"])).days) if kar_var else (1, 10)

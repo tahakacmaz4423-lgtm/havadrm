@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import time
 from pathlib import Path
 from typing import Any
@@ -12,6 +13,7 @@ import httpx
 from .config import CACHE_DIR
 
 _UA = "havadrm/0.2 (personal weather tool)"
+log = logging.getLogger(__name__)
 MAX_STALE = 12 * 3600          # kaynağa ulaşılamazsa en fazla bu kadar eski veri kullanılır
 STALE: list[tuple[str, float]] = []   # (sunucu, yaş saniye): bu çalıştırmada kullanılan eski veriler
 
@@ -67,6 +69,24 @@ def fetch_text(url: str, params: dict[str, Any] | None = None, ttl: float = 3600
             STALE.append((httpx.URL(url).host, age))
             return path.read_text()
     raise FetchError(f"{httpx.URL(url).host}: {_describe(last_err)}")
+
+
+def guvenli(ad: str, errors: list[str], fn, default=None):
+    """Bir kaynağın ya da belgenin beklenmedik hatası yalnız o parçayı düşürür: nedeni listeye ve (izle birlikte) günlüğe yazılır."""
+    try:
+        return fn()
+    except (FetchError, KeyError, ValueError) as e:
+        log.warning("%s alınamadı: %s", ad, e)
+        errors.append(f"{ad}: {e}")
+    except Exception as e:  # noqa: BLE001
+        log.exception("%s: beklenmedik hata", ad)
+        errors.append(f"{ad}: {type(e).__name__}: {e}")
+    return default
+
+
+def bayat() -> list[str]:
+    """Bu çalıştırmada kaynağa ulaşılamadığı için önbellekten kullanılan eski veriler, sunucu başına bir satır."""
+    return [f"{h}: kaynağa ulaşılamadı, {a / 3600:.0f} saat önceki veri kullanıldı" for h, a in {h: a for h, a in sorted(STALE, key=lambda x: x[1])}.items()]
 
 
 def _describe(err: Exception | None) -> str:

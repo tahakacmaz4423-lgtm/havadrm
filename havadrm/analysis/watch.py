@@ -1,7 +1,6 @@
 """Takip rehberi: karın öncüllerini zaman sırasıyla izler — şu an nereye, hangi eşiğe bakılmalı?"""
 from __future__ import annotations
 
-from datetime import date
 
 from ..config import sea_effect_t850
 from .commentary import _t, _tarih, pct

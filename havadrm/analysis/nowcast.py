@@ -257,6 +257,15 @@ def interpret(frames: list[Frame], mv: dict, sim: dict[int, np.ndarray], checks:
         k = np.unravel_index(np.argmin(d), d.shape)
         brg = math.degrees(math.atan2(k[1] - cx, cy - k[0])) % 360
         lines.append(f"İstanbul çevresinde yağış yok. En yakın yağış {d[k]:.0f} km uzakta, {compass_uzun(brg)} yönünde.")
+        lab, n = ndi.label(e, np.ones((3, 3)))                 # en yakın yağış küçük bir hücre olabilir; asıl kütle başka yöndeyse o da söylenir
+        boy = np.bincount(lab.ravel())[1:]
+        b = int(np.argmax(boy)) + 1
+        if b != lab[k] and boy[b - 1] >= 5 * boy[lab[k] - 1]:
+            d2 = np.where(lab == b, dist, 1e9)
+            q = np.unravel_index(np.argmin(d2), d2.shape)
+            b2 = math.degrees(math.atan2(q[1] - cx, cy - q[0])) % 360
+            if abs((b2 - brg + 180) % 360 - 180) >= 45:
+                lines.append(f"O küçük bir alan; asıl geniş yağış {compass_uzun(b2)} yönünde, {d2[q]:.0f} km uzakta.")
     else:
         lines.append("Radar menzilinde (370 km) yağış yok.")
     if e.any() and toward is not None:
@@ -323,6 +332,16 @@ def district_series(points: list, frames: list[Frame], sim: dict[int, np.ndarray
 TUR = {"y": "yağmur", "s": "sulu kar", "k": "kar"}
 
 
+def _ek(ad: str, ek: str) -> str:
+    """Yer adına yönelme ("e") ya da bulunma ("de") eki: Florya'ya, Şile'de, Beşiktaş'ta."""
+    s = ad.replace("İ", "i").replace("I", "ı").lower()
+    v = next((c for c in reversed(s) if c in "aıoueiöü"), "a")
+    kalin, unlu = v in "aıou", s[-1] in "aıoueiöü"
+    if ek == "e":
+        return f"{ad}'{'y' if unlu else ''}{'a' if kalin else 'e'}"
+    return f"{ad}'{'t' if s[-1] in 'fstkçşhp' else 'd'}{'a' if kalin else 'e'}"
+
+
 def nokta_yorumu(ad: str, seri: list[dict], t0, now, satirlar: list[dict], tepe: float | None = None) -> dict:
     """Tek nokta için: yağış ne zaman gelir, ne kadar sürer, türü ne? satirlar: o noktanın saatlik satırları (tür için)."""
     gec = (now - t0).total_seconds() / 60
@@ -344,10 +363,10 @@ def nokta_yorumu(ad: str, seri: list[dict], t0, now, satirlar: list[dict], tepe:
     out = {"ad": ad, "olas": round(olas, 2), "simdi": isl[0], "gelis": None, "sure": None, "tur": None, "tepe": tepe}
     if not any(isl) and olas >= .2:
         u = max(R, key=lambda r: r["p"])
-        out["metin"] = [f"{ad}'ya saat {_saat(t0, u['m'])} civarında {tur(u['m']) or 'yağış'} uğrayabilir; olasılığı %{round(100 * olas)}."]
+        out["metin"] = [f"{_ek(ad, 'e')} saat {_saat(t0, u['m'])} civarında {tur(u['m']) or 'yağış'} uğrayabilir; olasılığı %{round(100 * olas)}."]
         return out
     if not any(isl):
-        out["metin"] = [f"{ad}'da saat {_saat(t0, R[-1]['m'])} öncesinde yağış görünmüyor."]
+        out["metin"] = [f"{_ek(ad, 'de')} saat {_saat(t0, R[-1]['m'])} öncesinde yağış görünmüyor."]
         return out
     i = isl.index(True)
     # kısa kesintiler aynı yağış sayılır: 20 dakikadan uzun ara bitirir
@@ -362,7 +381,7 @@ def nokta_yorumu(ad: str, seri: list[dict], t0, now, satirlar: list[dict], tepe:
     ust = max(R[i:j + 1], key=lambda r: r["r"])
     out |= {"gelis": round(dk(R[i])), "sure": None if acik else round(sure), "tur": tur(R[i]["m"]), "siddet": intensity(ust["r"], tur(ust["m"]) == "kar")}
     ne = out["tur"] or "yağış"
-    L = [f"{ad}'da şu an {ne} var." if isl[0] else f"{ad}'ya saat {_saat(t0, R[i]['m'])} civarında {ne} ulaşır."]
+    L = [f"{_ek(ad, 'de')} şu an {ne} var." if isl[0] else f"{_ek(ad, 'e')} saat {_saat(t0, R[i]['m'])} civarında {ne} ulaşır."]
     L.append(f"{'En az ' + _saatlik(sure) if acik else 'Yaklaşık ' + _saatlik(sure)} sürer; en güçlü anında {out['siddet']}.")
     son = tur(R[j]["m"])
     if son and out["tur"] and son != out["tur"]:
@@ -374,7 +393,7 @@ def nokta_yorumu(ad: str, seri: list[dict], t0, now, satirlar: list[dict], tepe:
 
 
 def _saat(t0, dk: float) -> str:
-    return f"{local(t0 + timedelta(minutes=dk)):%H.%M}"
+    return f"{local(t0 + timedelta(minutes=dk)):%H:%M}"
 
 
 def _saatlik(dk: float) -> str:

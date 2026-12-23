@@ -92,7 +92,7 @@ def sinif(P: dict[str, float], esik: dict | None = None) -> str:
     e = esik or katsayi()["esik"]
     if not P["yagis"] >= e["yagis"]:
         return ""
-    if P["karma"] < .5:
+    if not P["karma"] >= .5:
         return "y3" if P["yogun_yagmur"] >= e["yogun_yagmur"] else "y2" if P["orta_yagmur"] >= e["orta_yagmur"] else "y1"
     if P["kar"] < .5:
         return "s"

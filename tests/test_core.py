@@ -654,11 +654,11 @@ def test_senaryo_yakinda_kar_yoksa_uzak_hedef_ve_oncu():
     r = senaryo.tarif(M, A, u, t)
     assert r["oncu"][0]["bolge"] == "iskandinavya" and r["oncu"][0]["kar"] > 0.9 > r["oncu"][0]["diger"]
     k = senaryo.karar(senaryo.tarif(M, A, senaryo.sec(M, t, lambda d: 0.1, 1, 15, 3, 1.0), t), r, senaryo.kademe(M, t, lambda d: 0.1))
-    assert k["hedef"] == "uzak" and k["baslik"].startswith("Kar hedefim") and "1 Ocak gününe kadar kar beklemiyorum" in k["alt"]
-    # normaline yakın ya da Avrupa modelinin karşı çıktığı tarih "hedef" sayılmaz; tarih yine de yazılır
-    for x in ({"base": u["pay"]}, {"ec": 0.8}):
-        z = senaryo.karar(None, {**r, **x}, [])
-        assert z["baslik"].startswith("Zayıf aday: ") and "normali" in z["alt"] and r["ad"] in z["alt"]
+    # bu mesafede üye sayısı takvimden iyi bilmiyor: başlık yakın hükmü söyler, uzak tarih hedef diye sunulmaz
+    assert k["hedef"] == "uzak" and k["baslik"] == "1 Ocak gününe kadar kar beklemiyorum" and r["ad"] in k["alt"] and "kar sözü değil" in k["alt"]
+    z = senaryo.karar(None, r, [])
+    assert z["baslik"].startswith("İzlediğim dönem: ") and "normali" in z["alt"]
+    assert senaryo.karar(None, None, [])["hedef"] == "yok"
 
 
 # --- kendi saatlik modelimiz, ikonlar, gözlem karnesi -------------------------------------

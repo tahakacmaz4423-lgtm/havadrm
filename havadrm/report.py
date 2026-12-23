@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import logging
 import math
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 
 from .analysis import blocking, candidate, commentary, explain, gunluk, hareket, lagged, outbreak, polar, senaryo, snow, systems
 from .analysis.climatology import Climatology, load_era5_snow
@@ -30,12 +30,7 @@ def ensemble_weight(lead: int) -> float:
 
 
 def _safe(fn, name: str, errors: list[str], default=None):
-    try:
-        return fn()
-    except (FetchError, KeyError, ValueError) as e:
-        log.warning("%s alınamadı: %s", name, e)
-        errors.append(f"{name}: {e}")
-        return default
+    return net.guvenli(name, errors, fn, default)
 
 
 def build_report() -> dict:
@@ -193,8 +188,7 @@ def build_report() -> dict:
         extra.append(explain.blocking_card(blk, today))
     cards[4:4] = extra
 
-    for host, age in {h: a for h, a in sorted(net.STALE, key=lambda x: x[1])}.items():
-        errors.append(f"{host}: kaynağa ulaşılamadı, {age / 3600:.0f} saat önceki veri kullanıldı")
+    errors += net.bayat()
 
     rep = {
         "generated": now_local().isoformat(timespec="minutes"),
