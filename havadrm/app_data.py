@@ -18,7 +18,7 @@ import numpy as np
 from PIL import Image
 
 from . import net, nobet, radar_arsiv
-from .analysis import anomali, bant, diyagram, hareket, hourly, karne, nowcast, uzman, watch, yaklasan
+from .analysis import anomali, bant, diyagram, gozum, hareket, hourly, karne, nowcast, uzman, watch, yaklasan
 from .config import simdi, today_local
 from .net import FetchError
 from .report import _nan_to_none, build_report
@@ -219,6 +219,9 @@ def snow_docs(errors: list[str], gecmis: list[dict] = ()) -> dict[str, dict]:
     if a := net.guvenli("Haftalık anomali haritası", errors, lambda: anomali.build(today_local())):
         out["anomali"] = a
     net.guvenli("Diyagram", errors, diy)
+    out["snow"]["gozum"] = z = net.guvenli("Gözüm bu haftada", errors, lambda: gozum.build(out["snow"], gecmis), None)
+    if z:
+        hist["gozum"] = [z["start"], z["duzey"]]
     out["snow"]["uzman"] = net.guvenli("Uzman tahmini", errors, lambda: uzman.build(rep, out.get("anomali"), gecmis), {})
     errors.extend(e for e in net.bayat() if e.split(":")[0] not in {x.split(":")[0] for x in errors})
     return out
