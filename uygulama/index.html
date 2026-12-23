@@ -139,8 +139,15 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 .hf:last-child{border-bottom:1px solid var(--rule)}.hf>span:last-child{text-align:right;color:var(--soft);font-size:13px;line-height:1.25}.hf b{display:block;font-size:17px;color:var(--ink)}
 .cb{position:relative;height:14px;border-radius:7px;background:var(--surf)}.cb i{position:absolute;inset:0 auto 0 0;border-radius:7px;background:var(--dolgu)}.cb u{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--ink)}
 #raporalt.dikkat{font-weight:700;font-size:16px}
-.bolum{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--surf);border-radius:15px;padding:4px;margin-top:20px}
+.bolum{scroll-margin-top:calc(12px + var(--ust));display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:var(--surf);border-radius:15px;padding:4px;margin-top:20px}
 .bolum button{border:0;background:none;border-radius:11px;min-height:44px;font-weight:600;color:var(--soft)}.bolum button[aria-pressed=true]{background:var(--dolgu);color:#fff;font-weight:700}
+.bolum.iki,#akat{margin-top:10px}.hs button{padding:5px 0;font-size:14px;line-height:1.3}.hs span{display:block}
+#aozet{font-size:19px;font-weight:700;line-height:1.35;margin-top:18px;text-wrap:balance}
+.amap{margin:12px -18px 0;touch-action:manipulation;cursor:crosshair}.amap svg{font-variant-numeric:tabular-nums}
+.askala{display:grid;grid-template-columns:repeat(9,1fr);margin-top:12px;font-size:13px;color:var(--soft);line-height:1.2}
+.askala span{text-align:right;white-space:nowrap}.askala span::before{content:"";display:block;height:12px;background:var(--c);margin-bottom:4px}.askala b{font-weight:400;display:inline-block;transform:translateX(50%)}
+@media(max-width:350px){.askala b{letter-spacing:-.06em}}
+#aoku{margin-top:10px;min-height:41px}
 .dg{display:grid;grid-template-columns:62px 1fr 44px;gap:10px;align-items:center;min-height:40px;font-size:15px}.dg>span:last-child{text-align:right;font-weight:800}.dg:first-child{font-weight:700}
 .dg .cz{position:relative;height:12px;border-radius:6px;background:var(--surf)}.dg .cz i{position:absolute;top:0;bottom:0;border-radius:6px;background:var(--dolgu)}
 .dgeks{margin:4px 54px 0 72px}
@@ -216,7 +223,7 @@ nav a[aria-current]{color:var(--ink)}nav a[aria-current] span{background:var(--d
 </section>
 
 <section id="s-kar" class="ic" hidden>
-  <div class="bolum" id="bolum" role="group" aria-label="Kar bölümleri"><button data-b="ozet">Özet</button><button data-b="detay">Detay</button><button data-b="karne">Karne</button></div>
+  <div class="bolum" id="bolum" role="group" aria-label="Kar bölümleri"><button data-b="ozet">Özet</button><button data-b="harita" id="haritab" hidden>Harita</button><button data-b="detay">Detay</button><button data-b="karne">Karne</button></div>
   <div data-k="ozet">
   <div id="neden"></div>
   <h2>35 günün kar takvimi</h2>
@@ -224,6 +231,22 @@ nav a[aria-current]{color:var(--ink)}nav a[aria-current] span{background:var(--d
   <div class="anahtar"><span>%0<i></i>%50 ve üstü</span><span id="winkey"><u></u>En potansiyel tarih</span></div>
   <div class="pick" id="gun" aria-live="polite"></div>
   <div id="pencere"></div>
+  </div>
+  <div data-k="harita" hidden>
+  <h2>Hafta hafta anomali haritası</h2>
+  <p class="soft small">Her haftanın normalden ne kadar saptığı. Kırmızı normalin üstü, mavi normalin altı.</p>
+  <div class="bolum hs num" id="ahafta" role="group" aria-label="Hafta"></div>
+  <p id="aozet" role="heading" aria-level="3" aria-live="polite"></p>
+  <div class="map amap" id="amap"><canvas id="acan" role="img"></canvas><svg id="asvg" viewBox="0 0 360 270" aria-hidden="true"></svg></div>
+  <div class="askala num" id="askala"></div>
+  <p class="soft small" id="aoku" aria-live="polite"></p>
+  <div class="bolum iki" id="agor" role="group" aria-label="Görünüm"><button data-g="avrupa">Avrupa ve Atlantik</button><button data-g="dunya">Tüm dünya</button></div>
+  <div class="bolum" id="akat" role="group" aria-label="Harita türü"><button data-f="z500">Üst hava</button><button data-f="msl">Basınç</button><button data-f="t850">Sıcaklık</button></div>
+  <p class="soft small" id="akatt" style="margin-top:10px"></p>
+  <div class="pick" id="aist"></div>
+  <h2 id="aybas"></h2>
+  <div id="ayorum"></div>
+  <p class="not" id="anot"></p>
   </div>
   <div data-k="detay" hidden>
   <div id="hafta"></div>
@@ -252,6 +275,7 @@ nav a[aria-current]{color:var(--ink)}nav a[aria-current] span{background:var(--d
 </nav>
 <script src="harita.js"></script>
 <script src="sahne.js"></script>
+<script src="anomali.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

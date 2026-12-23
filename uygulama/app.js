@@ -43,7 +43,7 @@ document.addEventListener("click", (e) => {
 $("sozluk").onclick = (e) => { if (e.target === $("sozluk") || e.target.id === "sozkapat") $("sozluk").close(); };
 
 // Uygulamadaki güncelleme görevlerinin kimlikleri meta/ayar belgesinden okunur
-const D = { info: null, past: null, sim: null, hourly: null, snow: null, gozlem: null, hist: [], ayar: null, mr: null, mk: null };
+const D = { info: null, past: null, sim: null, hourly: null, snow: null, gozlem: null, anomali: null, hist: [], ayar: null, mr: null, mk: null };
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* yok say */ } } };
 let ilce = store.get("ilce") || "fatih", frames = [], fi = 0, timer = null, secili = null, hata = "";
 const acilis = Date.now();
@@ -304,8 +304,9 @@ function bolumSec(b) {
   bolum = b;
   for (const e of $("bolum").children) e.setAttribute("aria-pressed", e.dataset.b === b);
   for (const e of document.querySelectorAll("[data-k]")) e.hidden = e.dataset.k !== b;
+  if (b === "harita") anomaliCiz();
 }
-for (const e of $("bolum").children) e.onclick = () => bolumSec(e.dataset.b);
+for (const e of $("bolum").children) e.onclick = () => { bolumSec(e.dataset.b); if (e.dataset.b === "harita") $("bolum").scrollIntoView({ block: "start" }); };
 const GUN = 864e5, gunNo = (iso) => Date.parse(iso + "T00:00:00Z") / GUN;
 function degisim() {
   const L = D.hist.filter((h) => h.aday && h.aday.peak).slice(0, 14), bas = "<h2>Potansiyel tarih nasıl değişti?</h2>";
@@ -332,6 +333,48 @@ function karne() {
     return `<div class="gc"><h3>${ad}</h3><p class="soft">${az || !r ? "Henüz yeterli gün yok." : k > 0.05 ? `Takvim ortalamasından %${Math.round(100 * k)} daha isabetli.` : k < -0.05 ? "Takvim ortalamasından daha isabetsiz; bu vadeye temkinli bak." : "Takvim ortalaması kadar isabetli; ek bilgi vermiyor."}</p></div>`; }).join("");
   $("karne").innerHTML = bas + `<p class="soft small" style="margin-bottom:12px">${gunler} günün karı ile karşılaştırıldı. Çubuk gerçekte kar yağan günlerin oranı, dik çizgi benim söylediğim ortalama olasılık. İkisi yakınsa tahmin dürüst demektir.</p>${sat}<h3 style="margin:24px 0 10px;font-size:17px">Ne kadar önceden işe yarıyor?</h3>${van}`;
 }
+// --- haftalık anomali haritası -----------------------------------------------------------
+const AN = { i: 0, g: "avrupa", f: "z500" }, BIRIM = { z500: "m", msl: "hPa", t850: "°C" };
+const AKAT = {
+  z500: "Yaklaşık 5,5 km yükseklikteki basınç (500 hPa). Kırmızı yerde sırt ya da blok, mavi yerde oluk ve soğuk hava olur. Birim metre.",
+  msl: "Yer seviyesindeki basınç. Azor yükseği, İzlanda alçağı ve Sibirya yükseğinin gücü burada görülür. Birim hPa.",
+  t850: "Yaklaşık 1500 metredeki sıcaklık (850 hPa). Kar için burada Türkiye'nin mavi olması gerekir. Birim derece.",
+};
+const anHafta = () => { const b = new Date().toISOString().slice(0, 10); return ((D.anomali && D.anomali.weeks) || []).filter((w) => w.end >= b); };
+function anomali() {
+  const L = anHafta(); $("haritab").hidden = !L.length;
+  if (!L.length) { if (bolum === "harita") bolumSec("ozet"); return; }
+  AN.i = Math.min(AN.i, L.length - 1);
+  const kisa = (iso) => tarih(iso, { day: "numeric", month: "short" });
+  $("ahafta").innerHTML = L.map((w, i) => `<button data-i="${i}" aria-label="${esc(tarih(w.start))} – ${esc(tarih(w.end))}"><span>${esc(kisa(w.start))}</span><span>${esc(kisa(w.end))}</span></button>`).join("");
+  if (bolum === "harita") anomaliCiz();
+}
+function anomaliCiz() {
+  const w = anHafta()[AN.i]; if (!w) return;
+  const y = w.yorum, koyu = (document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme:dark)").matches ? "dark" : "light")) === "dark", g = ANOMALI.G[AN.g];
+  for (const [id, k, v] of [["ahafta", "i", String(AN.i)], ["agor", "g", AN.g], ["akat", "f", AN.f]]) for (const b of $(id).children) b.setAttribute("aria-pressed", b.dataset[k] === v);
+  $("amap").style.aspectRatio = `${g.w}/${g.h}`;
+  ANOMALI.ciz($("acan"), $("asvg"), w, AN.f, AN.g, D.anomali.olcek, koyu);
+  $("acan").setAttribute("aria-label", `${tarih(w.start)} – ${tarih(w.end)} anomali haritası. ${y.ozet}`);
+  $("aozet").textContent = y.ozet;
+  const e = ANOMALI.ESIK[AN.f], s = [...e.map((x) => -x).reverse(), ...e], ya = (x) => String(x).replace("-", "−").replace(".", ",");
+  $("askala").innerHTML = ANOMALI.RENK[koyu ? "koyu" : "acik"].map((c, i) => `<span style="--c:${c}">${i < 8 ? `<b>${ya(s[i])}</b>` : ""}</span>`).join("");
+  $("aoku").textContent = `${AN.f === "t850" ? "" : "Y normalden yüksek, A normalden alçak basıncın merkezi. "}Noktalı yerde üyeler uzlaşmıyor. Değer için haritaya dokun.`;
+  $("akatt").textContent = AKAT[AN.f] + (AN.f === "z500" ? "" : " Yüksek dağlar boş bırakılır.");
+  $("aist").innerHTML = `<h3>İstanbul için</h3><p style="margin-top:6px">${metin(y.istanbul)}</p><p class="soft small" style="margin-top:10px"><b>Haritaya güven ${esc(y.guven)}.</b> ${metin(y.guven_t)}</p>`;
+  $("aybas").textContent = `${tarih(w.start)} – ${tarih(w.end)}: nerede ne var?`;
+  const im = { "+": '<i class="a">+</i>', "−": '<i class="e">−</i>' };
+  $("ayorum").innerHTML = y.maddeler.map((m) => `<div class="et">${im[m.d] || '<i class="o">·</i>'}<span><b>${esc(m.ad)}.</b> ${metin(m.t)}${m.p != null ? ` <span class="soft">Üyelerin ${pct(m.p)} kadarı böyle.</span>` : ""}</span></div>`).join("");
+  $("anot").textContent = `+ geçmişte İstanbul'da kar haftalarını artıran, − azaltan durum. Harita ${w.modeller.length > 1 ? "Avrupa (50 üye) ve Amerikan (31 üye) modellerinin" : "Amerikan modelinin (31 üye)"} haftalık ortalaması; normal 1991–2020. Hafta uzaklaştıkça renkler solar: bu, havanın sakin olacağını değil, tahminin zayıfladığını gösterir. ${saat(new Date(D.anomali.generated))}, ${tarih(D.anomali.generated.slice(0, 10))} hesabı.`;
+}
+for (const [id, k] of [["ahafta", "i"], ["agor", "g"], ["akat", "f"]]) $(id).onclick = (e) => { const b = e.target.closest("button"); if (!b) return; AN[k] = k === "i" ? +b.dataset.i : b.dataset[k]; anomaliCiz(); };
+$("amap").onclick = (e) => {
+  const w = anHafta()[AN.i], r = $("acan").getBoundingClientRect(); if (!w) return;
+  const { lo, la, v } = ANOMALI.oku(w, AN.f, AN.g, D.anomali.olcek, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+  const yr = `${Math.round(Math.abs(la))}°${la < 0 ? "G" : "K"} ${Math.round(Math.abs(lo))}°${lo < 0 ? "B" : "D"}`, n = AN.f === "z500" ? 0 : 1, sic = AN.f === "t850";
+  $("aoku").textContent = v !== v ? `${yr}: yüksek dağ, değer gösterilmiyor.` : Math.abs(v) < 0.5 * 10 ** -n ? `${yr}: normaline eşit.` : `${yr}: normalden ${num(Math.abs(v), n)} ${BIRIM[AN.f]} ${v > 0 ? (sic ? "ılık" : "yüksek") : sic ? "soğuk" : "alçak"}.`;
+};
+matchMedia("(prefers-color-scheme:dark)").addEventListener("change", () => { if (bolum === "harita") anomaliCiz(); });
 function gecikme(g) {
   if (!g) { $("gecikme").innerHTML = ""; return; }
   const im = { "+": '<i class="a">+</i>', "−": '<i class="e">−</i>', "~": '<i class="o">·</i>' };
@@ -386,6 +429,7 @@ function yeni(k, v) {
   if (k === "info") radar();
   if (k === "past" || k === "sim" || k === "info") kareler();
   if (k === "snow" || k === "hist") kar();
+  if (k === "anomali") anomali();
   if (k === "gozlem") karne();
   durum();
 }
@@ -407,7 +451,7 @@ dugme("oynat"); bolumSec("ozet"); goster(); simdi(); radar(); kar();
   const db = typeof claude === "undefined" ? null : await claude.use("db");
   const kapali = "Veri açılamadı. Uygulamayı Claude içinde, kendi hesabınla aç.";
   if (!db) { hata = kapali; durum(); return; }
-  const M = { info: "radar/info", past: "radar/past", sim: "radar/sim", hourly: "forecast/hourly", snow: "forecast/snow", gozlem: "forecast/gozlem", ayar: "meta/ayar", mr: "meta/radar", mk: "meta/kar" };
+  const M = { info: "radar/info", past: "radar/past", sim: "radar/sim", hourly: "forecast/hourly", snow: "forecast/snow", gozlem: "forecast/gozlem", anomali: "forecast/anomali", ayar: "meta/ayar", mr: "meta/radar", mk: "meta/kar" };
   const err = () => { hata = kapali; durum(); };
   for (const [k, p] of Object.entries(M)) db.doc(p).onSnapshot((s) => { if (s.exists) yeni(k, s.data()); }, err);
   db.collection("history").orderBy("date", "desc").limit(120).onSnapshot((q) => yeni("hist", q.docs.map((x) => x.data())), err);

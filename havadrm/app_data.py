@@ -1,7 +1,7 @@
 """Kişisel uygulamanın veri belgelerini üretir (her biri ayrı JSON dosyası).
 
   python -m havadrm uygulama --parca radar   → radar_info, radar_past, radar_sim, hourly   (hafif, sık)
-  python -m havadrm uygulama --parca kar     → snow, history, gozlem                       (ağır, günde 1)
+  python -m havadrm uygulama --parca kar     → snow, history, gozlem, anomali              (ağır, günde 1)
   --gecmis DOSYA: önceki raporlar; bildirim kararı bunlara göre verilir
 Başarısız olan parça için dosya yazılmaz; uygulama son sağlam veriyi yaşıyla birlikte göstermeyi sürdürür.
 """
@@ -17,7 +17,7 @@ import numpy as np
 from PIL import Image
 
 from . import net
-from .analysis import hourly, karne, nowcast, watch
+from .analysis import anomali, hourly, karne, nowcast, watch
 from .config import today_local
 from .net import FetchError
 from .report import _nan_to_none, build_report
@@ -138,11 +138,16 @@ def snow_docs(errors: list[str]) -> dict[str, dict]:
         out["gozlem"] = karne.observed(today_local())
     except (FetchError, KeyError, ValueError) as e:
         errors.append(f"Gerçekleşen kar (karne): {e}")
+    try:
+        out["anomali"] = anomali.build(today_local())
+    except (FetchError, KeyError, ValueError, OSError) as e:
+        errors.append(f"Haftalık anomali haritası: {e}")
     return out
 
 
 PATHS = {"radar_info": "radar/info", "radar_past": "radar/past", "radar_sim": "radar/sim", "hourly": "forecast/hourly",
-         "snow": "forecast/snow", "gozlem": "forecast/gozlem"}
+         "snow": "forecast/snow", "gozlem": "forecast/gozlem",
+         "anomali": "forecast/anomali"}
 
 
 def build(part: str, out: str, history: str | None = None) -> dict:

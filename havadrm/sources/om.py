@@ -101,18 +101,33 @@ def o320_index(lat: float, lon: float) -> int:
     return int(first[j] + round((lon % 360) / 360 * n[j]) % n[j])
 
 
-def weekly(names: dict[str, tuple[str, float]], points: list[Point], today: date) -> dict:
-    """names: {çıktı adı: (dosya adı, çarpan)} → {"weeks": [...], "data": {nokta: {ad: [hafta]}}}"""
-    base = "data_run/ecmwf_ec46_weekly"
-
+def _ec46_run(today: date) -> tuple[str, list[date]]:
+    """En yeni EC46 klasörü ve haftalarının ilk günleri (Pazartesi)."""
     def run():
         for k in range(4):
-            d = today - timedelta(days=k)
-            p = f"{base}/{d:%Y/%m/%d}/0000Z"
+            p = f"data_run/ecmwf_ec46_weekly/{today - timedelta(days=k):%Y/%m/%d}/0000Z"
             if _fs().exists(f"{BUCKET}/{p}/meta.json"):
                 return p
         raise FileNotFoundError("son 4 günde EC46 yok")
     p = _guard(run)
+    meta = _guard(lambda: json.loads(_fs().cat_file(f"{BUCKET}/{p}/meta.json")))
+    return p, [date.fromisoformat(x[:10]) for x in meta["valid_times"]]
+
+
+def weekly_field(name: str, pts, today: date) -> tuple[list[date], np.ndarray]:
+    """(haftalar, dizi[nokta, hafta]): bütün dünya için bir EC46 sapma alanı."""
+    p, weeks = _ec46_run(today)
+
+    def go():
+        r = _open(f"{p}/{name}.om")
+        return np.asarray(r[0:1, 0:r.shape[1], 0:r.shape[2]]).reshape(r.shape[1], r.shape[2])
+    a = _guard(go)
+    return weeks, a[[o320_index(la, lo) for la, lo in pts]]
+
+
+def weekly(names: dict[str, tuple[str, float]], points: list[Point], today: date) -> dict:
+    """names: {çıktı adı: (dosya adı, çarpan)} → {"weeks": [...], "data": {nokta: {ad: [hafta]}}}"""
+    p, weeks = _ec46_run(today)
 
     def read(item):
         name, (f, mul) = item
@@ -123,8 +138,6 @@ def weekly(names: dict[str, tuple[str, float]], points: list[Point], today: date
         return _guard(go)
     with ThreadPoolExecutor(6) as ex:
         res = list(ex.map(read, names.items()))
-    meta = _guard(lambda: json.loads(_fs().cat_file(f"{BUCKET}/{p}/meta.json")))
-    weeks = [date.fromisoformat(x[:10]) for x in meta["valid_times"]]
     val = lambda x: None if not np.isfinite(x) else float(x)
     return {"weeks": weeks, "data": {q.key: {n: [val(x) for x in a[i]] for n, a in res} for i, q in enumerate(points)}}
 
