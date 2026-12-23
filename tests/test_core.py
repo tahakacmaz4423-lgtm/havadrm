@@ -626,6 +626,10 @@ def test_senaryo_yakinda_kar_yoksa_uzak_hedef_ve_oncu():
     assert r["oncu"][0]["bolge"] == "iskandinavya" and r["oncu"][0]["kar"] > 0.9 > r["oncu"][0]["diger"]
     k = senaryo.karar(senaryo.tarif(M, A, senaryo.sec(M, t, lambda d: 0.1, 1, 15, 3, 1.0), t), r, senaryo.kademe(M, t, lambda d: 0.1))
     assert k["hedef"] == "uzak" and k["baslik"].startswith("Kar hedefim") and "1 Ocak gününe kadar kar beklemiyorum" in k["alt"]
+    # normaline yakın ya da Avrupa modelinin karşı çıktığı tarih "hedef" sayılmaz; tarih yine de yazılır
+    for x in ({"base": u["pay"]}, {"ec": 0.8}):
+        z = senaryo.karar(None, {**r, **x}, [])
+        assert z["baslik"].startswith("Zayıf aday: ") and "normali" in z["alt"] and r["ad"] in z["alt"]
 
 
 # --- kendi saatlik modelimiz, ikonlar, gözlem karnesi -------------------------------------
@@ -728,3 +732,95 @@ def test_saatlik_sicaklik_olcume_yaslanir():
     b = R()
     hourly.olcume_yasla(b, 8.0, t0 - timedelta(hours=3))                       # eski ölçümle düzeltme yapılmaz
     assert b == R()
+
+
+# --- uzman tahmini, takip özeti, kar nöbeti ------------------------------------------------
+
+def _uzman_gun(gun, i, **k):
+    e = {"t850_min_mean": k.get("t", 0.0), "p_cold": k.get("c", 0.0), "p_precip": k.get("y", .4), "p_sea_effect": k.get("s", 0.0), "t2_min_mean": k.get("t2", 6.0),
+         "wdir850": k.get("yon", 200.0), "model_spread": .1, "p_snow_point": {"merkez": .2, "sile": .6}}
+    return {"date": (gun + timedelta(i)).isoformat(), "lead": i, "p": k.get("p", .02), "base": .1, "ens": e, "block": {"p_block": k.get("b", .1)},
+            "outbreak": {"p_gate": k.get("k", 0.0), "sh_west": 1030.0}}
+
+
+def test_uzman_tahmini_kar_yokken_asil_eksigi_soyler():
+    from havadrm.analysis import uzman
+    t = date(2026, 12, 23)
+    k = {"baslik": "Zayıf aday: 17–21 Ocak", "alt": "1 Ocak gününe kadar kar beklemiyorum.", "hedef": "uzak", "kademe": [{"ad": "24–28 Aralık", "on": 9, "var": False}]}
+    u = uzman.build({"days": [_uzman_gun(t, i, b=.54) for i in range(16)], "karar": k, "sst": {"sst": 9.3}})
+    D = {m["ad"]: m["durum"] for m in u["malzeme"]}
+    assert D["Kuzeyde engelleyici yüksek (blok)"] == "tamam" and D["İstanbul üzerinde yeterli soğuk"] == "eksik" and len(D) == 6
+    assert "Asıl eksik" in " ".join(u["ozet"]) and "soğuk bizim tarafa akmıyor" in " ".join(u["neden"])
+    assert "10'da 9" in u["guven"] and [d["ad"] for d in u["donem"]] == ["İlk 3 gün", "4–7. gün", "8–15. gün"]
+    assert uzman.build({"days": [{"date": t.isoformat(), "lead": 0}]}) == {}
+
+
+def test_uzman_tahmini_kar_beklerken_nedeni_ve_riski_soyler():
+    from havadrm.analysis import uzman
+    t = date(2026, 1, 10)
+    D = [_uzman_gun(t, i, b=.6) if i < 5 else _uzman_gun(t, i, t=-6.5, c=.8, y=.8, s=.6, k=.7, yon=20.0, p=.7, t2=0.5) for i in range(16)]
+    y = {"start": D[5]["date"], "end": D[7]["date"], "ad": "15–17 Ocak", "lead": 5, "pay": .7, "base": .2, "isabet": .91, "uye": [77, 110], "m": {"ecmwf": [40, 50], "gfs": [37, 60]},
+         "cm": [2.0, 5.0, 9.0, 20.0], "deniz": .6}
+    old = {"date": "2026-01-09", "generated": "2026-01-09T08:00", "p": {D[5]["date"]: .3}, "iddia": [{"u": False, "start": D[5]["date"], "end": D[6]["date"]}]}
+    u = uzman.build({"days": D, "karar": {"baslik": "Kar geliyor: 15–17 Ocak", "hedef": "yakin", "yakin": y, "kademe": []}, "sst": {"sst": 9.0}}, None, [old])
+    assert all(m["durum"] == "tamam" for m in u["malzeme"]) and "kar bekliyorum" in u["ozet"][0]
+    assert {"Kar yerine yağmur", "Herkese aynı yağmaz", "Miktar şaşırtabilir"} <= {x["b"] for x in u["yanilma"]}
+    assert "güçleniyor" in u["degisim"] and "yerinde duruyor" in u["degisim"]
+
+
+def test_takip_ozeti_ne_olustu_ne_eksik():
+    from havadrm.analysis import watch
+    s = lambda **k: [{"key": a, "name": "İskandinavya bloğu" if a == "blok" else a, "state": k.get(a, "uzak")} for a in ("vorteks", "blok", "sibirya", "kirim", "balkan", "istanbul", "karadeniz")]
+    assert watch.ozet(s(blok="tamam", sibirya="tamam")).startswith("İskandinavya bloğu kuruldu ve Sibirya yükseği batıya uzandı, yani ilk koşullar hazır. Ama")
+    assert "ilk koşullar bile oluşmadı" in watch.ozet(s()) and "yola çıktı" in watch.ozet(s(kirim="tamam")) and "ulaşıyor" in watch.ozet(s(istanbul="tamam"))
+
+
+def test_kar_nobeti_yalniz_kar_varken_ve_bir_kez_haber():
+    from havadrm import nobet
+    now = datetime(2026, 1, 10, 6, tzinfo=timezone.utc)
+    row = lambda i, sf, pk: {"t": (now + timedelta(hours=i)).isoformat(), "sf": sf, "pk": pk, "fs": 1.0}
+    kuru = {"districts": {"florya": {"name": "Florya", "rows": [row(i, "", 0.0) for i in range(72)]}}}
+    assert nobet.pencere(kuru, [{"date": "2026-01-11", "lead": 1, "p": .1}], now) is None
+    assert nobet.pencere(kuru, [{"date": "2026-01-11", "lead": 1, "p": .5}], now)["bas"].startswith("2026-01-11T00:00")
+    R = [row(i, "k1" if 20 <= i <= 25 else "", .5 if 20 <= i <= 25 else 0.0) for i in range(72)]
+    w = nobet.pencere({"districts": {"florya": {"rows": R}}}, None, now)
+    assert datetime.fromisoformat(w["bas"]) == now + timedelta(hours=17) and datetime.fromisoformat(w["son"]) == now + timedelta(hours=28)
+    assert nobet.pencere({"districts": {"florya": {"rows": [row(i, "k1", .9) for i in range(60, 72)]}}}, None, now) is None      # 48 saatten uzak
+    nc = lambda bas: [{"m": m, "r": 1.0 if m >= bas else 0.0, "p": .8 if m >= bas else 0.0} for m in range(0, 180, 10)]
+    ist = lambda f, s: {"districts": {"florya": {"name": "Florya", "rows": [row(i, "k1", .8) for i in range(4)], "nowcast": nc(f)},
+                                      "sile": {"name": "Şile", "rows": [row(i, "k1", .8) for i in range(4)], "nowcast": nc(s)}}}
+    x = nobet.haber(ist(170, 40), now.isoformat(), now, None)
+    assert x["yer"] == "sile" and x["metin"].startswith("Kar yaklaşıyor: Şile") and len(x["metin"]) < 200
+    assert nobet.haber(ist(170, 20), now.isoformat(), now + timedelta(minutes=15), x) is None                                    # aynı yağış, ikinci haber yok
+    f = nobet.haber(ist(60, 0), now.isoformat(), now + timedelta(minutes=30), x)
+    assert f["yer"] == "florya" and nobet.haber(ist(30, 0), now.isoformat(), now + timedelta(hours=1), f) is None
+    assert nobet.haber(ist(170, 170), now.isoformat(), now, None) is None
+
+
+def test_nobet_dongusu_beklerken_radar_indirmez_haberde_biter(tmp_path, monkeypatch):
+    import json
+    from havadrm import app_data, nobet
+    an = [datetime(2026, 1, 10, 6, tzinfo=timezone.utc)]
+    sure = lambda: (an[0] - datetime(2026, 1, 10, 6, tzinfo=timezone.utc)).total_seconds()
+    monkeypatch.setattr(nobet, "simdi", lambda: an[0])
+    monkeypatch.setattr(nobet.time, "monotonic", sure)
+    monkeypatch.setattr(nobet.time, "sleep", lambda s: an.__setitem__(0, an[0] + timedelta(seconds=s)))
+    cagri = []
+
+    def build(part, cikti):
+        cagri.append(an[0])
+        gel = datetime(2026, 1, 10, 11, tzinfo=timezone.utc)                      # kar 11.00'de ulaşır
+        m0 = (gel - an[0]).total_seconds() / 60
+        h = {"radar_time": an[0].isoformat(), "districts": {"florya": {"name": "Florya", "nowcast": [{"m": m, "r": 1.0 * (m >= m0), "p": .8 * (m >= m0)} for m in range(0, 180, 10)],
+             "rows": [{"t": (an[0].replace(minute=0) + timedelta(hours=i)).isoformat(), "sf": "k1", "pk": .8, "fs": 1.0} for i in range(8)]}}}
+        (tmp_path / "hourly.json").write_text(json.dumps(h))
+        return {"files": [{"path": "forecast/hourly"}], "errors": []}
+    monkeypatch.setattr(app_data, "build", build)
+    (tmp_path / "nobet.json").write_text(json.dumps({"pencere": {"bas": "2026-01-10T09:00+00:00", "son": "2026-01-10T15:00+00:00"}}))
+    r = nobet.tut(str(tmp_path), 105)
+    assert r["surdur"] and not r["files"] and not cagri                              # pencere uzakta: hiç indirme yok
+    r = nobet.tut(str(tmp_path), 105)
+    assert cagri and cagri[0].hour == 9 and r["bildirim"].startswith("Kar yaklaşıyor: Florya") and an[0].hour == 9
+    n = len(cagri)
+    r = nobet.tut(str(tmp_path), 105)
+    assert len(cagri) - n >= 6 and r["bildirim"] is None and r["surdur"]                # aynı yağış için ikinci haber yok, radar tazelenmeye devam eder

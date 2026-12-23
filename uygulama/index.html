@@ -143,7 +143,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 .et{display:grid;grid-template-columns:24px 1fr;gap:10px;padding-top:12px;font-size:15px;line-height:1.42}
 .et i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;line-height:1;color:#fff;background:var(--soft)}
 .et i.a{background:var(--dolgu)}.et i.e{background:var(--kdolgu)}.et i.o{color:var(--bg)}
-.et+h3,.git+h3{margin-top:22px}#neden h3,#gecikme h3{font-size:17px;font-weight:700}
+.et+h3,.git+h3{margin-top:22px}#neden h3{font-size:17px;font-weight:700}
 .et.sade{grid-template-columns:14px 1fr}.et.sade::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--soft);margin-top:7px}
 .hf{display:grid;grid-template-columns:112px 1fr 92px;gap:10px;align-items:center;min-height:46px;border-top:1px solid var(--rule);font-size:15px}
 .hf:last-child{border-bottom:1px solid var(--rule)}.hf>span:last-child{text-align:right;color:var(--soft);font-size:13px;line-height:1.25}.hf b{display:block;font-size:17px;color:var(--ink)}
@@ -169,10 +169,10 @@ dialog h2{margin:0 0 8px;font-size:22px}dialog button{width:100%;min-height:50px
 .dlej{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;color:var(--soft)}.dlej i{display:inline-block;width:20px;height:0;border-top:3px solid var(--c);vertical-align:middle;margin-right:7px}.dlej i.k{border-top-style:dashed;border-top-width:2px}
 #dsure[hidden]{display:none}
 button.hf{width:100%;border:0;border-top:1px solid var(--rule);background:none;color:inherit;text-align:left;border-radius:0;padding:4px 0}
-button.hf[aria-pressed=true]{background:var(--surf);box-shadow:-10px 0 0 var(--surf),10px 0 0 var(--surf)}button.hf[aria-pressed=true]>span:first-child{font-weight:800}
+button.hf[aria-expanded=true]{background:var(--surf);box-shadow:-10px 0 0 var(--surf),10px 0 0 var(--surf)}button.hf[aria-expanded=true]>span:first-child{font-weight:800}
 .hf small{display:block;font-size:13px;color:var(--soft);font-weight:600}
 .zt{display:grid;grid-template-columns:96px 1fr;gap:12px;padding:12px 0;border-top:1px solid var(--rule);font-size:15px;line-height:1.42}.zt:last-of-type{border-bottom:1px solid var(--rule)}.zt b{font-weight:700}
-.sen{border-top:1px solid var(--rule)}.sen>div{padding:13px 0;border-bottom:1px solid var(--rule)}.sen h3{font-size:16px;font-weight:700;margin:0 0 3px}.sen p{line-height:1.45}#senaryo details{margin-top:18px}
+.sen{border-top:1px solid var(--rule)}.sen>div{padding:13px 0;border-bottom:1px solid var(--rule)}.sen h3{font-size:16px;font-weight:700;margin:0 0 3px}.sen p{line-height:1.45}#senaryo .sen+details{border-top:0}#senaryo .dsvg+p+details{margin-top:18px}
 #hanaliz h4{font-size:16px;font-weight:700;margin:20px 0 2px}#hanaliz .zt{display:grid;grid-template-columns:104px 1fr;gap:10px;padding-top:10px;font-size:15px;line-height:1.42}#hanaliz .zt b{font-weight:700}
 button.hf:last-of-type{border-bottom:1px solid var(--rule)}.hgit{border:0;width:100%;min-height:48px;margin-top:12px;border-radius:14px;background:var(--mavi);color:var(--bg);font-weight:700;font-size:16px}
 .gc{padding:14px 0;border-top:1px solid var(--rule)}.gc:last-child{border-bottom:1px solid var(--rule)}
@@ -182,6 +182,10 @@ summary::-webkit-details-marker{display:none}
 summary::after{content:"";width:9px;height:9px;border:solid var(--soft);border-width:0 2.4px 2.4px 0;transform:rotate(45deg);margin:-5px 0 0 3px}details[open] summary::after{transform:rotate(225deg);margin-top:5px}
 details.cok{border:0!important}details.cok summary{color:var(--mavi);min-height:48px;padding:6px 0}details.cok .et:last-child{padding-bottom:10px}
 details p{padding-bottom:16px;color:var(--soft)}
+.uz p{margin-top:12px;line-height:1.5}.uz .hukm{font-size:18px;line-height:1.42;font-weight:600;margin-top:8px}.uz h2{margin-bottom:4px}
+.ko{padding:12px 0;border-top:1px solid var(--rule)}.ko .bs{display:flex;gap:10px;align-items:start;justify-content:space-between}.ko b{font-weight:700;line-height:1.3;padding-top:2px}.ko p{margin-top:4px;font-size:15px;line-height:1.42}.ko p+p{margin-top:2px}
+.dn{padding:13px 0;border-top:1px solid var(--rule)}.dn b{font-weight:700}.dn p{margin-top:3px;font-size:15px;line-height:1.45}
+.uz details .sen{border-top:0}.uz details .sen>div:last-child{border-bottom:0}.uz details .sen p{padding-bottom:0}
 .etk{font-size:13px;font-weight:700;border-radius:20px;padding:4px 11px;background:var(--surf);color:var(--soft);white-space:nowrap}
 .etk.iyi{background:var(--dolgu);color:#fff}.etk.kotu{background:var(--kdolgu);color:#fff}.etk.tamam{background:var(--dolgu);color:#fff}.etk.yakin{background:light-dark(#0c7480,#0f7d89);color:#fff}
 
@@ -249,12 +253,12 @@ nav a[aria-current]{color:var(--ink)}nav a[aria-current] span{background:var(--d
 </section>
 
 <section id="s-kar" class="ic" hidden>
-  <div class="bolum" id="bolum" role="group" aria-label="Kar bölümleri"><button data-b="ozet">Özet</button><button data-b="harita" id="haritab" hidden>Harita</button><button data-b="diyagram" id="diyagramb" hidden>Diyagram</button><button data-b="detay">Detay</button><button data-b="karne">Karne</button></div>
+  <div class="bolum" id="bolum" role="group" aria-label="Kar bölümleri"><button data-b="ozet">Tahmin</button><button data-b="takvim">Takvim</button><button data-b="harita" id="haritab" hidden>Harita</button><button data-b="diyagram" id="diyagramb" hidden>Diyagram</button><button data-b="karne">Karne</button></div>
   <div data-k="ozet">
-  <div id="senaryo"></div>
-  <div id="sogukozet"></div>
-  <div id="neden"></div>
-  <div id="hafta"></div>
+  <div id="uzman"></div>
+  <div id="sinyal"></div>
+  </div>
+  <div data-k="takvim" hidden>
   <div id="gunluk">
   <h2>15 günün kar takvimi</h2>
   <div class="takvim num" id="takvim"></div>
@@ -262,6 +266,9 @@ nav a[aria-current]{color:var(--ink)}nav a[aria-current] span{background:var(--d
   <div class="pick" id="gun" aria-live="polite"></div>
   </div>
   <div id="pencere"></div>
+  <div id="hafta"></div>
+  <div id="senaryo"></div>
+  <div id="neden"></div>
   </div>
   <div data-k="harita" hidden>
   <h2>Hafta hafta anomali haritası</h2>
@@ -282,6 +289,7 @@ nav a[aria-current]{color:var(--ink)}nav a[aria-current] span{background:var(--d
   <div data-k="diyagram" hidden>
   <h2 id="dbas"></h2>
   <div id="dmetin"></div>
+  <div id="sogukozet"></div>
   <h2>Soğuğu gören üyeler</h2>
   <p class="soft small">Her günün çubuğu, 1500 metrede −5°C altını gösteren üyelerin payı. Çizgi o günün olağanı. Çubuk çizgiyi aşarsa soğuk işareti var demektir.</p>
   <div class="dsvg" id="dpay" style="aspect-ratio:360/140"></div>
@@ -293,13 +301,6 @@ nav a[aria-current]{color:var(--ink)}nav a[aria-current] span{background:var(--d
   <p class="soft small num" id="doku" aria-live="polite"></p>
   <div id="dlej" class="dlej small"></div>
   <p class="not" id="dnot"></p>
-  </div>
-  <div data-k="detay" hidden>
-  <div id="gecikme"></div>
-  <h2 style="margin-bottom:10px">Uzman değerlendirmesi</h2>
-  <div id="paragraf"></div>
-  <h2 style="margin-bottom:10px">Büyük ölçek sinyalleri</h2>
-  <div id="sinyal"></div>
   </div>
   <div data-k="karne" hidden><div id="degisim"></div><div id="iddia"></div>
     <div id="havakarne"></div>

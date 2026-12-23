@@ -89,6 +89,19 @@ def _is_window(c: dict) -> bool:
     return c["ratio"] is None or c["ratio"] >= RATIO_MIN
 
 
+def _bol(seg: list[dict]) -> list[list[dict]]:
+    """Uzun pencereyi olaylara böler: iki tepe arasında olasılık yarının altına inerse ayrı olaydır; uçta kalan sönük günler atılır."""
+    top = max(c["p"] for c in seg)
+    while seg[0]["p"] < .4 * top:
+        seg = seg[1:]
+    while seg[-1]["p"] < .4 * top:
+        seg = seg[:-1]
+    for j in sorted(range(1, len(seg) - 1), key=lambda j: seg[j]["p"]):
+        if seg[j]["p"] < .5 * min(max(c["p"] for c in seg[:j]), max(c["p"] for c in seg[j + 1:])):
+            return _bol(seg[:j]) + _bol(seg[j + 1:])
+    return [seg]
+
+
 def find_windows(comp: list[dict]) -> list[dict]:
     wins: list[dict] = []
     cur = None
@@ -100,8 +113,7 @@ def find_windows(comp: list[dict]) -> list[dict]:
                 cur = {"start_i": i, "end_i": i}
                 wins.append(cur)
     out = []
-    for w in wins:
-        seg = comp[w["start_i"]:w["end_i"] + 1]
+    for seg in (x for w in wins for x in _bol(comp[w["start_i"]:w["end_i"] + 1])):
         peak = max(seg, key=lambda c: (c["p"], c["index"]))
         top = max(c["p"] for c in seg)
         out.append({"start": seg[0]["date"], "end": seg[-1]["date"], "peak": peak["date"],

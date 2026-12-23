@@ -6,7 +6,7 @@ from datetime import date, datetime, timedelta, timezone
 
 import httpx
 
-from ..config import Point
+from ..config import Point, simdi
 from ..net import FetchError
 
 # ISD kimliği → istasyon
@@ -141,5 +141,5 @@ def gunluk(saat: dict[int, tuple[str, int]], tz) -> dict[str, list]:
 
 
 def son(gun: int = 120) -> dict[str, dict[int, tuple[str, int]]]:
-    b = datetime.now(timezone.utc).date() + timedelta(1)
+    b = simdi().date() + timedelta(1)
     return {k: saatlik(iem(k, b - timedelta(gun), b)) for k in HAVALIMANI}

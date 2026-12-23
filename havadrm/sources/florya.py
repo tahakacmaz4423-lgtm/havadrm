@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo
 
 import httpx
 
-from ..config import TZ
+from ..config import TZ, simdi
 from ..net import FetchError
 from . import metar
 
@@ -101,12 +101,12 @@ def havalimani() -> dict:
 
 
 def son(hatalar: list[str]) -> dict | None:
-    simdi, x = datetime.now(timezone.utc), None
+    su_an, x = simdi(), None
     try:
-        x = mgm(simdi)
+        x = mgm(su_an)
     except FetchError as e:
         hatalar.append(str(e))
-    if x and simdi - datetime.fromisoformat(x["t"]) <= timedelta(minutes=ESKI_DK):
+    if x and su_an - datetime.fromisoformat(x["t"]) <= timedelta(minutes=ESKI_DK):
         return x
     try:
         y = havalimani()

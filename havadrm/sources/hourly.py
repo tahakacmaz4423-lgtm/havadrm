@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 
 import numpy as np
 
-from ..config import TZ, Point
+from ..config import TZ, Point, simdi
 from ..net import FetchError, fetch_json
 from . import arsiv, om
 
@@ -48,7 +48,7 @@ def open_meteo(points: list[Point]) -> dict[str, dict[str, dict[datetime, dict]]
 
 def _archive(points: list[Point]) -> dict[str, dict[str, dict[datetime, dict]]]:
     """API kotası doluyken aynı modeller açık arşivden; ara saatler doğrusal, yağış döneme eşit dağıtılır."""
-    t0 = datetime.combine(datetime.now(timezone.utc).date(), datetime.min.time(), timezone.utc)
+    t0 = datetime.combine(simdi().date(), datetime.min.time(), timezone.utc)
     hrs = t0.timestamp() / 3600 + np.arange(24 * DAYS)
     raw = om.series([(s, v) for s, _ in OM_ARCHIVE.values() for v in _SURF] + [(u, v) for _, u in OM_ARCHIVE.values() for v in _UP],
                     points, t0, t0 + timedelta(days=DAYS))

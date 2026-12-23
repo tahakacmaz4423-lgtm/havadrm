@@ -16,6 +16,9 @@ def main() -> None:
     u.add_argument("--parca", choices=("radar", "kar", "hepsi"), default="hepsi")
     u.add_argument("--gecmis", help="Önceki raporlar (history koleksiyonu, satır başına bir belge): bildirim kararı için")
     u.add_argument("--cikti", default="uygulama_veri", help="Çıktı klasörü")
+    n = sub.add_parser("nobet", help="Kar beklenen saatlerde radarı tazele, kar yaklaşınca bitip haber metnini yaz")
+    n.add_argument("--cikti", default="uygulama_veri", help="Çıktı klasörü")
+    n.add_argument("--dakika", type=float, default=105, help="En çok ne kadar sürsün")
     s = sub.add_parser("sunucu", help="Web paneli başlat")
     s.add_argument("--host", default="127.0.0.1")
     s.add_argument("--port", type=int, default=8000)
@@ -30,6 +33,12 @@ def main() -> None:
     if args.cmd == "uygulama":
         from .app_data import build
         json.dump(build(args.parca, args.cikti, args.gecmis), sys.stdout, ensure_ascii=False, indent=1)
+        print()
+        return
+
+    if args.cmd == "nobet":
+        from .nobet import tut
+        json.dump(tut(args.cikti, args.dakika), sys.stdout, ensure_ascii=False, indent=1)
         print()
         return
 
