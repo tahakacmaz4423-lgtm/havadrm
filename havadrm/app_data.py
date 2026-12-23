@@ -17,8 +17,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from . import net
-from . import nobet
+from . import net, nobet, radar_arsiv
 from .analysis import anomali, bant, diyagram, hareket, hourly, karne, nowcast, uzman, watch, yaklasan
 from .config import simdi, today_local
 from .net import FetchError
@@ -82,7 +81,13 @@ def _radar_docs(errors: list[str]) -> dict[str, dict]:
         F = {k: ex.submit(radar.load, kod=k) for k in ("ist", "blk")}
     frames = net.guvenli("Radar", errors, F["ist"].result)
     if frames:                                                 # ikinci radar olmadan da çalışır; yalnız güney ve batı daha kör kalır
-        ikinci = net.guvenli("Balıkesir radarı", errors, lambda: radar.birlestir(frames, F["blk"].result()) > 0, False)
+        radar_arsiv.ekle("ist", frames)                        # birleştirmeden önce: her radar kendi görüntüsüyle saklanır
+
+        def blk():
+            B = F["blk"].result()
+            radar_arsiv.ekle("blk", B)
+            return radar.birlestir(frames, B) > 0
+        ikinci = net.guvenli("Balıkesir radarı", errors, blk, False)
         stack = np.stack([f.dbz for f in frames])
         steer = hourly.steering(main, now) if main else None
         deniz = yaklasan.deniz_etkisi(main, sst, now, 2) if main else {}
@@ -224,12 +229,20 @@ PATHS = {"radar_info": "radar/info", "radar_past": "radar/past", "radar_sim": "r
          "anomali": "forecast/anomali", "diyagram": "forecast/diyagram"}
 
 
-def build(part: str, out: str, history: str | None = None) -> dict:
+def kar_payi(docs: dict) -> float | None:
+    """Florya'nın ilk saatindeki kar payı: arşivdeki radar karelerinin kar mı yağmur mu olduğunu söyler"""
+    R = ((docs.get("hourly") or {}).get("districts", {}).get(FLORYA) or {}).get("rows") or []
+    return R[0].get("fs") if R else None
+
+
+def build(part: str, out: str, history: str | None = None, arsivle: bool = True) -> dict:
     """Belgeleri yazar; {files: [{path, file_path, bytes}], errors, partial, bildirim} döner.
 
     bildirim: telefona gönderilmeye değer değişiklik varsa metni, yoksa None (eksik raporda hep None).
 
     nobet: 48 saat içinde kar bekleniyorsa radarın kendi kendine tazeleneceği aralık (havadrm/nobet.py), yoksa None.
+
+    arsiv: yağış varsa saklanacak radar kareleri; `files`tan ayrı bir çağrıyla yazılır, yazılamazsa uygulama etkilenmez.
 
     partial: kar raporunda ağır kaynakların çoğu eksik; daha yeni tarihli tam bir rapor varsa üzerine yazılmamalı.
     """
@@ -274,5 +287,6 @@ def build(part: str, out: str, history: str | None = None) -> dict:
                 if w.pop("haber", None):
                     h["hareket"][w["start"]].append(1)                # bu hafta için bir daha haber verilmesin
             (dst / "history.json").write_text(json.dumps(_nan_to_none(h), ensure_ascii=False, separators=(",", ":")))
-    return {"files": manifest, "errors": all_errors, "partial": partial, "bildirim": note, "nobet": w,
+    A = net.guvenli("Radar arşivi", all_errors, lambda: radar_arsiv.paketle(dst, kar_payi({k: d for k, (_, d) in docs.items()})), []) if arsivle else []
+    return {"files": manifest, "arsiv": A, "errors": all_errors, "partial": partial, "bildirim": note, "nobet": w,
             "arsiv_hata": sorted(ensemble.ARSIV_HATA)}

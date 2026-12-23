@@ -902,7 +902,8 @@ def test_nobet_dongusu_beklerken_radar_indirmez_haberde_biter(tmp_path, monkeypa
     monkeypatch.setattr(nobet.time, "sleep", lambda s: an.__setitem__(0, an[0] + timedelta(seconds=s)))
     cagri = []
 
-    def build(part, cikti):
+    def build(part, cikti, arsivle=True):
+        assert not arsivle                                                           # kareler nöbet boyunca birikir, bitince paketlenir
         cagri.append(an[0])
         gel = datetime(2026, 1, 10, 11, tzinfo=timezone.utc)                      # kar 11.00'de ulaşır
         m0 = (gel - an[0]).total_seconds() / 60

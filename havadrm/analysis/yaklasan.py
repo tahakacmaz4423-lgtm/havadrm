@@ -58,6 +58,15 @@ def deniz_etkisi(m: dict[str, dict[datetime, dict]], sst: float, now: datetime, 
     return out
 
 
+def kuvvet(kar: list[dict]) -> float | None:
+    """Karın kuvvetlenme olasılığı: karlı günlerin en yükseği"""
+    G: dict = {}
+    for r in kar:
+        if r.get("po") is not None:
+            G.setdefault(local(datetime.fromisoformat(r["t"])).date(), []).append(r["po"])
+    return round(max(kendi.kuvvetlenme(v) for v in G.values()), 2) if G else None
+
+
 def build(ilceler: dict[str, dict], merkez: dict, sst: float, now: datetime) -> dict:
     """ilceler: {anahtar: {"name", "rows"}} → {"var", "baslik", "ilce": [...], "deniz": {...}}"""
     L = []
@@ -70,7 +79,7 @@ def build(ilceler: dict[str, dict], merkez: dict, sst: float, now: datetime) -> 
         L.append({"k": k, "name": x["name"], "bas": kar[0]["t"], "son": kar[-1]["t"], "saat": len(kar), "cm": round(sum(r["snow"] for r in kar), 1),
                   "p": max(r["pk"] for r in kar), "sf": max((r["sf"] for r in saf), default="s"),
                   "gec": next((r["t"] for r in saf), None) if saf and kar[0]["sf"] == "s" else None,
-                  "yagmur": any(r["sf"][:1] == "y" and r["t"] < kar[0]["t"] for r in R)})
+                  "kuv": kuvvet(kar), "yagmur": any(r["sf"][:1] == "y" and r["t"] < kar[0]["t"] for r in R)})
     for r in L:
         r["ar"] = aralik(r["cm"])
     L.sort(key=lambda r: -r["cm"])

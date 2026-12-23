@@ -10,6 +10,7 @@ import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
+from . import radar_arsiv
 from .analysis import nowcast
 from .config import TZ, simdi
 
@@ -78,9 +79,9 @@ def tut(cikti: str, dakika: float = 105, aralik: float = 15) -> dict:
             kalan = (datetime.fromisoformat(p["bas"]) - simdi()).total_seconds()
             if kalan > bitis - time.monotonic():
                 time.sleep(max(0.0, bitis - time.monotonic()))
-                return {"files": [], "errors": [], "bildirim": None, "surdur": True}
+                return {"files": [], "arsiv": [], "errors": [], "bildirim": None, "surdur": True}
             time.sleep(kalan)
-        m, h = build("radar", cikti), None
+        m, h = build("radar", cikti, arsivle=False), None
         if any(f["path"] == "forecast/hourly" for f in m["files"]):
             h = json.loads((d / "hourly.json").read_text())
             yeni = pencere(h, None, simdi())
@@ -93,5 +94,6 @@ def tut(cikti: str, dakika: float = 105, aralik: float = 15) -> dict:
         durum.write_text(json.dumps(S, ensure_ascii=False))
         surdur = bool(S.get("pencere")) and simdi() < datetime.fromisoformat(S["pencere"]["son"])
         if x or not surdur or time.monotonic() + 60 * aralik > bitis:
-            return {**m, "bildirim": x and x["metin"], "surdur": surdur}
+            fs = next((r.get("fs") for r in ((h or {}).get("districts", {}).get(ILK) or {}).get("rows") or []), None)
+            return {**m, "arsiv": radar_arsiv.paketle(d, fs), "bildirim": x and x["metin"], "surdur": surdur}
         time.sleep(60 * aralik)
