@@ -525,8 +525,12 @@ def test_anomali_belgesi_sinirda_ve_dag_bos():
           for f, s in (("z500", 100), ("msl", 8), ("t850", 4))}
     d = anomali.document(an, wk, {1: an["msl"][1]["gfs05"].mean(axis=0)})
     assert len(json.dumps(d, ensure_ascii=False).encode()) < app_data.LIMIT and len(d["weeks"]) == 5
-    a = np.frombuffer(base64.b64decode(d["weeks"][0]["alan"]["msl"]["d"]), "int8").reshape(anomali.SHAPE)
-    assert ((a == anomali.YOK) == anomali._const()["dag"]).all()
+    a = np.frombuffer(base64.b64decode(d["weeks"][0]["alan"]["msl"]["d"]), "int8").reshape(d["grid"]["ny"], d["grid"]["nx"])
+    assert d["grid"]["ny"] == 49 and ((a == anomali.YOK) == anomali._const()["dag"][:49]).all()                      # 30° G'ye kadar
+    z, k = d["normal"]["kod"]["t850"]
+    n = z + k * np.frombuffer(base64.b64decode(d["normal"]["ilk"]["t850"]), "int8").reshape(19, 72)[10, 6]            # 40 K, 30 D
+    assert abs(n - anomali.normal("t850", [date(2026, 12, 25)])[0][20, 12]) < 0.5
+    assert abs(d["weeks"][0]["ist850"]["ort"] - d["weeks"][0]["ist850"]["normal"]) < 6 and len(d["weeks"][0]["gelen"]["t"]) > 20
     assert d["weeks"][1]["ec46"] > 0.2 and d["weeks"][0]["ec46"] is None
 
 
@@ -537,6 +541,31 @@ def test_anomali_merkezi_yamaci_saymaz():
     a = 200 * np.exp(-((la - 60) / 25) ** 2 - ((x - 20) / 45) ** 2)
     m = anomali.centres(a, "z500")
     assert m == [[60.0, 20.0, 200.0]]
+
+
+def test_harita_katmanlari_sirt_oluk_akis_ve_merkez():
+    """Batıda sırt, 27° D'de oluk: eksenler yerinde, Türkiye'ye kuzeyden soğuk hava; düz akışta hiçbiri çizilmez."""
+    from havadrm.analysis import akis, anomali
+    la, lo = np.meshgrid(akis.LATS, (akis.LONS + 180) % 360 - 180, indexing="ij")
+    tepe = lambda a, b, s=14: np.exp(-((lo - b) / s) ** 2 - ((la - a) / 16) ** 2)
+    duz = 5500 - 8 * (la - 45)
+    sap = 200 * tepe(50, 0) - 200 * tepe(48, 36)
+    e = akis.eksenler(duz + sap, sap)
+    assert {x["t"] for x in e} == {"sirt", "oluk"} and akis.eksenler(duz, 0 * duz) == []
+    for ad, b in (("sirt", 0), ("oluk", 36)):
+        p = next(x["p"] for x in e if x["t"] == ad)
+        assert len(p) >= 5 and all(abs(q[1] - b) < 4 for q in p)
+    msl = 1015 + 20 * tepe(48, 5) - 20 * tepe(45, 48)
+    t = 10 - 0.6 * (la - 25)
+    u, v = akis.ruzgar(msl, t)
+    g = akis.gelen([(u[None], v[None])], u, v, t, t)
+    assert g["yon"] in (0, 7) and g["c"] == -1 and g["pay"] == 1 and "kuzey" in akis.gelen_cumle(g) and "soğuk" in akis.gelen_cumle(g)
+    dag = np.zeros_like(la, bool)
+    m = akis.merkezler(msl, dag)
+    assert {(x[3], abs(x[0] - 47) < 5) for x in m if abs(x[1] - 26) < 30} == {("Y", True), ("A", True)}
+    assert all(akis._km(q, (39.5, 33)) > 900 for o in akis.oklar(u, v, t, dag) for q in o["p"])
+    durgun = akis.gelen([(0 * u[None], 0 * v[None])], 0 * u, 0 * v, t, t)
+    assert durgun["ad"] is None and "belirgin" in akis.gelen_cumle(durgun)
 
 
 # --- topluluk diyagramları ----------------------------------------------------------
@@ -911,16 +940,19 @@ def test_normal_son_30_kis_ve_soguk_esigi():
 
 
 def test_diyagram_kar_yuzdesi_uyelerden_sayilir():
-    """Kar satırı: 6 saatte ≥ 0,1 cm kar yağdıran üyeler; soğuk ama nemi/yeri ılık üye sayılmaz."""
-    from havadrm.analysis import diyagram, snow
+    """Kar satırı: 850 hPa ≤ −8 ve yere yakın hava soğukken yağış; ılık havada modelin kendi karı sayılmaz."""
+    from havadrm.analysis import diyagram
     ts = [datetime(2027, 1, 5, 3) + timedelta(hours=6 * i) for i in range(8)]
     n = (4, 8)
     d = {"precipitation": np.full(n, 2.0), "snowfall": np.zeros(n), "temperature_850hPa": np.full(n, -9.0),
          "temperature_2m": np.full(n, 6.0), "dew_point_2m": np.full(n, 5.0)}
     d["temperature_2m"][0, 4:] = d["dew_point_2m"][0, 4:] = -1.0            # üye 0: ikinci gün yer de soğuk
-    d["snowfall"][1, 5] = 3.0                                                # üye 1: modelin kendi karı
-    o = diyagram.kar_ozeti(ts, snow.member_snow(d))
-    assert o["kar"] == [0, 0, 0, 0, 1, 2, 1, 1] and o["karg"] == {"2027-01-05": [], "2027-01-06": [0, 1]}
+    d["snowfall"][1, 5] = 3.0                                                # üye 1: yer ılık, model yine de kar diyor
+    d["temperature_2m"][2, 6] = d["dew_point_2m"][2, 6] = 0.0                # üye 2: tek an yer soğuk
+    d["temperature_2m"][3] = d["dew_point_2m"][3] = 0.0
+    d["temperature_850hPa"][3] = -6.0                                        # üye 3: 1500 m yeterince soğuk değil
+    o = diyagram.kar_ozeti(ts, diyagram.kar_yagisi(d))
+    assert o["kar"] == [0, 0, 0, 0, 1, 1, 2, 1] and o["karg"] == {"2027-01-05": [], "2027-01-06": [0, 2]}
     r = [{"ad": "GFS", "uye": 4, **o}, {"ad": "GEM", "uye": 2, "karg": {"2027-01-05": [], "2027-01-06": [1]}}]
     assert diyagram.kar_cumlesi(r, date(2027, 1, 5)).endswith("6 Ocak: GFS %50, GEM %50.")
     assert "üye yok" in diyagram.kar_cumlesi([{"ad": "GFS", "uye": 4, "karg": {"2027-01-05": []}}], date(2027, 1, 5))

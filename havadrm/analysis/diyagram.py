@@ -17,14 +17,16 @@ import numpy as np
 from ..config import GEM, MAIN_POINT, T850_COLD, now_local
 from ..net import FetchError
 from ..sources import ensemble, om
-from . import snow, systems
+from . import systems
 from .commentary import GUN_VADESI, _aralik, _tarih, pct
+from .thermo import wet_bulb
 
 MODELS = (("gfs", "GFS", "gfs05", 35, "ncep_gfs025"), ("ecmwf", "ECMWF", "ecmwf_ifs025", 15, "ecmwf_ifs025"),
           ("gem", "GEM", GEM[0], GEM[2], None))
 VARS = ["temperature_850hPa", "precipitation"]
 WET = 1.0            # mm / 6 saat
-KAR = 0.1            # cm / 6 saat: üye o anda kar yağdırıyor sayılır (yerde tutması şart değil)
+KAR = 0.1            # mm / 6 saat: aşağıdaki koşulda düşen yağış; yerde tutması şart değil
+KAR_TW = 1.5         # °C ıslak termometre; 850 hPa ≤ T850_COLD ile birlikte. Havalimanı gözlemiyle GFS günlük isabeti (CSI) 0,50 → 0,61
 
 
 @lru_cache
@@ -58,8 +60,14 @@ def daily(ts: list[datetime], t: np.ndarray, p: np.ndarray, today: date) -> dict
     return out
 
 
+def kar_yagisi(d: dict[str, np.ndarray]) -> np.ndarray:
+    """[üye, an] mm: kar olarak düşecek yağış. Modelin kendi kar işareti kullanılmaz: ılık havadaki sulu karı da kar sayıyor."""
+    ok = (d["temperature_850hPa"] <= T850_COLD) & (wet_bulb(d["temperature_2m"], d["dew_point_2m"]) <= KAR_TW)
+    return np.where(ok, np.nan_to_num(d["precipitation"]), 0.0)
+
+
 def kar_ozeti(ts: list[datetime], k: np.ndarray) -> dict:
-    """k[üye, an] cm → {kar: her anda kar yağdıran üye sayısı, karg: {gün: o gün kar yağdıran üyelerin sıra numaraları}}"""
+    """k[üye, an] mm → {kar: her anda kar yağdıran üye sayısı, karg: {gün: o gün kar yağdıran üyelerin sıra numaraları}}"""
     v = k >= KAR
     gun = np.array([t.date().isoformat() for t in ts])
     return {"kar": [int(x) for x in v.sum(axis=0)],
@@ -75,6 +83,8 @@ def kar_cumlesi(recs: list[dict], today: date) -> str:
     g = max(G, key=lambda g: np.mean(list(pay(g).values())))
     if max(pay(g).values()) < .005:
         return "İlk 15 günde kar yağdıran üye yok."
+    if max(pay(g).values()) < .05:
+        return "İlk 15 günde kar yağdıran üye neredeyse yok: en çok " + ", ".join(f"{x} {pct(p)}" for x, p in pay(g).items() if p) + f" ({_tarih(g)})."
     return f"İlk 15 günde en çok üyenin kar yağdırdığı gün {_tarih(g)}: " + ", ".join(f"{a} {pct(p)}" for a, p in pay(g).items()) + "."
 
 
@@ -231,7 +241,7 @@ def build(today: date) -> dict:
         try:
             rec = ensemble.load(code, forecast_days=n)[MAIN_POINT.key]          # kar tahminiyle aynı istek: önbellekten gelir
             ts, t, p = six_hourly(rec)
-            k = six_hourly(rec, snow.member_snow(rec["data"]))[2]
+            k = six_hourly(rec, kar_yagisi(rec["data"]))[2]
         except (FetchError, KeyError) as e:
             errs.append(f"{ad}: {e}")
             continue

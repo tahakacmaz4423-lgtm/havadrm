@@ -79,12 +79,15 @@ GRIB dosyalarından yalnız gereken alanlar indirilir; tam kar raporu 4 çekirde
 ## Haftalık anomali haritası (`forecast/anomali`)
 
 `analysis/anomali.py`, bugünden başlayan 5 haftanın (Pazartesi–Pazar) 500 hPa yüksekliği, deniz seviyesi basıncı ve 850 hPa
-sıcaklığının 1991–2020 normalinden sapmasını 2,5° dünya ızgarasında verir (yaklaşık 190 KB).
+sıcaklığının 1991–2020 normalinden sapmasını 2,5° ızgarada (90° K – 30° G) ve normalin kendisini 5° ızgarada verir (yaklaşık 180 KB).
+
+- **Görünümler:** *Soğuk, ılık* (850 hPa sapması, sırt/oluk eksenleri, akış okları, −8° çizgisi), *850 hPa* (gerçek haftalık ortalama sıcaklık), *Sırt, oluk* (500 hPa sapması ve gerçek yükseklik çizgileri), *Basınç* (sapma, 5 hPa eş basınç çizgileri, adlandırılmış merkezler). Kırmızı–mavi yalnız sıcaklıktadır.
+- **Katmanlar** (`analysis/akis.py`): eksenler haftalık ortalama gerçek alanın her enlemdeki tepe ve çukurlarından bulunur; normalden en az 25 m sapmayan eksen çizilmez. Oklar 850 hPa jeostrofik ortalama akışı izler, bir hava parçasının gerçek yolu değildir.
 
 - **Tahmin:** kar raporunun zaten indirdiği ECMWF (50 üye, tam kapsadığı ilk haftalar) ve GEFS (31 üye, 35 gün) alanları; ek indirme yoktur. ECMWF üyeleri bitince yer basıncına ECMWF 46 günlük tahmini de yarı ağırlıkla katılır.
 - **Normal:** `havadrm/data/iklim.npz` (NCEP/NCAR günlük normalleri, 3 harmonik). Modellerin NCEP'ten kendi seviye farkı 2025–26 kışının analizlerinden ölçülüp çıkarılır. `python araclar/iklim_uret.py` yeniden üretir.
 - **Yorum:** her bölge göstergesinde, haftalık doğal oynamanın yarısını aşan üyelerin payı ölçülür (rastgele haftada yaklaşık %31). %45 ve üstü eğilim, %60 ve üstü belirgin sayılır. İstanbul satırı, üyelerin oluk/sırt ve soğuk/ılık durumunun 1991–2020'deki karlı hafta oranına dayanır.
-- **Güven:** Avrupa–Atlantik'te üyelerin işarette uzlaşma oranı (%85 yüksek, %70 orta, altı düşük). Haritada üyelerin %75'ten azının uzlaştığı yer noktalıdır.
+- **Güven:** Avrupa–Atlantik'te üyelerin işarette uzlaşma oranı (%85 yüksek, %70 orta, altı düşük). Haritada üyelerin %75'ten azının uzlaştığı yer soluktur.
 - **Sınırlar:** modelin ileri haftalardaki sistematik kayması ayrıca düzeltilmez. Isınma nedeniyle sapmalar hafifçe artıya kayıktır. Yüksek dağlarda (yer basıncı 850 hPa altı) basınç ve sıcaklık gösterilmez.
 
 ## Karne ve bildirim
@@ -247,7 +250,9 @@ Karadeniz bandının bulunması yalnız yapay bantlarla sınandı.
 
 `analysis/diyagram.py`: GFS (GEFS, 31 üye, 35 gün), ECMWF (50 üye, 15 gün) ve GEM (21 üye, 16 gün) üyelerinin İstanbul merkez noktasındaki
 850 hPa sıcaklığı ve 6 saatlik yağışı; `uygulama/diyagram.js` çizer. GFS ve ECMWF açık arşivden, GEM Open-Meteo topluluk API'sinden gelir.
-Kar satırı, 6 saatte ≥ 0,1 cm kar yağdıran üyelerin payıdır (16 günde günlük, 35 günde üçer günlük); kar kuralı olasılık hesabıyla aynıdır, ama eriyen kar da sayılır.
+Kar satırı, 850 hPa ≤ −8°C ve yere yakın ıslak termometre ≤ 1,5°C iken yağış (≥ 0,1 mm) gösteren üyelerin payıdır (16 günde günlük, 35 günde üçer günlük).
+Modelin kendi kar işareti kullanılmaz: ılık havadaki sulu karı da kar sayıyordu. Havalimanı gözlemiyle GFS günlük isabeti (CSI) 0,50'den 0,61'e çıktı
+(22 kar günü, kısa vade); kural gerçek karın yaklaşık %10–25'ini kaçırır. Üstündeki satır günlük ortalama 850 hPa sıcaklığıdır.
 Soğuğu (günlük ortalama ≤ −8°C) gören üye payı, günün 1991–2020 olağanıyla (`data/t850_istanbul.json`, `araclar/diyagram_iklim.py`) kıyaslanır.
 
 GEM'in İstanbul isabeti ölçüldü: son 95 günün ana koşularında 850 hPa sıcaklığında GFS'ten iyi, ECMWF ile başa baş (`araclar/gem_olcum.py`);

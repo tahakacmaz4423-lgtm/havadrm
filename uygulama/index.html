@@ -156,8 +156,11 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 .bolum.iki,#akat{margin-top:10px}.hs button{padding:5px 0;font-size:14px;line-height:1.3}.hs span{display:block}
 #aozet{font-size:19px;font-weight:700;line-height:1.35;margin-top:18px;text-wrap:balance}
 .amap{margin:12px -18px 0;touch-action:manipulation;cursor:crosshair}.amap svg{font-variant-numeric:tabular-nums}
-.askala{display:grid;grid-template-columns:repeat(9,1fr);margin-top:12px;font-size:13px;color:var(--soft);line-height:1.2}
-.askala span{text-align:right;white-space:nowrap}.askala span::before{content:"";display:block;height:12px;background:var(--c);margin-bottom:4px}.askala b{font-weight:400;display:inline-block;transform:translateX(50%)}
+.amap text{font-weight:800}#akat button{padding:0 3px;font-size:clamp(13px,3.9vw,16px)}
+.auc{display:flex;justify-content:space-between;margin-top:12px;font-weight:700}.auc #anorm[hidden]{display:none}.auc #anorm{color:var(--soft);font-weight:600}
+.alej{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 14px;margin-top:14px}.alej span{display:flex;align-items:center;gap:9px;line-height:1.25}.alej svg{width:34px;height:16px;flex:none}
+.askala{display:grid;grid-template-columns:repeat(13,1fr);margin-top:5px;font-size:13px;color:var(--soft);line-height:1.2}
+.askala span{text-align:right;white-space:nowrap}.askala span::before{content:"";display:block;height:14px;background:var(--c);margin-bottom:4px}.askala b{font-weight:400;display:inline-block;transform:translateX(50%)}
 @media(max-width:350px){.askala b{letter-spacing:-.06em}}
 #aoku{margin-top:10px;min-height:41px}
 .dg{display:grid;grid-template-columns:62px 1fr 44px;gap:10px;align-items:center;min-height:40px;font-size:15px}.dg>span:last-child{text-align:right;font-weight:800}.dg:first-child{font-weight:700}
@@ -279,17 +282,19 @@ nav a[aria-current]{color:var(--ink)}nav a[aria-current] span{background:var(--d
   <div id="neden"></div>
   </div>
   <div data-k="harita" hidden>
-  <h2>Hafta hafta anomali haritası</h2>
-  <p class="soft small">Her haftanın normalden ne kadar saptığı. Kırmızı normalin üstü, mavi normalin altı.</p>
+  <h2>Hafta hafta hava haritası</h2>
   <div class="bolum hs num" id="ahafta" role="group" aria-label="Hafta"></div>
+  <div class="bolum" id="akat" role="group" aria-label="Harita türü"><button data-f="t850">Soğuk, ılık</button><button data-f="g850">850 hPa</button><button data-f="z500">Sırt, oluk</button><button data-f="msl">Basınç</button></div>
   <p id="aozet" role="heading" aria-level="3" aria-live="polite"></p>
-  <div class="map amap" id="amap"><canvas id="acan" role="img"></canvas><svg id="asvg" viewBox="0 0 360 270" aria-hidden="true"></svg></div>
+  <div class="map amap" id="amap"><canvas id="acan" role="img"></canvas><svg id="asvg" viewBox="0 0 360 320" aria-hidden="true"></svg></div>
+  <div class="auc small"><span id="aeksi"></span><span id="anorm">Normal</span><span id="aarti"></span></div>
   <div class="askala num" id="askala"></div>
+  <div class="alej small" id="alej"></div>
   <p class="soft small" id="aoku" aria-live="polite"></p>
   <div class="bolum iki" id="agor" role="group" aria-label="Görünüm"><button data-g="avrupa">Avrupa ve Atlantik</button><button data-g="dunya">Tüm dünya</button></div>
-  <div class="bolum" id="akat" role="group" aria-label="Harita türü"><button data-f="z500">Üst hava</button><button data-f="msl">Basınç</button><button data-f="t850">Sıcaklık</button></div>
-  <p class="soft small" id="akatt" style="margin-top:10px"></p>
   <div class="pick" id="aist"></div>
+  <h2>Bu harita nasıl okunur?</h2>
+  <p id="akatt"></p>
   <h2 id="aybas"></h2>
   <div id="ayorum"></div>
   <p class="not" id="anot"></p>

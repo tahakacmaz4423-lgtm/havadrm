@@ -93,6 +93,29 @@ def world(topo, tol=0.3, least=1.2):
     return out
 
 
+def borders(topo, box=(-12, 27, 66, 72), tol=0.12):
+    """Avrupa ve çevresinin ülke sınırları (iki ülkenin paylaştığı yaylar) ile Türkiye'nin çevresi; onda bir derece."""
+    A, kim = arcs(topo), {}
+    tr = []
+    for g in topo["objects"]["countries"]["geometries"]:
+        polys = g["arcs"] if g["type"] == "MultiPolygon" else [g["arcs"]]
+        for poly in polys:
+            for ring in poly:
+                for i in ring:
+                    kim.setdefault(i if i >= 0 else ~i, set()).add(g["id"] if "id" in g else id(g))
+        if g.get("id") == "792":
+            for poly in polys:
+                p = []
+                for i in poly[0]:
+                    seg = A[i] if i >= 0 else A[~i][::-1]
+                    p += seg if not p else seg[1:]
+                if len(p) > 20:
+                    tr.append([round(10 * v) for q in simplify(p, 0.06) for v in q])
+    ic = lambda q: box[0] <= q[0] <= box[2] and box[1] <= q[1] <= box[3]
+    sin = [[round(10 * v) for q in simplify(A[i], tol) for v in q] for i, k in kim.items() if len(k) > 1 and any(ic(q) for q in A[i])]
+    return sin, tr
+
+
 def wide(lon, lat):
     """Takip haritası: Lambert konformal konik (merkez 40°D), x/y yaklaşık −1000…1000."""
     p1, p2, p0, l0 = (math.radians(v) for v in (45, 70, 55, 40))
@@ -124,9 +147,11 @@ if __name__ == "__main__":
     radar = path(near, rp, (0, 0, S, S), 0.7)
     W = (-560, -620, 560, 420)
     wide_d = path(rings(t110, "land"), wide, W, 2.2, 0)
+    sinir, tr = borders(json.loads((pkg / "countries-50m.json").read_text()))
     js = ("// Otomatik üretildi: harita_uret.py (Natural Earth, kamu malı)\n"
           f"const MAP_RADAR={{size:{S},d:{json.dumps(radar)}}};\n"
           f"const MAP_WIDE={{box:{list(W)},d:{json.dumps(wide_d)}}};\n"
+          f"const MAP_SINIR={json.dumps(sinir, separators=(',', ':'))},MAP_TR={json.dumps(tr, separators=(',', ':'))};\n"
           f"const MAP_DUNYA={json.dumps(world(t110), separators=(',', ':'))};\n")
     (Path(__file__).parent / "harita.js").write_text(js)
     print(len(radar), len(wide_d))

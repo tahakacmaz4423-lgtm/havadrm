@@ -561,7 +561,7 @@ function diyagramCiz() {
   $("doku").textContent = "Bir ana dokun ya da parmağını kaydır, değerleri burada çıksın.";
   const c = (r, ad, k) => `<span><i${k ? ' class="k"' : ""} style="--c:${r}"></i>${ad}</span>`, M = d.modeller.find((m) => m.key === DY.m);
   $("dlej").innerHTML = (DY.m === "hepsi" ? d.modeller.map((m) => c(DIYAGRAM.RENK[m.key], `${m.ad} ortalaması`)).join("") : c("var(--dolgu)", `${M.uye} üyenin her biri`) + c("var(--ink)", "üyelerin ortalaması") + (M.ana ? c(DIYAGRAM.RENK.gfs, M.anaad) : "")) + c("var(--soft)", "1991–2020 normali", 1);
-  $("dnot").textContent = `${DY.m === "hepsi" ? "Renkli alan her modelin üyelerinin %80'ini kapsar. " : ""}İstanbul merkez noktası. ${d.modeller.map((m) => `${m.ad} ${m.uye} üye`).join(", ")}. ${d.modeller.some((m) => m.karg) ? "Kar satırı, o gün en az bir kez kar yağdıran üyelerin payıdır; az ya da eriyen kar da sayılır, bu yüzden takvimdeki kar olasılığından (en az 1 cm) yüksek olabilir. " : ""}GFS'in uzak günlerdeki ölçülmüş soğuk kayması çubuklardan düşülür, diyagramda ham değer çizilir.${d.eksik.length ? " Bu raporda alınamayan model var." : ""} ${saat(new Date(d.generated))}, ${tarih(d.generated.slice(0, 10))} hesabı.`;
+  $("dnot").textContent = `${DY.m === "hepsi" ? "Renkli alan her modelin üyelerinin %80'ini kapsar. " : ""}İstanbul merkez noktası. ${d.modeller.map((m) => `${m.ad} ${m.uye} üye`).join(", ")}. ${d.modeller.some((m) => m.karg) ? "Kar satırı: 1500 metrede −8° ya da altı ve yere yakın hava da soğukken yağış gösteren üyelerin payı. Ilık havadaki sulu kar sayılmaz. Az kar da sayıldığı için takvimdeki olasılıktan (en az 1 cm) farklı olabilir. " : ""}GFS'in uzak günlerdeki ölçülmüş soğuk kayması çubuklardan düşülür, diyagramda ham değer çizilir.${d.eksik.length ? " Bu raporda alınamayan model var." : ""} ${saat(new Date(d.generated))}, ${tarih(d.generated.slice(0, 10))} hesabı.`;
   payCiz();
 }
 function payCiz() {
@@ -582,12 +582,25 @@ kaydir("dciz", (x) => {
   $("doku").innerHTML = `<b style="color:var(--ink)">${esc(tarih(t.slice(0, 10)))} ${t.slice(11, 16)}</b> ` + L.map((m) => `${esc(m.ad)}: ortalama ${n(m.ort)}°, en soğuk üye ${n(m.min)}°, en ılık ${n(m.max)}°; ${m.n} üyeden ${m.alt} tanesi −8° altında; yağış ${n(m.mm)} mm${m.kar != null ? `; kar yağdıran ${m.kar} üye (${pct(m.kar / m.uye)})${m.gun != null ? `, gün boyunca ${pct(m.gun)}` : ""}` : ""}.`).join(" ");
 });
 // --- haftalık anomali haritası -----------------------------------------------------------
-const AN = { i: 0, g: "avrupa", f: "z500" }, BIRIM = { z500: "m", msl: "hPa", t850: "°C" };
+const AN = { i: 0, g: "avrupa", f: "t850" }, BIRIM = { z500: "m", msl: "hPa", t850: "°C", g850: "°C" };
 const AKAT = {
-  z500: "Yaklaşık 5,5 km yükseklikteki basınç (500 hPa). Kırmızı yerde sırt ya da blok, mavi yerde oluk ve soğuk hava olur. Birim metre.",
-  msl: "Yer seviyesindeki basınç. Azor yükseği, İzlanda alçağı ve Sibirya yükseğinin gücü burada görülür. Birim hPa.",
-  t850: "Yaklaşık 1500 metredeki sıcaklık (850 hPa). Kar için burada Türkiye'nin mavi olması gerekir. Birim derece.",
+  t850: "Renkler yaklaşık 1500 metredeki havanın normalden ne kadar soğuk ya da ılık olduğunu gösterir. Kesikli −8° çizgisi İstanbul'a ne kadar yaklaşırsa kar için o kadar iyi: Ocak 2022'deki büyük kar haftasında çizgi İstanbul'un hemen kuzeyine inmişti. Çizgi haftanın ortalamasıdır; tek tek günler daha soğuk olabilir.",
+  z500: "Yaklaşık 5,5 km yükseklikteki hava. Çizgiler rüzgarın yolunu gösterir: hava bu çizgiler boyunca batıdan doğuya akar. Sırtın doğu yanında hava kuzeyden iner ve soğur, oluğun doğu yanında güneyden çıkar ve ılır. Oluk üzerimize gelirse yağış ve soğuk için uygun olur.",
+  msl: "Yer seviyesindeki basınç, çizgiler 5 hPa aralıklı. Y yüksek basınç: hava sakin, rüzgar saat yönünde döner. A alçak basınç: yağışlı, rüzgar ters yönde döner. Çizgiler sıklaştıkça rüzgar güçlenir.",
 };
+AKAT.g850 = "Yaklaşık 1500 metredeki (850 hPa) havanın gerçek sıcaklığı: modellerin ve günlerin ortalaması. Koyu mavi, −8°'nin altıdır; İstanbul'da kar için uygun soğuk budur. Koyu mavinin İstanbul'a ne kadar uzak olduğuna bak. Ortalama, haftadaki tek bir soğuk günü yumuşatır.";
+const AUC = {
+  g850: ["Soğuk", "Ilık"], t850: ["Normalden soğuk", "Normalden ılık"], z500: ["Oluk tarafı, alçak", "Sırt tarafı, yüksek"], msl: ["Normalden alçak", "Normalden yüksek"] };
+function aLejant(koyu, eski) {
+  const C = ANOMALI.CIZGI[koyu ? "koyu" : "acik"], av = AN.g === "avrupa", s = (ic, ad) => `<span><svg viewBox="0 0 34 16" width="34" height="16" aria-hidden="true">${ic}</svg>${ad}</span>`;
+  const ok = (r) => `<path d="M1 11Q12 3 24 7" fill="none" stroke="${r}" stroke-width="4.5"/><path d="M33 9L22 13L24 1Z" fill="${r}"/>`, c = (r, k, e = "") => `<path d="M1 8H33" stroke="${r}" stroke-width="${k}" ${e}/>`;
+  if (eski) return "";
+  if (AN.f === "g850") return av ? s(`<rect x="1" y="2" width="32" height="12" fill="${ANOMALI.GER[koyu ? "koyu" : "acik"][3]}"/>`, "−8° altı: kar için uygun") + s(c(C.ink, 1.6), "0° çizgisi") : "";
+  const eks = s(c(C.ink, 3), "Sırt ekseni") + s(c(C.ink, 3, 'stroke-dasharray="7 4"'), "Oluk ekseni");
+  return (AN.f === "t850" ? (av ? s(ok(C.soguk), "Soğuk hava akışı") + s(ok(C.ilik), "Ilık hava akışı") : "") + eks + (av ? s(c(C.soguk, 2.4, 'stroke-dasharray="2 5" stroke-linecap="round"'), "−8° çizgisi") : "")
+    : AN.f === "z500" ? eks + (av ? s(c(C.ink, 1, 'stroke-opacity=".6"'), "Havanın yolu") : "") : (av ? s(ok(C.ink), "Türkiye'ye gelen hava") + s(c(C.ink, 1, 'stroke-opacity=".6"'), "Eş basınç çizgisi") : ""))
+    + s(`<rect x="1" y="2" width="16" height="12" fill="${ANOMALI.RENK[AN.f][koyu ? "koyu" : "acik"][10]}"/><rect x="17" y="2" width="16" height="12" fill="color-mix(in srgb,${ANOMALI.RENK[AN.f][koyu ? "koyu" : "acik"][10]} 40%,${ANOMALI.RENK[AN.f][koyu ? "koyu" : "acik"][6]})"/>`, "Soluk: tahmin zayıf");
+}
 const anHafta = () => { const b = new Date().toISOString().slice(0, 10); return ((D.anomali && D.anomali.weeks) || []).filter((w) => w.end >= b); };
 function anomali() {
   const L = anHafta(); $("haritab").hidden = !L.length;
@@ -599,28 +612,33 @@ function anomali() {
 }
 function anomaliCiz() {
   const w = anHafta()[AN.i]; if (!w) return;
+  $("akat").querySelector("[data-f=g850]").hidden = !D.anomali.normal; if (!D.anomali.normal && AN.f === "g850") AN.f = "t850";
   const y = w.yorum, koyu = (document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme:dark)").matches ? "dark" : "light")) === "dark", g = ANOMALI.G[AN.g];
   for (const [id, k, v] of [["ahafta", "i", String(AN.i)], ["agor", "g", AN.g], ["akat", "f", AN.f]]) for (const b of $(id).children) b.setAttribute("aria-pressed", b.dataset[k] === v);
   $("amap").style.aspectRatio = `${g.w}/${g.h}`;
-  ANOMALI.ciz($("acan"), $("asvg"), w, AN.f, AN.g, D.anomali.olcek, koyu);
-  $("acan").setAttribute("aria-label", `${tarih(w.start)} – ${tarih(w.end)} anomali haritası. ${y.ozet}`);
+  const eski = !w.eksen;                               // kar raporu henüz yenilenmediyse katmanlar yoktur
+  ANOMALI.ciz($("acan"), $("asvg"), D.anomali, D.anomali.weeks.indexOf(w), AN.f, AN.g, koyu);
+  $("acan").setAttribute("aria-label", `${tarih(w.start)} – ${tarih(w.end)} hava haritası. ${y.ozet}`);
   $("aozet").textContent = y.ozet;
-  const e = ANOMALI.ESIK[AN.f], s = [...e.map((x) => -x).reverse(), ...e], ya = (x) => String(x).replace("-", "−").replace(".", ",");
-  $("askala").innerHTML = ANOMALI.RENK[koyu ? "koyu" : "acik"].map((c, i) => `<span style="--c:${c}">${i < 8 ? `<b>${ya(s[i])}</b>` : ""}</span>`).join("");
-  $("aoku").textContent = `${AN.f === "t850" ? "" : "Y normalden yüksek, A normalden alçak basıncın merkezi. "}Noktalı yerde üyeler uzlaşmıyor. Değer için haritaya dokun.`;
-  $("akatt").textContent = AKAT[AN.f] + (AN.f === "z500" ? "" : " Yüksek dağlar boş bırakılır.");
-  $("aist").innerHTML = `<h3>İstanbul için</h3><p style="margin-top:6px">${metin(y.istanbul)}</p><p class="soft small" style="margin-top:10px"><b>Haritaya güven ${esc(y.guven)}.</b> ${metin(y.guven_t)}</p>`;
+  const ger = AN.f === "g850", e = ger ? [] : ANOMALI.ESIK[AN.f], s = ger ? ANOMALI.GER.e : [...e.map((x) => -x).reverse(), ...e], ya = (x) => String(x).replace("-", "−").replace(".", ",");
+  $("askala").style.gridTemplateColumns = ger ? "repeat(11,1fr)" : ""; $("anorm").hidden = ger;
+  $("askala").innerHTML = ger ? ANOMALI.GER[koyu ? "koyu" : "acik"].map((c, i) => `<span style="--c:${c}">${i < 10 ? `<b>${ya(s[i])}</b>` : ""}</span>`).join("") : ANOMALI.RENK[AN.f][koyu ? "koyu" : "acik"].map((c, i) => `<span style="--c:${c}">${i < 12 && i % 2 === (i < 6 ? 0 : 1) ? `<b>${ya(s[i])}</b>` : ""}</span>`).join("");
+  $("aeksi").textContent = AUC[AN.f][0]; $("aarti").textContent = AUC[AN.f][1]; $("alej").innerHTML = aLejant(koyu, eski);
+  $("aoku").textContent = "Bir yerin değeri için haritaya dokun.";
+  $("akatt").textContent = AKAT[AN.f] + (AN.f === "z500" ? "" : " Gri yerler yüksek dağdır.");
+  $("aist").innerHTML = `<h3>İstanbul için</h3><p style="margin-top:6px">${metin(y.istanbul)}</p>${w.ist850 ? `<p style="margin-top:10px">1500 metrede (850 hPa) haftanın ortalaması <b>${num(w.ist850.ort)}°C</b>, normali ${num(w.ist850.normal)}°C. Üyelerin çoğunda hafta ortalaması ${num(w.ist850.alt)}° ile ${num(w.ist850.ust)}° arasında; ${w.ist850.p8 >= .005 ? `${pct(w.ist850.p8)} kadarı` : "hiçbiri"} −8°'nin altında${w.ist850.p8 >= .005 ? "" : " değil"}.</p>` : ""}${w.gelen ? `<p style="margin-top:10px">${metin(w.gelen.t)}</p>` : ""}<p class="soft small" style="margin-top:10px"><b>Haritaya güven ${esc(y.guven)}.</b> ${metin(y.guven_t)}</p>`;
   $("aybas").textContent = `${tarih(w.start)} – ${tarih(w.end)}: nerede ne var?`;
   const im = { "+": '<i class="a">+</i>', "−": '<i class="e">−</i>' };
   $("ayorum").innerHTML = y.maddeler.map((m) => `<div class="et">${im[m.d] || '<i class="o">·</i>'}<span><b>${esc(m.ad)}.</b> ${metin(m.t)}${m.p != null ? ` <span class="soft">Üyelerin ${pct(m.p)} kadarı böyle.</span>` : ""}</span></div>`).join("");
-  $("anot").textContent = `+ geçmişte İstanbul'da kar haftalarını artıran, − azaltan durum. Harita ${w.modeller.length > 1 ? "Avrupa (50 üye) ve Amerikan (31 üye) modellerinin" : "Amerikan modelinin (31 üye)"} haftalık ortalaması; normal 1991–2020. Hafta uzaklaştıkça renkler solar: bu, havanın sakin olacağını değil, tahminin zayıfladığını gösterir. ${saat(new Date(D.anomali.generated))}, ${tarih(D.anomali.generated.slice(0, 10))} hesabı.`;
+  $("anot").textContent = `+ geçmişte İstanbul'da kar haftalarını artıran, − azaltan durum. Harita ${w.modeller.length > 1 ? "Avrupa (50 üye) ve Amerikan (31 üye) modellerinin" : "Amerikan modelinin (31 üye)"} haftalık ortalaması; normal 1991–2020. Hafta uzaklaştıkça renkler solar ve oklar azalır: bu, havanın sakin olacağını değil, tahminin zayıfladığını gösterir. ${saat(new Date(D.anomali.generated))}, ${tarih(D.anomali.generated.slice(0, 10))} hesabı.`;
 }
 for (const [id, k] of [["ahafta", "i"], ["agor", "g"], ["akat", "f"]]) $(id).onclick = (e) => { const b = e.target.closest("button"); if (!b) return; AN[k] = k === "i" ? +b.dataset.i : b.dataset[k]; anomaliCiz(); };
 $("amap").onclick = (e) => {
   const w = anHafta()[AN.i], r = $("acan").getBoundingClientRect(); if (!w) return;
-  const { lo, la, v } = ANOMALI.oku(w, AN.f, AN.g, D.anomali.olcek, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
-  const yr = `${Math.round(Math.abs(la))}°${la < 0 ? "G" : "K"} ${Math.round(Math.abs(lo))}°${lo < 0 ? "B" : "D"}`, n = AN.f === "z500" ? 0 : 1, sic = AN.f === "t850";
-  $("aoku").textContent = v !== v ? `${yr}: yüksek dağ, değer gösterilmiyor.` : Math.abs(v) < 0.5 * 10 ** -n ? `${yr}: normaline eşit.` : `${yr}: normalden ${num(Math.abs(v), n)} ${BIRIM[AN.f]} ${v > 0 ? (sic ? "ılık" : "yüksek") : sic ? "soğuk" : "alçak"}.`;
+  const { lo, la, v, top } = ANOMALI.oku($("asvg"), D.anomali, D.anomali.weeks.indexOf(w), AN.f, AN.g, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+  const yr = `${Math.round(Math.abs(la))}°${la < 0 ? "G" : "K"} ${Math.round(Math.abs(lo))}°${lo < 0 ? "B" : "D"}`, n = AN.f === "z500" ? 0 : 1, sic = AN.f === "t850" || AN.f === "g850";
+  const ger = top == null || v !== v ? "" : sic ? ` Haftanın ortalaması ${num(top)}°C.` : AN.f === "msl" ? ` Haftanın ortalaması ${Math.round(top)} hPa.` : "";
+  $("aoku").textContent = (v !== v ? `${yr}: yüksek dağ, değer gösterilmiyor.` : Math.abs(v) < 0.5 * 10 ** -n ? `${yr}: normaline eşit.` : `${yr}: normalden ${num(Math.abs(v), n)} ${BIRIM[AN.f]} ${v > 0 ? (sic ? "ılık" : "yüksek") : sic ? "soğuk" : "alçak"}.`) + ger;
 };
 matchMedia("(prefers-color-scheme:dark)").addEventListener("change", () => { if (bolum === "harita") anomaliCiz(); });
 function gecikme(g) {
