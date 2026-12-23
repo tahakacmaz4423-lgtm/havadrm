@@ -186,7 +186,8 @@ Bir olayın raporları birbirine bağlıdır; 38 rapor 38 bağımsız sınav de�
 ## Radar arşivi (`havadrm/radar_arsiv.py`)
 
 MGM yalnız son 84 dakikayı saklar. Radar her tazelendiğinde (elle, sabah raporunda, kar nöbetinde) 250 km içinde yeterli yağış varsa iki radarın kareleri
-`radar_arsiv` koleksiyonuna yazılır; kuru havada yazılmaz. `araclar/radar_arsiv_ac.py` bunları simülasyon sınavının okuduğu biçime çevirir.
+`radar_arsiv` koleksiyonuna yazılır; kuru havada yazılmaz. Kareler 42 dakikalık sabit dilimlere
+bölünür; sık güncelleme aynı kareleri ikinci kez saklamaz. Veritabanı 60 MB'ı geçerse arşiv durur (100 MB sınırı uygulamanın kendi verisine kalsın). `araclar/radar_arsiv_ac.py` bunları simülasyon sınavının okuduğu biçime çevirir.
 
 ## Kar nöbeti (`havadrm/nobet.py`)
 
