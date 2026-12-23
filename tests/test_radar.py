@@ -76,12 +76,50 @@ def test_simulasyon_buyuyen_yagisi_ve_olasiligi_verir():
     mv = {"u": np.full((SIZE, SIZE), -20.0), "v": np.zeros((SIZE, SIZE)), "source": "radar"}
     S, P = nowcast.simulate(st, mv, [30, 180])
     assert all(((p >= 0) & (p <= 1)).all() for p in P.values()) and P[30].max() > .6 > .02 > P[30][600, 100]
-    assert ((S[30] > 0) == (P[30] >= nowcast.ESIK)).all() and S[30][S[30] > 0].min() >= nowcast.RAIN_MIN
+    e = P[30][S[30] > 0].min()
+    assert nowcast.EN_AZ <= e <= nowcast.ESIK + .01 and P[30][S[30] == 0].max() < e and S[30][S[30] > 0].min() >= nowcast.RAIN_MIN
     guc = lambda k: np.stack([np.where(ndi.uniform_filter((z > 0).astype(float), 5) > t, z, 0) for z, t in zip(st[-7:], np.linspace(.9, .1, 7) if k else [.5] * 7)])
     b = lambda k: float(nowcast.buyume(guc(k), {"u": mv["u"], "v": mv["v"]})[st[-1] > 10].mean())
     assert b(1) > b(0) + .01
     m = nowcast.model()
     assert all(v[2] >= max(v[1] - .02, v[0]) for v in m["sinama"].values())         # hiç görmediği bölgede taşımadan kötü değil
+
+
+def _dagink(tohum=3, hiz=30.0):
+    """Doğuya `hiz` km/sa ilerleyen küçük, dağınık sağanaklar; [15 kare]"""
+    a = np.random.default_rng(tohum).standard_normal((SIZE, SIZE))
+    f = ndi.gaussian_filter(a, 5)
+    f = np.where((R.RANGE < 200) & (f > 1.6 * f.std()), 12 + 12 * f / f.max(), 0)
+    return np.stack([ndi.shift(f, (0, hiz * .1 * (i - 14) / KM_PER_PX), order=1) for i in range(15)]).astype(np.float32)
+
+
+def test_simulasyon_kareleri_silinmez_donmaz_ve_ilerler():
+    st = _dagink()
+    mv = {"u": np.full((SIZE, SIZE), 30.0), "v": np.zeros((SIZE, SIZE)), "source": "radar"}
+    P = nowcast.simulate(st, mv, [10, 60, 120, 180])[1]
+    K = nowcast.kareler(st, mv, P, 5)
+    r = nowcast.rain_rate(st[-1])
+    alan = (r >= .1).sum()
+    assert all(.7 < (k >= .1).sum() / alan < 1.3 for k in K.values())                              # sabit eşikte 3. saatte hepsi silinirdi
+    assert (P[180] >= nowcast.ESIK).sum() < .1 * alan
+    ort = lambda k: float(np.nonzero(k >= .1)[1].mean())
+    assert abs((ort(K[120]) - ort(r)) * KM_PER_PX - 60) < 15                                       # 2 saatte 60 km doğuya
+    es = lambda m: nowcast.csi(K[m], nowcast.advect(r, mv, m), 1)
+    assert es(10) > .8 > es(60) > es(180) > .1                                                     # şekil zamanla değişir, büyük düzen kalır
+    kenar = lambda k: (k & ~ndi.binary_erosion(k)).sum() / k.sum()
+    assert kenar(K[120] >= .1) > .5 * kenar(r >= .1)                                               # tek parça leke değil
+    assert all(k.max() <= r.max() for k in K.values())
+    assert all((K[m] == k).all() for m, k in nowcast.kareler(st, mv, P, 5).items())
+    bos = np.zeros_like(st)
+    assert not any(k.any() for k in nowcast.kareler(bos, mv, nowcast.simulate(bos, mv, [10])[1]).values())
+
+
+def test_ilce_satirinda_yagis_karari():
+    seri = [{"m": m, "r": .5, "p": .3, "y": int(m >= 60)} for m in range(0, 181, 10)]
+    o = nowcast.nokta_yorumu("Florya", seri, T0, T0, [])
+    assert o["gelis"] == 60 and o["sure"] is None and o["olas"] == .3 and "yakınında" not in o["metin"][1]
+    o = nowcast.nokta_yorumu("Florya", [r | {"e": 5.0} for r in seri], T0, T0, [])
+    assert o["metin"][1].endswith("en güçlü anında hafif, yakınında orta.")
 
 
 def test_florya_yorumu():

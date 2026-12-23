@@ -258,6 +258,21 @@ Sınav (`araclar/radar_topla.py`, `araclar/radar_sinav.py`): 96 yağışlı baş
 | 90 | 0,40 | 0,30 | 0,14 |
 | 120 | 0,36 | 0,27 | 0,08 |
 
+**Haritadaki kareler** (`nowcast.kareler`): son görüntü boylarına göre altı banda ayrılıp taşınır; küçük parçalar dakikalar, büyük kütleler saatler içinde
+aynı dokuda yeni parçalara dönüşür. Alan taşınan yağışınki kadar kalır, yer olasılığın en yüksek olduğu yerdir. Önceden olasılığı %40'ı aşan yer boyanıyordu:
+süre uzadıkça olasılık düştüğü için yağış siliniyor, kalanı hiç değişmeyen düz bir leke oluyordu. Sınav (`araclar/radar_cizim.py`, 43 yağışlı başlangıç; 60. dakikada 20, 120. dakikada yalnız 5; tek gün):
+
+| Dakika | Örtüşme: yeni / eski | Alan, gerçeğe oranı, en kötü %10: yeni / eski | Doku, gerçeğe oranı: yeni / eski |
+|---|---|---|---|
+| 30 | 0,68 / 0,64 | 0,71 / 0,57 | 0,61 / 0,21 |
+| 60 | 0,52 / 0,46 | 0,54 / 0,21 | 0,75 / 0,22 |
+| 90 | 0,44 / 0,38 | 0,42 / 0,05 | 0,93 / 0,23 |
+| 120 | 0,39 / 0,35 | 0,60 / 0,00 | 1,17 / 0,13 |
+
+Yalnız yer isabetine bakılırsa görüntüyü olduğu gibi kaydırmakla aynı düzeydedir (60. dakikada 0,53); kazanç alanın, dokunun ve değişimin gerçekçi olmasıdır.
+
+ARPEGE'nin yağış alanıyla harmanlamak denendi, yer isabetini düşürdüğü için eklenmedi (60. dakikada beceri 0,46 → 0,38; dört bölge, tek gün).
+
 Saatlik tahminde radarın payı bu beceriyle azalır, kalanı kendi modelimizindir: 12. dakikada %61, 1. saatte %44, 2. saatte %40, 3. saatte %36.
 Sınırlar: sınav tek bir günün (23.12.2026) yağmurudur, kar yok; 120 dakikanın ötesi ölçülmedi; iki becerinin ölçüldüğü yer ve zaman farklı olduğundan pay yaklaşıktır.
 Karadeniz bandının bulunması yalnız yapay bantlarla sınandı.
