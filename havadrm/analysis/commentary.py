@@ -189,7 +189,7 @@ def _far_text(w: dict | None) -> str | None:
     if not w:
         return None
     return (f"Uzun vade (16–35 gün): Bu kadar önceden tek gün söylenemez; geçmiş tahminlerde 16. günden sonrası takvim normalinden "
-            f"iyi bilinemedi. En yatkın hafta {_aralik(w['start'], w['end'])}: haftada en az bir kar günü olasılığı {pct(w['hp'])}, "
+            f"iyi bilinemedi. Takibe değer hafta {_aralik(w['start'], w['end'])}: haftada en az bir kar günü olasılığı {pct(w['hp'])}, "
             f"normali {pct(w['hbase'])}. {w['label']}.")
 
 
@@ -265,7 +265,8 @@ def build(report: dict) -> dict:
 
     from . import candidate  # döngüsel içe aktarma olmasın
     adaylar = candidate.build(report, comp, wins)
-    uzak = candidate.best_week(report, comp)
+    haftalar = candidate.far_weeks(report, comp)
+    uzak = next((w for w in haftalar if w["one_cikan"]), None)
 
     paragraphs = [p for p in (
         _big_picture(report.get("signals", [])),
@@ -279,6 +280,7 @@ def build(report: dict) -> dict:
         "aday": adaylar[0] if adaylar else None,
         "aday2": adaylar[1] if len(adaylar) > 1 else None,
         "uzak": uzak,
+        "haftalar": haftalar,
         "windows": wins,
         "paragraphs": paragraphs,
         "watch": _watch(days, report.get("signals", []), wins, (report.get("sst") or {}).get("sst")),

@@ -3,7 +3,7 @@
   python araclar/desen_egitim.py   # önce: .cache/ncep_{z,t}_YYYY.npy dosyalarını indirir
   python araclar/vade_olcum.py     # GEFSv12'nin 2000–2019 kışlarındaki 257 eski tahmini (5 üye, NOAA açık verisi, ≈ 5 dk) + sınama
 Uygulamanın desen formülü eski tahminlere uygulanır, ERA5 kar günleriyle karşılaştırılır; her kış dışarıda bırakılır.
-Sınır: 5 üye ve yalnız GEFS. ECMWF'nin becerisi ölçülmedi. Bulunan model kayması uygulamada düzeltilmiyor.
+Sınır: 5 üye ve yalnız GEFS. ECMWF'nin becerisi ölçülmedi. Bulunan kayma systems.DRIFT ile uygulamada çıkarılır.
 """
 import json,time
 from concurrent.futures import ProcessPoolExecutor,ThreadPoolExecutor

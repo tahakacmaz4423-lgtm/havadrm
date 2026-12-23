@@ -254,14 +254,16 @@ function kar() {
   const kisa = (iso) => tarih(iso, { day: "numeric", month: "short" });
   const A = c.aday, A2 = c.aday2, U = c.uzak, yakin = days.filter((d) => d.lead <= UFUK);
   const olas = (a) => (a.hafta ? `Haftada en az bir kar günü olasılığı ${pct(a.hp)}, normali ${pct(a.hbase)}` : `Kar olasılığı ${pct(a.p)}, normali ${pct(a.base)}`);
-  $("hukum0").textContent = A && A.hafta ? "En yatkın hafta" : "En potansiyel tarih";
+  $("hukum0").textContent = A && A.hafta ? "Takibe değer hafta" : "En potansiyel tarih";
   $("hukum0").hidden = !A;
   if (A) { $("hukum").textContent = A.range.replace(" haftası", ""); $("hukum2").textContent = `${A.label}. ${olas(A)}. Güven ${A.confidence}.`; }
   else if (W.length) { const w = W.reduce((a, b) => ((b.p || 0) > (a.p || 0) ? b : a)); $("hukum").textContent = `${tarih(w.start)} – ${tarih(w.end)} arası kar potansiyeli var`; $("hukum2").textContent = c.verdict; }
   else { const k = c.verdict.match(/^(.+? tarihine kadar)/); $("hukum").textContent = mod.length && k ? k[1] + " belirgin kar potansiyeli yok" : c.verdict; $("hukum2").textContent = ""; }
   const enb = (a, b) => mod.filter((d) => d.lead >= a && d.lead <= b).reduce((m, d) => (!m || d.p > m.p ? d : m), null);
   $("uclu").innerHTML = [[0, 7, "İlk 7 gün"], [8, 15, "8–15. gün"], [16, 35, "16–35. gün"]].map(([a, b, n]) => { if (a > UFUK && U) return `<div>${n}<b class="soz">${{ hafif: "Artı", "düşük": "Düşük" }[U.strength] || "Normal"}</b>yalnız haftalık eğilim</div>`; const d = enb(a, b); return `<div>${n}<b class="num">${d ? pct(d.p) : "–"}</b>${d ? `${esc(kisa(d.date))}, normali ${pct(d.base)}` : "veri yok"}</div>`; }).join("");
-  neden(A, A2); hafta((s.weeks || []).filter((w) => w.end > yakin[yakin.length - 1].date)); gecikme(s.lagged);
+  neden(A && A.hafta && c.haftalar ? null : A, A2);
+  if (c.haftalar && c.haftalar.length) haftalar(c.haftalar, A); else hafta((s.weeks || []).filter((w) => w.end > yakin[yakin.length - 1].date));
+  $("gunluk")[A && A.hafta ? "before" : "after"]($("hafta")); gecikme(s.lagged);
   const win = (d) => (A && d >= A.start && d <= A.end) || W.some((w) => d >= w.start && d <= w.end), bos = (new Date(days[0].date + "T12:00:00Z").getUTCDay() + 6) % 7;
   $("winkey").hidden = !yakin.some((d) => win(d.date));
   $("takvim").innerHTML = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"].map((g) => `<span>${g}</span>`).join("") + "<span></span>".repeat(bos) + yakin.map((d, i) => {
@@ -276,7 +278,7 @@ function kar() {
   $("sinyal").innerHTML = (s.signals || []).map((x) => `<details><summary><span>${esc(x.title)}</span><span class="etk ${ETK[x.status] || ""}">${esc(AD[x.status] || x.status)}</span></summary><p>${metin(x.text)}</p></details>`).join("");
   const en = A ? A : W.length ? days.find((d) => d.date === W[0].peak) : (mod.length ? mod : days).reduce((a, d) => (d.p > a.p ? d : a));
   $("gk").textContent = pct(A && A.hafta ? A.hp : en.p);
-  $("gkt").innerHTML = `<b>${A ? (A.hafta ? "En yatkın hafta: " : "En potansiyel tarih: ") + esc(A.hafta ? A.range.replace(" haftası", "") : A.range) : W.length ? "Kar potansiyeli var" : "Belirgin kar sinyali yok"}</b><span class="soft small">${A ? `${esc(A.label)}; ${A.hafta ? "haftanın " : ""}normali ${pct(A.hafta ? A.hbase : A.base)}` : `35 günün en yükseği ${esc(tarih(en.date))}, o günün normali ${pct(en.base)}`}</span>`;
+  $("gkt").innerHTML = `<b>${A ? (A.hafta ? "Takibe değer hafta: " : "En potansiyel tarih: ") + esc(A.hafta ? A.range.replace(" haftası", "") : A.range) : W.length ? "Kar potansiyeli var" : "Belirgin kar sinyali yok"}</b><span class="soft small">${A ? `${esc(A.label)}; ${A.hafta ? "haftanın " : ""}normali ${pct(A.hafta ? A.hbase : A.base)}` : `35 günün en yükseği ${esc(tarih(en.date))}, o günün normali ${pct(en.base)}`}</span>`;
   // dünden bugüne
   const gen = s.generated.slice(0, 10), old = D.hist.filter((h) => h.date < gen).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
   let t = "";
@@ -294,6 +296,31 @@ function neden(A, B) {
   $("neden").innerHTML = `<h2>Neden ${esc(A.range)}?</h2>` + madde(A.why.slice(0, 3), P) + madde(A.missing.slice(0, 2), M) + (kalan ? `<details class="cok"><summary><span>Diğer nedenler (${kalan})</span><span></span></summary>${madde(A.why.slice(3), P)}${madde(A.missing.slice(2), M)}</details>` : "")
     + (A.need.length ? `<h3 style="margin-top:22px">Potansiyelin güçlenmesi için</h3>` + A.need.map((t) => `<div class="et sade"><span>${metin(t)}</span></div>`).join("") : "")
     + (B ? `<h3 style="margin-top:22px">İkinci aday: ${esc(B.range)}</h3><p style="margin-top:6px">${B.hafta ? `Haftada en az bir kar günü olasılığı ${pct(B.hp)}, normali ${pct(B.hbase)}` : `Kar olasılığı ${pct(B.p)}, normali ${pct(B.base)}`}. ${esc(B.label)}.</p>` : "");
+}
+// 15. günden sonraki haftalar: listeden seçilen haftanın kendi analizi
+let seciliH = null;
+const TAKIP = { "yüksek": "Yakından izle", orta: "Gözün üstünde olsun", "düşük": "Şimdilik sönük" };
+function haftalar(L, A) {
+  if (!L.some((w) => w.start === seciliH)) seciliH = (L.find((w) => w.one_cikan) || L[0]).start;
+  const ust = Math.max(0.5, ...L.map((w) => Math.max(w.hp, w.hbase))), kisa = (iso) => tarih(iso, { day: "numeric", month: "short" });
+  $("hafta").innerHTML = `<h2>Takibe değer haftalar</h2><p class="soft small" style="margin-bottom:12px">Bir haftaya dokun, analizi altında açılsın. Çubuk o hafta en az bir kar günü olasılığı, dik çizgi normali.</p>`
+    + L.map((w) => `<button class="hf num" data-h="${esc(w.start)}"><span>${esc(w.start.slice(5, 7) === w.end.slice(5, 7) ? +w.start.slice(8) + "–" + kisa(w.end) : kisa(w.start) + " – " + kisa(w.end))}${w.one_cikan ? "<small>en yatkın</small>" : ""}</span><div class="cb"><i style="width:${100 * w.hp / ust}%"></i><u style="left:${100 * w.hbase / ust}%"></u></div><span><b>${pct(w.hp)}</b>normali ${pct(w.hbase)}</span></button>`).join("") + `<div class="pick" id="hanaliz" aria-live="polite"></div>`;
+  for (const b of $("hafta").querySelectorAll("button.hf")) b.onclick = () => { seciliH = b.dataset.h; haftaAnaliz(L); };
+  haftaAnaliz(L);
+}
+function haftaAnaliz(L) {
+  const w = L.find((x) => x.start === seciliH), P = '<i class="a">+</i>', M = '<i class="e">−</i>', im = { "+": P, "−": M }; if (!w || !$("hanaliz")) return;
+  for (const b of $("hafta").querySelectorAll("button.hf")) b.setAttribute("aria-pressed", b.dataset.h === seciliH);
+  const an = anHafta(), k = an.findIndex((x) => x.start === w.start);
+  const iz = D.hist.filter((h) => h.hafta && h.hafta[w.start]).slice(0, 7).reverse().map((h) => `${tarih(h.date, { day: "numeric", month: "short" })} <b>${pct(h.hafta[w.start][0])}</b>`);
+  $("hanaliz").innerHTML = `<h3>${esc(w.range)}: ${TAKIP[w.takip].toLocaleLowerCase("tr")}</h3><p style="margin-top:6px">${esc(w.label)}. Haftada en az bir kar günü olasılığı ${pct(w.hp)}, normali ${pct(w.hbase)}.</p>`
+    + (w.desen.length ? `<h4>Modelin gördüğü desen</h4>` + w.desen.map((x) => `<div class="et">${im[x.d] || '<i class="o">·</i>'}<span><b>${metin(x.ad)} ${pct(x.p)}</b>${x.n != null ? `, olağanı ${pct(x.n)}` : ""} <span class="soft">(${esc(x.t)})</span></span></div>`).join("") : "")
+    + `<h4>Neden bu hafta?</h4>` + madde(w.why, P) + madde(w.missing, M)
+    + (k >= 0 ? `<h4>O haftanın haritası</h4><p>${esc(an[k].yorum.ozet)}. <span class="soft">Haritaya güven ${esc(an[k].yorum.guven)}.</span></p><button class="hgit" id="hgit">Haritasını aç</button>` : "")
+    + `<h4>Nasıl takip etmelisin?</h4>` + w.izle.map((x) => `<div class="zt"><b>${esc(x.t)}</b><span>${metin(x.ne)}</span></div>`).join("")
+    + `<h4>Rapordan rapora olasılığı</h4><p class="num">${iz.length > 1 ? iz.join(" → ") : `<span class="soft">Bugünkü değer ${pct(w.hp)}. Yarından itibaren her raporda nasıl değiştiği burada birikecek; üst üste artıyorsa asıl işaret odur.</span>`}</p>`
+    + `<p class="soft small" style="margin-top:16px">Bu analiz eğilim gösterir, söz vermez. Geçmiş sınamada 3. haftadan sonrası kar gününü takvimden daha iyi bilemedi.</p>`;
+  if (k >= 0) $("hgit").onclick = () => { AN.i = k; bolumSec("harita"); $("bolum").scrollIntoView({ block: "start" }); };
 }
 function hafta(L) {
   if (!L.length) { $("hafta").innerHTML = ""; return; }

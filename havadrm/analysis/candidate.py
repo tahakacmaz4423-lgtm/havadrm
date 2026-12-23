@@ -151,7 +151,7 @@ def _describe_week(ix: list[int], comp: list[dict], rep: dict) -> dict:
         hp = systems.odds_mul(hbase, (p / (1 - p)) / (b / (1 - b))) if 0 < b < 1 and p < 1 else hbase
     r = hp / hbase if hbase > 0.005 else 1.0
     code, label = (("hafif", "Normalin üstünde, ama bu vadede zayıf bir eğilim") if r >= 1.2 else
-                   ("düşük", "Normalin altında, yalnızca eldekilerin en iyisi") if r <= 0.8 else
+                   ("düşük", "Normalin altında") if r <= 0.8 else
                    ("normal", "Belirgin sinyal yok, " + ("normalin biraz üstünde" if r >= 1.08 else "normalin biraz altında" if r <= 0.92
                                                          else "normal düzeyde")))
     var, yok = [], []
@@ -169,21 +169,51 @@ def _describe_week(ix: list[int], comp: list[dict], rep: dict) -> dict:
     if hbase >= 0.85 * max(systems.week_base(mon + timedelta(days=7 * k)) for k in range(-4, 2)):
         var.append(f"Takvim uygun: yılın bu haftasında normal kar olasılığı {pct(hbase)}, önümüzdeki dönemin en yüksek düzeylerinden.")
     if not var:
-        var.append("Lehine güçlü bir işaret yok; yalnızca diğer haftalardan biraz daha yatkın.")
-    yok.append("15 günden uzak: model haritaları bu vadede geçmişte takvimden daha iyi sonuç vermedi, o yüzden hesaba çok az katılıyor.")
-    gir = _tarih((mon - timedelta(days=GUN_VADESI)).isoformat())
-    need = [f"Haftalık olasılık normalinin belirgin üstüne çıkmalı (şu an {pct(hp)}, normali {pct(hbase)}).",
-            f"{gir} gününden itibaren bu hafta 15 günlük ufka girmeye başlar; gün gün tahmin ancak o zaman anlam kazanır."]
-    lead = pk["lead"]
+        var.append("Şimdilik lehine bir işaret yok.")
+    desen = _pattern(ix, rep.get("days") or [])
+    guclu = sum(x["d"] == "+" for x in desen if x["n"] is not None)
+    takip = ("yüksek" if r >= 1.2 or (r >= 1 and guclu == 2) else "orta" if r >= 0.92 or guclu else "düşük")
+    g = lambda a, b=None: _tarih((mon - timedelta(days=a)).isoformat()) if b is None else _aralik(*((mon - timedelta(days=x)).isoformat() for x in (a, b)))
+    izle = [{"t": g(12, 5), "ne": "İskandinavya ya da Batı Rusya'da blok kurulmalı (olasılık %40 üstü)."},
+            {"t": g(8, 3), "ne": "Sibirya yükseğinin batı ucu 1035 hPa'yı geçmeli."},
+            {"t": g(5, 2), "ne": "Kırım'da 850 hPa −10°C ya da Romanya–Bulgaristan'da −8°C altına inmeli, rüzgar kuzeyden esmeli."}]
+    gir = mon - timedelta(days=GUN_VADESI)
+    if gir > date.fromisoformat(rep["days"][0]["date"]):
+        izle.insert(0, {"t": _tarih(gir.isoformat()), "ne": "Bu hafta 15 günlük ufka girmeye başlar; gün gün tahmin gelir."})
     return {"start": start, "end": end, "peak": pk["date"], "p": pk["p"], "base": pk["base"], "p3": pk["p3"], "ratio": r,
-            "strength": code, "label": label, "confidence": "düşük", "lead": lead, "range": f"{_aralik(start, end)} haftası",
-            "hafta": True, "hp": hp, "hbase": hbase, "why": var, "missing": yok, "need": need,
-            "text": f"En yatkın hafta {_aralik(start, end)}: haftada en az bir kar günü olasılığı {pct(hp)}, normali {pct(hbase)}. {label}."}
+            "strength": code, "label": label, "confidence": "düşük", "lead": pk["lead"], "range": f"{_aralik(start, end)} haftası",
+            "hafta": True, "hp": hp, "hbase": hbase, "why": var, "missing": yok, "desen": desen, "takip": takip, "izle": izle,
+            "need": [f"{x['t']}: {x['ne']}" for x in izle],
+            "text": f"Takibe değer hafta {_aralik(start, end)}: haftada en az bir kar günü olasılığı {pct(hp)}, normali {pct(hbase)}. {label}."}
 
 
-def best_week(rep: dict, comp: list[dict]) -> dict | None:
+def _pattern(ix: list[int], days: list[dict]) -> list[dict]:
+    """Model üyelerinin o hafta için gösterdiği desen: [{ad, p, n: olağanı ya da None, d: +/−/·, t}]. Haftanın günlük ortalamaları."""
+    ds = [days[i] for i in ix]
+    out = []
+    idx = systems.coefficients()["daily"]["index"]
+    for part, k, key, ad, t in (("system", "p_trough", "oluk", "Türkiye üzerinde oluk", "yağışlı sistem"),
+                                ("system", "p_cold", "balkan", "Balkanlarda belirgin soğuk", "İstanbul'a gelen soğuğun kapısı")):
+        v = [d[part][k] for d in ds if d.get(part)]
+        if v:
+            p, n = sum(v) / len(v), idx[key]["freq"]
+            out.append({"ad": ad, "p": p, "n": n, "d": "+" if p >= 1.2 * n else "−" if p < 0.8 * n else "·", "t": t})
+    v = [d["outbreak"]["p_gate"] for d in ds if d.get("outbreak")]
+    if v:
+        p = max(v)
+        out.append({"ad": "Kuzeyden soğuk girişi", "p": p, "n": None, "d": "+" if p >= 0.25 else "·", "t": "haftanın en güçlü gününde"})
+    v = [_g(d.get("block"), "p_block") for d in days[max(0, ix[0] - 10):ix[0]] if d.get("block")]
+    if v:
+        p = max(v)
+        out.append({"ad": "Öncesinde Avrupa bloğu", "p": p, "n": None, "d": "+" if p >= 0.3 else "·", "t": "önceki 10 günün en yükseği"})
+    return out
+
+
+def far_weeks(rep: dict, comp: list[dict]) -> list[dict]:
+    """15. günden sonraki her haftanın kendi analizi; en yatkını one_cikan."""
     wk = _weeks(comp)
-    return _describe_week(max(wk, key=lambda ix: _week_score(comp, ix)), comp, rep) if wk else None
+    best = max(wk, key=lambda ix: _week_score(comp, ix), default=None)
+    return [{**_describe_week(ix, comp, rep), "one_cikan": ix is best} for ix in wk]
 
 
 def build(rep: dict, comp: list[dict], windows: list[dict]) -> list[dict]:
