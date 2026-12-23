@@ -4,7 +4,7 @@
    yankı yoksa modelin 700 hPa rüzgarı kullanılır.
 2) Taşıma: son alan, hareket vektörüyle geriye izlenerek ileri taşınır (yarı-Lagrangian).
 3) Olasılık: taşınan alan, yerinde kalan alan ve yağışın son yarım saatteki büyümesi/sönmesi birlikte tartılır.
-   Ağırlıklar MGM'nin bütün radarlarında gerçekleşenle kalibre edildi (araclar/radar_sinav.py → data/radar_model.json).
+   Ağırlıklar MGM'nin yağış gören radarlarında gerçekleşenle kalibre edildi (araclar/radar_sinav.py → data/radar_model.json).
 4) Doğrulama: aynı yöntem 30 ve 60 dakika önceki karelerle çalıştırılıp son kareyle karşılaştırılır.
 Hiç yankı olmayan yerde yeni doğacak yağışı göremez.
 """
@@ -105,7 +105,7 @@ def advect(field: np.ndarray, mv: dict, minutes: float) -> np.ndarray:
 
 
 # ---------------------------------------------------------------------------
-# Olasılık: taşınan alan + yerinde kalma + büyüme/sönme, bütün MGM radarlarında kalibre edilmiş (araclar/radar_sinav.py)
+# Olasılık: taşınan alan + yerinde kalma + büyüme/sönme, yağış gören MGM radarlarında kalibre edilmiş (araclar/radar_sinav.py)
 
 def kesir(r: np.ndarray, yaricap: float, oran: bool = True) -> np.ndarray:
     """Her pikselin `yaricap` km çevresinde yağışlı alan payı (oran=False: ortalama şiddet)"""
@@ -163,6 +163,13 @@ def agirlik(m: float) -> np.ndarray:
     w = {int(k): np.array(v) for k, v in model()["w"].items()}
     k = sorted(w)
     return np.array([np.interp(m, k, [w[i][j] for i in k]) for j in range(len(w[k[0]]))])
+
+
+def beceri(m: float) -> float:
+    """Simülasyonun m dakika sonrası için ölçülmüş becerisi (0–1); 0. dakika gözlem, sınanan sürelerin ötesinde süreyle ters orantılı azalır"""
+    T = {0: 0.9} | {int(k): v[2] for k, v in model()["sinama"].items()}
+    k = sorted(T)
+    return float(np.interp(m, k, [T[i] for i in k])) * min(1.0, k[-1] / max(m, 1))
 
 
 def simulate(stack: np.ndarray, mv: dict, leads: list[int] = LEADS) -> tuple[dict[int, np.ndarray], dict[int, np.ndarray]]:

@@ -7,9 +7,10 @@ from datetime import datetime, timedelta
 import numpy as np
 
 from . import kendi
+from . import nowcast as nowcast_
 from .thermo import compass_tr, rh_from_dewpoint, vector_mean_direction
 
-RADAR_WEIGHT = (0.9, 0.65, 0.35)     # 0–1, 1–2, 2–3. saat: radar simülasyonunun payı
+MODEL_BECERI = 0.57     # kendi modelimizin saatlik yağış becerisi (README, 4 kış)
 TUR = {"": "yok", "y": "yağmur", "s": "sulu kar", "k": "kar"}
 
 
@@ -36,6 +37,14 @@ def olasilik(models: dict[str, dict[datetime, dict]], saatler: list[datetime], s
     return [{o: float(x[i]) for o, x in B.items()} if np.isfinite(B["yagis"][i]) else None for i in range(len(saatler))]
 
 
+def radar_payi(m: float) -> float:
+    """Radar simülasyonunun m dakika sonrası için payı: iki tahmin, hata karelerinin tersiyle tartılır.
+
+    İki beceri farklı yer ve zamanlarda ölçüldü; pay yaklaşıktır."""
+    e = 1 - MODEL_BECERI
+    return e / (e + 1 - nowcast_.beceri(max(0.0, m)))
+
+
 def cm_oran(t: float) -> float:
     """1 mm suyun kaç cm kar ettiği: 0° civarında 0,7 (ıslak kar), −5° ve altında 1,1 (kuru kar). Ölçülmemiş, genel meteoroloji değeridir."""
     return 0.7 + 0.4 * min(1.0, max(0.0, -t / 5))
@@ -55,14 +64,14 @@ def build(models: dict[str, dict[datetime, dict]], now: datetime, nowcast: list[
             seg = [r for r in nowcast if t <= radar_time + timedelta(minutes=r["m"]) < t + timedelta(hours=1)]
             seg = [r for r in seg if radar_time + timedelta(minutes=r["m"]) >= now - timedelta(minutes=15)]
             if seg:
-                rad = (_mean([r["r"] for r in seg]), max(r["p"] for r in seg))
+                rad = (_mean([r["r"] for r in seg]), max(r["p"] for r in seg), _mean([r["m"] for r in seg]))
         if P is None and rad is None:
             continue
         mm = _mean([max(0.0, r["mm"]) if r["mm"] is not None else None for r in rec.values()])      # yuvarlama eksi verebiliyor
         P = P or {o: float("nan") for o in kendi.OLAY} | {"yagis": 0.0, "karma": 0.0, "kar": 0.0}
         src = "model"
         if rad is not None:
-            w = RADAR_WEIGHT[min(2, max(0, int((t - now).total_seconds() / 3600 + 0.5)))] if mm is not None else 1.0
+            w = radar_payi(rad[2]) if mm is not None else 1.0
             mm = w * rad[0] + (1 - w) * (mm or 0.0)
             P["yagis"] = w * rad[1] + (1 - w) * P["yagis"]
             src = "radar"

@@ -17,6 +17,7 @@ from havadrm.analysis import nowcast as N  # noqa: E402
 from havadrm.sources.mgm_radar import RANGE, SIZE  # noqa: E402
 
 LEAD = (12, 24, 36, 48, 60, 90, 120, 150, 180)
+COK = 12000                                                      # bundan az örnekle katsayı hesaplanmaz
 GRUP = {k: "batı" for k in ("ist", "blk", "brs", "izm")}         # birbirini gören radarlar aynı yağışı sayar: birlikte dışarıda bırakılır
 GY, GX = (a.ravel() for a in np.mgrid[24:SIZE:14, 24:SIZE:14])
 _q = (RANGE[GY, GX] > 40) & (RANGE[GY, GX] < 250)
@@ -50,7 +51,7 @@ def is_(a):
     return (k, t, np.concatenate(out)) if out else None
 
 
-def veri(adim=2):
+def veri(adim=1):
     J = [(k.name, t, 0) for k in sorted(D.iterdir()) if k.is_dir() for t in list(oku(k.name))[6::adim]]
     with ProcessPoolExecutor(4) as ex:
         R = [r for r in ex.map(is_, J, chunksize=2) if r]
@@ -70,16 +71,16 @@ if __name__ == "__main__":
         if q.sum() < 3000 or y[q].sum() < 200:
             continue
         P = np.full(q.sum(), np.nan)
+        z = q if q.sum() >= COK else m == max(k)             # az örnekli uzun süre, son güvenilir sürenin katsayılarıyla sınanır
         for b in np.unique(g[q]):
-            tr = g[q] != b
-            if y[q][tr].sum() < 100 or tr.sum() < 1000:
-                tr = np.ones(q.sum(), bool) if len(np.unique(g[q])) == 1 else tr
-            w = N.lojistik(N.logitler(X[q][tr]), y[q][tr])
+            tr = z & (g != b)
+            w = N.lojistik(N.logitler(X[tr]), y[tr])
             P[g[q] == b] = N.sig(N.logitler(X[q][g[q] == b]) @ w)
         B = lambda p: 1 - np.mean((p - y[q]) ** 2) / np.var(y[q])
-        k[v] = np.round(N.lojistik(N.logitler(X[q]), y[q]), 4).tolist()
+        if q.sum() >= COK:
+            k[v] = np.round(N.lojistik(N.logitler(X[q]), y[q]), 4).tolist()
         T[v] = [round(float(B(p)), 3) for p in (X[q][:, 2], X[q][:, 0], P)]
         d = [f"{P[z].mean():.2f}→{y[q][z].mean():.2f}" for a, b in ((0, .1), (.1, .3), (.3, .5), (.5, .7), (.7, 1.01)) if (z := (P >= a) & (P < b)).sum() > 30]
-        print(f"{v:4d} {q.sum():6d} {y[q].mean():.3f} | {T[v][0]:6.2f} {T[v][1]:7.2f} {T[v][2]:7.2f} | {' '.join(d)} | {k[v]}")
+        print(f"{v:4d} {q.sum():6d} {y[q].mean():.3f} | {T[v][0]:6.2f} {T[v][1]:7.2f} {T[v][2]:7.2f} | {' '.join(d)} | {k.get(v, 'son katsayılar')}")
     if "yaz" in sys.argv:
         N.YOL.write_text(json.dumps({"w": k, "sinama": T, "n": len(y)}))

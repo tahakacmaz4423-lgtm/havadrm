@@ -291,7 +291,7 @@ function radar() {
   const S = Object.entries(i.sinama || {});
   $("rbasari").innerHTML = `<p class="soft">${esc(bu)}</p>`
     + (K.length ? `<p style="margin-top:12px;font-weight:700">Şimdiye kadarki güncellemeler</p><div class="rk num"><span>Kaç dakika sonrası</span><span>Simülasyon</span><span>Yağış yerinde kalsa</span>${K.map((k) => `<span>${k.l} <span class="soft">(${k.n} sınama)</span></span><b>${pct(k.s)}</b><span>${pct(k.p)}</span>`).join("")}</div>` : "")
-    + (S.length ? `<p style="margin-top:14px;font-weight:700">Türkiye'nin bütün radarlarında</p><p class="soft small">Yöntem, ayarı yapılırken hiç görmediği radarlarda denendi. %100 kusursuz, %0 hep ortalamayı söylemek demek.</p><div class="rk num"><span>Kaç dakika sonrası</span><span>Simülasyon</span><span>Yağış yerinde kalsa</span>${S.map(([m, [p, , y]]) => `<span>${m}</span><b>${pct(Math.max(0, y))}</b><span>${pct(Math.max(0, p))}</span>`).join("")}</div>` : "");
+    + (S.length ? `<p style="margin-top:14px;font-weight:700">Türkiye'nin yağış gören radarlarında</p><p class="soft small">Yöntem, ayarı yapılırken hiç görmediği radarlarda denendi. %100 kusursuz, %0 hep ortalamayı söylemek demek.</p><div class="rk num"><span>Kaç dakika sonrası</span><span>Simülasyon</span><span>Yağış yerinde kalsa</span>${S.map(([m, [p, , y]]) => `<span>${m}</span><b>${pct(Math.max(0, y))}</b><span>${pct(Math.max(0, p))}</span>`).join("")}</div>` : "");
   radarUst(); radarIlce();
 }
 const YON = { K: "kuzey", KKD: "kuzey-kuzeydoğu", KD: "kuzeydoğu", DKD: "doğu-kuzeydoğu", D: "doğu", DGD: "doğu-güneydoğu", GD: "güneydoğu", GGD: "güney-güneydoğu", G: "güney", GGB: "güney-güneybatı", GB: "güneybatı", BGB: "batı-güneybatı", B: "batı", BKB: "batı-kuzeybatı", KB: "kuzeybatı", KKB: "kuzey-kuzeybatı" };

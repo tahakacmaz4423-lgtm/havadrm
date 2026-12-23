@@ -167,6 +167,25 @@ Yeniden eğitim: `araclar/model_indir.py`, `araclar/era5_indir.py`, sonra `aracl
 ECMWF'nin kar isabeti (`araclar/ecmwf_kar_olcum.py`, 2016–2024 kışları, havalimanı gözlemine göre beceri): 1. gün 0,62; 5. gün 0,58; 7. gün 0,33;
 9. gün 0,34; 12. gün 0,13; 14. gün 0,03. GEFS ile aynı 67 başlangıçta karşılaştırma ağırlığı değiştirmeye yetecek fark göstermedi.
 
+## Radar simülasyonu (0–3 saat)
+
+Ardışık karelerden hareket bulunur, son görüntü ileri taşınır; taşınan yağış, yerinde kalan yağış ve son yarım saatteki büyüme/sönme
+birlikte tartılıp olasılığa çevrilir (`analysis/nowcast.py`, katsayılar `data/radar_model.json`).
+
+Sınav (`araclar/radar_topla.py`, `araclar/radar_sinav.py`): 96 yağışlı başlangıç, denenen bölge ayarda yokken. Beceri: 1 kusursuz, 0 hep ortalamayı söylemek.
+
+| Kaç dakika sonrası | Yeni | Yalnız taşıma | Yağış yerinde kalsa |
+|---|---|---|---|
+| 12 | 0,72 | 0,69 | 0,62 |
+| 30 civarı (24–36) | 0,58 | 0,52 | 0,43 |
+| 60 | 0,45 | 0,36 | 0,22 |
+| 90 | 0,40 | 0,30 | 0,14 |
+| 120 | 0,36 | 0,27 | 0,08 |
+
+Saatlik tahminde radarın payı bu beceriyle azalır, kalanı kendi modelimizindir: 12. dakikada %61, 1. saatte %44, 2. saatte %40, 3. saatte %36.
+Sınırlar: sınav tek bir günün (23.12.2026) yağmurudur, kar yok; 120 dakikanın ötesi ölçülmedi; iki becerinin ölçüldüğü yer ve zaman farklı olduğundan pay yaklaşıktır.
+Karadeniz bandının bulunması yalnız yapay bantlarla sınandı.
+
 ## İstanbul diyagramları (`forecast/diyagram`)
 
 `analysis/diyagram.py`: GFS (GEFS, 31 üye, 35 gün), ECMWF (50 üye, 15 gün) ve GEM (21 üye, 16 gün) üyelerinin İstanbul merkez noktasındaki

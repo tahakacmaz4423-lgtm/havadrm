@@ -282,7 +282,9 @@ def test_hourly_blend_prefers_radar_then_model():
     m = {"A": {now + timedelta(hours=i): rec(1.0 if i >= 5 else 0.0, -1.0) for i in range(12)}}
     nc = [{"m": k, "r": 2.0, "p": 1.0} for k in range(0, 181, 10)]
     rows = hourly.build(m, now, nc, now, 12)
-    assert rows[0]["src"] == "radar" and rows[0]["kind"] == "kar" and rows[0]["mm"] > 1.5
+    assert rows[0]["src"] == "radar" and rows[0]["kind"] == "kar" and rows[0]["mm"] > 0.9
+    pay = [hourly.radar_payi(k) for k in (0, 30, 60, 120, 180)]
+    assert pay == sorted(pay, reverse=True) and pay[0] > 0.7 and pay[-1] < 0.42      # radar yakında baskın, uzakta model
     assert rows[3]["kind"] == "yok" and rows[6]["kind"] == "kar" and rows[6]["src"] == "model"
     u, v = hourly.steering(m, now)
     assert v < 0 and abs(u) < 1e-6           # kuzeyden esen rüzgar güneye taşır
