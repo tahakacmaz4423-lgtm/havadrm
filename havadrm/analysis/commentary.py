@@ -56,7 +56,7 @@ def _t(x: float) -> str:
 
 
 def pct(x: float) -> str:
-    return f"%{round(100 * x)}"
+    return "%1'den az" if 0 < x < .005 else f"%{round(100 * x)}"
 
 
 def components(days: list[dict]) -> list[dict]:
@@ -66,9 +66,9 @@ def components(days: list[dict]) -> list[dict]:
         e, o = d.get("ens"), d.get("outbreak")
         parts = [(0.50, _clip(_g(d, "p") / 0.4))]
         if e or o:
-            parts.append((0.20, max(_g(e, "p_cold"), _g(o, "p_turkey_cold"))))
+            parts.append((0.20, max(_g(e, "p_cold"), _g(o, "p_ist"))))
         if o:
-            parts.append((0.20, _clip(max(_g(o, "p_reach"), 0.7 * _g(o, "p_gate")) / 0.5)))
+            parts.append((0.20, _clip(max(_g(o, "p_reach_ist"), 0.7 * _g(o, "p_gate")) / 0.5)))
         blocks = [_g(days[j]["block"], "p_block") for j in range(max(0, i - 3), i + 1) if days[j].get("block")]
         if blocks:
             parts.append((0.10, _clip(max(blocks) / 0.6)))
@@ -128,9 +128,9 @@ def _window_text(w: dict, days_by: dict, comp_by: dict) -> dict:
     ds = [days_by[k] for k in sorted(days_by) if w["start"] <= k <= w["end"]]
     pk = days_by[w["peak"]]
     pmax = max(_g(d, "p") for d in ds)
-    cold = max(max(_g(d.get("ens"), "p_cold"), _g(d.get("outbreak"), "p_turkey_cold")) for d in ds)
+    cold = max(max(_g(d.get("ens"), "p_cold"), _g(d.get("outbreak"), "p_ist")) for d in ds)
     gate = max(_g(d.get("outbreak"), "p_gate") for d in ds)
-    reach = max(_g(d.get("outbreak"), "p_reach") for d in ds)
+    reach = max(_g(d.get("outbreak"), "p_reach_ist") for d in ds)
     sib = max(_g(d.get("outbreak"), "p_siberian") for d in ds)
     ne = max(_g(d.get("outbreak"), "p_ne") for d in ds)
     nw = max(_g(d.get("outbreak"), "p_nw") for d in ds)
@@ -142,12 +142,12 @@ def _window_text(w: dict, days_by: dict, comp_by: dict) -> dict:
 
     var, yok = [], []
     if cold >= 0.4:
-        var.append(f"yeterli soğuk hava (üyelerin {pct(cold)} kadarında 850 hPa ≤ −8°C ya da Türkiye'ye soğuk giriş)")
+        var.append(f"yeterli soğuk hava (üyelerin {pct(cold)} kadarında İstanbul üzerinde 850 hPa ≤ −8°C)")
     else:
         yok.append(f"soğuk hava zayıf (en fazla {pct(cold)})")
     if gate >= 0.25:
         tur = "Sibirya atağı" if sib >= 0.5 * max(ne, 1e-6) and ne >= nw else ("kuzeydoğu (Kırım) girişi" if ne >= nw else "Balkan kapısından kutup havası")
-        var.append(f"{tur} (kapı {pct(gate)}, Türkiye'ye ulaşma {pct(reach)})")
+        var.append(f"{tur} (kapı {pct(gate)}, İstanbul'a ulaşma {pct(reach)})")
     else:
         yok.append("belirgin soğuk hava boşalması yok")
     if blk >= 0.3:
@@ -232,7 +232,7 @@ def _watch(days: list[dict], signals: list[dict], windows: list[dict], sst: floa
     blk_days = [d for d in days if _g(d.get("block"), "p_block") >= 0.4]
     gate_max = max((_g(d.get("outbreak"), "p_gate") for d in days), default=0.0)
     if blk_days and gate_max < 0.25:
-        out.append(f"{_tarih(blk_days[0]['date'])} civarında blok kuruluyor ama soğuk hava kapılara inmiyor. "
+        out.append(f"{_tarih(blk_days[0]['date'])} civarında blok bekleniyor ama soğuk hava kapılara inmiyor. "
                    "Kar için bloğun doğuya (40–60°D) kayıp Kırım üzerinden kuzeydoğulu akış başlatması gerekir: "
                    "Kırım'da 850 hPa ≤ −10°C ve K/KD rüzgar görülürse potansiyel hızla artar.")
     elif not blk_days:

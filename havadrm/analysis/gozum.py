@@ -11,7 +11,7 @@ from .candidate import izlenecek
 from .commentary import _aralik, _tarih, pct
 
 DUZEY = {3: "kritik", 2: "kıpırdanma", 1: "erken işaret", 0: "sakin"}
-ESIK = 6                             # 8–14 gün kala karı gerçekten artıran hareket puanı (hareket.py sınaması)
+ESIK = 6                             # 8–14 gün kala karın belirgin arttığı hareket puanı (hareket.py; bağımsız sınavda yalnız 4 hafta)
 
 
 def _duzey(h: dict | None, w: dict | None) -> int:
@@ -79,14 +79,14 @@ def build(snow: dict, gecmis: list[dict] = ()) -> dict | None:
     var, yok = _nedenler(h, w)
     baslik = {3: f"{ad} haftası kritik", 2: f"{ad} haftasında kıpırdanma var", 1: f"{ad} haftası için erken bir işaret var", 0: "Şu an kritik hafta yok"}[n]
     yalniz = not any(x["d"] == "+" for x in var)
-    alt = {3: f"{kala} gün kaldı. Hava düzeni bu haftada olağanından belirgin ayrılıyor; bu mesafede böyle işaretler geçmişte karı artırdı.",
+    alt = {3: f"{kala} gün kaldı. Hava düzeni bu haftada olağanından belirgin ayrılıyor; bu mesafede böyle işaretler eski tahminlerde karı artırdı, ama bağımsız sınavda yalnız 4 örneği var.",
            2: f"{kala} gün kaldı. Düzen hareketleniyor ama kar için henüz yeterli değil.",
            1: f"{kala} gün kaldı. Avrupa modeli karı normalin üstünde görüyor; bu kadar uzakta bu işaret sık sık boşa çıkar.",
            0: f"En yatkını {ad}, {kala} gün sonra. " + ("Onu öne çıkaran takvim; havada destekleyen bir işaret yok." if yalniz else "Lehine zayıf işaretler var ama kar beklentisine yetmiyor.")}[n]
     izle = izlenecek(pzt, g)
     a, b = pzt + timedelta(3 - 14), pzt + timedelta(3 - 8)
     if n < 3 and b >= g:
-        izle.append({"t": _aralik(max(a, g).isoformat(), b.isoformat()), "ne": f"Hareket puanı {ESIK} olmalı" + (f" (şimdi {h['puan']})" if h else "") + ". Geçmişte karı gerçekten artıran eşik bu.", "_": max(a, g)})
+        izle.append({"t": _aralik(max(a, g).isoformat(), b.isoformat()), "ne": f"Hareket puanı {ESIK} olmalı" + (f" (şimdi {h['puan']})" if h else "") + ". Eski tahminlerde kar bu eşikten sonra belirgin arttı.", "_": max(a, g)})
     izle.sort(key=lambda x: x["_"])
     return {"start": s, "end": son, "ad": ad, "kala": kala, "duzey": DUZEY[n], "baslik": baslik, "alt": alt, "neden": var, "eksik": yok,
             "izle": [{"t": x["t"], "ne": x["ne"]} for x in izle], "gidis": _gidis(s, h, w, bugun, list(gecmis)),

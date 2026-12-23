@@ -84,10 +84,9 @@ def analyse(pts: dict) -> dict[date, dict]:
     gate = ne | nw
     tr_cold = (m["istanbul"]["tmin"] <= IST_T850) | (m["ankara"]["tmin"] <= ANK_T850)
     n_days = len(days)
-    reach = np.zeros_like(gate)
-    for i in range(n_days):
-        win = tr_cold[i:min(n_days, i + REACH_DAYS + 1)]
-        reach[i] = gate[i] & win.any(axis=0)
+    ist_cold = m["istanbul"]["tmin"] <= IST_T850
+    ulas = lambda c: np.array([gate[i] & c[i:i + REACH_DAYS + 1].any(axis=0) for i in range(n_days)])
+    reach, reach_ist = ulas(tr_cold), ulas(ist_cold)
     sh_w = m["sh_bati"]["mslp"]
     siberian = ne & (sh_w >= SH_WEST_STRONG)
     out = {}
@@ -102,6 +101,8 @@ def analyse(pts: dict) -> dict[date, dict]:
             "p_reach": float(reach[i].mean()),
             "p_reach_given_gate": float(reach[i].sum() / g.sum()) if g.sum() else None,
             "p_turkey_cold": float(tr_cold[i].mean()),
+            "p_ist": float(ist_cold[i].mean()),                 # yalnız İstanbul; Ankara'nın soğuğu İstanbul'un kar göstergesine girmez
+            "p_reach_ist": float(reach_ist[i].mean()),
             "kirim_t850": float(np.median(m["kirim"]["tmin"][i])),
             "balkan_t850": float(np.median(m["balkan"]["tmin"][i])),
             "sh_center": float(np.median(m["sh_merkez"]["mslp"][i])),
@@ -119,7 +120,7 @@ def load(model: str, days: int) -> dict[date, dict]:
 
 
 def combine(models: dict[str, dict[date, dict]]) -> dict[date, dict]:
-    keys_avg = ("p_ne", "p_nw", "p_gate", "p_siberian", "p_reach", "p_turkey_cold", "kirim_t850", "balkan_t850",
+    keys_avg = ("p_ne", "p_nw", "p_gate", "p_siberian", "p_reach", "p_reach_ist", "p_turkey_cold", "p_ist", "kirim_t850", "balkan_t850",
                 "sh_center", "sh_west")
     out = {}
     for d in sorted({d for m in models.values() for d in m}):

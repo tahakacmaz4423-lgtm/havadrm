@@ -19,7 +19,7 @@ MJO_PHASE_TEXT = {
 
 
 def pct(x: float) -> str:
-    return f"%{round(100 * x)}"
+    return "%1'den az" if 0 < x < .005 else f"%{round(100 * x)}"
 
 
 def _fmt_t(x: float) -> str:
@@ -103,8 +103,9 @@ def regime_reasons(prior: dict) -> list[dict]:
                 r.append({"k": k, "t": f"{c['signal']} {v} ({c['source']}): bu aralıkta ({c['bin']}) kar günü sıklığı "
                                        f"normalin yaklaşık {lift:.1f} katı (literatür tabanlı varsayılan)."})
         elif c["signal"] == "MJO":
-            r.append({"k": k, "t": f"MJO {c['lag']} gün önce faz {c['phase']}'te ({MJO_PHASE_TEXT[c['phase']]}, genlik {c['amp']:.1f}, {c['source']}): "
-                                   f"geçmişte bu fazdan 8–16 gün sonra kar sıklığı {lift:.1f}×."})
+            r.append({"k": k, "t": (f"MJO {c['lag']} gün önce faz {c['phase']}'te ({MJO_PHASE_TEXT[c['phase']]}, genlik {c['amp']:.1f}, {c['source']}): "
+                                         f"geçmişte bu fazdan 8–16 gün sonra kar sıklığı {lift:.1f}×." if c["amp"] >= 1 else
+                                         f"MJO {c['lag']} gün önce zayıftı (genlik {c['amp']:.1f}, {c['source']}): geçmişte zayıf MJO'dan 8–16 gün sonra kar sıklığı {lift:.1f}×.")})
         elif c["signal"] == "Vorteks":
             r.append({"k": k, "t": f"Stratosfer: {c['note']} (çarpan {lift:.2f}×)."})
     return r

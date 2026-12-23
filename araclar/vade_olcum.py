@@ -65,6 +65,8 @@ def sina():
     Z=np.load(CACHE); A=Z["a"].astype(float); S=[date.fromisoformat(s) for s in Z["s"]]
     if A[:,1].mean()>100: A[:,1]-=273.15
     c=json.load(open(DATA/"desen.json")); D=c["daily"]
+    AY={int(k):v for k,v in json.load(open(".cache/desen_ayri.json")).items()}      # her kışın deseni (normal, ölçek, katsayı, kar sıklığı) o kış görülmeden
+    DS=[AY[s.year+(s.month>8)] for s in S]
     Oz,Ot=[{y:np.load(f".cache/ncep_{k}_{y}.npy") for y in range(1999,2021)} for k in "zt"]
     off_t=273.15 if np.mean(Ot[2005])>100 else 0
     ix=lambda a,o:(int((80-a)/5),int((o%360)/10))
@@ -76,26 +78,27 @@ def sina():
     def ind(X,k):
         s=D["index"][k]; f=0 if s["field"]=="z" else 1
         r=sum(w*np.mean([X[:,f][...,ix(a,o)[0],ix(a,o)[1]] for a,o in p],axis=0) for w,p in s["terms"])
-        return (r-np.array([[s["clim"][dy(d)] for d in v] for v in V])[:,None])/s["sd"]
+        return (r-np.array([[q["index"][k]["clim"][dy(d)] for d in v] for q,v in zip(DS,V)])[:,None])/np.array([q["index"][k]["sd"] for q in DS])[:,None,None]
     F={k:ind(A,k) for k in K}; O={k:ind(OB,k) for k in K}
-    base=np.array([[D["base"][dy(d)] for d in v] for v in V]); lo=np.log(base/(1-base))
+    base=np.array([[q["base"][dy(d)] for d in v] for q,v in zip(DS,V)]); lo=np.log(base/(1-base))
     snow=set(json.load(open(DATA/"era5_istanbul_snow.json"))["snow_days"])
     Y=np.array([[float(d.isoformat() in snow) for d in v] for v in V])
     sg=lambda x:1/(1+np.exp(-x)); win=np.array([s.year+(s.month>8) for s in S]); W=np.unique(win)
     print("kayma (tahmin−gözlem, sd):"); drift={}
     for k in K:
         b=np.nanmean(F[k].mean(1)-O[k][:,0],axis=0); print(f"  {k:7s}",np.round(b,2))
+    CO={k:np.array([q["index"][k]["coef"] for q in DS])[:,None,None] for k in K}; IC=np.array([q["intercept"] for q in DS])[:,None,None]
     def P(bc):
-        x=D["intercept"]
+        x=IC
         for k in K:
             f=F[k].copy()
             if bc:
                 for w in W: f[win==w]-=np.nanmean(F[k][win!=w].mean(1)-O[k][win!=w][:,0],axis=0)
-            x=x+D["index"][k]["coef"]*f
+            x=x+CO[k]*f
         return np.nanmean(sg(x+lo[:,None]),axis=1)
     G=[("2-6",[0,1,2]),("9-13",[3,4,5]),("9",[3]),("11",[4]),("13",[5]),("16-20",[6,7,8]),("23-27",[9,10,11]),("30-34",[12,13,14])]
     rng=np.random.default_rng(0)
-    po=sg(D["intercept"]+sum(D["index"][k]["coef"]*O[k][:,0] for k in K)+lo)
+    po=sg(IC[:,0]+sum(CO[k][:,0]*O[k][:,0] for k in K)+lo)
     print("gözlenen desenle beceri",round(1-((po-Y)**2).sum()/((base-Y)**2).sum(),3))
     for bc in(0,1):
         p=P(bc); print("\nkayma düzeltmesi" if bc else "\nham")
@@ -119,12 +122,12 @@ def sina():
         R.append(L); print(f"  {k:7s}",[ "/".join(f"{x:.2f}" for x in l) for l in L])
     print("  ortalama",np.round(np.mean(R,axis=0),2).tolist())
     print("\n=== üye gürültüsü düzeltilmiş ağırlık (5 | 31 | 81 üye)")
-    x=D["intercept"]
+    x=IC
     for k in K:
         f=F[k].copy()
         for w in W: f[win==w]-=np.nanmean(F[k][win!=w].mean(1)-O[k][win!=w][:,0],axis=0)
-        x=x+D["index"][k]["coef"]*f
-    for ad,pm in(("ham",sg(sum(D["index"][k]["coef"]*F[k] for k in K)+D["intercept"]+lo[:,None])),("düz.",sg(x+lo[:,None]))):
+        x=x+CO[k]*f
+    for ad,pm in(("ham",sg(sum(CO[k]*F[k] for k in K)+IC+lo[:,None])),("düz.",sg(x+lo[:,None]))):
         for n,g in G:
             a=pm.mean(1)[:,g]-base[:,g]; y=Y[:,g]-base[:,g]; wi=pm[:,:,g].var(1,ddof=1).mean(); v=(a**2).mean(); cv=(a*y).mean()
             print(f"  {ad} {n:6s}",[round(cv/(v-wi/5+wi/N),2) for N in(5,31,81)])

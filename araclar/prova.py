@@ -51,6 +51,7 @@ def bir(gun: str) -> None:
                 setattr(m, ad, kapali)
     seasonal.fetch_json = kapali
     from havadrm.analysis import anomali
+    from havadrm.analysis.snow import MM_CM
     from havadrm.analysis.thermo import wet_bulb
     from havadrm.sources import arsiv
     arsiv.GLOBAL, anomali.points = (), lambda: ()                 # haftalık dünya haritası provada gerekmez
@@ -69,7 +70,7 @@ def bir(gun: str) -> None:
         out = yukle(model, points, days, [v for v in variables if v != "snowfall"], *a)
         for r in out.values():
             d = r["data"]
-            d["snowfall"] = np.where((d["temperature_850hPa"] <= -3) & (wet_bulb(d["temperature_2m"], d["dew_point_2m"]) <= 1), d["precipitation"], 0.0)
+            d["snowfall"] = np.where((d["temperature_850hPa"] <= -3) & (wet_bulb(d["temperature_2m"], d["dew_point_2m"]) <= 1), MM_CM * d["precipitation"], 0.0)
         return out
     arsiv.load = load
     teleconnections.load_all = mjo.load = stratosphere.load = kapali
@@ -110,7 +111,7 @@ def ozet() -> None:
     sys.path.insert(0, str(KOK))
     from havadrm.analysis import karne
     O, R = gercek(), {f.stem: json.loads(f.read_text()) for f in sorted(D.glob("20*.json"))}
-    kar = lambda a, b: [str(d) for k in range((b - a).days + 1) if O.get(str(d := a + timedelta(k)), 0) >= 1]
+    kar = lambda a, b: [str(d) for k in range((b - a).days + 1) if O[str(d := a + timedelta(k))] >= 1]          # gerçeği bilinmeyen gün "kar yok" sayılmaz: hata verir
 
     def satir(g, onceki):
         r = R[g]["rep"]

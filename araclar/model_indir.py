@@ -6,6 +6,7 @@ Gözlem: NOAA Global Hourly (METAR/SYNOP), 2005–2025. Atmosfer: Open-Meteo aç
 import csv
 import io
 import sys
+import time
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -26,9 +27,16 @@ KISLAR = range(2024, 2028)
 IEM = {"170600": "LTBA", "170630": "LTFJ", "LTFM": "LTFM"}          # 2025 Ağustos sonrası ve yeni havalimanı bu arşivden
 
 
+def bayat(f: Path, son: float) -> bool:
+    """Süren yılın/kışın dosyası bir günden eskiyse yeniden indirilir; `son` (epoch sn) geçtikten sonra yazılmış dosya tamdır."""
+    return not f.exists() or f.stat().st_mtime < min(son + 5 * 86400, time.time() - 86400)
+
+
 def gozlem(job):
     k, y = job
     f = D / f"g_{k}_{y}.csv"
+    if bayat(f, datetime(y + 1, 1, 1, tzinfo=timezone.utc).timestamp()):
+        f.unlink(missing_ok=True)
     if not f.exists() and k in IEM and (y >= 2025 or k == "LTFM"):
         if k == "LTFM" and y < 2019:
             return f.name, 404
@@ -48,7 +56,7 @@ def gozlem(job):
 def alan(job):
     ad, m, v = job
     f = D / f"a_{ad}_{v}.npz"
-    if f.exists():
+    if not bayat(f, datetime(KISLAR[-1], 4, 1, tzinfo=timezone.utc).timestamp()):
         return f.name, 0
     la0, lo0, da, do, dt, n = om.GRID[m]
     cs = set()

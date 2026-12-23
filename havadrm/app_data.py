@@ -11,7 +11,7 @@ import base64
 import io
 import json
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import numpy as np
@@ -72,8 +72,9 @@ def _radar_docs(errors: list[str]) -> dict[str, dict]:
     models = net.guvenli("Saatlik atmosfer verisi", errors, lambda: src.open_meteo(src.DISTRICTS), {})
     sst = marine.load()["sst"] if models else 10.0
     main = models.get("fatih", {})
-    first = hourly.build(main, now, None, None, 1, sst) if main else []
-    snowing = bool(first and (first[0]["fs"] or 0) >= 0.7)
+    # yağışın türü her ilçe ve saat için ayrı: Çatalca'da kar yağarken Fatih'in yağmuru onun miktarını belirlemesin
+    tur = {k: {r["t"]: (r["fs"] or 0) >= 0.7 for r in hourly.build(m, now, None, None, 4, sst)} for k, m in models.items()}
+    snowing = next(iter(tur.get("fatih", {}).values()), False)
     docs: dict[str, dict] = {}
     series: dict = {}
     t0 = None
@@ -96,9 +97,10 @@ def _radar_docs(errors: list[str]) -> dict[str, dict]:
         sim, olas = nowcast.simulate(stack, mv)
         checks = nowcast.hindcast(stack, steer, hareket)
         kare = nowcast.kareler(stack, mv, olas, int(frames[-1].time.timestamp()) // 360)      # aynı görüntüden hep aynı kareler çıkar
-        info = nowcast.interpret(frames, mv, kare, checks, CENTRE, snowing)
-        series = nowcast.district_series(src.DISTRICTS, frames, sim, olas, snowing, kare)
+        info = nowcast.interpret(frames, mv, sim, checks, CENTRE, snowing)
         t0 = frames[-1].time
+        kar = lambda k, m: tur.get(k, {}).get((t0 + timedelta(minutes=m)).replace(minute=0, second=0, microsecond=0).isoformat(), snowing)
+        series = nowcast.district_series(src.DISTRICTS, frames, sim, olas, kar, kare)
         x, y = radar.to_xy(*CENTRE)
         x0, y0 = int(round(x)) - CROP, int(round(y)) - CROP
         iy, ix = int(round(y)), int(round(x))
@@ -132,17 +134,20 @@ def _radar_docs(errors: list[str]) -> dict[str, dict]:
             docs["radar_info"] |= net.guvenli("Florya radar yorumu", errors, lambda: _florya_radar(yer, deniz, now, frames, stack, errors), {})
         if models:                                             # yalnız radarla 3 saat çıkar; önceki 72 saatlik tahminin üzerine yazılmaz
             docs["hourly"] = {"generated": _iso(now), "radar_time": _iso(t0) if t0 else None,
-                              "sources": sorted({m for v in models.values() for m in v}), "districts": out,
-                              "yaklasan": yaklasan.build(out, main, sst, now)}
+                              "sources": sorted({m for v in models.values() for m in v}), "districts": out}
             kucult(docs["hourly"])
+            docs["hourly"]["yaklasan"] = yaklasan.build(out, main, sst, now)          # özet, gösterilen saatlerle aynı süreyi anlatsın
     return docs
 
 
 def kucult(h: dict) -> None:
-    """Saatlik belge sınıra yaklaşırsa bütün ilçelerin son saatleri altışar altışar atılır; en az 48 saat kalır."""
-    while len(json.dumps(_nan_to_none(h), ensure_ascii=False).encode()) > LIMIT and (n := max(len(x["rows"]) for x in h["districts"].values())) > 48:
+    """Uygulamanın okumadığı alanlar yazılmaz; belge yine de sınırı aşarsa bütün ilçelerin son saatleri altışar altışar atılır, en az 48 saat kalır."""
+    for x in h["districts"].values():
+        x["rows"] = [{k: v for k, v in r.items() if k not in ("lo", "hi", "src", "n")} for r in x["rows"]]
+    while len(json.dumps(_nan_to_none(h), ensure_ascii=False, separators=(",", ":")).encode()) > LIMIT and (n := max(len(x["rows"]) for x in h["districts"].values())) > 48:
         for x in h["districts"].values():
             x["rows"] = x["rows"][:n - 6]
+
 
 def _florya_radar(yer: dict, d: dict, now: datetime, frames: list, stack: np.ndarray, errors: list[str]) -> dict:
     """Radar sekmesinin Florya bölümü ve Karadeniz bandı"""
@@ -203,6 +208,7 @@ def snow_docs(errors: list[str], gecmis: list[dict] = ()) -> dict[str, dict]:
     def saat():                                                # saatlik modelin karnesi: havalimanlarında ne dediğimiz saklanır
         now, yer = simdi(), list(metar.HAVALIMANI.values())
         atm = src.open_meteo(yer)
+        hist["an"] = now.replace(minute=0, second=0, microsecond=0).isoformat()
         hist["saat"] = {p.key: [[r["t"][:13], r["p"], r["pk"], r["sf"]] for r in hourly.build(atm.get(p.key, {}), now, None, None, 72, rep["sst"]["sst"])]
                         for p in yer}
 
@@ -273,9 +279,10 @@ def build(part: str, out: str, history: str | None = None, arsivle: bool = True)
         docs["hourly"][1]["nobet"] = w
     if "snow" in docs:
         docs["snow"][1]["nobet"] = w                           # radar tek başına tazelenince günlük olasılıktan gelen aralık kaybolmasın
-    if part != "radar" and w:
+    # yeni rapor kar görmüyorsa eski nöbet aralığı da silinir; belge üretilemediyse eldeki aralık korunur
+    if part != "radar" and (w or "snow" in docs and "hourly" in docs):
         eski = json.loads((dst / "nobet.json").read_text()) if (dst / "nobet.json").exists() else {}
-        (dst / "nobet.json").write_text(json.dumps(eski | {"pencere": w}))
+        (dst / "nobet.json").write_text(json.dumps({**eski, "pencere": w} if w else {k: v for k, v in eski.items() if k != "pencere"}))
     manifest = []
     for k, (path, d) in docs.items():
         f = dst / f"{k}.json"

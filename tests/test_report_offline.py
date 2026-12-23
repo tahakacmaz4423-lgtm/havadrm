@@ -130,7 +130,7 @@ def test_build_report_offline(monkeypatch):
     assert len(c["paragraphs"]) >= 3 and c["watch"]
     # gün gün: 5. gün civarındaki soğuk ve yağışlı günler kar ikonu almalı
     g = {x["d"]: x for x in rep["gunluk"]}
-    assert len(g) == 7 and g[(today + timedelta(days=5)).isoformat()]["sf"][:1] == "k" and all(x["lo"] <= x["hi"] for x in g.values())
+    assert len(g) == 8 and g[(today + timedelta(days=5)).isoformat()]["sf"][:1] == "k" and all(x["lo"] <= x["hi"] for x in g.values())
     # karar: soğuk hava girişine oynanmalı ve net söylenmeli
     k = rep["karar"]
     assert k["hedef"] == "yakin" and k["baslik"].startswith("Kar") and k["yakin"]["satir"] and k["kademe"][0]["var"]

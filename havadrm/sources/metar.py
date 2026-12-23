@@ -117,15 +117,24 @@ def coz(metin: str) -> list[tuple]:
     return out
 
 
+SIRA = {"yok": 0, "yağmur": 1, "dolu": 1, "sulu kar": 2, "kar": 3}
+
+
+def ozetle(R: list[tuple[str, int]]) -> tuple[str, int]:
+    """Bir saatteki bütün (tür, şiddet) bildirimleri → tek (tür, şiddet). Sıradan bağımsızdır: saatte hem kar hem yağmur varsa sulu kardır;
+    şiddet, varılan türü bildiren gözlemlerin en kuvvetlisidir (kuvvetli yağmurdan sonraki hafif kar "kuvvetli kar" olmaz)."""
+    T = {t for t, _ in R}
+    k = "sulu kar" if {"kar", "yağmur"} <= T else max(sorted(T), key=SIRA.get)
+    ayni = ("kar", "sulu kar") if k in ("kar", "sulu kar") else (k,)
+    return k, max(s for t, s in R if t in ayni)
+
+
 def saatlik(satirlar: list[tuple]) -> dict[int, tuple[str, int]]:
-    """{UTC epoch saati h: (h, h+1] içindeki en ciddi (tür, şiddet)}"""
-    sira, out = {"yok": 0, "yağmur": 1, "dolu": 1, "sulu kar": 2, "kar": 3}, {}
+    """{UTC epoch saati h: (h, h+1] içindeki (tür, şiddet)}"""
+    G: dict[int, list] = {}
     for r in satirlar:
-        h, t, s = (r[0] - 1) // 60, r[1], r[2]
-        e = out.get(h, ("yok", 0))
-        k = "sulu kar" if {e[0], t} == {"kar", "yağmur"} else max(e[0], t, key=sira.get)
-        out[h] = (k, max(e[1], s))
-    return out
+        G.setdefault((r[0] - 1) // 60, []).append((r[1], r[2]))
+    return {h: ozetle(R) for h, R in G.items()}
 
 
 def gunluk(saat: dict[int, tuple[str, int]], tz) -> dict[str, list]:

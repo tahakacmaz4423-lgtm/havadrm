@@ -136,6 +136,9 @@ def anomalies(cubes: dict[str, dict], wk: list[tuple[date, date]]) -> dict:
                     r[m] = to_unit(f, x[1]).reshape(-1, *SHAPE) - base
             rows.append(r)
         out[f] = rows
+    # haftanın, çizilen bütün alan ve modellerde bulunan günleri
+    ort = lambda i: [set(cube[f][i][0]) for cube in cubes.values() for f in FIELDS if cube[f][i] is not None]
+    out["gunler"] = [sorted(set.intersection(*g)) if (g := ort(i)) else [] for i in range(len(wk))]
     return out
 
 
@@ -270,6 +273,7 @@ def comment(an: dict, i: int, az: dict, ec_uyum: float | None, vade: float = 0) 
     g_t = f"Avrupa–Atlantik'te üyelerin ortalama {_pct(uz)} kadarı aynı yönü gösteriyor (yazı tura %50 olurdu)."
     if guven == "düşük":
         g_t += " Bu haftanın haritası kesin bir tahmin değil, zayıf bir eğilimdir."
+    g_t += " Bu, desenin güvenidir; kar olasılığı değildir."
     if ec_uyum is not None:
         g_t += (" ECMWF 46 günlük tahmini de benzer bir desen veriyor." if ec_uyum >= 0.5 else
                 " ECMWF 46 günlük tahmini farklı bir desen veriyor; temkinli ol." if ec_uyum < 0.2 else
@@ -366,15 +370,19 @@ def document(an: dict, wk: list[tuple[date, date]], ec46: dict[int, np.ndarray],
             uyum = float((cx * cy * eu).sum() / np.sqrt((cx ** 2 * eu).sum() * (cy ** 2 * eu).sum()))
             if len(an["msl"][i]) == 1:                 # ECMWF üyeleri bitince yer basıncında 46 günlük tahmin de sayılır
                 mean["msl"] = (x + y) / 2
-        nrm = {f: normal(f, [a + timedelta(days=k) for k in range((b - a).days + 1)]).mean(axis=0) for f in FIELDS}
+        tam = [a + timedelta(days=k) for k in range((b - a).days + 1)]
+        var = (an.get("gunler") or [None] * len(wk))[i] or tam            # normal, çizilen günlerin normalidir
+        nrm = {f: normal(f, var).mean(axis=0) for f in FIELDS}
         normaller.append(normal_kod(nrm))
         az = azores(nrm["msl"] + mean["msl"], nrm["msl"])
-        rec = {"start": a.isoformat(), "end": b.isoformat(), "modeller": sorted(an["z500"][i]), "azor": az, "alan": {},
+        rec = {"start": a.isoformat(), "end": b.isoformat(), "kapsam": [len(var), len(tam)], "modeller": sorted(an["z500"][i]), "azor": az, "alan": {},
                "ec46": round(uyum, 2) if uyum is not None else None, "yorum": comment(an, i, az, uyum, ((a - today).days + (b - today).days) / 2),
                **katmanlar(an, i, nrm, mean)}
         for f in FIELDS:
             m = _mean(an[f][i])
             agree = np.mean([np.mean(np.sign(x) == np.sign(m), axis=0) for x in an[f][i].values()], axis=0)
+            if f == "msl" and i in ec46 and len(an["msl"][i]) == 1:                      # çizilen alan iki kaynağın karışımı: yönde ayrışıyorlarsa zayıf sayılır
+                agree = np.where(np.sign(m) == np.sign(ec46[i]), agree, 0.0)
             v = np.clip(np.rint(mean[f] / SCALE[f]), -127, 127).astype("int8")
             if f != "z500":
                 v[_const()["dag"]] = YOK

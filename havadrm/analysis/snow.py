@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from collections import OrderedDict
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 import numpy as np
 
@@ -14,21 +14,23 @@ from .thermo import in_sector, vector_mean_direction, wet_bulb
 HEAVY_SNOW_CM = 5.0
 
 
-def _day_slices(times: list[datetime]) -> "OrderedDict[date, slice]":
+def _day_slices(times: list[datetime], birikim: bool = False) -> "OrderedDict[date, slice]":
+    """{gün: dizideki yeri}. birikim: yağış ve kar, damgadan ÖNCEKİ saatin toplamıdır; gece yarısı damgası biten güne yazılır."""
     out: OrderedDict[date, list[int]] = OrderedDict()
     for i, t in enumerate(times):
-        out.setdefault(t.date(), []).append(i)
+        out.setdefault((t - timedelta(hours=1) if birikim else t).date(), []).append(i)
     return OrderedDict((d, slice(ix[0], ix[-1] + 1)) for d, ix in out.items() if len(ix) >= 20)
 
 MM_CM = 0.7                      # 1 mm su = 0,7 cm kar: modellerin kendi karı ve sınandığı ERA5 de bu oranı kullanır
 
 
 def member_snow(data: dict[str, np.ndarray]) -> np.ndarray:
-    """[üye, an] kar, cm: modelin kendi karı ile fiziksel faz tanısının ortalaması; 850 hPa yoksa yalnız model karı."""
-    pr, t850 = np.nan_to_num(data["precipitation"]), data["temperature_850hPa"]
-    sf = np.nan_to_num(data.get("snowfall", np.zeros_like(pr)))
-    cold_phase = (t850 <= T850_SNOW) & (wet_bulb(data["temperature_2m"], data["dew_point_2m"]) <= WETBULB_SNOW)
-    return np.where(np.isfinite(t850), 0.5 * (sf + np.where(cold_phase, MM_CM * pr, 0.0)), sf)
+    """[üye, an] kar, cm: modelin kendi karı ile fiziksel faz tanısının ortalaması. Biri bilinmiyorsa yalnız öteki; bilinmeyen sıfır sayılmaz."""
+    pr, t850 = data["precipitation"], data["temperature_850hPa"]
+    sf, tw = data.get("snowfall", np.full_like(pr, np.nan)), wet_bulb(data["temperature_2m"], data["dew_point_2m"])
+    faz = np.where((t850 <= T850_SNOW) & (tw <= WETBULB_SNOW), MM_CM * pr, 0.0)
+    faz = np.where(np.isfinite(t850) & np.isfinite(tw) & np.isfinite(pr), faz, np.nan)
+    return np.nan_to_num(np.where(np.isfinite(sf) & np.isfinite(faz), 0.5 * (sf + faz), np.where(np.isfinite(faz), faz, sf)))
 
 
 def member_day_stats(times: list[datetime], data: dict[str, np.ndarray], sst) -> dict[date, dict]:
@@ -50,18 +52,22 @@ def member_day_stats(times: list[datetime], data: dict[str, np.ndarray], sst) ->
     accum = np.where(t2 <= T2M_ACCUM, snow, 0.0)
     sea = None
     if wd850 is not None:
-        sea = ((sst - t850) >= SEA_EFFECT_DT) & (t850 <= T850_COLD) & in_sector(np.nan_to_num(wd850), SEA_EFFECT_DIR)
+        sea = ((sst - t850) >= SEA_EFFECT_DT) & (t850 <= T850_COLD) & np.isfinite(wd850) & in_sector(np.nan_to_num(wd850), SEA_EFFECT_DIR)
         if ws850 is not None:
             sea &= ws850 >= 5.0
+    soguk = np.where(t850 <= T850_COLD, pr, 0.0)
 
     out = {}
+    yagis = _day_slices(times, True)
     for d, sl in _day_slices(times).items():
-        if np.isnan(pr_raw[:, sl]).mean() > 0.2 or np.isnan(t2[:, sl]).mean() > 0.2:
+        y = yagis.get(d)
+        if y is None or np.isnan(pr_raw[:, y]).mean() > 0.2 or np.isnan(t2[:, sl]).mean() > 0.2:
             continue  # model ufkunun sonundaki eksik gün
         rec = {
-            "snow_cm": snow[:, sl].sum(axis=1),
-            "accum_cm": accum[:, sl].sum(axis=1),
-            "precip_mm": pr[:, sl].sum(axis=1),
+            "snow_cm": snow[:, y].sum(axis=1),
+            "accum_cm": accum[:, y].sum(axis=1),
+            "precip_mm": pr[:, y].sum(axis=1),
+            "soguk_mm": soguk[:, y].sum(axis=1),
             "t850_min": np.nanmin(t850[:, sl], axis=1),
             "t850_mean": np.nanmean(t850[:, sl], axis=1),
             "t2_min": np.nanmin(t2[:, sl], axis=1),
@@ -70,7 +76,7 @@ def member_day_stats(times: list[datetime], data: dict[str, np.ndarray], sst) ->
         }
         if wd850 is not None:
             rec["wdir850"] = vector_mean_direction(wd850[:, sl], axis=1)
-        if sea is not None:
+        if sea is not None and np.isfinite(wd850[:, sl]).mean() >= 0.8:          # yönü bilinmeyen günde deniz etkisi söylenmez
             rec["sea_hours"] = sea[:, sl].sum(axis=1)
         out[d] = rec
     return out
@@ -98,6 +104,7 @@ def model_daily(points_data: dict[str, dict], sst) -> dict[date, dict]:
             "snow_p90_any": float(np.percentile(snow_any, 90)),
             "p_cold": float(np.mean(m["t850_min"] <= T850_COLD)),
             "p_precip": float(np.mean(m["precip_mm"] >= 1.0)),
+            "p_soguk_yagis": float(np.mean(m["soguk_mm"] >= 1.0)),      # aynı üyede, aynı saatlerde hem −8° hem yağış
             "t850_q": [float(x) for x in np.nanpercentile(m["t850_mean"], [10, 25, 50, 75, 90])],
             "t850_min_mean": float(np.nanmean(m["t850_min"])),
             "t2_min_mean": float(np.nanmean(m["t2_min"])),
@@ -115,7 +122,7 @@ def model_daily(points_data: dict[str, dict], sst) -> dict[date, dict]:
     return out
 
 
-_AVG_KEYS = ("p_snow", "p_heavy", "p_accum", "p_cold", "p_precip", "t850_min_mean", "t2_min_mean",
+_AVG_KEYS = ("p_snow", "p_heavy", "p_accum", "p_cold", "p_precip", "p_soguk_yagis", "t850_min_mean", "t2_min_mean",
              "t2_max_mean", "tw_min_mean", "precip_mean", "snow_p90_any", "p_ne_flow", "p_sea_effect")
 
 
