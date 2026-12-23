@@ -21,6 +21,14 @@ def _day_slices(times: list[datetime]) -> "OrderedDict[date, slice]":
     return OrderedDict((d, slice(ix[0], ix[-1] + 1)) for d, ix in out.items() if len(ix) >= 20)
 
 
+def member_snow(data: dict[str, np.ndarray]) -> np.ndarray:
+    """[üye, an] kar, cm: modelin kendi karı ile fiziksel faz tanısının ortalaması; 850 hPa yoksa yalnız model karı."""
+    pr, t850 = np.nan_to_num(data["precipitation"]), data["temperature_850hPa"]
+    sf = np.nan_to_num(data.get("snowfall", np.zeros_like(pr)))
+    cold_phase = (t850 <= T850_SNOW) & (wet_bulb(data["temperature_2m"], data["dew_point_2m"]) <= WETBULB_SNOW)
+    return np.where(np.isfinite(t850), 0.5 * (sf + np.where(cold_phase, pr, 0.0)), sf)       # 1 mm su ≈ 1 cm kar (10:1)
+
+
 def member_day_stats(times: list[datetime], data: dict[str, np.ndarray], sst) -> dict[date, dict]:
     """Bir nokta için {gün: {değişken: dizi[üye]}}. sst: sabit değer ya da gün → °C fonksiyonu."""
     if callable(sst):
@@ -29,7 +37,6 @@ def member_day_stats(times: list[datetime], data: dict[str, np.ndarray], sst) ->
     td = data["dew_point_2m"]
     pr_raw = data["precipitation"]
     pr = np.nan_to_num(pr_raw)
-    sf = np.nan_to_num(data.get("snowfall", np.zeros_like(pr)))
     t850 = data["temperature_850hPa"]
     wd850 = data.get("wind_direction_850hPa")
     ws850 = data.get("wind_speed_850hPa")
@@ -37,10 +44,7 @@ def member_day_stats(times: list[datetime], data: dict[str, np.ndarray], sst) ->
         wd850 = ws850 = None
     tw = wet_bulb(t2, td)
 
-    cold_phase = (t850 <= T850_SNOW) & (tw <= WETBULB_SNOW)
-    phys_snow = np.where(cold_phase, pr, 0.0)          # mm su eşdeğeri ≈ cm kar (10:1)
-    # model kar + fiziksel faz tanısı ortalaması; 850 hPa yoksa yalnız model karı
-    snow = np.where(np.isfinite(t850), 0.5 * (sf + phys_snow), sf)
+    snow = member_snow(data)
     accum = np.where(t2 <= T2M_ACCUM, snow, 0.0)
     sea = None
     if wd850 is not None:

@@ -1,6 +1,6 @@
 // İstanbul topluluk diyagramı: üstte 1500 m (850 hPa) sıcaklığı, altta 6 saatlik yağış. Yalnız çizim; veri forecast/diyagram.
 const DIYAGRAM = (() => {
-  const L = 28, R = 354, T0 = 12, T1 = 206, P0 = 226, P1 = 286, SAAT = 36e5;
+  const L = 28, R = 354, T0 = 12, T1 = 206, P0 = 226, P1 = 286, K0 = 322, KH = 24, KY = 28, SAAT = 36e5;   // K: kar yüzdesi satırları
   const RENK = { ecmwf: "light-dark(#257de0,#338ced)", gfs: "light-dark(#f47230,#e76624)", gem: "light-dark(#00b894,#00a888)" };
   const ort = (a, i) => { let s = 0, n = 0; for (const u of a) if (u[i] != null) { s += u[i]; n++; } return n ? s / n / 10 : null; };
   const dilim = (a, i, q) => { const v = a.map((u) => u[i]).filter((x) => x != null).sort((x, y) => x - y); if (!v.length) return null; const k = q * (v.length - 1), j = Math.floor(k); return (v[j] + (v[Math.min(j + 1, v.length - 1)] - v[j]) * (k - j)) / 10; };
@@ -13,12 +13,36 @@ const DIYAGRAM = (() => {
     lo = Math.floor(lo / 4) * 4; hi = Math.ceil(hi / 4) * 4; pm = Math.min(pm, 30);
     return { a, b, X, lo, hi, pm, Y: (v) => T1 - (T1 - T0) * (v - lo) / (hi - lo), P: (v) => P1 - (P1 - P0) * Math.min(v, pm) / pm };
   }
+  // Kar yağdıran üyelerin yüzdesi. 16 günde her gün, 35 günde üçer günlük dilim: o dilimde en az bir kez kar yağdıran üye payı
+  const dilimG = (gun) => (gun > 16 ? 3 : 1);
+  function karPay(m, a, k, n) {
+    const s = new Set(); let var_ = 0;
+    for (let i = k; i < k + n; i++) { const g = m.karg[new Date(a + i * 864e5).toISOString().slice(0, 10)]; if (g) { var_++; g.forEach((u) => s.add(u)); } }
+    return var_ ? s.size / m.uye : null;
+  }
+  function karSatir(mods, a, gun, secim) {
+    if (!mods.length) return "";
+    const n = dilimG(gun), w = (R - L) * n / gun;
+    let s = `<text x="${L}" y="${K0 - 9}">Kar yağdıran üyeler, %${n > 1 ? ` (${n} günlük)` : ""}</text>`;
+    mods.forEach((m, j) => {
+      const y = K0 + j * KY;
+      s += secim === "hepsi" ? `<circle cx="${L - 12}" cy="${y + KH / 2}" r="5" fill="${RENK[m.key]}"/>` : "";
+      for (let k = 0; k * n < gun; k++) {
+        const p = karPay(m, a, k * n, n); if (p == null) continue;
+        const x = L + k * w, v = Math.round(100 * p), dol = Math.min(100, 2 * v), gen = Math.min(w, R - x);
+        s += `<rect x="${(x + .75).toFixed(1)}" y="${y}" width="${(gen - 1.5).toFixed(1)}" height="${KH}" rx="4" style="fill:color-mix(in oklab,var(--dolgu) ${dol}%,var(--surf))"/>`
+          + `<text x="${(x + gen / 2).toFixed(1)}" y="${y + KH / 2 + 4}" text-anchor="middle" class="ky${dol > 72 ? " ak" : v ? " var" : ""}${v > 99 ? " yuz" : ""}">${v}</text>`;
+      }
+    });
+    return s;
+  }
   function ciz(el, d, secim, gun, ad) {
     const mods = secim === "hepsi" ? d.modeller : d.modeller.filter((m) => m.key === secim), o = olcek(d, mods, gun), { X, Y, P, a, b, lo, hi, pm } = o, eksi = (v) => String(v).replace("-", "−");
     let s = `<rect x="${L}" y="${Y(-8)}" width="${R - L}" height="${T1 - Y(-8)}" fill="var(--dolgu)" opacity=".1"/>`;
     for (let v = lo; v <= hi; v += hi - lo > 28 ? 8 : 4) s += `<path d="M${L} ${Y(v)}H${R}" stroke="var(--rule)"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${eksi(v)}</text>`;
     for (const v of [0, pm]) s += `<path d="M${L} ${P(v)}H${R}" stroke="var(--rule)"/><text x="${L - 6}" y="${P(v) + 4}" text-anchor="end">${Math.round(v)}</text>`;
-    for (let k = 0; k < gun; k++) { const t = a + k * 864e5, g = new Date(t), et = gun > 16 ? k % 7 === 0 : k % 3 === 0; if (et) s += `<path d="M${X(t)} ${T0}V${P1}" stroke="var(--rule)"/><text x="${X(t) + (k ? 0 : 0)}" y="${P1 + 17}" text-anchor="${k ? "middle" : "start"}">${ad(g.toISOString().slice(0, 10))}</text>`; }
+    const kars = mods.filter((m) => m.karg), KS = kars.length, alt = KS ? K0 + KS * KY : P1, H = alt + 32;
+    for (let k = 0; k < gun; k++) { const t = a + k * 864e5, g = new Date(t), et = gun > 16 ? k % 7 === 0 : k % 3 === 0; if (et) s += `<path d="M${X(t)} ${T0}V${P1}" stroke="var(--rule)"/><text x="${X(t)}" y="${alt + 17}" text-anchor="${k ? "middle" : "start"}">${ad(g.toISOString().slice(0, 10))}</text>`; }
     const uc = (m, f) => m.t[0].map((_, i) => [ms(m.t0) + i * d.adim * SAAT, i]).filter(([t]) => t <= b).map(([t, i]) => [X(t), f(i)]);
     const kes = (v, F) => (v == null ? null : F(v));
     if (secim === "hepsi") for (const m of mods) {
@@ -35,8 +59,9 @@ const DIYAGRAM = (() => {
       if (secim !== "hepsi" && m.ana) s += `<path d="${yol(uc(m, (i) => kes(m.ana[i], (v) => Y(v / 10))))}" fill="none" stroke="${RENK.gfs}" stroke-width="1.8"/>`;
       s += `<path d="${yol(uc(m, (i) => kes(ort(m.t, i), Y)))}" fill="none" stroke="${c}" stroke-width="2.6" stroke-linejoin="round"/><path d="${yol(uc(m, (i) => P(ort(m.p, i) || 0)))}" fill="none" stroke="${c}" stroke-width="2"/>`;
     }
-    s += `<text x="${L + 5}" y="${T1 - 6}" class="et5">−8° altı: kar için yeterli soğuk</text><text x="${L + 5}" y="${T0 + 11}">1500 m sıcaklığı, °C</text><text x="${L + 5}" y="${P0 + 10}">Yağış, mm / 6 saat</text><path class="imlec" stroke="var(--ink)" stroke-width="1.2" visibility="hidden"/>`;
-    el.innerHTML = `<svg viewBox="0 0 360 318" width="360" height="318" role="img" aria-label="${mods.map((m) => m.ad).join(", ")} topluluk diyagramı">${s}</svg>`;
+    s += `<text x="${L + 5}" y="${T1 - 6}" class="et5">−8° altı: kar için yeterli soğuk</text><text x="${L + 5}" y="${T0 + 11}">1500 m sıcaklığı, °C</text><text x="${L + 5}" y="${P0 + 10}">Yağış, mm / 6 saat</text>${karSatir(kars, a, gun, secim)}<path class="imlec" stroke="var(--ink)" stroke-width="1.2" visibility="hidden"/>`;
+    el.innerHTML = `<svg viewBox="0 0 360 ${H}" width="360" height="${H}" role="img" aria-label="${mods.map((m) => m.ad).join(", ")} topluluk diyagramı">${s}</svg>`;
+    el.style.aspectRatio = `360/${H}`;
     return o;
   }
   // x: 0–1 arası yatay konum → o andaki değerler
@@ -46,7 +71,7 @@ const DIYAGRAM = (() => {
     for (const m of d.modeller) { if (secim !== "hepsi" && m.key !== secim) continue;
       const i = Math.round((t - ms(m.t0)) / (d.adim * SAAT)); if (i < 0 || i >= m.t[0].length) continue;
       an = ms(m.t0) + i * d.adim * SAAT; const v = m.t.map((u) => u[i]).filter((q) => q != null); if (!v.length) continue;
-      out.push({ ad: m.ad, ort: ort(m.t, i), min: Math.min(...v) / 10, max: Math.max(...v) / 10, alt: v.filter((q) => q <= -80).length, n: v.length, mm: ort(m.p, i) }); }
+      out.push({ ad: m.ad, ort: ort(m.t, i), min: Math.min(...v) / 10, max: Math.max(...v) / 10, alt: v.filter((q) => q <= -80).length, n: v.length, mm: ort(m.p, i), kar: m.kar ? m.kar[i] : null, uye: m.uye, gun: m.karg ? karPay(m, an - an % 864e5, 0, 1) : null }); }
     if (an != null) { const c = el.querySelector(".imlec"); c.setAttribute("d", `M${o.X(an)} ${T0}V${P1}`); c.setAttribute("visibility", "visible"); }
     return { an, L: out };
   }

@@ -908,3 +908,19 @@ def test_normal_son_30_kis_ve_soguk_esigi():
     assert config.T850_COLD == -8
     metin = lambda t, p: " ".join(x["t"] for x in explain.ensemble_reasons({"p_cold": p, "t850_min_mean": t, "p_precip": .5}, 10))
     assert "yağmur olarak düşer" in metin(-5, 0) and "karla karışık" in metin(-7, .1) and "yeterli soğuk" in metin(-10, .9)
+
+
+def test_diyagram_kar_yuzdesi_uyelerden_sayilir():
+    """Kar satırı: 6 saatte ≥ 0,1 cm kar yağdıran üyeler; soğuk ama nemi/yeri ılık üye sayılmaz."""
+    from havadrm.analysis import diyagram, snow
+    ts = [datetime(2027, 1, 5, 3) + timedelta(hours=6 * i) for i in range(8)]
+    n = (4, 8)
+    d = {"precipitation": np.full(n, 2.0), "snowfall": np.zeros(n), "temperature_850hPa": np.full(n, -9.0),
+         "temperature_2m": np.full(n, 6.0), "dew_point_2m": np.full(n, 5.0)}
+    d["temperature_2m"][0, 4:] = d["dew_point_2m"][0, 4:] = -1.0            # üye 0: ikinci gün yer de soğuk
+    d["snowfall"][1, 5] = 3.0                                                # üye 1: modelin kendi karı
+    o = diyagram.kar_ozeti(ts, snow.member_snow(d))
+    assert o["kar"] == [0, 0, 0, 0, 1, 2, 1, 1] and o["karg"] == {"2027-01-05": [], "2027-01-06": [0, 1]}
+    r = [{"ad": "GFS", "uye": 4, **o}, {"ad": "GEM", "uye": 2, "karg": {"2027-01-05": [], "2027-01-06": [1]}}]
+    assert diyagram.kar_cumlesi(r, date(2027, 1, 5)).endswith("6 Ocak: GFS %50, GEM %50.")
+    assert "üye yok" in diyagram.kar_cumlesi([{"ad": "GFS", "uye": 4, "karg": {"2027-01-05": []}}], date(2027, 1, 5))
