@@ -5,3 +5,6 @@ numpy>=1.26
 pillow>=10
 scipy>=1.11
 tzdata
+eccodes>=2.37
+omfiles>=1.1
+s3fs

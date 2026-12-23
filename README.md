@@ -62,6 +62,17 @@ ERA5 1991–2020 kar günü listesi `havadrm/data/era5_istanbul_snow.json` dosya
 | Soğuk hava boşalması | Ensemble T850, 850 hPa rüzgarı, deniz seviyesi basıncı (Sibirya → Kırım/Balkan → Türkiye) | Sibirya atağı / kutup kaçağı, Türkiye'ye ulaşma olasılığı |
 | Bloklama | Ensemble 500 hPa jeopotansiyel, 10–60°D | Tibaldi–Molteni blok olasılığı |
 
+## Veri kaynakları ve sınırlar
+
+| Veri | Birinci kaynak (istek sınırı yok) | Yedek |
+|---|---|---|
+| ECMWF 50 üye, 15 gün | ECMWF açık verisi, Google Cloud (`sources/arsiv.py`) | Open-Meteo Ensemble API |
+| GEFS 31 üye, 35 gün | NOAA açık verisi, AWS (`sources/arsiv.py`) | Open-Meteo Ensemble API |
+| ECMWF 46 gün, 10 hPa rüzgarı, ERA5 karı | Open-Meteo açık arşivi, AWS (`sources/om.py`) | Open-Meteo API |
+| Saatlik tahmin | Open-Meteo API (az kota) + MET Norway | Open-Meteo açık arşivi |
+
+GRIB dosyalarından yalnız gereken alanlar indirilir; tam kar raporu 4 çekirdekte yaklaşık 5 dakika sürer.
+
 ## Karne ve bildirim
 
 - `forecast/gozlem`: son 120 günün gerçekleşen karı (4 noktanın en yükseği, Open-Meteo arşivi). Uygulama bunu saklanan günlük raporlarla (`history/…`) karşılaştırıp karneyi çıkarır.

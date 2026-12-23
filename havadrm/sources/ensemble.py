@@ -1,4 +1,4 @@
-"""Open-Meteo Ensemble API: ECMWF IFS ENS ve NCEP GEFS üyeleri, İstanbul noktaları için."""
+"""ECMWF IFS ENS ve NCEP GEFS üyeleri: önce ham model arşivi (`arsiv.py`, sınırsız), olmazsa Open-Meteo API (kotalı)."""
 from __future__ import annotations
 
 import re
@@ -7,7 +7,8 @@ from datetime import datetime
 import numpy as np
 
 from ..config import POINTS, TZ, Point
-from ..net import fetch_json
+from ..net import FetchError, fetch_json
+from . import arsiv
 
 ENS_URL = "https://ensemble-api.open-meteo.com/v1/ensemble"
 
@@ -19,7 +20,6 @@ VARIABLES = [
     "temperature_850hPa",
     "wind_speed_850hPa",
     "wind_direction_850hPa",
-    "geopotential_height_500hPa",
 ]
 
 _MEMBER_RE = re.compile(r"^(?P<var>.+?)(?:_member(?P<n>\d+))?$")
@@ -45,12 +45,17 @@ def parse_members(hourly: dict) -> tuple[list[datetime], dict[str, np.ndarray]]:
     return times, out
 
 
+ARSIV_HATA: set[str] = set()   # bu çalıştırmada arşivden alınamayanlar (günlüğe yazılır)
 CHUNK = 40  # Open-Meteo dakikalık kotası için istek başına en fazla nokta
 
 
 def load(model: str, points: list[Point] = POINTS, forecast_days: int = 16,
          variables: list[str] = VARIABLES, six_hourly: bool = False, tz: str = TZ) -> dict[str, dict]:
     """Her nokta için {times, data{var: [üye, saat]}} döner. Çok noktalı istekler parçalara bölünür."""
+    try:
+        return arsiv.load(model, points, forecast_days, variables, six_hourly, tz)
+    except FetchError as e:
+        ARSIV_HATA.add(str(e))
     out: dict[str, dict] = {}
     for i in range(0, len(points), CHUNK):
         out.update(_load_chunk(model, points[i:i + CHUNK], forecast_days, variables, six_hourly, tz))

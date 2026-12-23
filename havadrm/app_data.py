@@ -21,6 +21,7 @@ from .analysis import hourly, karne, nowcast, watch
 from .config import today_local
 from .net import FetchError
 from .report import _nan_to_none, build_report
+from .sources import ensemble
 from .sources import hourly as src
 from .sources import mgm_radar as radar
 
@@ -177,4 +178,5 @@ def build(part: str, out: str, history: str | None = None) -> dict:
     note = None
     if history and not partial and "history" in docs:
         note = karne.alert(docs["history"][1], karne.read_history(history))
-    return {"files": manifest, "errors": all_errors, "partial": partial, "bildirim": note}
+    return {"files": manifest, "errors": all_errors, "partial": partial, "bildirim": note,
+            "arsiv_hata": sorted(ensemble.ARSIV_HATA)}

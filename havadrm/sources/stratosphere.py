@@ -2,13 +2,14 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import date, datetime
+from datetime import date, datetime, timedelta, timezone
 
 import numpy as np
 
 from ..analysis.thermo import zonal_wind
-from ..config import today_local
-from ..net import fetch_json
+from ..config import Point, today_local
+from ..net import FetchError, fetch_json
+from . import om
 
 GFS_URL = "https://api.open-meteo.com/v1/gfs"
 LONS = list(range(-180, 180, 15))  # 24 boylam → zonal ortalama (Open-Meteo −180…180 ister)
@@ -62,7 +63,22 @@ def daily_zonal_mean(payload: list[dict]) -> list[tuple[date, float]]:
     return out
 
 
-def load(past_days: int = 45) -> list[dict]:
+def _archive(past_days: int) -> list[tuple[date, float]]:
+    """Açık arşivden günlük zonal ortalama; u bileşeni doğrudan okunur."""
+    t0 = datetime.combine(datetime.now(timezone.utc).date(), datetime.min.time(), timezone.utc)
+    t, a = om.series([("ncep_gfs025", "wind_u_component_10hPa")], [Point(str(x), "", LAT, x) for x in LONS],
+                     t0 - timedelta(days=past_days), t0 + timedelta(days=16))[("ncep_gfs025", "wind_u_component_10hPa")]
+    out = []
+    for k in np.unique(t // 24):
+        b = a[:, t // 24 == k]
+        if b.shape[1] and np.isfinite(b).mean(axis=1).min() * b.shape[1] >= 4:
+            out.append((date(1970, 1, 1) + timedelta(days=int(k)), float(np.nanmean(b))))
+    if not any(d > today_local() for d, _ in out) or len(out) < past_days // 2:
+        raise FetchError("GFS 10 hPa arşivi eksik")
+    return out
+
+
+def _api(past_days: int) -> list[tuple[date, float]]:
     params = {
         "latitude": ",".join([str(LAT)] * len(LONS)),
         "longitude": ",".join(str(x) for x in LONS),
@@ -73,11 +89,17 @@ def load(past_days: int = 45) -> list[dict]:
         "forecast_days": 16,
     }
     data = fetch_json(GFS_URL, params=params, ttl=3 * 3600)
-    if isinstance(data, dict):
-        data = [data]
+    return daily_zonal_mean([data] if isinstance(data, dict) else data)
+
+
+def load(past_days: int = 45) -> list[dict]:
+    try:
+        rows = _archive(past_days)
+    except FetchError:
+        rows = _api(past_days)
     today = today_local()
     out = []
-    for d, u in daily_zonal_mean(data):
+    for d, u in rows:
         m, sd = climatology(d)
         out.append({"date": d, "u": u, "clim": m, "clim_sd": sd, "forecast": d > today})
     return out

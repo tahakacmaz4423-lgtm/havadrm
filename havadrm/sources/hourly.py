@@ -2,11 +2,14 @@
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
+import numpy as np
+
 from ..config import TZ, Point
-from ..net import fetch_json
+from ..net import FetchError, fetch_json
+from . import arsiv, om
 
 DISTRICTS: list[Point] = [
     Point("fatih", "Fatih / Merkez", 41.015, 28.950), Point("besiktas", "Beşiktaş / Şişli", 41.060, 29.005),
@@ -26,7 +29,54 @@ _KEYS = {"precipitation": "mm", "temperature_2m": "t", "dew_point_2m": "td", "te
          "wind_speed_10m": "ws", "wind_direction_10m": "wd", "wind_speed_700hPa": "ws700", "wind_direction_700hPa": "wd700"}
 
 
+# açık arşivde model → (yer değişkenlerinin ızgarası, üst düzeylerin ızgarası); ICON-EU arşivde bu biçimde yok
+OM_ARCHIVE = {"ECMWF": ("ecmwf_ifs025", "ecmwf_ifs025"), "GFS": ("ncep_gfs013", "ncep_gfs025"),
+              "ARPEGE": ("meteofrance_arpege_europe",) * 2}
+_SURF = ["precipitation", "temperature_2m", "relative_humidity_2m", "wind_u_component_10m", "wind_v_component_10m"]
+_UP = ["temperature_850hPa", "wind_u_component_700hPa", "wind_v_component_700hPa"]
+
+
 def open_meteo(points: list[Point]) -> dict[str, dict[str, dict[datetime, dict]]]:
+    try:
+        return _api(points)
+    except FetchError:
+        return _archive(points)
+
+
+def _archive(points: list[Point]) -> dict[str, dict[str, dict[datetime, dict]]]:
+    """API kotası doluyken aynı modeller açık arşivden; ara saatler doğrusal, yağış döneme eşit dağıtılır."""
+    t0 = datetime.combine(datetime.now(timezone.utc).date(), datetime.min.time(), timezone.utc)
+    hrs = t0.timestamp() / 3600 + np.arange(96)
+    raw = om.series([(s, v) for s, _ in OM_ARCHIVE.values() for v in _SURF] + [(u, v) for _, u in OM_ARCHIVE.values() for v in _UP],
+                    points, t0, t0 + timedelta(days=4))
+
+    def at(m, v, i):
+        t, a = raw[(m, v)]
+        ok = np.isfinite(a[i])
+        return np.interp(hrs, t[ok], a[i][ok], left=np.nan, right=np.nan) if ok.any() else np.full(len(hrs), np.nan)
+
+    def rain(m, i):                              # [t, t+1) saatinin yağışı: t+1'i içeren dönemden
+        t, a = raw[(m, "precipitation")]
+        j = np.searchsorted(t, hrs + 1, "left")
+        return np.where(j < len(t), a[i][np.minimum(j, len(t) - 1)] / om.GRID[m][4], np.nan)
+    wind = lambda u, v: (np.hypot(u, v), np.degrees(np.arctan2(-u, -v)) % 360)
+    out = {}
+    for i, p in enumerate(points):
+        out[p.key] = {}
+        for name, (s, up) in OM_ARCHIVE.items():
+            t, rh = at(s, "temperature_2m", i), at(s, "relative_humidity_2m", i)
+            col = {"mm": rain(s, i), "t": t, "td": arsiv.dew_point(t, rh), "t850": at(up, "temperature_850hPa", i)}
+            col["ws"], col["wd"] = wind(at(s, "wind_u_component_10m", i), at(s, "wind_v_component_10m", i))
+            col["ws700"], col["wd700"] = wind(at(up, "wind_u_component_700hPa", i), at(up, "wind_v_component_700hPa", i))
+            rows = {datetime.fromtimestamp(h * 3600, timezone.utc): {k: float(c[k_]) if np.isfinite(c[k_]) else None for k, c in col.items()}
+                    for k_, h in enumerate(hrs)}
+            rows = {h: r for h, r in rows.items() if r["mm"] is not None and r["t"] is not None}
+            if rows:
+                out[p.key][name] = rows
+    return out
+
+
+def _api(points: list[Point]) -> dict[str, dict[str, dict[datetime, dict]]]:
     """{ilçe: {model: {UTC saat: {mm, t, td, t850, ws, wd}}}}"""
     data = fetch_json(OM_URL, params={
         "latitude": ",".join(str(p.lat) for p in points), "longitude": ",".join(str(p.lon) for p in points),

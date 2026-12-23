@@ -341,7 +341,8 @@ def test_weekly_neutral_equals_normal_and_missing_week_dropped():
     data = {p.key: rec(None) for p in systems.week_grid()} | {"merkez": rec(None)}
     w = systems.weekly({"weeks": [date(2027, 1, 11), date(2027, 1, 18)], "data": data})
     assert len(w) == 1 and w[0]["p"] < w[0]["base"]      # 1. hafta, desen nötr: belirsizlik az, normalin altında
-    w5 = systems.weekly({"weeks": [date(2027, 1, 11)] * 6, "data": {k: {a: [0.0] * 6 for a in v} for k, v in data.items()}})
+    w5 = systems.weekly({"weeks": [date(2027, 1, 11)] * 6, "data": {k: {a: [0.0] * 6 for a in v} for k, v in data.items()}},
+                        today=date(2026, 12, 7))
     assert abs(w5[-1]["p"] - w5[-1]["base"]) < 0.04      # uzak hafta, sinyal yok: normale döner
     assert systems.week_factor(w, date(2027, 3, 1)) == 1.0
 
@@ -389,5 +390,42 @@ def test_alert_only_on_real_change(tmp_path):
 def test_observed_drops_incomplete_days(monkeypatch):
     from havadrm.analysis import karne
     loc = lambda v: {"daily": {"time": ["2026-12-20", "2026-12-21"], "snowfall_sum": v}}
+    monkeypatch.setattr(karne, "_archive", lambda t: (_ for _ in ()).throw(karne.FetchError("yok")))
     monkeypatch.setattr(karne, "fetch_json", lambda *a, **k: [loc([0.0, 0.0]), loc([2.13, None])])
     assert karne.observed(date(2026, 12, 23))["days"] == {"2026-12-20": 2.1}
+
+
+# --- ham model arşivi --------------------------------------------------------------
+
+def test_archive_plan_uses_newest_run_and_whole_accumulations():
+    from datetime import timezone
+    from havadrm.sources import arsiv
+    U = lambda d, h: datetime(2026, 12, d, h, tzinfo=timezone.utc)
+    pl = arsiv.plan("ecmwf_ifs025", [(U(22, 12), 360), (U(22, 0), 360), (U(21, 12), 360)], U(22, 0), U(23, 0))
+    assert {t: r for t, r, *_ in pl["t850"]}[U(22, 6)] == U(22, 0)           # yeni koşudan önceki an eski koşudan
+    assert {t: r for t, r, *_ in pl["t850"]}[U(22, 12)] == U(22, 12)
+    assert all(r <= t - timedelta(hours=dt) for t, r, _, dt in pl["tp"])      # birikim tek koşunun içinde kalır
+
+
+def test_archive_output_matches_api_shape(monkeypatch):
+    from havadrm.config import POINTS
+    from havadrm.sources import arsiv, ensemble
+    a, b = arsiv._window(3, "Europe/Istanbul")
+    t0 = a.timestamp() / 3600 - 3
+    n = len(arsiv.all_points())
+    t = t0 + 6 * np.arange(14)
+    one = lambda v: (t, np.full(14, 6), np.full((25, 14, n), v, "float32"))
+    c = {"t850": one(263.15), "u850": one(0.0), "v850": one(-10.0), "t2": one(273.15), "rh": one(100.0), "tp": one(6.0), "cs": one(1.0)}
+    monkeypatch.setattr(arsiv, "cube", lambda m: c)
+    r = ensemble.load("gfs05", points=POINTS, forecast_days=3)["merkez"]
+    assert len(r["times"]) == 72 and r["times"][0].hour == 0
+    d = {k: v[0] for k, v in r["data"].items()}
+    assert np.allclose(d["temperature_850hPa"], -10, atol=1e-3) and np.allclose(d["precipitation"], 1.0)
+    assert np.allclose(d["snowfall"], 0.7) and np.allclose(d["wind_direction_850hPa"] % 360, 0, atol=1e-3)
+    assert np.allclose(d["dew_point_2m"], d["temperature_2m"], atol=1e-6)
+
+
+def test_o320_grid():
+    from havadrm.sources import om
+    lat, nlon, first = om._o320()
+    assert nlon.sum() == 421120 and lat[0] > 89.7 and abs(lat[0] + lat[-1]) < 1e-9 and om.o320_index(90, 0) == 0
