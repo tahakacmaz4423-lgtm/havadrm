@@ -90,8 +90,9 @@ def _radar_docs(errors: list[str]) -> dict[str, dict]:
         mv = hareket(stack, steer)
         sim, olas = nowcast.simulate(stack, mv)
         checks = nowcast.hindcast(stack, steer, hareket)
-        info = nowcast.interpret(frames, mv, sim, checks, CENTRE, snowing)
-        series = nowcast.district_series(src.DISTRICTS, frames, sim, olas, snowing)
+        kare = nowcast.kareler(stack, mv, olas, int(frames[-1].time.timestamp()) // 360)      # aynı görüntüden hep aynı kareler çıkar
+        info = nowcast.interpret(frames, mv, kare, checks, CENTRE, snowing)
+        series = nowcast.district_series(src.DISTRICTS, frames, sim, olas, snowing, kare)
         t0 = frames[-1].time
         x, y = radar.to_xy(*CENTRE)
         x0, y0 = int(round(x)) - CROP, int(round(y)) - CROP
@@ -105,7 +106,10 @@ def _radar_docs(errors: list[str]) -> dict[str, dict]:
         docs["radar_karne"] = {"t": _iso(t0), "alan": round(float((frames[-1].dbz > 0).sum()) * radar.KM_PER_PX ** 2), "c": checks}
         past = [{"t": _iso(f.time), "png": _png(nowcast.rain_rate(f.dbz), x0, y0, 1)} for f in frames[::2]]
         docs["radar_past"] = {"generated": _iso(now), "frames": past}
-        docs["radar_sim"] = {"generated": _iso(now), "frames": [{"m": m, "png": _png(r, x0, y0, 2)} for m, r in sim.items()]}
+        for adim in (1, 2):                                    # yaygın yağışta sığmazsa yarı çözünürlük
+            docs["radar_sim"] = {"generated": _iso(now), "frames": [{"m": m, "png": _png(r, x0, y0, adim)} for m, r in kare.items()]}
+            if len(json.dumps(docs["radar_sim"])) <= LIMIT:
+                break
         # Aşırı yoğun yağışta sınırı aşarsa eski kareleri seyrelt
         while len(json.dumps(docs["radar_past"])) > LIMIT and len(docs["radar_past"]["frames"]) > 2:
             docs["radar_past"]["frames"].pop(0)

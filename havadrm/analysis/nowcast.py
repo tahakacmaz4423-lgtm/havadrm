@@ -5,20 +5,23 @@
 2) Taşıma: son alan, hareket vektörüyle geriye izlenerek ileri taşınır (yarı-Lagrangian).
 3) Olasılık: taşınan alan, yerinde kalan alan ve yağışın son yarım saatteki büyümesi/sönmesi birlikte tartılır.
    Ağırlıklar MGM'nin yağış gören radarlarında gerçekleşenle kalibre edildi (araclar/radar_sinav.py → data/radar_model.json).
-4) Doğrulama: aynı yöntem 30 ve 60 dakika önceki karelerle çalıştırılıp son kareyle karşılaştırılır.
+4) Kareler: haritada çizilen alan. Yağış taşınırken küçük parçalar zamanla değişir, büyük kütle korunur (`kareler`; sınavı araclar/radar_cizim.py).
+5) Doğrulama: aynı yöntem 30 ve 60 dakika önceki karelerle çalıştırılıp son kareyle karşılaştırılır.
 Hiç yankı olmayan yerde yeni doğacak yağışı göremez.
 """
 from __future__ import annotations
 
 import json
 import math
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
-from scipy import ndimage as ndi
+from scipy import fft, ndimage as ndi
 from scipy.signal import fftconvolve
+from scipy.special import ndtri
 
 from ..sources.mgm_radar import IN_RANGE, KM_PER_PX, SIZE, STEP_MIN, Frame, to_xy
 from ..sources.hourly import local
@@ -26,7 +29,8 @@ from .thermo import compass_tr, compass_uzun
 
 LEADS = list(range(10, 181, 10))   # dakika
 RAIN_MIN = 0.1                     # mm/sa
-ESIK = 0.4                         # bu olasılığın üstü haritada yağış olarak çizilir
+ESIK = 0.4                         # bu olasılığın üstü yağış sayılır; süre uzayıp olasılıklar düştükçe EN_AZ'a kadar iner
+EN_AZ = 0.25
 YOL = Path(__file__).resolve().parents[1] / "data/radar_model.json"
 _YY, _XX = np.mgrid[0:SIZE, 0:SIZE].astype(np.float32)
 
@@ -91,17 +95,22 @@ def motion(stack: np.ndarray, steer: tuple[float, float] | None = None) -> dict:
     return {"u": np.zeros((SIZE, SIZE)), "v": np.zeros((SIZE, SIZE)), "source": "yok", "n": 0}
 
 
-def advect(field: np.ndarray, mv: dict, minutes: float) -> np.ndarray:
+def yollar(mv: dict, leads) -> dict[int, tuple[np.ndarray, np.ndarray]]:
+    """{dakika: her piksele o kadar süre sonra varacak havanın şu anki yeri (y, x)}; bir sonraki süre, öncekinin yolundan sürer"""
+    y, x, once, out = _YY.copy(), _XX.copy(), 0.0, {}
+    for m in sorted(leads):
+        n = max(1, int(round((m - once) / 20)))
+        dt = (m - once) / 60 / n / KM_PER_PX
+        for _ in range(n):
+            u, v = (ndi.map_coordinates(mv[k], [y, x], order=1, mode="nearest") for k in "uv")
+            x, y = (x - u * dt).astype(np.float32), (y + v * dt).astype(np.float32)
+        out[m], once = (y, x), m
+    return out
+
+
+def advect(field: np.ndarray, mv: dict, minutes: float, yol=None) -> np.ndarray:
     """Alanı hareketle `minutes` dakika ileri taşır (yarı-Lagrangian, sabit hareket alanı)."""
-    n = max(1, int(round(minutes / 20)))
-    dt = minutes / 60 / n / KM_PER_PX
-    y, x = _YY.copy(), _XX.copy()
-    for _ in range(n):
-        u = ndi.map_coordinates(mv["u"], [y, x], order=1, mode="nearest")
-        v = ndi.map_coordinates(mv["v"], [y, x], order=1, mode="nearest")
-        x -= u * dt
-        y += v * dt
-    return ndi.map_coordinates(field, [y, x], order=1, mode="constant", cval=0.0)
+    return ndi.map_coordinates(field, yollar(mv, [minutes])[minutes] if yol is None else yol, order=1, mode="constant", cval=0.0)
 
 
 # ---------------------------------------------------------------------------
@@ -121,13 +130,13 @@ def buyume(stack: np.ndarray, mv: dict, geri: int = 4) -> np.ndarray:
     return (b - a) / np.maximum(a + b, 0.05)
 
 
-def ozellik(stack: np.ndarray, mv: dict, m: int, g: np.ndarray | None = None) -> list[np.ndarray]:
+def ozellik(stack: np.ndarray, mv: dict, m: int, g: np.ndarray | None = None, yol=None) -> list[np.ndarray]:
     """[taşınan dar çevre, taşınan geniş çevre, yerinde dar, yerinde geniş, büyüme] alanları"""
     r = rain_rate(stack[-1])
-    t = advect(r, mv, m)
+    t = advect(r, mv, m, yol)
     g = buyume(stack, mv) if g is None else g
     genis = 8 + m / 4
-    return [kesir(t, 3 + m / 20), kesir(t, genis), kesir(r, 3), kesir(r, genis), advect(g, mv, m)]
+    return [kesir(t, 3 + m / 20), kesir(t, genis), kesir(r, 3), kesir(r, genis), advect(g, mv, m, yol)]
 
 
 def sig(x):
@@ -173,22 +182,108 @@ def beceri(m: float) -> float:
 
 
 def simulate(stack: np.ndarray, mv: dict, leads: list[int] = LEADS) -> tuple[dict[int, np.ndarray], dict[int, np.ndarray]]:
-    """({dakika: yağış şiddeti mm/sa}, {dakika: 3 km çevrede yağış olasılığı}). Şiddet yalnız yağışın olası olduğu yerde sıfırdan büyüktür."""
+    """({dakika: yağış şiddeti mm/sa}, {dakika: 3 km çevrede yağış olasılığı}). Şiddet yalnız yağış beklenen yerde sıfırdan büyüktür.
+
+    Süre uzadıkça olasılıklar yağış dineceği için değil, yeri belirsizleştiği için düşer. Eşik sabit kalsa yağış haritadan silinirdi;
+    bu yüzden taşınan yağışın alanını koruyacak kadar, en çok EN_AZ'a kadar indirilir."""
     r = np.minimum(rain_rate(stack[-1]), 100.0)
     g = buyume(stack, mv)
     orta = float(np.median(r[r >= RAIN_MIN])) if (r >= RAIN_MIN).any() else 0.0
-    S, P = {}, {}
-    for m in leads:
-        X = ozellik(stack, mv, m, g)
+    Y, var = yollar(mv, leads), (r >= RAIN_MIN).astype(np.float32)
+
+    def an(m):
+        X = ozellik(stack, mv, m, g, Y[m])
         p = sig(logitler(np.stack(X, -1)) @ agirlik(m))
         p = np.where(np.maximum(X[1], X[3]) > 0, p, 0.0)          # çevrede hiç yankı yoksa radarın söyleyeceği yok
         genis = 8 + m / 4
-        t = advect(r, mv, m)
+        t = advect(r, mv, m, Y[m])
         pay = kesir(t, 3 + m / 20) + 0.15 * kesir(t, genis) + 0.02
         siddet = (kesir(t, 3 + m / 20, False) + 0.15 * kesir(t, genis, False) + 0.02 * orta) / pay
-        P[m] = p.astype(np.float32)
-        S[m] = np.where(p >= ESIK, np.maximum(siddet, RAIN_MIN), 0.0).astype(np.float32)
+        s = np.where(p >= esik(p, _yagisli(advect(var, mv, m, Y[m]))), np.maximum(siddet, RAIN_MIN), 0.0)
+        return s.astype(np.float32), p.astype(np.float32)
+    with ThreadPoolExecutor(4) as ex:
+        C = dict(zip(leads, ex.map(an, leads)))
+    S, P = ({m: c[i] for m, c in C.items()} for i in (0, 1))
     return S, P
+
+
+def _yagisli(t: np.ndarray) -> int:
+    """Taşınan var/yok alanının menzil içinde kapladığı piksel sayısı (ara değerler toplanır: ince parçalar kaybolmaz)"""
+    return int(round(float(t[IN_RANGE].sum())))
+
+
+def esik(p: np.ndarray, alan: int) -> float:
+    """Yağışlı alanı `alan` piksel yapan olasılık, EN_AZ ile ESIK arasında"""
+    if alan <= 0:
+        return ESIK
+    q = p[IN_RANGE]
+    return float(np.clip(np.partition(q, -min(alan, q.size))[-min(alan, q.size)], EN_AZ, ESIK))
+
+
+# ---------------------------------------------------------------------------
+# Haritada çizilen kareler
+
+_BOY = (2, 4, 8, 16, 32, 64)                     # bantları ayıran Gauss genişlikleri, piksel (≈ km)
+_ORTA = (1.5, 3, 6, 12, 24, 48)                  # her bandın tipik boyu
+_YENI = (0.5, 0.8, 1, 1, 1, 1)                   # yeni dokunun bantlardaki payı: en incede az, yoksa benek benek görünür
+_OMUR = 60.0                                     # 4 km'lik parçanın ömrü, dakika; boyla birlikte uzar
+
+
+@lru_cache
+def _suzgec() -> tuple[np.ndarray, ...]:
+    f2 = (np.fft.fftfreq(SIZE)[:, None] ** 2 + np.fft.rfftfreq(SIZE)[None] ** 2).astype(np.float32)
+    g = [np.ones_like(f2)] + [np.exp(-2 * np.pi ** 2 * f2 * b * b) for b in _BOY]
+    return tuple(a - b for a, b in zip(g, g[1:]))
+
+
+def _bantlar(x: np.ndarray, olcekle: bool = False) -> list[np.ndarray]:
+    """Alanı boylarına göre altı banda ayırır (olcekle: her bandın değişintisi 1)"""
+    F = fft.rfft2(x.astype(np.float32), workers=2)
+    L = [fft.irfft2(F * b, s=x.shape, workers=2) for b in _suzgec()]
+    return [l / l.std() for l in L] if olcekle else L
+
+
+def kareler(stack: np.ndarray, mv: dict, P: dict[int, np.ndarray], tohum: int = 0) -> dict[int, np.ndarray]:
+    """{dakika: haritada çizilecek yağış şiddeti, mm/sa}.
+
+    Son görüntü boylarına göre bantlara ayrılır ve taşınır. Her bant kendi ömrüyle yerini aynı bölgenin dokusunu taşıyan yeni parçalara
+    bırakır (küçükler dakikalar, büyükler saatler içinde). Yağışlı alanın büyüklüğü taşınan yağışınki, yeri olasılığın en yüksek olduğu yer,
+    şiddet dağılımı son görüntününkidir. Küçük parçaların yeri temsilidir; sayılar bu karelerden değil P'den okunur."""
+    r = np.minimum(rain_rate(stack[-1]), 100.0).astype(np.float32)
+    var = r >= RAIN_MIN
+    siddet = np.sort(r[var & IN_RANGE])
+    if not len(siddet):
+        return {m: np.zeros_like(r) for m in P}
+    rng = np.random.default_rng(tohum)
+    L = _bantlar(np.where(var, 10 * np.log10(np.maximum(r, RAIN_MIN)), -15.0))
+    std = [np.sqrt(np.maximum(ndi.gaussian_filter(l * l, 3 * s, truncate=2.0), 0)) for l, s in zip(L, _ORTA)]
+    omur = [_OMUR * (s / 4) ** 0.8 for s in _ORTA]
+    G, once, out, Y = _bantlar(rng.standard_normal(r.shape), True), 0, {}, yollar(mv, P)
+    for m in sorted(P):
+        yeni = _bantlar(rng.standard_normal(r.shape), True)
+        alan, d2 = np.zeros_like(r), np.ones_like(r)
+        for j, (l, s, t, k) in enumerate(zip(L, std, omur, _YENI)):
+            a = math.exp(-(m - once) / (1.5 * t))                 # yeni doku da kareden kareye sürer
+            G[j] = a * G[j] + math.sqrt(1 - a * a) * yeni[j]
+            q = math.exp(-m / t)
+            e = k * math.sqrt(1 - q * q)
+            alan += q * l + e * s * G[j]
+            d2 += (q * q + e * e) * s * s
+        once = m
+        yol = Y[m]
+        T = [ndi.map_coordinates(a, yol, order=1, mode="nearest") for a in (alan, alan / np.sqrt(d2))]
+        p = P[m]
+        puan = np.where((p > 0.02) & IN_RANGE, m / (m + 15) * ndtri(np.clip(p, 1e-4, 1 - 1e-4)) + T[1], -99.0)
+        n = min(int(1.08 * _yagisli(ndi.map_coordinates(var.astype(np.float32), yol, order=1, mode="constant"))), int((puan > -99).sum()))      # %8: aşağıda atılan beneklerin karşılığı
+        f = np.zeros_like(r)
+        if n:
+            w = puan >= np.partition(puan.ravel(), -n)[-n]
+            w &= ndi.uniform_filter(w.astype(np.float32), 5) >= 0.3                 # gözlemdeki gibi tek tük benekler atılır
+            i = np.flatnonzero(w)
+            i = i[np.argsort(T[0].ravel()[i] + 3 * m / (m + 60) * puan.ravel()[i])]      # şiddetin yeri önce gerçek görüntüden, zamanla olasılıktan
+            f.ravel()[i] = siddet[np.arange(len(i)) * len(siddet) // max(len(i), 1)]
+        out[m] = f
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -226,7 +321,7 @@ def hindcast(stack: np.ndarray, steer=None, hareket=motion) -> list[dict]:
         if len(past) < 5:
             continue
         mv = hareket(past, steer)
-        s = csi(simulate(past, mv, [back])[0][back], ob)
+        s = csi(kareler(past, mv, simulate(past, mv, [back])[1])[back], ob)
         p = csi(rain_rate(past[-1]), ob)
         if s is not None and p is not None:
             out.append({"lead": back, "csi": round(s, 2), "persistence": round(p, 2)})
@@ -311,8 +406,16 @@ def kar_siddeti(r: float) -> float:
     return (200.0 * r ** 1.6 / 1780.0) ** (1 / 2.21) if r > 0 else 0.0
 
 
-def district_series(points: list, frames: list[Frame], sim: dict[int, np.ndarray], P: dict[int, np.ndarray], snow: bool = False) -> dict[str, list[dict]]:
-    """{ilçe: [{m(dakika), r, p}]}: şimdiden +180 dakikaya. r: yağarsa beklenen şiddet × yağış payı"""
+def _cevre(rate: np.ndarray, x: float, y: float, km: float = 8.0) -> float:
+    k, i, j = int(km / KM_PER_PX), int(round(y)), int(round(x))
+    w = rate[max(0, i - k):i + k + 1, max(0, j - k):j + k + 1]
+    return float(np.percentile(w, 90)) if w.size else 0.0
+
+
+def district_series(points: list, frames: list[Frame], sim: dict[int, np.ndarray], P: dict[int, np.ndarray], snow: bool = False,
+                    kare: dict[int, np.ndarray] | None = None) -> dict[str, list[dict]]:
+    """{ilçe: [{m(dakika), r, p, y}]}: şimdiden +180 dakikaya. r: yağarsa beklenen şiddet × yağış payı; y: yağış bekleniyor (1/0);
+    e: haritadaki karede 8 km çevrenin en kuvvetli onda biri"""
     now = rain_rate(frames[-1].dbz)
     out = {}
     for p in points:
@@ -322,9 +425,10 @@ def district_series(points: list, frames: list[Frame], sim: dict[int, np.ndarray
             r, pr = at_point(now if m == 0 else sim[m], x, y, 3.0 + m / 20.0)
             if m:
                 pr = at_point(P[m], x, y, 2.0)[0]
+            e = _cevre(now if m == 0 else (kare or sim)[m], x, y)
             if snow:
-                r = kar_siddeti(r)
-            rows.append({"m": m, "r": round(r, 2), "p": round(pr, 2)})
+                r, e = kar_siddeti(r), kar_siddeti(e)
+            rows.append({"m": m, "r": round(r, 2), "p": round(pr, 2), "y": int(r > 0 and (pr >= ESIK or m > 0 and at_point(sim[m], x, y, 2.0)[1] >= 0.5)), "e": round(e, 1)})
         out[p.key] = rows
     return out
 
@@ -348,7 +452,7 @@ def nokta_yorumu(ad: str, seri: list[dict], t0, now, satirlar: list[dict], tepe:
     R = [r for r in seri if r["m"] + 10 > gec]
     if not R:
         return {}
-    isl = [r["p"] >= ESIK for r in R]
+    isl = [bool(r.get("y", r["p"] >= ESIK)) for r in R]
     olas = max(r["p"] for r in R)
     dk = lambda r: max(0, r["m"] - gec)
 
@@ -381,8 +485,11 @@ def nokta_yorumu(ad: str, seri: list[dict], t0, now, satirlar: list[dict], tepe:
     ust = max(R[i:j + 1], key=lambda r: r["r"])
     out |= {"gelis": round(dk(R[i])), "sure": None if acik else round(sure), "tur": tur(R[i]["m"]), "siddet": intensity(ust["r"], tur(ust["m"]) == "kar")}
     ne = out["tur"] or "yağış"
+    e = max(R[i:j + 1], key=lambda r: r.get("e", 0))              # çevrede daha kuvvetli çekirdek varsa söylenir: haritayla yazı ayrışmasın
+    guc = intensity(e.get("e", 0), tur(e["m"]) == "kar")
+    yakin = f", yakınında {guc}" if e.get("e", 0) > ust["r"] and guc != out["siddet"] else ""
     L = [f"{_ek(ad, 'de')} şu an {ne} var." if isl[0] else f"{_ek(ad, 'e')} saat {_saat(t0, R[i]['m'])} civarında {ne} ulaşır."]
-    L.append(f"{'En az ' + _saatlik(sure) if acik else 'Yaklaşık ' + _saatlik(sure)} sürer; en güçlü anında {out['siddet']}.")
+    L.append(f"{'En az ' + _saatlik(sure) if acik else 'Yaklaşık ' + _saatlik(sure)} sürer; en güçlü anında {out['siddet']}{yakin}.")
     son = tur(R[j]["m"])
     if son and out["tur"] and son != out["tur"]:
         L.append(f"Yağış sürerken {son} türüne dönebilir.")

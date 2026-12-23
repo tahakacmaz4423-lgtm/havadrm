@@ -176,7 +176,7 @@ function simdi() {
   const t0 = h.radar_time && +new Date(h.radar_time), nc = t0 && x.nowcast ? x.nowcast.filter((r) => t0 + r.m * 60000 > Date.now() - 6e5) : [];
   $("d3").hidden = nc.length < 6;
   if (nc.length >= 6) {
-    const isl = (r) => r.r >= 0.1 && r.p >= 0.3, i = nc.findIndex(isl), at = (r) => new Date(t0 + r.m * 60000), mx = Math.max(1, ...nc.map((r) => r.r));
+    const isl = (r) => r.r >= 0.1 && (r.y == null ? r.p >= 0.3 : r.y === 1), i = nc.findIndex(isl), at = (r) => new Date(t0 + r.m * 60000), mx = Math.max(1, ...nc.map((r) => r.r));
     $("d3t").textContent = i < 0 ? `${saat(at(nc[nc.length - 1]))} saatine kadar bu ilçede yağış görünmüyor.` : i === 0 ? "Yağış şu an ilçenin üzerinde." : `İlk yağış ${saat(at(nc[i]))} civarı.`;
     $("dakika").hidden = $("deks").hidden = i < 0;
     $("dakika").innerHTML = nc.map((r) => (isl(r) ? `<i style="background:${renk(r.r)};height:${Math.max(12, 100 * r.r / mx)}%"></i>` : "<i></i>")).join("");
@@ -275,7 +275,7 @@ function radarUst() {
 function radarIlce() {
   const h = D.hourly; if (!h || !D.info) return;
   const t0 = +new Date(D.info.radar_time), simdiki = Math.max(0, (Date.now() - t0) / 60000), v = Object.entries(h.districts).filter(([, x]) => x.nowcast);
-  const isl = (r) => r.r >= 0.1 && r.p >= 0.3, ilk = (x) => x.nowcast.findIndex((r) => r.m + 10 > simdiki && isl(r)), n = v[0] ? v[0][1].nowcast : [];
+  const isl = (r) => r.r >= 0.1 && (r.y == null ? r.p >= 0.3 : r.y === 1), ilk = (x) => x.nowcast.findIndex((r) => r.m + 10 > simdiki && isl(r)), n = v[0] ? v[0][1].nowcast : [];
   const bitti = !n.length || n[n.length - 1].m <= simdiki;
   $("rilcen").textContent = bitti ? "Bu tablonun 3 saatlik süresi doldu. Güncelleyince yeniden dolar." : "Her kutu 10 dakika, renkler haritayla aynı; soluk kutular geçti.";
   const kuru = !bitti && v.every(([, x]) => ilk(x) < 0);
