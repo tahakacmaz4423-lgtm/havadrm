@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 import time
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from functools import lru_cache
 from multiprocessing import get_context
 from zoneinfo import ZoneInfo
@@ -28,6 +28,7 @@ EC = "https://storage.googleapis.com/ecmwf-open-data"
 GE = "https://noaa-gefs-pds.s3.amazonaws.com"
 PROCS, THREADS = 4, 24
 H = timedelta(hours=1)
+WEEKS = "hafta"                    # küpte haftalık dünya alanlarının anahtarı
 MAX_MISSING = 0.03                 # alanların bundan fazlası inmezse arşiv kullanılmaz
 
 # alan → (ECMWF param, düzey), (GEFS ad, düzey)
@@ -43,6 +44,7 @@ GE_STEP = {"t850": (6, 12), "t2": (6, 12), "rh": (6, 12), "tp": (6, 6), "cs": (6
            "z500": (12, 24), "msl": (12, 24), "z50": (24, 24)}
 MODELS = {"ecmwf_ifs025": (EC_FIELD, EC_STEP, 15), "gfs05": (GE_FIELD, GE_STEP, 35)}
 SNAP = {("ecmwf_ifs025", 41.17, 29.61): (41.0, 29.5)}   # Şile'nin en yakın hücresi denizdir; kara hücresi kullanılır
+GLOBAL = ("z500", "msl", "t850")   # haftalık dünya haritası için bütün ızgarası da okunan alanlar
 ACCUM = ("tp", "sf", "cs")          # dönem değeri: (önceki an, an] aralığına aittir
 
 
@@ -99,7 +101,8 @@ def _decode(msg: bytes, pts: tuple) -> np.ndarray:
         ec.codes_release(h)
 
 
-def _fetch_one(task, pts):
+def _fetch_one(task, pts, globe=None):
+    """globe: haftalık haritası çizilen alanlarda analiz noktalarının ardına eklenen dünya ızgarası."""
     url, a, b, parts = task
     r = _get(url, (a, b))
     if r is None:
@@ -107,7 +110,7 @@ def _fetch_one(task, pts):
     out = []
     for off, n, key in parts:
         try:
-            out.append((key, _decode(r.content[off:off + n], pts)))
+            out.append((key, _decode(r.content[off:off + n], pts + globe if globe and key[0] in GLOBAL else pts)))
         except Exception:  # noqa: BLE001  bozuk alan eksik sayılır
             continue
     return out
@@ -116,16 +119,16 @@ def _fetch_one(task, pts):
 def _index_one(task):
     """(tür, url, {alan: [anahtar bilgisi]}) → indirme görevleri."""
     kind, url, want, meta = task
-    r = _get(url + (".index" if kind == "ec" else ".idx"))
+    r = _get(url + (".idx" if kind == "ge" else ".index"))
     if r is None:
         return []
     found = []
-    if kind == "ec":
+    if kind != "ge":
         inv = {v: k for k, v in EC_FIELD.items()}
         for line in r.text.splitlines():
             x = json.loads(line)
             f = inv.get((x["param"], x.get("levelist")))
-            if f in want and x.get("type") in ("pf", "cf") and x.get("levtype") in ("sfc", "pl"):
+            if f in want and x.get("type") in (("fc",) if kind == "ec_fc" else ("pf", "cf")) and x.get("levtype") in ("sfc", "pl"):
                 found.append((x["_offset"], x["_length"], (f, int(x.get("number", 0)), *meta)))
         url += ".grib2"
     else:
@@ -244,6 +247,7 @@ def cube(model: str) -> dict:
 
 
 def _build(model: str) -> dict:
+    from ..analysis import anomali
     fields, _, days = MODELS[model]
     now = datetime.now(timezone.utc)
     start, _ = _window(days, config.TZ)
@@ -255,10 +259,16 @@ def _build(model: str) -> dict:
     pl = plan(model, rs, start, end)
     pts = tuple(SNAP.get((model, p.lat, p.lon), (p.lat, p.lon)) for p in all_points())
     tag = f"{model}_{rs[0][0]:%Y%m%d%H}_{next((r for r, m in rs if m == 840), rs[0][0]):%Y%m%d%H}_{start:%Y%m%d}"
-    path = net.CACHE_DIR / f"arsiv_{tag}_{len(pts)}.npz"
+    globe = anomali.points()
+    today = datetime.now(ZoneInfo(config.TZ)).date()
+    wk = anomali.weeks(today)                          # iki modelde aynı haftalar; kapsanmayan hafta None
+    path = net.CACHE_DIR / f"arsiv_{tag}_{len(pts)}h.npz"
     if path.exists():
-        z = np.load(path)
-        return {f: (z[f + "_t"], z[f + "_d"], z[f]) for f in fields}
+        with np.load(path) as z:
+            out = {f: (z[f + "_t"], z[f + "_d"], z[f]) for f in fields}
+            out[WEEKS] = (wk, {f: [([date.fromisoformat(x) for x in z[f"h_{f}_{i}_g"]], z[f"h_{f}_{i}"]) if f"h_{f}_{i}" in z else None
+                                   for i in range(len(wk))] for f in GLOBAL})
+        return out
 
     # (koşu, adım) → alanlar. ECMWF birikimleri koşu başından olduğu için dönem başı da gerekir.
     need: dict[tuple[datetime, int], set] = {}
@@ -275,7 +285,7 @@ def _build(model: str) -> dict:
     with ProcessPoolExecutor(PROCS, mp_context=get_context("spawn")) as ex:
         tasks = _parallel(ex, _index_one, idx)
         tasks.sort(key=lambda t: (t[0], t[1]))
-        for key, v in _parallel(ex, _fetch_one, tasks, pts):
+        for key, v in _parallel(ex, _fetch_one, tasks, pts, globe):
             got[key] = v
     members = sorted({k[1] for k in got})
     if len(members) < 20:
@@ -289,18 +299,35 @@ def _build(model: str) -> dict:
                 v = got.get((f, m, r, s), nan)
                 if model == "ecmwf_ifs025" and f in ACCUM and s > dt:
                     v = np.maximum(v - got.get((f, m, r, s - dt), nan), 0)
-                a[i, j] = v
+                a[i, j] = v[:len(pts)]
                 miss += v is nan or bool(np.isnan(v).all())
                 total += 1
         out[f] = (np.array([t.timestamp() / 3600 for t, *_ in rows]), np.array([x[3] for x in rows]), a)
     if miss > MAX_MISSING * total:
         raise FetchError(f"{model} arşivi: alanların %{100 * miss / total:.0f}'i inmedi")
+    void = np.full(len(globe), np.nan, "float32")
+
+    def snap(f, j):
+        _, r, s, _ = pl[f][j]
+        return np.stack([got.get((f, m, r, s), np.concatenate([nan, void]))[len(pts):] for m in members])
+    hafta = {}
+    for f in GLOBAL:
+        rows = anomali.member_weeks(out[f][0], lambda j, f=f: snap(f, j), wk)
+        hafta[f] = [(d, a[np.isfinite(a).all(axis=1)].astype("float32")) if d else None for d, a in (x or (None, None) for x in rows)]
     net.CACHE_DIR.mkdir(parents=True, exist_ok=True)
     for old in net.CACHE_DIR.glob(f"arsiv_{model}_*.npz"):
         old.unlink()
     np.savez_compressed(path, **{f: x[2] for f, x in out.items()}, **{f + "_t": x[0] for f, x in out.items()},
-                        **{f + "_d": x[1] for f, x in out.items()})
+                        **{f + "_d": x[1] for f, x in out.items()},
+                        **{f"h_{f}_{i}": x[1] for f in GLOBAL for i, x in enumerate(hafta[f]) if x},
+                        **{f"h_{f}_{i}_g": [d.isoformat() for d in x[0]] for f in GLOBAL for i, x in enumerate(hafta[f]) if x})
+    out[WEEKS] = (wk, hafta)
     return out
+
+
+def weekly(model: str) -> tuple[list, dict]:
+    """(haftalar, {alan: [(günler, dizi[üye, ızgara noktası]) ya da None]}) — `analysis/anomali.py` için."""
+    return cube(model)[WEEKS]
 
 
 # --- Open-Meteo biçimi ----------------------------------------------------------------

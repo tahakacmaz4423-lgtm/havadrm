@@ -71,6 +71,28 @@ def path(rs, proj, box, tol, nd=1):
     return "".join(d)
 
 
+def simplify(p, tol):
+    """Douglas–Peucker."""
+    if len(p) < 3:
+        return p
+    (x0, y0), (x1, y1) = p[0], p[-1]
+    n = math.hypot(x1 - x0, y1 - y0)
+    d = [abs((x1 - x0) * (y0 - y) - (x0 - x) * (y1 - y0)) / n if n else math.hypot(x - x0, y - y0) for x, y in p]
+    i = max(range(len(p)), key=d.__getitem__)
+    return simplify(p[:i + 1], tol)[:-1] + simplify(p[i:], tol) if d[i] > tol else [p[0], p[-1]]
+
+
+def world(topo, tol=0.3, least=1.2):
+    """Anomali haritasının kıyısı: halka başına [boylam, enlem, …] onda bir derece; izdüşümü uygulama yapar."""
+    out = []
+    for r in rings(topo, "land"):
+        xs, ys = zip(*r)
+        if max(max(xs) - min(xs), max(ys) - min(ys)) < least or max(ys) < -62:
+            continue
+        out.append([round(10 * v) for p in simplify(r, tol) for v in p])
+    return out
+
+
 def wide(lon, lat):
     """Takip haritası: Lambert konformal konik (merkez 40°D), x/y yaklaşık −1000…1000."""
     p1, p2, p0, l0 = (math.radians(v) for v in (45, 70, 55, 40))
@@ -104,6 +126,7 @@ if __name__ == "__main__":
     wide_d = path(rings(t110, "land"), wide, W, 2.2, 0)
     js = ("// Otomatik üretildi: harita_uret.py (Natural Earth, kamu malı)\n"
           f"const MAP_RADAR={{size:{S},d:{json.dumps(radar)}}};\n"
-          f"const MAP_WIDE={{box:{list(W)},d:{json.dumps(wide_d)}}};\n")
+          f"const MAP_WIDE={{box:{list(W)},d:{json.dumps(wide_d)}}};\n"
+          f"const MAP_DUNYA={json.dumps(world(t110), separators=(',', ':'))};\n")
     (Path(__file__).parent / "harita.js").write_text(js)
     print(len(radar), len(wide_d))

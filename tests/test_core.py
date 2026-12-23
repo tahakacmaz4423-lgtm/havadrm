@@ -1,4 +1,5 @@
-from datetime import date, datetime, timedelta
+import json
+from datetime import date, datetime, timedelta, timezone
 
 import numpy as np
 import pytest
@@ -429,3 +430,75 @@ def test_o320_grid():
     from havadrm.sources import om
     lat, nlon, first = om._o320()
     assert nlon.sum() == 421120 and lat[0] > 89.7 and abs(lat[0] + lat[-1]) < 1e-9 and om.o320_index(90, 0) == 0
+
+
+# --- haftalık anomali haritası -------------------------------------------------------------
+def _anomali_alan(anomali, **bump):
+    """Üye sayısı 20 olan, istenen göstergelerde ±2 sd sapmalı yapay anomali."""
+    c = anomali._const()
+    sd = dict(zip(c["sd_ad"].tolist(), c["sd"].tolist()))
+    an = {f: [{"gfs05": np.zeros((20, *anomali.SHAPE))}] for f in anomali.FIELDS}
+    for k, v in bump.items():
+        f, terms, _ = anomali.BOX[k]
+        for sign, box in terms:
+            an[f][0]["gfs05"] += sign * v * sd[k] * (anomali.box_weight(anomali.LATS, anomali.LONS, box) > 0)
+    return an
+
+
+def test_anomali_haftalari_pazartesi_baslar():
+    from havadrm.analysis import anomali
+    w = anomali.weeks(date(2026, 12, 23))                  # Çarşamba: kalan 5 gün + 4 tam hafta
+    assert w[0] == (date(2026, 12, 23), date(2026, 12, 27)) and len(w) == 5
+    assert all(a.weekday() == 0 and (b - a).days == 6 for a, b in w[1:])
+    assert anomali.weeks(date(2026, 12, 26))[0][0] == date(2026, 12, 28)   # 2 günlük kalıntı sayılmaz
+
+
+def test_anomali_haftalik_ortalama_ve_eksik():
+    from havadrm.analysis import anomali
+    t0 = datetime(2026, 12, 28, tzinfo=timezone.utc).timestamp() / 3600
+    t = np.array([t0 + 12 * i for i in range(12)])         # 6 gün
+    wk = [(date(2026, 12, 28), date(2027, 1, 3)), (date(2027, 1, 4), date(2027, 1, 10))]
+    r = anomali.member_weeks(t, lambda j: np.full((2, 3), float(j)), wk)
+    assert len(r[0][0]) == 6 and np.allclose(r[0][1], 5.5) and r[1] is None
+
+
+def test_anomali_yorumu_esiklere_dayanir():
+    from havadrm.analysis import anomali
+    az = {"lat": 40.0, "lon": -15.0, "hpa": 1030, "nlat": 35.0, "nlon": -17.5, "nhpa": 1023}
+    kar = anomali.comment(_anomali_alan(anomali, turkiye=-2, soguk=-2, avrupa=2), 0, az, None)
+    assert kar["yon"] == "lehine" and "uzanıyor" in kar["maddeler"][0]["t"] and kar["maddeler"][0]["p"] == 1
+    assert "oluk" in kar["maddeler"][-1]["t"]
+    ilik = anomali.comment(_anomali_alan(anomali, turkiye=2, soguk=2, avrupa=-2), 0, az, None)
+    assert ilik["yon"] == "aleyhine" and "uzanamıyor" in ilik["maddeler"][0]["t"]
+    uzak = anomali.comment(_anomali_alan(anomali, turkiye=2, soguk=2, avrupa=-2), 0, az, None, vade=20)
+    assert uzak["yon"] == "nötr" and "erken" in uzak["istanbul"] and uzak["ozet"].startswith("Eğilim")
+    r = np.random.default_rng(1)                           # üyeler rastgele dağılınca güven düşük ve desen "zayıf"
+    an = _anomali_alan(anomali)
+    for f, s in (("z500", 100), ("msl", 8), ("t850", 4)):
+        an[f][0]["gfs05"] = r.normal(0, s, (20, 1, 1)) + r.normal(0, s, (20, *anomali.SHAPE))
+    z = anomali.comment(an, 0, az, None)
+    assert z["guven"] == "düşük" and "zayıf bir eğilim" in z["guven_t"] and "seçilemiyor" in z["maddeler"][0]["t"]
+
+
+def test_anomali_belgesi_sinirda_ve_dag_bos():
+    import base64
+    from havadrm import app_data
+    from havadrm.analysis import anomali
+    r = np.random.default_rng(2)
+    wk = anomali.weeks(date(2026, 12, 23))
+    an = {f: [{m: r.normal(0, s, (5, *anomali.SHAPE)) for m in ("ecmwf_ifs025", "gfs05")} for _ in wk]
+          for f, s in (("z500", 100), ("msl", 8), ("t850", 4))}
+    d = anomali.document(an, wk, {1: an["msl"][1]["gfs05"].mean(axis=0)})
+    assert len(json.dumps(d, ensure_ascii=False).encode()) < app_data.LIMIT and len(d["weeks"]) == 5
+    a = np.frombuffer(base64.b64decode(d["weeks"][0]["alan"]["msl"]["d"]), "int8").reshape(anomali.SHAPE)
+    assert ((a == anomali.YOK) == anomali._const()["dag"]).all()
+    assert d["weeks"][1]["ec46"] > 0.2 and d["weeks"][0]["ec46"] is None
+
+
+def test_anomali_merkezi_yamaci_saymaz():
+    from havadrm.analysis import anomali
+    la, lo = np.meshgrid(anomali.LATS, anomali.LONS, indexing="ij")
+    x = (lo + 180) % 360 - 180
+    a = 200 * np.exp(-((la - 60) / 25) ** 2 - ((x - 20) / 45) ** 2)
+    m = anomali.centres(a, "z500")
+    assert m == [[60.0, 20.0, 200.0]]

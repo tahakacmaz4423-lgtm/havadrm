@@ -10,7 +10,7 @@ görüntüsü alınır.
 
 - **Şimdi:** 14 ilçe için 48 saatlik saat saat yağış (ilk 3 saat radar simülasyonu + modeller).
 - **Radar:** Son 84 dakikanın gözlemi, 3 saatlik simülasyon, sözel yorum, ilçelere varış, simülasyonun başarısı.
-- **Kar:** 35 günlük kar olasılığı, o tarihin normaliyle kıyas, uzman değerlendirmesi.
+- **Kar:** 35 günlük kar olasılığı, o tarihin normaliyle kıyas, uzman değerlendirmesi. **Harita** bölümünde 5 haftanın anomali haritası.
 - **Takip:** Karın öncülleri sırasıyla (vorteks → blok → Sibirya → Kırım/Balkan → İstanbul → Karadeniz).
 
 Veri belgelerini üretmek için:
@@ -23,7 +23,8 @@ python -m havadrm uygulama --parca radar
 python -m havadrm uygulama --parca kar
 ```
 
-Zamanlanmış görevler bu dosyaları uygulamanın veritabanına yazar. Haritalar `uygulama/harita_uret.py` ile üretilir.
+Zamanlanmış görevler bu dosyaları uygulamanın veritabanına yazar. Haritalar `uygulama/harita_uret.py` ile üretilir
+(`harita.js`); anomali haritasını `uygulama/anomali.js` çizer.
 
 ## Kurulum ve çalıştırma (bilgisayar)
 
@@ -72,6 +73,17 @@ ERA5 1991–2020 kar günü listesi `havadrm/data/era5_istanbul_snow.json` dosya
 | Saatlik tahmin | Open-Meteo API (az kota) + MET Norway | Open-Meteo açık arşivi |
 
 GRIB dosyalarından yalnız gereken alanlar indirilir; tam kar raporu 4 çekirdekte yaklaşık 5 dakika sürer.
+
+## Haftalık anomali haritası (`forecast/anomali`)
+
+`analysis/anomali.py`, bugünden başlayan 5 haftanın (Pazartesi–Pazar) 500 hPa yüksekliği, deniz seviyesi basıncı ve 850 hPa
+sıcaklığının 1991–2020 normalinden sapmasını 2,5° dünya ızgarasında verir (yaklaşık 190 KB).
+
+- **Tahmin:** kar raporunun zaten indirdiği ECMWF (50 üye, tam kapsadığı ilk haftalar) ve GEFS (31 üye, 35 gün) alanları; ek indirme yoktur. ECMWF üyeleri bitince yer basıncına ECMWF 46 günlük tahmini de yarı ağırlıkla katılır.
+- **Normal:** `havadrm/data/iklim.npz` (NCEP/NCAR günlük normalleri, 3 harmonik). Modellerin NCEP'ten kendi seviye farkı 2025–26 kışının analizlerinden ölçülüp çıkarılır. `python araclar/iklim_uret.py` yeniden üretir.
+- **Yorum:** her bölge göstergesinde, haftalık doğal oynamanın yarısını aşan üyelerin payı ölçülür (rastgele haftada yaklaşık %31). %45 ve üstü eğilim, %60 ve üstü belirgin sayılır. İstanbul satırı, üyelerin oluk/sırt ve soğuk/ılık durumunun 1991–2020'deki karlı hafta oranına dayanır.
+- **Güven:** Avrupa–Atlantik'te üyelerin işarette uzlaşma oranı (%85 yüksek, %70 orta, altı düşük). Haritada üyelerin %75'ten azının uzlaştığı yer noktalıdır.
+- **Sınırlar:** modelin ileri haftalardaki sistematik kayması ayrıca düzeltilmez. Isınma nedeniyle sapmalar hafifçe artıya kayıktır. Yüksek dağlarda (yer basıncı 850 hPa altı) basınç ve sıcaklık gösterilmez.
 
 ## Karne ve bildirim
 
