@@ -17,8 +17,9 @@ from pathlib import Path
 
 import numpy as np
 
-from ..config import now_local
+from ..config import MAIN_POINT, T850_COLD, now_local
 from ..net import FetchError
+from . import akis
 
 DATA = Path(__file__).resolve().parents[1] / "data" / "iklim.npz"
 FIELDS = ("z500", "msl", "t850")
@@ -30,6 +31,9 @@ YOK = -128                                         # belgede değersiz nokta (y�
 ESIK = 0.5                                         # sd; üye bazında "sapma var" sayılan sınır
 KAR_VADESI = 14      # gün; GEFS'in 2000–2019 eski tahminlerinde haftalık kar becerisi bundan sonra sıfıra iniyor
 EGILIM, BELIRGIN = 0.45, 0.60                      # üyelerin payı
+
+GUNEY = -30.0                                      # belgede haritanın güney sınırı
+NORMAL_KOD = {"z500": (5400.0, 5.0), "msl": (1010.0, 0.5), "t850": (-10.0, 0.5)}   # kuzey yarıküre normali: (sıfır, adım), 5° ızgara
 
 # gösterge: (alan, [(işaret, (güney, kuzey, batı, doğu))], artı sapmanın anlamı)
 BOX = {
@@ -321,9 +325,36 @@ def ec46_msl(wk: list[tuple[date, date]], today: date) -> dict[int, np.ndarray]:
     return {i: a[:, w.index(s)].reshape(SHAPE) for i, (s, _) in enumerate(wk) if s in w and np.isfinite(a[:, w.index(s)]).all()}
 
 
+def normal_kod(n: dict[str, np.ndarray]) -> dict[str, str]:
+    """Haftanın normali, 0–90° K, 5° ızgara, int8; uygulama gerçek değeri (normal + sapma) bununla çizer."""
+    return {f: _b64(np.clip(np.rint((n[f][:37:2, ::2] - z) / a), -127, 127).astype("int8")) for f, (z, a) in NORMAL_KOD.items()}
+
+
+def istanbul850(an: dict, i: int, n: dict) -> dict:
+    """İstanbul'da haftanın ortalama 850 hPa sıcaklığı: ortalama, normali, üyelerin %80'inin aralığı ve −8°C altındaki pay."""
+    nk = float(akis.at(n["t850"], MAIN_POINT.lat, MAIN_POINT.lon))
+    U = [nk + akis.at(a, MAIN_POINT.lat, MAIN_POINT.lon) for a in an["t850"][i].values()]
+    q = np.mean([np.percentile(u, (10, 90)) for u in U], axis=0)
+    return {"ort": round(float(np.mean([u.mean() for u in U])), 1), "normal": round(nk, 1), "alt": round(float(q[0]), 1), "ust": round(float(q[1]), 1),
+            "p8": round(float(np.mean([np.mean(u <= T850_COLD) for u in U])), 3)}
+
+
+def katmanlar(an: dict, i: int, n: dict, mean: dict) -> dict:
+    """Haritanın okunur katmanları: sırt/oluk eksenleri, basınç merkezleri, akış okları ve Türkiye'ye gelen hava."""
+    top = {f: n[f] + mean[f] for f in FIELDS}
+    u, v = akis.ruzgar(top["msl"], top["t850"])
+    uye = [akis.ruzgar(n["msl"] + an["msl"][i][m], n["t850"] + an["t850"][i][m]) for m in an["msl"][i]]
+    g = akis.gelen(uye, u, v, top["t850"], n["t850"])
+    iz = g.pop("iz", None)
+    return {"eksen": akis.eksenler(top["z500"], mean["z500"]), "basinc": akis.merkezler(top["msl"], _const()["dag"]),
+            "ok": akis.oklar(u, v, top["t850"], _const()["dag"], iz), "ist850": istanbul850(an, i, n), "gelen": {**g, "t": akis.gelen_cumle(g)}}
+
+
 def document(an: dict, wk: list[tuple[date, date]], ec46: dict[int, np.ndarray], today: date | None = None) -> dict:
     out, today = [], today or wk[0][0]
     eu = box_weight(LATS, LONS, (30, 75, -60, 60))
+    kuzey = LATS >= GUNEY
+    normaller = []
     for i, (a, b) in enumerate(wk):
         if not all(an[f][i] for f in FIELDS):
             continue
@@ -335,23 +366,26 @@ def document(an: dict, wk: list[tuple[date, date]], ec46: dict[int, np.ndarray],
             uyum = float((cx * cy * eu).sum() / np.sqrt((cx ** 2 * eu).sum() * (cy ** 2 * eu).sum()))
             if len(an["msl"][i]) == 1:                 # ECMWF üyeleri bitince yer basıncında 46 günlük tahmin de sayılır
                 mean["msl"] = (x + y) / 2
-        nrm = normal("msl", [a + timedelta(days=k) for k in range((b - a).days + 1)]).mean(axis=0)
-        az = azores(nrm + mean["msl"], nrm)
+        nrm = {f: normal(f, [a + timedelta(days=k) for k in range((b - a).days + 1)]).mean(axis=0) for f in FIELDS}
+        normaller.append(normal_kod(nrm))
+        az = azores(nrm["msl"] + mean["msl"], nrm["msl"])
         rec = {"start": a.isoformat(), "end": b.isoformat(), "modeller": sorted(an["z500"][i]), "azor": az, "alan": {},
-               "ec46": round(uyum, 2) if uyum is not None else None, "yorum": comment(an, i, az, uyum, ((a - today).days + (b - today).days) / 2)}
+               "ec46": round(uyum, 2) if uyum is not None else None, "yorum": comment(an, i, az, uyum, ((a - today).days + (b - today).days) / 2),
+               **katmanlar(an, i, nrm, mean)}
         for f in FIELDS:
             m = _mean(an[f][i])
             agree = np.mean([np.mean(np.sign(x) == np.sign(m), axis=0) for x in an[f][i].values()], axis=0)
             v = np.clip(np.rint(mean[f] / SCALE[f]), -127, 127).astype("int8")
             if f != "z500":
                 v[_const()["dag"]] = YOK
-            rec["alan"][f] = {"d": _b64(v),
-                              "uz": _b64(np.packbits(agree[::2, ::2] >= 0.75)), "merkez": centres(mean[f], f)}
+            rec["alan"][f] = {"d": _b64(v[kuzey]),
+                              "uz": _b64(np.packbits(agree[kuzey][::2, ::2] >= 0.75)), "merkez": centres(mean[f], f)}
         out.append(rec)
     if not out:
         raise FetchError("haftalık anomali: tam kapsanan hafta yok")
-    return {"generated": now_local().isoformat(timespec="minutes"), "grid": {"lat0": 90, "lon0": 0, "d": 2.5, "ny": SHAPE[0], "nx": SHAPE[1]},
-            "olcek": SCALE, "weeks": out}
+    return {"generated": now_local().isoformat(timespec="minutes"), "grid": {"lat0": 90, "lon0": 0, "d": 2.5, "ny": int(kuzey.sum()), "nx": SHAPE[1]},
+            "olcek": SCALE, "weeks": out,
+            "normal": {"kod": {f: list(k) for f, k in NORMAL_KOD.items()}, "ilk": normaller[0], "son": normaller[-1]}}
 
 
 def build(today: date) -> dict:
