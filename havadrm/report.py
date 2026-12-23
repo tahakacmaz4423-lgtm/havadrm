@@ -9,11 +9,13 @@ from .analysis import blocking, candidate, commentary, explain, lagged, outbreak
 from .analysis.climatology import Climatology, load_era5_snow
 from .analysis.regime import RegimeModel
 from . import net
-from .config import ECMWF, GEFS, HORIZON_DAYS, POINTS, now_local, today_local
+from .config import ECMWF, GEFS, GEM, HORIZON_DAYS, POINTS, now_local, today_local
 from .net import FetchError
 from .sources import ensemble, marine, mjo, stratosphere, teleconnections
 
 log = logging.getLogger("havadrm")
+
+GEM_FROM = 4      # gün; GEM daha kısa vadede kar tahminine katkı vermedi (araclar/gem_kar_olcum.py)
 
 
 def ensemble_weight(lead: int) -> float:
@@ -53,15 +55,22 @@ def build_report() -> dict:
         pts = _safe(lambda c=code, n=ndays: ensemble.load(c, forecast_days=n), f"Ensemble {name}", errors)
         if pts:
             models_daily[name] = snow.model_daily(pts, lambda d: marine.outlook(sst["sst"], today, d))
+    # GEM istek sınırı olan kaynaktan gelir: alınamazsa rapor eksik sayılmaz, iki modelle sürer
+    try:
+        models_daily[GEM[1]] = snow.model_daily(ensemble.load(GEM[0], forecast_days=GEM[2]), lambda d: marine.outlook(sst["sst"], today, d))
+    except (FetchError, KeyError, ValueError):
+        pass
     ecmwf = models_daily.get(ECMWF[1], {})
     gefs = models_daily.get(GEFS[1], {})
-    # ECMWF ufku içinde iki model eşit ağırlıklı; sonrasında GEFS tek başına (uzatılmış)
+    # ECMWF ufku içinde ağırlığın yarısı ECMWF'nin, kalanı GEFS'in; GEM_FROM'dan sonra o yarıyı GEM ile paylaşır.
+    # Sonrasında GEFS tek başına (uzatılmış)
     # ECMWF alınamazsa GEFS ilk 15 günde yine tam ağırlıklı kullanılır (klimatolojiye düşülmez)
     core_last = max(ecmwf) if ecmwf else today + timedelta(days=ECMWF[2] - 1)
     core = snow.combine_models({k: v for k, v in {
         ECMWF[1]: ecmwf,
         GEFS[1]: {d: r for d, r in gefs.items() if d <= core_last},
-    }.items() if v})
+        GEM[1]: {d: r for d, r in models_daily.get(GEM[1], {}).items() if today + timedelta(days=GEM_FROM) <= d <= core_last},
+    }.items() if v}, half=ECMWF[1])
     ext_only = snow.combine_models({GEFS[1] + " (uzatılmış)": {d: r for d, r in gefs.items() if d > core_last}})
 
     # (istek sınırı dolarsa önce bağlam verileri eksilsin diye blok ve vorteksten önce çekilir)
@@ -294,7 +303,7 @@ def _clim_info(clim: Climatology, regime: RegimeModel | None) -> dict:
 
 METHOD_NOTES = [
     "Olay tanımı: İstanbul'daki 4 noktadan (merkez, Çatalca/Arnavutköy, Şile, Sancaktepe/Çekmeköy) herhangi birinde günlük kar ≥ 1 cm.",
-    "Ensemble olasılığı: ECMWF IFS ENS 0.25° (51 üye, 15 gün) ve NCEP GEFS 0.5° (31 üye) eşit ağırlıkla; 16–35. günler yalnız GEFS (uzatılmış).",
+    "Ensemble olasılığı: ECMWF IFS ENS 0.25° (51 üye, 15 gün) ve NCEP GEFS 0.5° (31 üye) eşit ağırlıkla. 4. günden sonra GEFS payını Kanada GEM GEPS (21 üye) ile paylaşır: 2001–2016 kışlarında kar tahminine katkısı 4–9 gün önceden ölçüldü. 16–35. günler yalnız GEFS (uzatılmış).",
     "Her üye için kar miktarı = model kar yağışı ile fiziksel faz tanısının (850 hPa ≤ −3°C ve yüzey ıslak termometre ≤ 1°C iken düşen yağış) ortalaması.",
     "Normal değer = ERA5 1991–2020 mevsimsel kar günü oranı. AO/NAO/MJO çarpanları gösterilir ama olasılığı değiştirmez: 29 kışlık doğrulamada taban orana göre beceri katmadılar.",
     "Basınç deseni: Türkiye–Balkan oluğu, Britanya–Norveç sırtı, Kuzey Denizi–Hazar farkı, Balkan ve Rusya soğuğu ile Ukrayna–Türkiye basınç farkından kar olasılığı (1991–2020, NCEP/NCAR + ERA5). Her kış dışarıda bırakılarak sınandı: desen doğru bilindiğinde beceri +0.34; uzun vadede desen tahmininin hatası buna eklenir.",

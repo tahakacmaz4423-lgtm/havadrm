@@ -33,6 +33,8 @@ def member_day_stats(times: list[datetime], data: dict[str, np.ndarray], sst) ->
     t850 = data["temperature_850hPa"]
     wd850 = data.get("wind_direction_850hPa")
     ws850 = data.get("wind_speed_850hPa")
+    if wd850 is not None and np.isnan(wd850).all():      # GEM üyelerinde 850 hPa rüzgarı yok: "deniz etkisi yok" sayılmasın
+        wd850 = ws850 = None
     tw = wet_bulb(t2, td)
 
     cold_phase = (t850 <= T850_SNOW) & (tw <= WETBULB_SNOW)
@@ -111,8 +113,10 @@ _AVG_KEYS = ("p_snow", "p_heavy", "p_accum", "p_cold", "p_precip", "t850_min_mea
              "t2_max_mean", "tw_min_mean", "precip_mean", "snow_p90_any", "p_ne_flow", "p_sea_effect")
 
 
-def combine_models(models: dict[str, dict[date, dict]]) -> dict[date, dict]:
-    """Modelleri eşit ağırlıkla birleştirir; model ayrışmasını (spread) da kaydeder."""
+def combine_models(models: dict[str, dict[date, dict]], half: str | None = None) -> dict[date, dict]:
+    """Modelleri eşit ağırlıkla ya da (half) biri yarıyı, ötekiler kalan yarıyı paylaşarak birleştirir; model ayrışmasını (spread) da kaydeder."""
+    def avg(pairs):
+        return float(np.average([v for _, v in pairs], weights=[max(len(pairs) - 1, 1) if n == half else 1 for n, _ in pairs]))
     days = sorted({d for m in models.values() for d in m})
     out = {}
     for d in days:
@@ -120,15 +124,15 @@ def combine_models(models: dict[str, dict[date, dict]]) -> dict[date, dict]:
         rec: dict = {"models": {name: {"p_snow": r["p_snow"], "members": r["members"], "t850_q": r["t850_q"]}
                                 for name, r in avail.items()}}
         for k in _AVG_KEYS:
-            vals = [r[k] for r in avail.values() if k in r]
+            vals = [(n, r[k]) for n, r in avail.items() if k in r]
             if vals:
-                rec[k] = float(np.mean(vals))
+                rec[k] = avg(vals)
         dirs = [r["wdir850"] for r in avail.values() if "wdir850" in r]
         if dirs:
             rec["wdir850"] = float(vector_mean_direction(np.array(dirs)))
         keys = next(iter(avail.values()))["p_snow_point"].keys()
-        rec["p_snow_point"] = {k: float(np.mean([r["p_snow_point"][k] for r in avail.values()])) for k in keys}
-        rec["snow_mean_point"] = {k: float(np.mean([r["snow_mean_point"][k] for r in avail.values()])) for k in keys}
+        rec["p_snow_point"] = {k: avg([(n, r["p_snow_point"][k]) for n, r in avail.items()]) for k in keys}
+        rec["snow_mean_point"] = {k: avg([(n, r["snow_mean_point"][k]) for n, r in avail.items()]) for k in keys}
         ps = [r["p_snow"] for r in avail.values()]
         rec["model_spread"] = float(max(ps) - min(ps)) if len(ps) > 1 else None
         rec["members"] = int(sum(r["members"] for r in avail.values()))

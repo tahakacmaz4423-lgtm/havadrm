@@ -569,3 +569,16 @@ def test_diyagram_saatlik_kayit_alti_saate_iner():
     rec = {"times": ts, "data": {"temperature_850hPa": np.arange(24.)[None], "precipitation": np.ones((1, 24))}}
     a, t, p = diyagram.six_hourly(rec)
     assert [x.hour for x in a] == [3, 9, 15, 21] and t[0, 1] == 9 and p[0].tolist() == [4, 6, 6, 6]
+
+
+def test_gem_yariyi_paylasir_ve_ruzgarsiz_model_deniz_etkisini_bozmaz():
+    from havadrm.analysis import snow
+    d = date(2027, 1, 5)
+    r = lambda p, **k: {d: {"p_snow": p, "members": 20, "t850_q": [0] * 5, "p_snow_point": {"merkez": p}, "snow_mean_point": {"merkez": p}, **k}}
+    m = {"E": r(0.4, p_sea_effect=0.6), "G": r(0.0, p_sea_effect=0.0), "K": r(0.8)}
+    c = snow.combine_models(m, half="E")[d]
+    assert abs(c["p_snow"] - 0.4) < 1e-9 and abs(c["p_sea_effect"] - 0.3) < 1e-9          # K'da deniz etkisi yok: E ile G eşit
+    m.pop("K")
+    assert abs(snow.combine_models(m, half="E")[d]["p_snow"] - 0.2) < 1e-9                 # GEM yoksa eskisi gibi yarı yarıya
+    m.pop("G")
+    assert abs(snow.combine_models(m, half="E")[d]["p_snow"] - 0.4) < 1e-9
