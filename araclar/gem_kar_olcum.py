@@ -25,13 +25,13 @@ BANT = [(1, 3), (4, 6), (7, 9), (10, 12), (13, 15), (16, 20), (21, 28)]
 KIS = range(2001, 2017)                                    # iki modelin ortak kışları (yıl = Ocak'ın yılı)
 
 
-def indir(job):
+def indir(job, tur="hindcast"):
     f, m, v, y, ay = job
     if f.exists():
         return
     import httpx
     a, b = (f"({x.replace(' ', '%20')}%20{y})" for x in ay.split("|"))
-    u = f"{B}/.{m.replace('_', '/.')}/.hindcast/.{v}/X/29/VALUE/Y/41/VALUE/S/{a}/{b}/RANGEEDGES/dods.dods"
+    u = f"{B}/.{m.replace('_', '/.')}/.{tur}/.{v}/X/29/VALUE/Y/41/VALUE/S/{a}/{b}/RANGEEDGES/dods.dods"
     for k in range(4):
         try:
             r = httpx.get(u, timeout=170, follow_redirects=True)

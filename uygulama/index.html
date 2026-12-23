@@ -12,6 +12,7 @@
 --mavi:light-dark(#1f43b8,#93adff);--dolgu:light-dark(#1f43b8,#4465e0);--kirmizi:light-dark(#cf3520,#ff7a62);--kdolgu:#cf3520;--turkuaz:light-dark(#0c7480,#5cc9d2);
 --deniz:light-dark(#bcdfe6,#16262d);--kara:light-dark(#f6f2e7,#313940);--kiyi:light-dark(#7fa9b3,#5b6b75);
 --alan-kar:light-dark(#1f43b8,#1a3183);--alan-takip:light-dark(#0b5c66,#0a424a);--takip-kara:light-dark(#2f8791,#256069);
+--ib1:light-dark(#c3cad6,#8d96a6);--ib2:light-dark(#9ba6b7,#6f7989);--ib3:light-dark(#6d788c,#525c6e);--iy:light-dark(#1f5fd0,#7fb0ff);--ik:light-dark(#2f86c9,#e6f2ff);--ig:light-dark(#f0a51e,#ffc94d);--ia:light-dark(#7a80b8,#d9d3a8);
 --ust:max(env(safe-area-inset-top,0px),min(env(safe-area-inset-top,0px)*100,100px))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -58,7 +59,12 @@ section[data-bos]>*{display:none}
 .dus{animation:dus 1s linear infinite}.dus.k{animation-duration:7s}@keyframes dus{to{transform:translateY(120px)}}
 .scroll{overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.scroll::-webkit-scrollbar{display:none}
 .serit{display:flex;margin:10px -18px 0;padding:0 12px}
-.sa{flex:0 0 52px;text-align:center;font-size:14px;line-height:1.35;display:grid;grid-template-rows:20px 22px 78px 24px 24px}
+.sa{flex:0 0 56px;text-align:center;font-size:14px;line-height:1.35;display:grid;grid-template-rows:20px 22px 40px 70px 24px 24px;justify-items:center}
+.sa>*{width:100%}.hik{display:block;flex:none;overflow:visible}.gun .hik,.ilkar .hik,.lej .hik{width:40px;height:40px;max-width:none}.sa .hik{width:36px;height:36px;margin:2px auto}
+.gun{display:grid;grid-template-columns:54px 40px 1fr auto;gap:4px 12px;align-items:center;padding:9px 0;border-top:1px solid var(--rule)}
+.gun b{font-weight:700;line-height:1.25}.gun b small{display:block;font-weight:500;font-size:14px;color:var(--soft)}.gun .a{line-height:1.35}.gun .a small{display:block;font-size:14px;color:var(--soft)}.gun .d{text-align:right;font-weight:700;white-space:nowrap}.gun .d span{color:var(--soft);font-weight:500}
+.ilkar{display:grid;grid-template-columns:40px 1fr auto;gap:2px 10px;align-items:center;padding:9px 0;border-top:1px solid var(--rule);line-height:1.35}.ilkar small{display:block;font-size:14px;color:var(--soft)}.ilkar .m{font-weight:700;white-space:nowrap}
+.lej{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px 12px;padding:6px 0 14px}.lej div{display:flex;align-items:center;gap:10px;font-size:15px;line-height:1.3}.lej small{display:block;color:var(--soft);font-size:14px}
 .sa .g{font-weight:700;white-space:nowrap;text-align:left;padding-left:8px;overflow:visible}
 .sa.yeni{border-left:1px solid var(--rule)}
 .sa .c{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;border-bottom:2px solid var(--rule);font-weight:700}
@@ -210,10 +216,12 @@ nav a[aria-current]{color:var(--ink)}nav a[aria-current] span{background:var(--d
 </div>
 
 <section id="s-simdi" class="ic">
-  <h2>Saat saat yağış</h2>
-  <p class="soft small">Miktar (mm, karda cm), olasılık, sıcaklık</p>
-  <div class="scroll serit num" id="saatler" tabindex="0" aria-label="48 saatlik yağış, yana kaydır"></div>
+  <h2>Saat saat</h2>
+  <p class="soft small">Miktar (mm, karda cm), yağış olasılığı, sıcaklık</p>
+  <div class="scroll serit num" id="saatler" tabindex="0" aria-label="72 saatlik tahmin, yana kaydır"></div>
   <div id="d3"><h2>Önümüzdeki 3 saat, radardan</h2><p class="soft small" id="d3t"></p><div class="dakika" id="dakika"></div><div class="eks num" id="deks"></div></div>
+  <div id="yaklasan"></div>
+  <div id="onbes"></div>
   <h2 style="margin-bottom:12px">Kar ne durumda?</h2>
   <a class="git" href="#kar"><span class="rozet num" id="gk"></span><span id="gkt"></span><svg class="i" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></a>
   <a class="git" href="#takip"><span class="rozet tk"><svg class="i" viewBox="0 0 24 24"><path d="M12 21.5s7-6.3 7-11.7a7 7 0 0 0-14 0c0 5.4 7 11.7 7 11.7Z"/><circle cx="12" cy="9.8" r="2.5"/></svg></span><span id="gtt"></span><svg class="i" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></a>
@@ -288,6 +296,7 @@ nav a[aria-current]{color:var(--ink)}nav a[aria-current] span{background:var(--d
   <div id="sinyal"></div>
   </div>
   <div data-k="karne" hidden><div id="degisim"></div><div id="iddia"></div>
+    <div id="havakarne"></div>
   <div id="karne"></div></div>
   <p class="not" id="not3"></p>
 </section>
@@ -306,7 +315,7 @@ nav a[aria-current]{color:var(--ink)}nav a[aria-current] span{background:var(--d
   <a href="#takip"><span><svg class="i" viewBox="0 0 24 24"><path d="M12 21.5s7-6.3 7-11.7a7 7 0 0 0-14 0c0 5.4 7 11.7 7 11.7Z"/><circle cx="12" cy="9.8" r="2.5"/></svg></span>Takip</a>
 </nav>
 <script src="harita.js"></script>
-<script src="sahne.js"></script>
+<script src="ikon.js"></script><script src="sahne.js"></script>
 <script src="anomali.js"></script>
 <script src="diyagram.js"></script>
 <script src="app.js"></script>

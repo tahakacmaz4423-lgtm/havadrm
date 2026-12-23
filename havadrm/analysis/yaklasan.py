@@ -1,0 +1,81 @@
+"""Önümüzdeki 72 saat: kar hangi ilçeye, ne zaman, ne kadar; Karadeniz kar bandı kurulur mu?"""
+from __future__ import annotations
+
+from datetime import datetime, timedelta
+
+import numpy as np
+
+from ..sources.hourly import local
+from . import kendi
+from .thermo import vector_mean_direction
+
+KAR = ("k", "s")
+BANT = 0.8                                                   # deniz etkisi gücü bu düzeyi geçince bant konuşulur
+GUN = ("Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar")
+
+
+def _an(t: datetime) -> str:
+    x = local(t)
+    return f"{GUN[x.weekday()]} {x:%H.00}"
+
+
+def deniz_etkisi(m: dict[str, dict[datetime, dict]], sst: float, now: datetime) -> dict:
+    """Merkez noktası üzerinden saat saat deniz etkisi: güç, deniz − 1500 m farkı, yön; en güçlü an ve bandın süresi."""
+    H = [now.replace(minute=0, second=0, microsecond=0) + timedelta(hours=i) for i in range(72)]
+    G = []
+    for t in H:
+        R = [r[t] for r in m.values() if t in r and None not in (r[t].get("t850"), r[t].get("wd850"), r[t].get("ws850"))]
+        if not R:
+            continue
+        t850, ws = np.mean([r["t850"] for r in R]), np.mean([r["ws850"] for r in R])
+        wd = float(vector_mean_direction(np.array([r["wd850"] for r in R])))
+        G.append((t, float(np.mean([kendi.deniz(sst, r["t850"], r["wd850"], r["ws850"]) for r in R])), sst - t850, wd, ws, t850))
+    if not G:
+        return {}
+    ust = max(G, key=lambda g: g[1])
+    if ust[1] < 0.05:
+        ust = max(G, key=lambda g: g[2])                     # etki yok: en büyük sıcaklık farkının olduğu an
+    bant = [g for g in G if g[1] >= BANT]
+    out = {"guc": round(ust[1], 2), "fark": round(ust[2], 1), "an": ust[0].isoformat(), "yon": round(ust[3]), "ruzgar": round(ust[4] * 3.6),
+           "t850": round(ust[5], 1), "sst": round(sst, 1), "saat": len(bant)}
+    if bant:
+        out |= {"bas": bant[0][0].isoformat(), "son": bant[-1][0].isoformat()}
+        yer = ("en çok Çatalca, Arnavutköy ve Avrupa yakasının batısı alır" if 45 <= ust[3] < 200 else "bant şehrin tamamına girer, kuzey ilçeler daha çok alır"
+               if ust[3] < 45 or ust[3] >= 350 else "en çok Boğaz'ın doğusu, Beykoz, Çekmeköy ve Şile alır")
+        out["metin"] = (f"Karadeniz bandı kurulabilir: {_an(bant[0][0])} ile {_an(bant[-1][0])} arasında {len(bant)} saat. Deniz {out['sst']:.0f}°, 1500 metre {out['t850']:.0f}°; "
+                        f"fark {out['fark']:.0f}°. Bu rüzgarda {yer}.")
+    else:
+        neden = []
+        if ust[2] < 13:
+            neden.append(f"deniz ile 1500 metre arasındaki fark en çok {ust[2]:.0f}°, en az 13° gerek")
+        if kendi.fetch(np.array(ust[3])) < .3:
+            neden.append("rüzgar Karadeniz'den esmiyor")
+        if not neden:
+            neden.append("rüzgar ve sıcaklık farkı sınırda kalıyor")
+        out["metin"] = "Karadeniz kar bandı beklemiyorum: " + ", ".join(neden) + "."
+    out["metin"] = out["metin"].replace("-", "−")
+    return out
+
+
+def build(ilceler: dict[str, dict], merkez: dict, sst: float, now: datetime) -> dict:
+    """ilceler: {anahtar: {"name", "rows"}} → {"var", "baslik", "ilce": [...], "deniz": {...}}"""
+    L = []
+    for k, x in ilceler.items():
+        R = x["rows"][:72]
+        kar = [r for r in R if r["sf"][:1] in KAR]
+        if not kar:
+            continue
+        saf = [r for r in kar if r["sf"][:1] == "k"]
+        L.append({"k": k, "name": x["name"], "bas": kar[0]["t"], "son": kar[-1]["t"], "saat": len(kar), "cm": round(sum(r["snow"] for r in kar), 1),
+                  "p": max(r["pk"] for r in kar), "sf": max((r["sf"] for r in saf), default="s"),
+                  "gec": next((r["t"] for r in saf), None) if saf and kar[0]["sf"] == "s" else None,
+                  "yagmur": any(r["sf"][:1] == "y" and r["t"] < kar[0]["t"] for r in R)})
+    L.sort(key=lambda r: -r["cm"])
+    pk = max((r["pk"] for x in ilceler.values() for r in x["rows"][:72]), default=0.0)
+    if L:
+        a = min(L, key=lambda r: r["bas"])
+        b = f"Kar {_an(datetime.fromisoformat(a['bas']))} civarı {a['name']} tarafından başlıyor"
+        b += f"; en çok {L[0]['name']}, {L[0]['cm']:.0f} cm civarı." if L[0]["cm"] >= 1 else "; tutacak miktar görünmüyor."
+    else:
+        b = "72 saat içinde hiçbir ilçede kar beklemiyorum." + (f" En yüksek saatlik kar olasılığı %{round(100 * pk)}." if pk >= .05 else "")
+    return {"var": bool(L), "baslik": b, "pk": round(pk, 2), "ilce": L, "deniz": deniz_etkisi(merkez, sst, now)}

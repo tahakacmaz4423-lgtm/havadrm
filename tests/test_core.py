@@ -278,13 +278,12 @@ def test_hourly_blend_prefers_radar_then_model():
     from datetime import datetime, timezone
     from havadrm.analysis import hourly
     now = datetime(2027, 1, 5, 12, 0, tzinfo=timezone.utc)
-    rec = lambda mm, t: {"mm": mm, "t": t, "td": t - 0.5, "t850": -9.0, "ws": 5, "wd": 30, "ws700": 10, "wd700": 0}
+    rec = lambda mm, t: {"mm": mm, "t": t, "td": t - 0.5, "t850": -9.0, "ws": 5, "wd": 30, "ws700": 10, "wd700": 0, "ws850": 9, "wd850": 200}
     m = {"A": {now + timedelta(hours=i): rec(1.0 if i >= 5 else 0.0, -1.0) for i in range(12)}}
     nc = [{"m": k, "r": 2.0, "p": 1.0} for k in range(0, 181, 10)]
     rows = hourly.build(m, now, nc, now, 12)
     assert rows[0]["src"] == "radar" and rows[0]["kind"] == "kar" and rows[0]["mm"] > 1.5
-    assert rows[4]["kind"] == "yok" and rows[6]["kind"] == "kar" and rows[6]["src"] == "model"
-    assert hourly.snow_fraction(6.0, 5.0, -2.0) == 0
+    assert rows[3]["kind"] == "yok" and rows[6]["kind"] == "kar" and rows[6]["src"] == "model"
     u, v = hourly.steering(m, now)
     assert v < 0 and abs(u) < 1e-6           # kuzeyden esen rüzgar güneye taşır
 
@@ -625,3 +624,70 @@ def test_senaryo_yakinda_kar_yoksa_uzak_hedef_ve_oncu():
     assert r["oncu"][0]["bolge"] == "iskandinavya" and r["oncu"][0]["kar"] > 0.9 > r["oncu"][0]["diger"]
     k = senaryo.karar(senaryo.tarif(M, A, senaryo.sec(M, t, lambda d: 0.1, 1, 15, 3, 1.0), t), r, senaryo.kademe(M, t, lambda d: 0.1))
     assert k["hedef"] == "uzak" and k["baslik"].startswith("Kar hedefim") and "1 Ocak gününe kadar kar beklemiyorum" in k["alt"]
+
+
+# --- kendi saatlik modelimiz, ikonlar, gözlem karnesi -------------------------------------
+
+def _firtina(now, soguk=True):
+    out = {}
+    for i in range(-1, 80):
+        x = max(0.0, 1 - abs(i - 30) / 12)
+        t = 8 - min(max(i, 0), 24) * (0.45 if soguk else 0.0)
+        out[now + timedelta(hours=i)] = {"mm": 3 * x, "t": t, "td": t - (1 if x else 6), "t850": (2 - min(max(i, 0), 24) * 0.5) if soguk else 4.0, "ws": 8, "wd": 20, "ws700": 10,
+                                         "wd700": 0, "ws850": 14, "wd850": 25, "cc": 90}
+    return out
+
+
+def test_metar_tur_ve_siddeti():
+    from havadrm.sources import metar
+    h = lambda s: metar.hava("METAR LTFM 241250Z 33029KT " + s)
+    assert h("0400 R05/0650N +SHSN SCT008 M01/M01 Q1024 NOSIG")[:2] == ("kar", 3)
+    assert h("3000 -RASN BKN020 M01/M01 Q1024 RESHSN")[:2] == ("sulu kar", 1)
+    assert h("9999 SCT020 10/01 Q1024 TEMPO SHSN")[:2] == ("yok", 0)          # beklenti ve geçmiş hava gözlem değildir
+    r = metar.coz("station,valid,metar\nLTFM,2026-01-10 12:20,LTFM 101220Z 34022KT 0400 +SHSN BKN025 M01/M02 Q1024\nLTFM,2026-01-10 12:50,LTFM 101250Z 34022KT 9999 -SHRA SCT012 01/M02 Q1024\n")
+    assert r[0][5] == -1.0 and r[0][7] == 400.0
+    assert list(metar.saatlik(r).values()) == [("sulu kar", 3)]               # aynı saatte kar ve yağmur
+
+
+def test_kendi_model_soguk_firtinada_kar_iliksa_yagmur():
+    from datetime import datetime, timezone
+    from havadrm.analysis import hourly, yaklasan
+    now = datetime(2027, 1, 5, 12, tzinfo=timezone.utc)
+    for soguk in (True, False):
+        m = {n: _firtina(now, soguk) for n in ("ECMWF", "GFS", "ARPEGE")}
+        rows = hourly.build(m, now, None, None, sst=9.0)
+        tepe = rows[30]
+        assert len(rows) == 72 and rows[60]["sf"] == "" and rows[60]["snow"] == 0
+        y = yaklasan.build({"x": {"name": "Arnavutköy", "rows": rows}}, m["GFS"] and m, 9.0, now)
+        if soguk:
+            assert tepe["kind"] == "kar" and tepe["sf"] in ("k2", "k3", "k4") and tepe["snow"] > 1.5
+            assert y["var"] and y["ilce"][0]["cm"] > 10 and y["deniz"]["saat"] > 6 and "kuzey ilçeler" in y["deniz"]["metin"]
+        else:
+            assert tepe["kind"] == "yağmur" and tepe["snow"] == 0 and not y["var"] and "beklemiyorum" in y["baslik"]
+
+
+def test_deniz_bandi_kosulu_kuru_modellerde_alarm_vermez():
+    """Soğuk ve poyraz tek başına yetmez: bütün modeller kuruysa gözlemde o kuru havalı (nem < %75) saatlerin yalnız %8–9'u yağışlı."""
+    from havadrm.analysis import kendi
+    a = lambda mm: {k: np.array([float(v)]) for k, v in dict(mm=mm, once=mm, sonra=mm, t=2, rh=68, t850=-10, wd850=25, ws850=14, sst=9).items()}
+    P = lambda mm: float(kendi.birlestir([kendi.puan(a(mm))] * 3)["yagis"][0])
+    assert P(0) < .35 < .7 < P(.3) < P(2)
+
+
+def test_saatlik_siniflar_ve_gunluk_ikon():
+    from havadrm.analysis import gunluk, kendi
+    e = {"yagis": .4, "orta_kar": .4, "yogun_kar": .3, "cok_yogun_kar": .2, "orta_yagmur": .3, "yogun_yagmur": .1}
+    P = dict(yagis=.9, kar=.9, karma=.95, orta_kar=.5, yogun_kar=.1, cok_yogun_kar=.0, orta_yagmur=.5, yogun_yagmur=.2)
+    assert kendi.sinif(P, e) == "k2" and kendi.sinif(P | {"yagis": .3}, e) == "" and kendi.sinif(P | {"cok_yogun_kar": .3}, e) == "k4"
+    assert kendi.sinif(P | {"kar": .2}, e) == "s" and kendi.sinif(P | {"kar": .1, "karma": .2}, e) == "y3"
+    assert [gunluk.kod(.6, c, .9, 5, 0) for c in (1, 3, 9, 20)] == ["k1", "k2", "k3", "k4"]
+    assert gunluk.kod(.2, 5, .7, 25, .1) == "y3" and gunluk.kod(.2, 5, .4, 25, .1) == ""
+
+
+def test_saatlik_karne_vadeye_gore_sayar():
+    from havadrm.analysis import karne
+    s = lambda g, h: f"2027-01-{g:02d}T{h:02d}"
+    obs = {"LTFM": {int(datetime.fromisoformat(s(5 + i // 24, i % 24) + ":00+00:00").timestamp() // 3600): ("kar", 1) if i in (3, 30) else ("yok", 0) for i in range(48)}}
+    R = [[s(5 + i // 24, i % 24), .5, .5, "k1" if i in (3, 4) else ""] for i in range(72)]
+    k = karne.saat_karne(obs, [{"saat": {"LTFM": R}}, {"p": {}}])
+    assert k["1"] == {"n": 24, "yagis": [2, 1, 1, 1], "kar": [2, 1, 1, 1]} and k["2"]["kar"] == [0, 0, 1, 0] and k["3"]["n"] == 0

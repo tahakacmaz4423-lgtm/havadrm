@@ -17,11 +17,11 @@ import numpy as np
 from PIL import Image
 
 from . import net
-from .analysis import anomali, diyagram, hourly, karne, nowcast, watch
+from .analysis import anomali, diyagram, hourly, karne, nowcast, watch, yaklasan
 from .config import today_local
 from .net import FetchError
 from .report import _nan_to_none, build_report
-from .sources import ensemble
+from .sources import ensemble, marine, metar
 from .sources import hourly as src
 from .sources import mgm_radar as radar
 
@@ -53,13 +53,13 @@ def _iso(t: datetime) -> str:
 def radar_docs(errors: list[str]) -> dict[str, dict]:
     now = datetime.now(timezone.utc)
     models: dict = {}
-    for name, fn in (("Open-Meteo", src.open_meteo), ("MET Norway", src.met_norway)):
-        try:
-            models = src.merge(models, fn(src.DISTRICTS))
-        except (FetchError, KeyError, ValueError, TypeError) as e:
-            errors.append(f"Saatlik tahmin, {name}: {e}")
+    try:
+        models = src.open_meteo(src.DISTRICTS)
+    except (FetchError, KeyError, ValueError, TypeError) as e:
+        errors.append(f"Saatlik atmosfer verisi: {e}")
+    sst = marine.load()["sst"] if models else 10.0
     main = models.get("fatih", {})
-    first = hourly.build(main, now, None, None, 1) if main else []
+    first = hourly.build(main, now, None, None, 1, sst) if main else []
     snowing = bool(first and (first[0]["fs"] or 0) >= 0.7)
     docs: dict[str, dict] = {}
     series: dict = {}
@@ -98,16 +98,17 @@ def radar_docs(errors: list[str]) -> dict[str, dict]:
     if models or series:
         out = {}
         for p in src.DISTRICTS:
-            rows = hourly.build(models.get(p.key, {}), now, series.get(p.key), t0)
+            rows = hourly.build(models.get(p.key, {}), now, series.get(p.key), t0, sst=sst)
             if rows:
                 out[p.key] = {"name": p.name, "lat": p.lat, "lon": p.lon, "summary": hourly.summary(rows), "rows": rows,
                               "nowcast": series.get(p.key)}
         docs["hourly"] = {"generated": _iso(now), "radar_time": _iso(t0) if t0 else None,
-                          "sources": sorted({m for v in models.values() for m in v}), "districts": out}
+                          "sources": sorted({m for v in models.values() for m in v}), "districts": out,
+                          "yaklasan": yaklasan.build(out, main, sst, now)}
     return docs
 
 
-def snow_docs(errors: list[str]) -> dict[str, dict]:
+def snow_docs(errors: list[str], gecmis: list[dict] = ()) -> dict[str, dict]:
     rep = _nan_to_none(build_report())
     errors.extend(rep["errors"])
     if not any(d.get("ens") for d in rep["days"]):
@@ -128,7 +129,7 @@ def snow_docs(errors: list[str]) -> dict[str, dict]:
     doc = {"generated": rep["generated"], "days": days, "commentary": com, "watch": watch.build(rep),
            "signals": [{k: s.get(k) for k in ("key", "title", "value", "status", "text")} for s in rep["signals"]],
            "events": rep["outbreak"]["events"], "sst": rep["sst"], "errors": rep["errors"], "method": rep["method"],
-           "points": rep["points"], "karar": rep.get("karar"), "weeks": rep["weeks"], "lagged": rep["lagged"]}
+           "points": rep["points"], "karar": rep.get("karar"), "gunluk": rep.get("gunluk") or [], "weeks": rep["weeks"], "lagged": rep["lagged"]}
     today = today_local().isoformat()
     hist = {"date": today, "generated": rep["generated"], "verdict": com.get("verdict"),
             "aday": {k: (com.get("aday") or {}).get(k) for k in ("start", "end", "peak", "p", "base", "hafta")},
@@ -138,8 +139,16 @@ def snow_docs(errors: list[str]) -> dict[str, dict]:
                      if ad in k and (ad == "uzak" or k[ad]["isabet"] >= .25)]
     hist["hafta"] = {w["start"]: [round(w["p"], 3), round(w["base"], 3)] for w in rep["weeks"]}
     out = {"snow": doc, "history": hist}
+    try:                                                       # saatlik modelin karnesi: havalimanlarında ne dediğimiz saklanır
+        now, yer = datetime.now(timezone.utc), list(metar.HAVALIMANI.values())
+        atm = src.open_meteo(yer)
+        hist["saat"] = {p.key: [[r["t"][:13], r["p"], r["pk"], r["sf"]] for r in hourly.build(atm.get(p.key, {}), now, None, None, 72, rep["sst"]["sst"])]
+                        for p in yer}
+    except (FetchError, KeyError, ValueError, TypeError) as e:
+        errors.append(f"Saatlik karne kaydı: {e}")
     try:
         out["gozlem"] = karne.observed(today_local())
+        out["gozlem"] |= karne.havalimani(today_local(), gecmis) | {"sinama": karne.sinama()}
     except (FetchError, KeyError, ValueError) as e:
         errors.append(f"Gerçekleşen kar (karne): {e}")
     try:
@@ -173,7 +182,8 @@ def build(part: str, out: str, history: str | None = None) -> dict:
     docs: dict[str, tuple[str, dict]] = {}
     all_errors: list[str] = []
     partial = False
-    for name, fn in (("radar", radar_docs), ("kar", snow_docs)):
+    gecmis = karne.read_history(history) if history else []
+    for name, fn in (("radar", radar_docs), ("kar", lambda e: snow_docs(e, gecmis))):
         if part not in (name, "hepsi"):
             continue
         errors: list[str] = []
@@ -192,6 +202,6 @@ def build(part: str, out: str, history: str | None = None) -> dict:
         manifest.append({"path": path, "file_path": str(f.resolve()), "bytes": f.stat().st_size})
     note = None
     if history and not partial and "history" in docs:
-        note = karne.alert(docs["history"][1], karne.read_history(history))
+        note = karne.alert(docs["history"][1], gecmis)
     return {"files": manifest, "errors": all_errors, "partial": partial, "bildirim": note,
             "arsiv_hata": sorted(ensemble.ARSIV_HATA)}

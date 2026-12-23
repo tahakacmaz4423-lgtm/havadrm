@@ -22,6 +22,7 @@ GRID = {
     "ncep_gfs025": (-90.0, -180.0, 0.25, 0.25, 1, 481),
     "ncep_gfs013": (-89.912125, -180.0, 179.82425 / 1535, 0.1171875, 1, 481),
     "meteofrance_arpege_europe": (20.0, -32.0, 0.1, 0.1, 1, 186),
+    "dwd_icon_eu": (29.5, -23.5, 0.0625, 0.0625, 1, 193),
     "copernicus_era5": (-90.0, -180.0, 0.25, 0.25, 1, 504),
 }
 
@@ -64,7 +65,7 @@ def series(jobs: list[tuple[str, str]], points: list[Point], start: datetime, en
 
         def go():
             r = _open(f"data/{m}/{v}/chunk_{c}.om")
-            return np.stack([np.asarray(r[round((q.lat - la0) / da), round((q.lon - lo0) / do), 0:n]).ravel() for q in points])
+            return np.stack([np.array(r[round((q.lat - la0) / da), round((q.lon - lo0) / do), 0:n]).ravel() for q in points])
         try:
             return p, _guard(go)
         except FetchError:
@@ -120,7 +121,7 @@ def weekly_field(name: str, pts, today: date) -> tuple[list[date], np.ndarray]:
 
     def go():
         r = _open(f"{p}/{name}.om")
-        return np.asarray(r[0:1, 0:r.shape[1], 0:r.shape[2]]).reshape(r.shape[1], r.shape[2])
+        return np.array(r[0:1, 0:r.shape[1], 0:r.shape[2]]).reshape(r.shape[1], r.shape[2])
     a = _guard(go)
     return weeks, a[[o320_index(la, lo) for la, lo in pts]]
 
@@ -134,7 +135,7 @@ def weekly(names: dict[str, tuple[str, float]], points: list[Point], today: date
 
         def go():
             r = _open(f"{p}/{f}.om")                 # boyutlar: [1, ızgara noktası, hafta]
-            return name, np.stack([np.asarray(r[0, o320_index(q.lat, q.lon), 0:r.shape[2]]).ravel() for q in points]) * mul
+            return name, np.stack([np.array(r[0, o320_index(q.lat, q.lon), 0:r.shape[2]]).ravel() for q in points]) * mul
         return _guard(go)
     with ThreadPoolExecutor(6) as ex:
         res = list(ex.map(read, names.items()))
