@@ -28,6 +28,7 @@ SHAPE = (len(LATS), len(LONS))
 SCALE = {"z500": 4.0, "msl": 0.3, "t850": 0.2}     # belgede bir birimin karşılığı: m, hPa, °C
 YOK = -128                                         # belgede değersiz nokta (yüksek dağ)
 ESIK = 0.5                                         # sd; üye bazında "sapma var" sayılan sınır
+KAR_VADESI = 14      # gün; GEFS'in 2000–2019 eski tahminlerinde haftalık kar becerisi bundan sonra sıfıra iniyor
 EGILIM, BELIRGIN = 0.45, 0.60                      # üyelerin payı
 
 # gösterge: (alan, [(işaret, (güney, kuzey, batı, doğu))], artı sapmanın anlamı)
@@ -181,8 +182,9 @@ def _shift(a: dict) -> str:
     return f"olağan yerinin {ad}sunda" if ad[-1] == "u" else f"olağan yerinin {ad}{'sında' if ad[-1] == 'ı' else 'inde'}"
 
 
-def comment(an: dict, i: int, az: dict, ec_uyum: float | None) -> dict:
-    """i. haftanın yorumu: {ozet, istanbul, yon, guven, maddeler: [{ad, t, d, p}]}"""
+def comment(an: dict, i: int, az: dict, ec_uyum: float | None, vade: float = 0) -> dict:
+    """i. haftanın yorumu: {ozet, istanbul, yon, guven, maddeler: [{ad, t, d, p}]}. vade: hafta ortasına kalan gün."""
+    uzak = vade > KAR_VADESI
     c = _const()
     sd = dict(zip(c["sd_ad"].tolist(), c["sd"].tolist()))
     z, up, dn = {}, {}, {}
@@ -256,6 +258,10 @@ def comment(an: dict, i: int, az: dict, ec_uyum: float | None) -> dict:
     ist = {"lehine": f"Kar lehine: {var}. Geçmişte böyle haftalarda kar, normalin {kx} katı sıklıktaydı.",
            "aleyhine": f"Kar aleyhine: {var}. Geçmişte böyle haftalarda kar, normalin {kx} katı sıklıktaydı.",
            "nötr": "Kar açısından belirsiz: üyelerin deseni ne belirgin destek ne de engel veriyor."}[yon]
+    if uzak:                                           # desen gösterilir ama kar hükmü verilmez
+        ist = ("Kar için hüküm vermek erken. " + {"lehine": f"Desen şimdilik lehte ({var})", "aleyhine": f"Desen şimdilik aleyhte ({var})",
+               "nötr": "Desen de belirgin değil"}[yon] + ". Geçmiş tahminlerde 14. günden sonrası, takvim normalinden daha iyi bilinemedi.")
+        yon = "nötr"
 
     g_t = f"Avrupa–Atlantik'te üyelerin ortalama {_pct(uz)} kadarı aynı yönü gösteriyor (yazı tura %50 olurdu)."
     if guven == "düşük":
@@ -272,7 +278,7 @@ def comment(an: dict, i: int, az: dict, ec_uyum: float | None) -> dict:
         s, g, _ = level(k)
         t = plus if s > 0 else minus if s < 0 else None
         if t:
-            (kesin if g == "belirgin" and guven != "düşük" else egilim).append(t)
+            (kesin if g == "belirgin" and guven != "düşük" and not uzak else egilim).append(t)
     kesin, egilim = kesin[:3], egilim[:max(0, 3 - len(kesin))]
     ozet = "; ".join([", ".join(kesin)] * bool(kesin) + [("zayıf eğilim: " if guven == "düşük" else "eğilim: ") + ", ".join(egilim)] * bool(egilim))
     ozet = ozet or "Belirgin bir desen yok"
@@ -315,8 +321,8 @@ def ec46_msl(wk: list[tuple[date, date]], today: date) -> dict[int, np.ndarray]:
     return {i: a[:, w.index(s)].reshape(SHAPE) for i, (s, _) in enumerate(wk) if s in w and np.isfinite(a[:, w.index(s)]).all()}
 
 
-def document(an: dict, wk: list[tuple[date, date]], ec46: dict[int, np.ndarray]) -> dict:
-    out = []
+def document(an: dict, wk: list[tuple[date, date]], ec46: dict[int, np.ndarray], today: date | None = None) -> dict:
+    out, today = [], today or wk[0][0]
     eu = box_weight(LATS, LONS, (30, 75, -60, 60))
     for i, (a, b) in enumerate(wk):
         if not all(an[f][i] for f in FIELDS):
@@ -332,7 +338,7 @@ def document(an: dict, wk: list[tuple[date, date]], ec46: dict[int, np.ndarray])
         nrm = normal("msl", [a + timedelta(days=k) for k in range((b - a).days + 1)]).mean(axis=0)
         az = azores(nrm + mean["msl"], nrm)
         rec = {"start": a.isoformat(), "end": b.isoformat(), "modeller": sorted(an["z500"][i]), "azor": az, "alan": {},
-               "ec46": round(uyum, 2) if uyum is not None else None, "yorum": comment(an, i, az, uyum)}
+               "ec46": round(uyum, 2) if uyum is not None else None, "yorum": comment(an, i, az, uyum, ((a - today).days + (b - today).days) / 2)}
         for f in FIELDS:
             m = _mean(an[f][i])
             agree = np.mean([np.mean(np.sign(x) == np.sign(m), axis=0) for x in an[f][i].values()], axis=0)
@@ -362,4 +368,4 @@ def build(today: date) -> dict:
         ec = ec46_msl(wk, today)
     except FetchError:
         ec = {}
-    return document(anomalies(cubes, wk), wk, ec)
+    return document(anomalies(cubes, wk), wk, ec, today)

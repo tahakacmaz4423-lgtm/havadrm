@@ -470,6 +470,8 @@ def test_anomali_yorumu_esiklere_dayanir():
     assert "oluk" in kar["maddeler"][-1]["t"]
     ilik = anomali.comment(_anomali_alan(anomali, turkiye=2, soguk=2, avrupa=-2), 0, az, None)
     assert ilik["yon"] == "aleyhine" and "uzanamıyor" in ilik["maddeler"][0]["t"]
+    uzak = anomali.comment(_anomali_alan(anomali, turkiye=2, soguk=2, avrupa=-2), 0, az, None, vade=20)
+    assert uzak["yon"] == "nötr" and "erken" in uzak["istanbul"] and uzak["ozet"].startswith("Eğilim")
     r = np.random.default_rng(1)                           # üyeler rastgele dağılınca güven düşük ve desen "zayıf"
     an = _anomali_alan(anomali)
     for f, s in (("z500", 100), ("msl", 8), ("t850", 4)):
