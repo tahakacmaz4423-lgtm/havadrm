@@ -93,6 +93,7 @@ svg.i{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke
 .map text{font-family:Figtree,system-ui,sans-serif;font-weight:600;paint-order:stroke;stroke-linejoin:round}
 #stamp{position:absolute;left:14px;top:10px;border-radius:12px;padding:6px 13px 7px;line-height:1.2;font-size:14px;font-weight:600;background:var(--bg);color:var(--ink)}
 #stamp b{display:block;font-size:27px;font-weight:800;letter-spacing:-.02em}
+#yakin{position:absolute;right:14px;top:10px;min-height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--bg);color:var(--mavi);font-weight:700;font-size:15px}
 #stamp.sim{background:var(--kdolgu);color:#fff}
 .play{display:grid;grid-template-columns:52px 1fr;gap:14px;align-items:center;padding-top:14px}
 #oynat{width:52px;height:52px;border-radius:50%;border:0;background:var(--dolgu);color:#fff;display:grid;place-items:center}
@@ -106,6 +107,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 .skala{display:grid;grid-template-columns:repeat(8,1fr);margin-top:16px;font-size:13px;color:var(--soft)}
 .skala span::before{content:"";display:block;height:9px;background:var(--c);margin-bottom:3px}
 .yorum p{padding-top:10px}.yorum p:first-child{font-size:19px;font-weight:600;line-height:1.35}
+.rk{display:grid;grid-template-columns:auto 1fr 1fr;gap:0 14px;margin-top:10px;font-size:15px}.rk>*{padding:7px 0;border-top:1px solid var(--surf)}.rk>:nth-child(-n+3){border:0;font-size:13px;color:var(--soft);line-height:1.3}
 .ilc{all:unset;box-sizing:border-box;display:grid;grid-template-columns:104px 1fr;gap:10px;align-items:center;width:100%;min-height:44px;cursor:pointer;font-size:15px}
 .ilc span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ilc[aria-pressed=true]{font-weight:800}
@@ -211,7 +213,7 @@ nav a[aria-current]{color:var(--ink)}nav a[aria-current] span{background:var(--d
     <div id="uyari" class="uyari" hidden></div>
   </div>
   <div class="sahne" data-u="simdi"><div class="ic hava"><span class="der num" id="der"></span><p class="ne" id="ne">Yükleniyor</p><p class="ek" id="ek"></p></div><svg id="cizim" viewBox="0 0 390 460" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg></div>
-  <div data-u="radar" hidden><div class="map" id="rmap" style="aspect-ratio:1"><svg id="rland" viewBox="0 0 504 504" aria-hidden="true"></svg><canvas id="rcan" width="504" height="504" role="img" aria-label="Radar haritası"></canvas><svg id="rtop" viewBox="0 0 504 504" aria-hidden="true"></svg><div id="stamp" class="num"></div></div></div>
+  <div data-u="radar" hidden><div class="map" id="rmap" style="aspect-ratio:1"><svg id="rland" viewBox="0 0 504 504" aria-hidden="true"></svg><canvas id="rcan" width="504" height="504" role="img" aria-label="Radar haritası"></canvas><svg id="rtop" viewBox="0 0 504 504" aria-hidden="true"></svg><div id="stamp" class="num"></div><button id="yakin" hidden></button></div></div>
   <div class="ic karust" data-u="kar" hidden><p class="ustad" id="hukum0" hidden>En potansiyel tarih</p><p class="buyuk" id="hukum" role="heading" aria-level="2"></p><p id="hukum2"></p><div class="uclu" id="uclu"></div><button class="rapor" id="rapor">Yeni kar raporu al</button><p id="raporalt"></p></div>
   <div data-u="takip" hidden><div class="ic takust"><p class="buyuk" id="tbas" role="heading" aria-level="2"></p><p id="tbas2"></p></div><div class="map" id="tharita" style="aspect-ratio:1120/880"><svg id="tmap" viewBox="-560 -545 1120 880" role="img" aria-label="Takip noktaları haritası"></svg></div></div>
 </div>
@@ -233,6 +235,8 @@ nav a[aria-current]{color:var(--ink)}nav a[aria-current] span{background:var(--d
 <section id="s-radar" class="ic" hidden>
   <div class="play"><button id="oynat" aria-label="Oynat"></button><div><input type="range" id="kare" min="0" max="0" value="0" aria-label="Zaman"><div class="eks num"><span id="e0"></span><span style="color:var(--mavi)">gözlem</span><span style="color:var(--kirmizi)">simülasyon</span><span id="e1"></span></div></div></div>
   <div class="skala num" id="skala"></div>
+  <div id="rflorya"></div>
+  <div id="rbant"></div>
   <h2>Radar yorumu</h2>
   <p class="soft small" id="ryzaman"></p>
   <div class="yorum" id="ryorum"></div>
@@ -240,8 +244,8 @@ nav a[aria-current]{color:var(--ink)}nav a[aria-current] span{background:var(--d
   <p class="soft small" id="rilcen" style="margin-bottom:8px">Her kutu 10 dakika; renkler yukarıdaki ölçekle aynı.</p>
   <div id="rilce"></div><div class="eks ilceks num" id="ieks"></div>
   <h2>Simülasyon ne kadar tutuyor?</h2>
-  <p id="rbasari" class="soft"></p>
-  <p class="not">Radar gözlemi: <a href="https://www.mgm.gov.tr/sondurum/radar.aspx?rG=anm&amp;rR=34C">MGM İstanbul radarı</a>. Simülasyon yağışı yalnızca taşır; yeni oluşacak yağışı göremez. <span id="not2"></span></p>
+  <div id="rbasari"></div>
+  <p class="not">Radar gözlemi: <a href="https://www.mgm.gov.tr/sondurum/radar.aspx?rG=anm&amp;rR=34C">MGM İstanbul radarı</a><span id="rblk" hidden>, güney ve batıda MGM Balıkesir radarı</span>. Simülasyon yağışı taşır, büyüyüp söndüğünü de hesaba katar; ortada hiç yağış yokken doğacak yağışı göremez. <span id="not2"></span></p>
 </section>
 
 <section id="s-kar" class="ic" hidden>

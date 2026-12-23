@@ -58,7 +58,7 @@ def build(models: dict[str, dict[datetime, dict]], now: datetime, nowcast: list[
                 rad = (_mean([r["r"] for r in seg]), max(r["p"] for r in seg))
         if P is None and rad is None:
             continue
-        mm = _mean([r["mm"] for r in rec.values()])
+        mm = _mean([max(0.0, r["mm"]) if r["mm"] is not None else None for r in rec.values()])      # yuvarlama eksi verebiliyor
         P = P or {o: float("nan") for o in kendi.OLAY} | {"yagis": 0.0, "karma": 0.0, "kar": 0.0}
         src = "model"
         if rad is not None:
