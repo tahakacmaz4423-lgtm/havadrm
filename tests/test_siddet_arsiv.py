@@ -10,7 +10,7 @@ from havadrm import radar_arsiv
 from havadrm.analysis import kendi, yaklasan
 from havadrm.sources.mgm_radar import SIZE, Frame
 
-T0 = datetime(2027, 1, 20, 9, 0, tzinfo=timezone.utc)
+T0 = datetime(2027, 1, 20, 9, 6, tzinfo=timezone.utc)
 
 
 @pytest.fixture(autouse=True)
@@ -51,16 +51,20 @@ def test_radar_arsivi_yagisi_saklar_kuruyu_atar(tmp_path):
     radar_arsiv.ekle("ist", K[:15])
     radar_arsiv.ekle("ist", K[5:])                                                     # nöbette kareler çakışır, bir kez saklanır
     radar_arsiv.ekle("blk", [Frame(k.time, z * 0) for k in K])
+    B = [t for t in range(20) if radar_arsiv._dilim(K[t].time) == K[t].time][:2]             # tam dilimlerin başı
     M = radar_arsiv.paketle(tmp_path, 1.0)
-    assert [m["path"] for m in M] == ["radar_arsiv/20270120T0900-ist", "radar_arsiv/20270120T1030-ist"] and all(m["bytes"] < 250_000 for m in M)
+    assert [m["path"] for m in M] == [f"radar_arsiv/{K[b].time:%Y%m%dT%H%M}-ist" for b in B] and len(M) == 2 and all(m["bytes"] < 250_000 for m in M)
     assert radar_arsiv.paketle(tmp_path) == []
     sat = [json.dumps({"id": "x", "data": json.loads(open(m["file_path"]).read()), "version": 1}) for m in M] + ["uyarı"]
-    assert radar_arsiv_ac.yaz(sat, tmp_path / "r") == 20 and radar_arsiv_ac.yaz(sat, tmp_path / "r") == 0
-    assert (np.load(tmp_path / "r/ist/20270120T0930.npz")["z"] == np.round(K[5].dbz)).all()
+    assert radar_arsiv_ac.yaz(sat, tmp_path / "r") == 14 and radar_arsiv_ac.yaz(sat, tmp_path / "r") == 0
+    assert (np.load(tmp_path / f"r/ist/{K[B[0]].time:%Y%m%dT%H%M}.npz")["z"] == np.round(K[B[0]].dbz)).all()
+    radar_arsiv.ekle("ist", K[1:16])                                                   # sonraki tazeleme: aynı dilim aynı belge adına düşer
+    assert {m["path"] for m in radar_arsiv.paketle(tmp_path, 1.0)} <= {m["path"] for m in M}
 
 
 def test_radar_arsivi_buyuk_belgeyi_boler(tmp_path):
     rng = np.random.default_rng(2)
-    radar_arsiv.ekle("ist", [Frame(T0 + timedelta(minutes=6 * i), rng.integers(0, 60, (SIZE, SIZE)).astype(np.float32) * (rng.random((SIZE, SIZE)) < .1)) for i in range(4)])
+    b = radar_arsiv._dilim(T0)
+    radar_arsiv.ekle("ist", [Frame(b + timedelta(minutes=6 * i), rng.integers(0, 60, (SIZE, SIZE)).astype(np.float32) * (rng.random((SIZE, SIZE)) < .1)) for i in range(7)])
     M = radar_arsiv.paketle(tmp_path)
-    assert len(M) >= 2 and all(m["bytes"] < 250_000 for m in M) and sum(len(json.loads(open(m["file_path"]).read())["t"]) for m in M) == 4
+    assert len(M) >= 2 and all(m["bytes"] < 250_000 for m in M) and sum(len(json.loads(open(m["file_path"]).read())["t"]) for m in M) == 7
