@@ -22,8 +22,10 @@ from ..sources import ensemble, seasonal
 
 FIELD_VAR = {"z": "geopotential_height_500hPa", "t": "temperature_850hPa", "p": "pressure_msl"}
 # EC46 haftalık ortalamasının gerçekleşenle tipik ilişkisi (1., 2., ... hafta); kalan belirsizlik olasılığa katılır.
-# Yayımlanmış uzatılmış tahmin becerilerinin kaba, temkinli özetidir.
-WEEK_CORR = (0.90, 0.65, 0.40, 0.30, 0.25, 0.20, 0.20)
+# GEFSv12'nin 2000–2019 kışlarındaki 257 eski tahmininde beş göstergenin ortalaması (araclar/vade_olcum.py, 100 üyeye
+# uyarlanmış). WEEK_SLOPE: tahmin edilen sapmanın ne kadarının gerçekleştiği. EC46'nın kendi geçmişi sınanmadı.
+WEEK_CORR = (0.90, 0.62, 0.28, 0.20, 0.10, 0.10, 0.10)
+WEEK_SLOPE = (1.0, 0.90, 0.75, 0.45, 0.45, 0.45, 0.45)
 WEEK_VAR = {"p": "pressure_msl_anomaly", "s": "temperature_2m_anomaly"}
 
 
@@ -140,7 +142,7 @@ def weekly(ec: dict, today: date | None = None) -> list[dict]:
                 ok = False
                 break
             z[k] = sum(s * sum(vs) / len(vs) for s, vs in v) / spec["sd"]
-            x += spec["coef"] * z[k]
+            x += spec["coef"] * z[k] * WEEK_SLOPE[min(lead, len(WEEK_SLOPE) - 1)]
         if not ok:
             continue
         # Topluluk ortalaması belirsizliği gizler: iklimsel dağılımın açıklanmayan kısmı üzerinden ortalama al
@@ -156,6 +158,11 @@ def weekly(ec: dict, today: date | None = None) -> list[dict]:
 
 def load_weeks() -> list[dict]:
     return [w for w in weekly(seasonal.load(week_grid()), today_local()) if w["end"] >= today_local().isoformat()]
+
+
+def week_base(start: date) -> float:
+    """Pazartesi başlayan haftada en az bir kar günü görülmesinin normali."""
+    return coefficients()["weekly"]["base"][_doy(start + timedelta(days=3))]
 
 
 def odds_mul(p: float, factor: float) -> float:

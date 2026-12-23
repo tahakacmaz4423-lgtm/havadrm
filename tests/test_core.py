@@ -306,6 +306,9 @@ def test_candidate_always_present():
     a = out["aday"]
     assert out["windows"] == [] and a["start"] <= days[20]["date"] <= a["end"]
     assert a["strength"] == "düşük" and a["why"] and a["need"] and a["confidence"] == "düşük"
+    assert a["hafta"] and date.fromisoformat(a["start"]).weekday() == 0 and "haftası" in a["range"]   # 15. günden sonra gün yok
+    days[18]["p"] = days[19]["p"] = 0.6                   # uzak ve güçlü görünse de pencere sayılmaz
+    assert commentary.build({"days": days, "signals": []})["windows"] == []
     # model verisi hiç yoksa da bir tarih verilir
     assert commentary.build({"days": _days(0.1, 0.1, ens=False), "signals": []})["aday"]
     # pencere varsa aday penceredir
@@ -346,6 +349,21 @@ def test_weekly_neutral_equals_normal_and_missing_week_dropped():
                         today=date(2026, 12, 7))
     assert abs(w5[-1]["p"] - w5[-1]["base"]) < 0.04      # uzak hafta, sinyal yok: normale döner
     assert systems.week_factor(w, date(2027, 3, 1)) == 1.0
+
+
+def test_far_week_uses_ec46_and_weight_drops():
+    from havadrm.analysis import commentary
+    from havadrm.report import ensemble_weight
+    days = _days(0.02, 0.12, n=36)
+    s = date.fromisoformat(days[20]["date"])
+    s -= timedelta(days=s.weekday())
+    for d in days:
+        d["p"] = 0.2 if s.isoformat() <= d["date"] <= (s + timedelta(days=6)).isoformat() else d["p"]
+    wk = {"start": s.isoformat(), "end": (s + timedelta(days=6)).isoformat(), "p": 0.55, "base": 0.35}
+    a = commentary.build({"days": days, "signals": [], "weeks": [wk]})["aday"]
+    assert a["start"] == wk["start"] and a["hp"] == 0.55 and a["strength"] == "hafif" and "%55" in a["why"][0]
+    w = [ensemble_weight(i) for i in range(36)]
+    assert w[0] == w[1] == 0.97 and 0.6 < w[13] < 0.7 and w[16] == w[35] == 0.10 and w == sorted(w, reverse=True)
 
 
 def test_vortex_slowdown_starts_calendar():

@@ -113,6 +113,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 .uclu{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:22px}
 .uclu div{border-top:3px solid rgb(255 255 255/.45);padding-top:8px;font-size:14px;line-height:1.35}
 .uclu b{display:block;font-size:34px;font-weight:800;line-height:1.1;letter-spacing:-.03em}
+.uclu b.soz{font-size:23px;line-height:37px;letter-spacing:-.02em}
 .takvim{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:20px}
 .takvim>span{text-align:center;font-size:13px;color:var(--soft);font-weight:600}
 .gn{all:unset;box-sizing:border-box;cursor:pointer;height:56px;border-radius:10px;padding:5px 0 0;white-space:nowrap;text-align:center;font-size:13px;line-height:1.3;background:color-mix(in oklab,var(--dolgu) var(--k),var(--surf));font-variant-numeric:tabular-nums}
@@ -226,10 +227,11 @@ nav a[aria-current]{color:var(--ink)}nav a[aria-current] span{background:var(--d
   <div class="bolum" id="bolum" role="group" aria-label="Kar bölümleri"><button data-b="ozet">Özet</button><button data-b="harita" id="haritab" hidden>Harita</button><button data-b="detay">Detay</button><button data-b="karne">Karne</button></div>
   <div data-k="ozet">
   <div id="neden"></div>
-  <h2>35 günün kar takvimi</h2>
+  <h2>15 günün kar takvimi</h2>
   <div class="takvim num" id="takvim"></div>
   <div class="anahtar"><span>%0<i></i>%50 ve üstü</span><span id="winkey"><u></u>En potansiyel tarih</span></div>
   <div class="pick" id="gun" aria-live="polite"></div>
+  <div id="hafta"></div>
   <div id="pencere"></div>
   </div>
   <div data-k="harita" hidden>
@@ -249,7 +251,6 @@ nav a[aria-current]{color:var(--ink)}nav a[aria-current] span{background:var(--d
   <p class="not" id="anot"></p>
   </div>
   <div data-k="detay" hidden>
-  <div id="hafta"></div>
   <div id="gecikme"></div>
   <h2 style="margin-bottom:10px">Uzman değerlendirmesi</h2>
   <div id="paragraf"></div>

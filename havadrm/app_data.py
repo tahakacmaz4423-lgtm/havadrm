@@ -131,7 +131,7 @@ def snow_docs(errors: list[str]) -> dict[str, dict]:
            "points": rep["points"], "weeks": rep["weeks"], "lagged": rep["lagged"]}
     today = today_local().isoformat()
     hist = {"date": today, "generated": rep["generated"], "verdict": com.get("verdict"),
-            "aday": {k: (com.get("aday") or {}).get(k) for k in ("start", "end", "peak", "p", "base")},
+            "aday": {k: (com.get("aday") or {}).get(k) for k in ("start", "end", "peak", "p", "base", "hafta")},
             "p": {d["date"]: d["p"] for d in days if d["source"] != "rejim"}, "base": {d["date"]: d["base"] for d in days}}
     out = {"snow": doc, "history": hist}
     try:

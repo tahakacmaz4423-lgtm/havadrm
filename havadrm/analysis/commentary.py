@@ -19,6 +19,9 @@ AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağu
          "Aralık"]
 
 
+GUN_VADESI = 15      # bundan sonra tek gün söylenmez, yalnız hafta (araclar/vade_olcum.py: 16. günden sonra günlük beceri yok)
+
+
 def _g(d: dict | None, k: str, default: float = 0.0) -> float:
     if not d:
         return default
@@ -81,7 +84,7 @@ def components(days: list[dict]) -> list[dict]:
 
 
 def _is_window(c: dict) -> bool:
-    if not c["has_model"] or c["p3"] < P_MIN:
+    if not c["has_model"] or c["lead"] > GUN_VADESI or c["p3"] < P_MIN:
         return False
     return c["ratio"] is None or c["ratio"] >= RATIO_MIN
 
@@ -182,6 +185,14 @@ def _period_text(name: str, ds: list[dict]) -> str | None:
     return f"{name}: " + " ".join(parts)
 
 
+def _far_text(w: dict | None) -> str | None:
+    if not w:
+        return None
+    return (f"Uzun vade (16–35 gün): Bu kadar önceden tek gün söylenemez; geçmiş tahminlerde 16. günden sonrası takvim normalinden "
+            f"iyi bilinemedi. En yatkın hafta {_aralik(w['start'], w['end'])}: haftada en az bir kar günü olasılığı {pct(w['hp'])}, "
+            f"normali {pct(w['hbase'])}. {w['label']}.")
+
+
 def _big_picture(signals: list[dict]) -> str:
     by = {s["key"]: s for s in signals}
     parts = []
@@ -242,7 +253,7 @@ def build(report: dict) -> dict:
             verdict += " Diğer pencere(ler): " + ", ".join(f"{_aralik(w['start'], w['end'])} ({w['strength']})"
                                                          for w in others) + "."
     else:
-        seen = [c for c in comp if c["has_model"]]
+        seen = [c for c in comp if c["has_model"] and c["lead"] <= GUN_VADESI]
         if not seen:
             verdict = "Şu anda model verisi alınamadı; kar potansiyeli hakkında yorum yapamıyorum."
         else:
@@ -252,20 +263,22 @@ def build(report: dict) -> dict:
             verdict += (f" En yüksek değer {_tarih(top['date'])} civarında {pct(top['p3'])}; "
                         f"o tarihin normali {pct(top['base'])}.")
 
+    from . import candidate  # döngüsel içe aktarma olmasın
+    adaylar = candidate.build(report, comp, wins)
+    uzak = candidate.best_week(report, comp)
+
     paragraphs = [p for p in (
         _big_picture(report.get("signals", [])),
         _period_text("Kısa vade (1–7 gün)", _period(days, 1, 7)),
         _period_text("Orta vade (8–15 gün)", _period(days, 8, 15)),
-        _period_text("Uzun vade (16–35 gün, eğilim)", _period(days, 16, 35)),
+        _far_text(uzak),
     ) if p]
-
-    from . import candidate  # döngüsel içe aktarma olmasın
-    adaylar = candidate.build(report, comp, wins)
 
     return {
         "verdict": verdict,
         "aday": adaylar[0] if adaylar else None,
         "aday2": adaylar[1] if len(adaylar) > 1 else None,
+        "uzak": uzak,
         "windows": wins,
         "paragraphs": paragraphs,
         "watch": _watch(days, report.get("signals", []), wins, (report.get("sst") or {}).get("sst")),

@@ -2,14 +2,15 @@
 
 Seçim: 3 günlük ortalama kar olasılığı × √(normale oran). İlk çarpan en olası günleri, ikincisi yalnız takvim
 yüzünden değil bir sistem/soğuk sinyali yüzünden yükselen günleri öne çıkarır. Gücü her zaman açıkça yazılır.
+İlk 15 günde gün aralığı, sonrasında yalnız Pazartesi–Pazar haftası verilir: o vadede gün seçmenin ölçülebilir bir becerisi yok.
 """
 from __future__ import annotations
 
 import math
-
+from datetime import date, timedelta
 
 from . import systems
-from .commentary import _aralik, _g, _tarih, _t, pct
+from .commentary import GUN_VADESI, _aralik, _g, _tarih, _t, pct
 
 MIN_GAP = 6  # ikinci aday, birinciden en az bu kadar gün uzakta
 
@@ -19,10 +20,10 @@ def _score(c: dict) -> float:
 
 
 def _span(comp: list[dict], i: int) -> tuple[int, int]:
-    """Tepe gününün çevresinde sinyalin benzer kaldığı günler (en çok ±3; 8. günden sonra en az ±1, 16. günden sonra en az ±2)."""
+    """Tepe gününün çevresinde sinyalin benzer kaldığı günler (en çok ±3; 8. günden sonra en az ±1)."""
     lim, lo, hi = 0.85 * _score(comp[i]), i, i
-    pad = 2 if comp[i]["lead"] > 15 else 1 if comp[i]["lead"] > 7 else 0
-    same = lambda j: 0 <= j < len(comp) and comp[j]["lead"] >= 1 and comp[j]["has_model"] == comp[i]["has_model"]
+    pad = 1 if comp[i]["lead"] > 7 else 0
+    same = lambda j: 0 <= j < len(comp) and 1 <= comp[j]["lead"] <= GUN_VADESI and comp[j]["has_model"] == comp[i]["has_model"]
     while same(lo - 1) and i - lo < 3 and (_score(comp[lo - 1]) >= lim or i - lo < pad):
         lo -= 1
     while same(hi + 1) and hi - i < 3 and (_score(comp[hi + 1]) >= lim or hi - i < pad):
@@ -121,32 +122,93 @@ def _describe(lo: int, hi: int, peak: int, days: list[dict], comp: list[dict], w
                     f"{label}. Güven {conf}" + (f", çünkü {lead} gün var." if conf == "düşük" else ".")}
 
 
-def build(rep: dict, comp: list[dict], windows: list[dict]) -> list[dict]:
-    """En fazla iki aday; gün listesi varsa ilki her zaman döner."""
-    days = rep.get("days", [])
-    pool = [i for i, c in enumerate(comp) if c["lead"] >= 1 and c["has_model"]] or \
-           [i for i, c in enumerate(comp) if c["lead"] >= 1] or list(range(len(comp)))
-    if not pool:
-        return []
-    pos = {d["date"]: i for i, d in enumerate(days)}
-    out = []
-    ranked = sorted(windows, key=lambda w: -w["peak_index"])
-    if ranked:
-        w = ranked[0]
-        lo, hi, pk = pos[w["start"]], pos[w["end"]], pos[w["peak"]]
-        out.append((lo, hi, pk, w))
+def _weeks(comp: list[dict]) -> list[list[int]]:
+    """15. günden sonraki günlerin Pazartesi–Pazar haftaları (en az 3 günü ufukta olanlar), gün sıralarıyla."""
+    by: dict[date, list[int]] = {}
+    for i, c in enumerate(comp):
+        if c["lead"] > GUN_VADESI:
+            d = date.fromisoformat(c["date"])
+            by.setdefault(d - timedelta(days=d.weekday()), []).append(i)
+    return [v for v in by.values() if len(v) >= 3]
+
+
+def _week_score(comp: list[dict], ix: list[int]) -> float:
+    p, b = (sum(comp[i][k] for i in ix) / len(ix) for k in ("p", "base"))
+    return p * math.sqrt(max(p / b if b > 0.005 else 1.0, 0.1))
+
+
+def _describe_week(ix: list[int], comp: list[dict], rep: dict) -> dict:
+    """Uzak hafta. p/base geçmiş kayıtlarla kıyas için en olası günün değeri; ekranda hp/hbase (haftada ≥ 1 kar günü) kullanılır."""
+    pk = max((comp[i] for i in ix), key=lambda c: c["p"])
+    mon = date.fromisoformat(comp[ix[0]]["date"])
+    mon -= timedelta(days=mon.weekday())
+    start, end = mon.isoformat(), (mon + timedelta(days=6)).isoformat()
+    ec = next((w for w in rep.get("weeks") or [] if w["start"] == start), None)
+    if ec:
+        hp, hbase = ec["p"], ec["base"]
     else:
-        pk = max(pool, key=lambda i: _score(comp[i]))
-        out.append((*_span(comp, pk), pk, None))
-    lo, hi = out[0][0], out[0][1]
-    rest = [i for i in pool if i < lo - MIN_GAP or i > hi + MIN_GAP]
-    if len(ranked) > 1:
-        w = ranked[1]
-        out.append((pos[w["start"]], pos[w["end"]], pos[w["peak"]], w))
-    elif rest:
-        pk = max(rest, key=lambda i: _score(comp[i]))
-        out.append((*_span(comp, pk), pk, None))
-    return [_describe(lo, hi, pk, days, comp, w, rep) for lo, hi, pk, w in out]
+        hbase, (p, b) = systems.week_base(mon), (sum(comp[i][k] for i in ix) / len(ix) for k in ("p", "base"))
+        hp = systems.odds_mul(hbase, (p / (1 - p)) / (b / (1 - b))) if 0 < b < 1 and p < 1 else hbase
+    r = hp / hbase if hbase > 0.005 else 1.0
+    code, label = (("hafif", "Normalin üstünde, ama bu vadede zayıf bir eğilim") if r >= 1.2 else
+                   ("düşük", "Normalin altında, yalnızca eldekilerin en iyisi") if r <= 0.8 else
+                   ("normal", "Belirgin sinyal yok, " + ("normalin biraz üstünde" if r >= 1.08 else "normalin biraz altında" if r <= 0.92
+                                                         else "normal düzeyde")))
+    var, yok = [], []
+    if ec:
+        txt = f"ECMWF 46 günlük tahminine göre bu hafta en az bir kar günü olasılığı {pct(hp)}, normali {pct(hbase)}."
+        if hp >= 1.1 * hbase:
+            var.append(txt)
+        elif hp <= 0.9 * hbase:
+            yok.append(txt)
+    for s in (rep.get("lagged") or {}).get("signals", []):
+        for e in s["effects"]:
+            if e["start"] <= end and e["end"] >= start and e["dir"] in "+−":
+                (var if e["dir"] == "+" else yok).append(
+                    f"{s['title']} ({_tarih(s['date'])}), etkisi {_aralik(e['start'], e['end'])} arasına denk geliyor. {e['text']}")
+    if hbase >= 0.85 * max(systems.week_base(mon + timedelta(days=7 * k)) for k in range(-4, 2)):
+        var.append(f"Takvim uygun: yılın bu haftasında normal kar olasılığı {pct(hbase)}, önümüzdeki dönemin en yüksek düzeylerinden.")
+    if not var:
+        var.append("Lehine güçlü bir işaret yok; yalnızca diğer haftalardan biraz daha yatkın.")
+    yok.append("15 günden uzak: model haritaları bu vadede geçmişte takvimden daha iyi sonuç vermedi, o yüzden hesaba çok az katılıyor.")
+    gir = _tarih((mon - timedelta(days=GUN_VADESI)).isoformat())
+    need = [f"Haftalık olasılık normalinin belirgin üstüne çıkmalı (şu an {pct(hp)}, normali {pct(hbase)}).",
+            f"{gir} gününden itibaren bu hafta 15 günlük ufka girmeye başlar; gün gün tahmin ancak o zaman anlam kazanır."]
+    lead = pk["lead"]
+    return {"start": start, "end": end, "peak": pk["date"], "p": pk["p"], "base": pk["base"], "p3": pk["p3"], "ratio": r,
+            "strength": code, "label": label, "confidence": "düşük", "lead": lead, "range": f"{_aralik(start, end)} haftası",
+            "hafta": True, "hp": hp, "hbase": hbase, "why": var, "missing": yok, "need": need,
+            "text": f"En yatkın hafta {_aralik(start, end)}: haftada en az bir kar günü olasılığı {pct(hp)}, normali {pct(hbase)}. {label}."}
+
+
+def best_week(rep: dict, comp: list[dict]) -> dict | None:
+    wk = _weeks(comp)
+    return _describe_week(max(wk, key=lambda ix: _week_score(comp, ix)), comp, rep) if wk else None
+
+
+def build(rep: dict, comp: list[dict], windows: list[dict]) -> list[dict]:
+    """En fazla iki aday; gün listesi varsa ilki her zaman döner. Potansiyel penceresi varsa önce o gelir."""
+    days = rep.get("days", [])
+    near = [i for i, c in enumerate(comp) if 1 <= c["lead"] <= GUN_VADESI]
+    near = [i for i in near if comp[i]["has_model"]] or near
+    pos = {d["date"]: i for i, d in enumerate(days)}
+    out = [_describe(pos[w["start"]], pos[w["end"]], pos[w["peak"]], days, comp, w, rep)
+           for w in sorted(windows, key=lambda w: -w["peak_index"])[:2]]
+    weeks = _weeks(comp)
+    while len(out) < 2:
+        used = [(date.fromisoformat(a["start"]), date.fromisoformat(a["end"])) for a in out]
+        gap = lambda i: all(not (s - timedelta(days=MIN_GAP) <= date.fromisoformat(comp[i]["date"]) <= e + timedelta(days=MIN_GAP))
+                            for s, e in used)
+        opt = [(_score(comp[i]), 0, i) for i in near if gap(i)]
+        opt += [(_week_score(comp, ix), 1, k) for k, ix in enumerate(weeks)
+                if all(comp[ix[-1]]["date"] < a["start"] or comp[ix[0]]["date"] > a["end"] for a in out)]
+        if not opt:
+            break
+        _, far, k = max(opt)
+        out.append(_describe_week(weeks[k], comp, rep) if far else _describe(*_span(comp, k), k, days, comp, None, rep))
+    if not out and comp:
+        out.append(_describe(0, len(comp) - 1, max(range(len(comp)), key=lambda i: _score(comp[i])), days, comp, None, rep))
+    return out
 
 
 def day_reason(d: dict) -> list[dict]:

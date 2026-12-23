@@ -16,11 +16,15 @@ from .sources import ensemble, marine, mjo, stratosphere, teleconnections
 log = logging.getLogger("havadrm")
 
 
-def ensemble_weight(lead: int, extended_only: bool) -> float:
-    """Ensemble olasılığının rejim olasılığına karşı ağırlığı (öngörü süresiyle azalır)."""
-    if extended_only:
-        return 0.35
-    return max(0.6, 0.97 - 0.025 * (lead - 1))
+def ensemble_weight(lead: int) -> float:
+    """Ensemble olasılığının normal değere karşı ağırlığı.
+
+    GEFSv12'nin 2000–2019 kışlarındaki 257 eski tahmininde ölçüldü (araclar/vade_olcum.py): en iyi ağırlık 2–6. günde ≈ 1,
+    9–13. günde ≈ 0.67 (üye sayısı farkı düzeltilmiş), 16. günden sonra sıfırdan ayırt edilemiyor (%90 üst sınır ≈ 0.10–0.16).
+    """
+    if lead <= 13:
+        return min(0.97, 0.97 - 0.025 * (lead - 1))
+    return {14: 0.45, 15: 0.30}.get(lead, 0.10)
 
 
 def _safe(fn, name: str, errors: list[str], default=None):
@@ -91,7 +95,7 @@ def build_report() -> dict:
         if o:
             ob_models[name] = o
     ob = outbreak.combine(ob_models)
-    ob_events = outbreak.events(ob)
+    ob_events = outbreak.events({d: r for d, r in ob.items() if (d - today).days <= commentary.GUN_VADESI})
     strat_gfs = bool(strat)
     if not strat and "ecmwf_ifs025" in vortex_ens:
         # GFS deterministik alınamadıysa vorteks özetini ECMWF ensemble medyanından kur
@@ -120,7 +124,7 @@ def build_report() -> dict:
             e = ext_only.get(d)
             source = "uzatılmış ensemble" if e else "rejim"
         if e is not None:
-            w = ensemble_weight(max(lead, 1), source == "uzatılmış ensemble")
+            w = ensemble_weight(lead)
             pe = e["p_snow"]
             if source == "uzatılmış ensemble" and sy:
                 # 16. günden sonra modelin kendi karı yerine yarı yarıya, daha iyi tahmin edilen basınç deseni
@@ -160,7 +164,7 @@ def build_report() -> dict:
                                            "kirim_t850", "balkan_t850", "sh_west")} if o else None,
         })
 
-    potentials = sorted([x for x in days if x["category"] != "Düşük" and x["lead"] >= 0],
+    potentials = sorted([x for x in days if x["category"] != "Düşük" and 0 <= x["lead"] <= commentary.GUN_VADESI],
                         key=lambda x: -x["p"])
     mjo_now = rmm[-1] if rmm else None
     cards = explain.signal_cards(tele, mjo_now, regime.mjo_lifts if regime else {},
@@ -294,10 +298,10 @@ METHOD_NOTES = [
     "Her üye için kar miktarı = model kar yağışı ile fiziksel faz tanısının (850 hPa ≤ −3°C ve yüzey ıslak termometre ≤ 1°C iken düşen yağış) ortalaması.",
     "Normal değer = ERA5 1991–2020 mevsimsel kar günü oranı. AO/NAO/MJO çarpanları gösterilir ama olasılığı değiştirmez: 29 kışlık doğrulamada taban orana göre beceri katmadılar.",
     "Basınç deseni: Türkiye–Balkan oluğu, Britanya–Norveç sırtı, Kuzey Denizi–Hazar farkı, Balkan ve Rusya soğuğu ile Ukrayna–Türkiye basınç farkından kar olasılığı (1991–2020, NCEP/NCAR + ERA5). Her kış dışarıda bırakılarak sınandı: desen doğru bilindiğinde beceri +0.34; uzun vadede desen tahmininin hatası buna eklenir.",
-    "46 günlük tahmin: ECMWF EC46 haftalık basınç ve sıcaklık sapmaları aynı yöntemle haftalık kar olasılığına çevrilir; normal değeri olasılık oranının karekökü kadar (en çok 2 kat) değiştirir. Bu ağırlık temkinli bir seçimdir, geçmiş EC46 tahminleriyle sınanmadı.",
+    "46 günlük tahmin: ECMWF EC46 haftalık basınç ve sıcaklık sapmaları aynı yöntemle haftalık kar olasılığına çevrilir; normal değeri olasılık oranının karekökü kadar (en çok 2 kat) değiştirir. Haftalara göre güveni GEFS'in 2000–2019 eski tahminlerinden alındı (gerçekle ilişkisi 2. haftada 0.62, 3. haftada 0.28, 4. haftada 0.20); EC46'nın kendisi sınanmadı.",
     "Gecikmeli etkiler: 1979–2025'te olay bileşimiyle ölçüldü. Yalnız İskandinavya bloğu (11–20 gün sonra ×1.18) ve MJO 7–8 (20–40 gün sonra ×1.10) normal değeri değiştirir; kutup rüzgarının etkisi gösterilir ama kar olasılığını değiştirmez, çünkü sınamada isabeti artırmadı.",
-    "Potansiyel tarih: 3 günlük kar olasılığı × √(normale oran) en yüksek olan aralık; güçlü bir sinyal olmasa da her zaman gösterilir ve gücü yazılır.",
-    "Nihai olasılık = w·ensemble + (1−w)·normal değer; w öngörü süresiyle 0.97'den 0.60'a iner, uzatılmış ensemble için 0.35'tir.",
+    "Potansiyel tarih: kar olasılığı × √(normale oran) en yüksek olan dönem; güçlü bir sinyal olmasa da her zaman gösterilir ve gücü yazılır. İlk 15 günde gün aralığı, sonrasında yalnız hafta verilir.",
+    "Nihai olasılık = w·ensemble + (1−w)·normal değer; w 1. günde 0.97, 13. günde 0.67, 15. günde 0.30, 16. günden sonra 0.10'dur; 2000–2019 kışlarının 257 eski GEFS tahmininde ölçüldü.",
     "Deniz etkili kar kriteri: SST − T850 ≥ 13°C, 850 hPa rüzgarı KKB–DKD sektöründe ve ≥ 5 m/s, günde ≥ 6 saat.",
     "Polar vorteks geometrisi: vorteks momentleri (Seviour vd. 2013) — ECMWF ENS 10 hPa (15 gün) ve GEFS 50 hPa (35 gün) üyelerinde merkez enlemi < 66°K kayma, en/boy oranı > 2.4 bölünme; SSW = 60°K jeostrofik zonal rüzgar < 0. Kaba ızgara (10°×20°) nedeniyle yaklaşık tanıdır.",
     "Soğuk hava boşalması: kaynak (Sibirya, Urallar, Barents, Batı Rusya) → kapı (Kırım KD kapısı: T850 ≤ −10°C ve K–D akış; Balkan kapısı: T850 ≤ −8°C ve KB–KD akış) → hedef (İstanbul T850 ≤ −6°C veya Ankara ≤ −12°C, 0–2 gün içinde). KD kapısı + Sibirya yüksek basıncının batı uzantısı ≥ 1035 hPa = Sibirya atağı.",
