@@ -47,5 +47,5 @@ ${kar ? `<g fill="#fff">${kubbe(130, 309, 24)}${kubbe(88, 328, 12)}${kubbe(172, 
 <g transform="translate(128 384)"><path fill="#f7f5ee" d="M14 22V6h22V-3h56v9h26v16Z"/><path fill="#d9d5c8" d="M14 22v-5h104v5Z"/><path fill="#f3b61f" d="M58-3v-17h13V-3Z"/><path fill="#23242b" d="M58-15v-5h13v5Z"/><path fill="#f7f5ee" d="M76-3v-8h14v8Z"/><g fill="${gece ? "#ffcf6b" : "#31475a"}"><rect x="19" y="10" width="8" height="5"/><rect x="31" y="10" width="8" height="5"/><rect x="43" y="10" width="8" height="5"/><rect x="55" y="10" width="8" height="5"/><rect x="67" y="10" width="8" height="5"/><rect x="79" y="10" width="8" height="5"/><rect x="91" y="10" width="8" height="5"/><rect x="103" y="10" width="8" height="5"/><rect x="41" y="0" width="12" height="4"/><rect x="78" y="-8" width="10" height="3.5"/></g><path fill="#23242b" d="M4 22h126q-3 14-14 16H16Q7 36 4 22Z"/><path fill="#c8321e" d="M9 32h115q-3 5-8 6H16q-5-2-7-6Z"/></g>
 ${yag}`;
   }
-  return { ciz };
+  return { ciz, gunes };
 })();

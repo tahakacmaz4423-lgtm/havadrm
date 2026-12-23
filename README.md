@@ -8,7 +8,7 @@ görüntüsü alınır.
 
 `uygulama/` klasörü, Claude içinde yalnız sahibine açık bir uygulama olarak çalışır. Dört sekmesi vardır:
 
-- **Şimdi:** 14 ilçe için 48 saatlik saat saat yağış (ilk 3 saat radar simülasyonu + modeller).
+- **Şimdi:** 14 ilçe için 72 saatlik saat saat hava (ilk 3 saat radar simülasyonu, sonrası kendi modelimiz), 72 saatte kar (başlangıç saati, ilçe ilçe miktar, Karadeniz bandı) ve 7 günlük tahmin. Hafif kardan çok yoğun kara ikonlar: `uygulama/ikon.js`.
 - **Radar:** Son 84 dakikanın gözlemi, 3 saatlik simülasyon, sözel yorum, ilçelere varış, simülasyonun başarısı.
 - **Kar:** ilk 15 gün için gün gün, sonrası için yalnız haftalık kar olasılığı (16. günden sonra günlük tahminin becerisi yok: `araclar/vade_olcum.py`), normaliyle kıyas, uzman değerlendirmesi. **Harita** bölümünde 5 haftanın anomali haritası, **Diyagram** bölümünde GFS, ECMWF ve GEM üyeleri.
 - **Takip:** Karın öncülleri sırasıyla (vorteks → blok → Sibirya → Kırım/Balkan → İstanbul → Karadeniz).
@@ -55,7 +55,8 @@ ERA5 1991–2020 kar günü listesi `havadrm/data/era5_istanbul_snow.json` dosya
 | MJO | BoM Wheeler–Hendon RMM | Faz/genlik, 12 gün gecikmeli etki |
 | Polar vorteks | GFS 10 hPa rüzgarı, 60°K'de 24 boylam (Open-Meteo) | SSW / zayıf vorteks tespiti |
 | İstanbul ensemble | ECMWF IFS ENS 0.25° (51 üye) + NCEP GEFS 0.5° (31 üye) | Gün gün kar olasılığı |
-| Saatlik yağış | ECMWF, ICON-EU, GFS, ARPEGE (Open-Meteo) + MET Norway | İlçe bazında 48 saat |
+| Saatlik hava | Kendi modelimiz; girdisi ECMWF, ICON-EU, GFS, ARPEGE'nin ham atmosfer alanları | İlçe bazında 72 saat |
+| Havalimanı gözlemi | METAR (IEM arşivi): LTBA, LTFJ, LTFM | Saatlik modelin karnesi, gerçekleşen kar |
 | Radar | MGM İstanbul (Çatalca) PPI, 6 dakikada bir | Yağış gözlemi, hareket takibi, 0–3 saat simülasyon |
 | Karadeniz SST | Open-Meteo Marine | Deniz etkili kar kriteri |
 | Klimatoloji | ERA5 1991–2020 (Open-Meteo arşivi) | Normal değer |
@@ -70,7 +71,7 @@ ERA5 1991–2020 kar günü listesi `havadrm/data/era5_istanbul_snow.json` dosya
 | ECMWF 50 üye, 15 gün | ECMWF açık verisi, Google Cloud (`sources/arsiv.py`) | Open-Meteo Ensemble API |
 | GEFS 31 üye, 35 gün | NOAA açık verisi, AWS (`sources/arsiv.py`) | Open-Meteo Ensemble API |
 | ECMWF 46 gün, 10 hPa rüzgarı, ERA5 karı | Open-Meteo açık arşivi, AWS (`sources/om.py`) | Open-Meteo API |
-| Saatlik tahmin | Open-Meteo API (az kota) + MET Norway | Open-Meteo açık arşivi |
+| Saatlik modelin girdisi | Open-Meteo API (az kota) | Open-Meteo açık arşivi |
 
 GRIB dosyalarından yalnız gereken alanlar indirilir; tam kar raporu 4 çekirdekte yaklaşık 5 dakika sürer.
 
@@ -140,6 +141,30 @@ python -m pytest -q
 Kar gelen üyelerden soğuğun şiddeti, yolu, kar miktarı, o günlerin haritası ve varsa öncü işaret çıkarılır; öteki üyeler karşı senaryodur.
 Her iddianın yanında aynı yöntemin 1999–2020 kışlarındaki isabeti yazar (`araclar/iddia_olcum.py`): üyelerin %60'ı buluşunca 1–5 gün önceden ≈ 9/10,
 6–9 gün önceden ≈ 8/10; 16. günden sonra ≈ 3/10, yani takvimden belirgin iyi değil. ECMWF bu sınamada yoktur. İddialar `history`de saklanır, Karne'de sonuçlanır.
+
+## Kendi saatlik modelimiz (`havadrm/analysis/kendi.py`)
+
+Hiçbir hazır tahmin (hava kodu, kar tahmini, olasılık) okunmaz. ECMWF, ICON-EU, GFS ve ARPEGE'nin ham alanları (sıcaklık, nem, yağış akısı, 850 hPa
+sıcaklık ve rüzgarı, deniz suyu sıcaklığı) alınır; bunların İstanbul'da yağışa, yağmur/sulu kar/kara ve şiddete nasıl döndüğü havalimanı
+gözlemlerinden öğrenilir (lojistik regresyon, katsayılar `havadrm/data/kendi_model.json`). Karadeniz bandı ayrı bir özelliktir.
+
+Sınav: her kış, o kış eğitimde yokken tahmin edildi.
+
+| Sınav | Yeni model | Önceki kural |
+|---|---|---|
+| Gerçek model tahminleri, 4 kış: yağış becerisi | 0,57 | 0,48 |
+| Gerçek model tahminleri, 4 kış: kar becerisi | 0,52 | 0,39 |
+| 2005–2022 (ERA5 atmosferi), 18 kış: kar becerisi | 0,60 | 0,38 |
+| 5° altında yağarken yağmur/kar ayrımı | %91 | %80 |
+
+Kar dediği 532 saatin 379'unda kar ya da sulu kar yağdı; kar yağan 533 saatin 337'sini yakaladı. Sınırlar: arşivdeki model tahminleri kısa vadelidir
+(yaklaşık ilk gün), 2. ve 3. günün becerisi daha düşük olacaktır; saatin şiddeti zayıf tutar (yoğun kar %20, çok yoğun kar %6);
+mm → cm oranı (0,7–1,1) ve ilçe farkları gözlemle doğrulanmamıştır.
+
+Yeniden eğitim: `araclar/model_indir.py`, `araclar/era5_indir.py`, sonra `araclar/model_egitim.py`.
+
+ECMWF'nin kar isabeti (`araclar/ecmwf_kar_olcum.py`, 2016–2024 kışları, havalimanı gözlemine göre beceri): 1. gün 0,62; 5. gün 0,58; 7. gün 0,33;
+9. gün 0,34; 12. gün 0,13; 14. gün 0,03. GEFS ile aynı 67 başlangıçta karşılaştırma ağırlığı değiştirmeye yetecek fark göstermedi.
 
 ## İstanbul diyagramları (`forecast/diyagram`)
 

@@ -5,7 +5,7 @@ import logging
 import math
 from datetime import date, datetime, timedelta
 
-from .analysis import blocking, candidate, commentary, explain, lagged, outbreak, polar, senaryo, snow, systems
+from .analysis import blocking, candidate, commentary, explain, gunluk, lagged, outbreak, polar, senaryo, snow, systems
 from .analysis.climatology import Climatology, load_era5_snow
 from .analysis.regime import RegimeModel
 from . import net
@@ -51,13 +51,18 @@ def build_report() -> dict:
 
     # --- ensemble ------------------------------------------------------------
     models_daily: dict[str, dict] = {}
+    uye_gun: dict[str, dict] = {}
+    deniz = lambda d: marine.outlook(sst["sst"], today, d)
     for code, name, ndays in (ECMWF, GEFS):
         pts = _safe(lambda c=code, n=ndays: ensemble.load(c, forecast_days=n), f"Ensemble {name}", errors)
         if pts:
-            models_daily[name] = snow.model_daily(pts, lambda d: marine.outlook(sst["sst"], today, d))
+            models_daily[name] = snow.model_daily(pts, deniz)
+            uye_gun[name] = _safe(lambda p=pts: gunluk.uyeler(p, deniz), f"Gün gün tahmin {name}", errors) or {}
     # GEM istek sınırı olan kaynaktan gelir: alınamazsa rapor eksik sayılmaz, iki modelle sürer
     try:
-        models_daily[GEM[1]] = snow.model_daily(ensemble.load(GEM[0], forecast_days=GEM[2]), lambda d: marine.outlook(sst["sst"], today, d))
+        pts = ensemble.load(GEM[0], forecast_days=GEM[2])
+        models_daily[GEM[1]] = snow.model_daily(pts, deniz)
+        uye_gun[GEM[1]] = gunluk.uyeler(pts, deniz)
     except (FetchError, KeyError, ValueError):
         pass
     ecmwf = models_daily.get(ECMWF[1], {})
@@ -216,6 +221,8 @@ def build_report() -> dict:
     }
     rep["karar"] = _safe(lambda: senaryo.build(today, lambda d: marine.outlook(sst["sst"], today, d), clim.base_rate,
                                               lambda d: systems.week_factor(weeks, d)), "Karar ve senaryo", errors)
+    rep["gunluk"] = _safe(lambda: gunluk.build(uye_gun, today, {date.fromisoformat(d["date"]): d["p"] for d in rep["days"]}, ECMWF[1]),
+                          "Gün gün tahmin", errors, [])
     rep["commentary"] = commentary.build(rep)
     return rep
 

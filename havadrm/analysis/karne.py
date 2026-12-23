@@ -15,7 +15,7 @@ import numpy as np
 
 from ..config import POINTS, TZ, now_local
 from ..net import FetchError, fetch_json
-from ..sources import om
+from ..sources import metar, om
 from .climatology import ARCHIVE_URL
 from .commentary import _aralik, pct
 
@@ -58,6 +58,31 @@ def _api(today: date) -> dict:
     return {"generated": now_local().isoformat(timespec="minutes"), "days": days}
 
 
+def havalimani(today: date, gecmis: list[dict]) -> dict:
+    """Üç havalimanının METAR gözlemi: gün gün kar saati ve saatlik modelimizin karnesi (history'deki `saat` kayıtlarıyla)."""
+    obs = metar.son(DAYS)
+    G = {k: metar.gunluk(v, ZoneInfo(TZ)) for k, v in obs.items()}
+    gun = {d: {k: g[d][1:] for k, g in G.items() if d in g and g[d][0] >= 18} for d in sorted({d for g in G.values() for d in g}) if d < today.isoformat()}
+    return {"hava": {d: x for d, x in gun.items() if x}, "saatlik": saat_karne(obs, gecmis)}
+
+
+def saat_karne(obs: dict[str, dict[int, tuple[str, int]]], gecmis: list[dict]) -> dict:
+    """{vade: {n, yagis: [söylenen, tutan, olan, yakalanan], kar: [...]}}; vade 1 = ilk 24 saat"""
+    out = {str(v): {"n": 0, "yagis": [0, 0, 0, 0], "kar": [0, 0, 0, 0]} for v in (1, 2, 3)}
+    for h in gecmis:
+        for k, R in (h.get("saat") or {}).items():
+            for i, (t, _p, _k, sf) in enumerate(R):
+                s = int(datetime.fromisoformat(t + ":00+00:00").timestamp() // 3600)
+                o = obs.get(k, {}).get(s)
+                if o is None or i // 24 > 2:
+                    continue
+                r = out[str(i // 24 + 1)]
+                r["n"] += 1
+                for ad, de, ol in (("yagis", bool(sf), o[0] != "yok"), ("kar", sf[:1] in ("k", "s") and bool(sf), o[0] in ("kar", "sulu kar"))):
+                    r[ad] = [a + int(b) for a, b in zip(r[ad], (de, de and ol, ol, de and ol))]
+    return out
+
+
 def read_history(path: str) -> list[dict]:
     """db_list as_file çıktısı (satır başına bir belge) → history belgeleri."""
     out = []
@@ -98,3 +123,13 @@ def alert(new: dict, history: list[dict]) -> str | None:
     if o and min(p, o["p"]) >= 0.20 and abs((date.fromisoformat(a["peak"]) - date.fromisoformat(o["peak"])).days) >= 3:
         return f"Potansiyel tarih değişti: {_aralik(o['start'], o['end'])} yerine {r}, olasılık {pct(p)}."
     return None
+
+
+def sinama() -> str:
+    """Saatlik modelin eğitimde görmediği kışlardaki sınav sonucu, tek paragraf."""
+    from . import kendi
+    s = kendi.katsayi()["sinama"]["saat"]
+    y, k = s["yagis"], s["kar"]
+    return (f"Geçmiş kışlarla sınadım; her kış, model onu hiç görmeden tahmin edildi. Bir gün kala yağış dediği her 100 saatin {100 * y[1] / y[0]:.0f} tanesi yağışlı çıktı. "
+            f"Kar dediği {k[0]} saatin {k[1]} tanesinde kar ya da sulu kar yağdı, kar yağan {k[2]} saatin {k[3]} tanesini yakaladı. "
+            "Saatin şiddetini (hafif, orta, yoğun) tutturmak daha zor; şiddet ikonunu 3 saat ileri geri düşün.")
