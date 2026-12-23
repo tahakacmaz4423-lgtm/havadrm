@@ -134,6 +134,13 @@ Uygulama her zaman bir **potansiyel tarih** verir (`analysis/candidate.py`): en 
 python -m pytest -q
 ```
 
+## Karar ve senaryo (`forecast/snow` → `karar`)
+
+`analysis/senaryo.py` ortalama yerine üyelere bakar ve bir tarihe oynar: ilk 15 günde en çok üyenin kar gösterdiği 3 gün, sonrasında 5 gün.
+Kar gelen üyelerden soğuğun şiddeti, yolu, kar miktarı, o günlerin haritası ve varsa öncü işaret çıkarılır; öteki üyeler karşı senaryodur.
+Her iddianın yanında aynı yöntemin 1999–2020 kışlarındaki isabeti yazar (`araclar/iddia_olcum.py`): üyelerin %60'ı buluşunca 1–5 gün önceden ≈ 9/10,
+6–9 gün önceden ≈ 8/10; 16. günden sonra ≈ 3/10, yani takvimden belirgin iyi değil. ECMWF bu sınamada yoktur. İddialar `history`de saklanır, Karne'de sonuçlanır.
+
 ## İstanbul diyagramları (`forecast/diyagram`)
 
 `analysis/diyagram.py`: GFS (GEFS, 31 üye, 35 gün), ECMWF (50 üye, 15 gün) ve GEM (21 üye, 16 gün) üyelerinin İstanbul merkez noktasındaki

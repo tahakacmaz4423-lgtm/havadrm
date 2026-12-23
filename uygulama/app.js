@@ -261,9 +261,13 @@ function kar() {
   if (A) { $("hukum").textContent = A.range.replace(" haftası", ""); $("hukum2").textContent = `${A.label}. ${olas(A)}. Güven ${A.confidence}.`; }
   else if (W.length) { const w = W.reduce((a, b) => ((b.p || 0) > (a.p || 0) ? b : a)); $("hukum").textContent = `${tarih(w.start)} – ${tarih(w.end)} arası kar potansiyeli var`; $("hukum2").textContent = c.verdict; }
   else { const k = c.verdict.match(/^(.+? tarihine kadar)/); $("hukum").textContent = mod.length && k ? k[1] + " belirgin kar potansiyeli yok" : c.verdict; $("hukum2").textContent = ""; }
+  const R = s.karar, H = R && R[R.hedef];
+  if (H) { $("hukum0").hidden = false; $("hukum0").textContent = "Kararım"; $("hukum").textContent = R.baslik; $("hukum2").textContent = [H.ozet, R.alt].filter(Boolean).join(" "); }
   const enb = (a, b) => mod.filter((d) => d.lead >= a && d.lead <= b).reduce((m, d) => (!m || d.p > m.p ? d : m), null);
   $("uclu").innerHTML = [[0, 7, "İlk 7 gün"], [8, 15, "8–15. gün"], [16, 35, "16–35. gün"]].map(([a, b, n]) => { if (a > UFUK && U) return `<div>${n}<b class="soz">${{ hafif: "Artı", "düşük": "Düşük" }[U.strength] || "Normal"}</b>yalnız haftalık eğilim</div>`; const d = enb(a, b); return `<div>${n}<b class="num">${d ? pct(d.p) : "–"}</b>${d ? `${esc(kisa(d.date))}, normali ${pct(d.base)}` : "veri yok"}</div>`; }).join("");
-  neden(A && A.hafta && c.haftalar ? null : A, A2);
+  if (R && R.kademe && R.kademe.length) $("uclu").innerHTML = R.kademe.map((x) => `<div>${esc(x.ad)}<b class="soz">${esc(x.s)}</b>bu hüküm 10'da ${x.on} tutuyor</div>`).join("");
+  senaryo(R, H);
+  neden(H || (A && A.hafta && c.haftalar) ? null : A, A2);
   if (c.haftalar && c.haftalar.length) haftalar(c.haftalar, A); else hafta((s.weeks || []).filter((w) => w.end > yakin[yakin.length - 1].date));
   $("sogukozet").innerHTML = D.diyagram && D.diyagram.donemler ? `<h2>Dönem dönem tahmin</h2><p class="soft small" style="margin-bottom:12px">Avrupa, Amerikan ve Kanada modellerinin ortak görüntüsü. 15. günden sonrası yalnız GFS eğilimidir. Üye payı kar olasılığı değildir; yer sıcaklığını hesaba katmaz.</p>`
     + D.diyagram.donemler.map((x) => `<div class="zt"><b>${esc(x.ad)}</b><span${x.uzak ? ' class="soft"' : ""}>${metin(x.t)}</span></div>`).join("") + `<button class="hgit" id="dozet">Diyagramlara bak</button>` : "";
@@ -284,6 +288,7 @@ function kar() {
   const en = A ? A : W.length ? days.find((d) => d.date === W[0].peak) : (mod.length ? mod : days).reduce((a, d) => (d.p > a.p ? d : a));
   $("gk").textContent = pct(A && A.hafta ? A.hp : en.p);
   $("gkt").innerHTML = `<b>${A ? (A.hafta ? "Takibe değer hafta: " : "En potansiyel tarih: ") + esc(A.hafta ? A.range.replace(" haftası", "") : A.range) : W.length ? "Kar potansiyeli var" : "Belirgin kar sinyali yok"}</b><span class="soft small">${A ? `${esc(A.label)}; ${A.hafta ? "haftanın " : ""}normali ${pct(A.hafta ? A.hbase : A.base)}` : `35 günün en yükseği ${esc(tarih(en.date))}, o günün normali ${pct(en.base)}`}</span>`;
+  if (H) { $("gk").textContent = pct(H.isabet); $("gkt").innerHTML = `<b>${esc(R.baslik)}</b><span class="soft small">Bu vadedeki iddialar geçmişte bu oranda tuttu. ${esc(H.ozet || "")}</span>`; }
   // dünden bugüne
   const gen = s.generated.slice(0, 10), old = D.hist.filter((h) => h.date < gen).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
   let t = "";
@@ -291,10 +296,28 @@ function kar() {
     const ds = days.filter((d) => old.p[d.date] != null && d.lead <= UFUK).map((d) => ({ d: d.date, x: d.p - old.p[d.date], a: old.p[d.date], b: d.p })).sort((a, b) => Math.abs(b.x) - Math.abs(a.x))[0];
     t = ds && Math.abs(ds.x) >= 0.05 ? `${tarih(old.date)} raporuna göre en büyük değişim ${tarih(ds.d)}: ${pct(ds.a)} → ${pct(ds.b)}.` : `${tarih(old.date)} raporuna göre belirgin değişim yok.`;
   }
-  if (t) $("hukum2").textContent = ($("hukum2").textContent + " " + t).trim();
+  if (t && !H) $("hukum2").textContent = ($("hukum2").textContent + " " + t).trim();
   takip();
 }
 const madde = (L, k) => L.map((t) => `<div class="et">${k}<span>${metin(t)}</span></div>`).join("");
+// --- karar ve senaryo ---------------------------------------------------------------------
+const satirlar = (L) => `<div class="sen">${L.map((x) => `<div><h3>${esc(x.b)}</h3><p>${metin(x.t)}</p></div>`).join("")}</div>`;
+function senaryo(R, H) {
+  if (!H) { $("senaryo").innerHTML = ""; return; }
+  const O = R.hedef === "uzak" ? R.yakin : R.uzak, G = R.gunler || [], onceki = D.hist.filter((h) => h.iddia && h.date < D.snow.generated.slice(0, 10)).sort((a, b) => (a.date < b.date ? 1 : -1))
+    .map((h) => ({ d: h.date, i: h.iddia.find((i) => i.u === (R.hedef === "uzak")) })).filter((x) => x.i);
+  let ust = 0; while (ust < onceki.length && onceki[ust].i.start <= H.end && onceki[ust].i.end >= H.start) ust++;
+  const degis = !onceki.length ? "" : ust ? `Önceki ${ust} raporda da aynı dönemi seçmiştim.` : `Önceki raporda ${tarih(onceki[0].i.start)} – ${tarih(onceki[0].i.end)} demiştim; karar değişti.`;
+  const w = R.hedef === "uzak" && (D.snow.commentary.haftalar || []).find((x) => (H.peak || H.start) >= x.start && (H.peak || H.start) <= x.end), o = w && w.hbase ? w.hp / w.hbase : 0;
+  const kars = o ? [{ b: o >= 1.1 ? "Avrupa modeli de destekliyor" : o <= 0.9 ? "Karşı görüş: Avrupa modeli" : "Avrupa modeli tarafsız", t: `ECMWF'nin 46 günlük tahminiyle ${tarih(w.start)} – ${tarih(w.end)} haftasında en az bir kar günü olasılığı ${pct(w.hp)}, normali ${pct(w.hbase)}.${o <= 0.9 ? " Hedefin güçlenmesi için bu oranın yükselmesi gerek." : ""}` }] : [];
+  $("senaryo").innerHTML = `<h2>${esc(H.ad)} senaryosu</h2>${degis ? `<p class="soft small" style="margin-bottom:12px">${esc(degis)}</p>` : ""}${satirlar([...H.satir, ...kars])}
+    <h2>Kar gösteren üyeler</h2><p class="soft small">Her günün çubuğu, o gün kar yağdıran üyelerin payı. Çizgi o günün normali. Güne dokun.</p><div class="dsvg" id="spay" style="aspect-ratio:360/140"></div><p class="soft small num" id="spoku" aria-live="polite"></p>
+    ${O ? `<details><summary><span>${R.hedef === "uzak" ? "15 günün en riskli dönemi" : "Uzaktaki hedef"}: ${esc(O.ad)}</span><span></span></summary>${satirlar(O.satir)}</details>` : ""}`;
+  if (!G.length) return;
+  let i = Math.max(0, G.findIndex((g) => g.date === (H.peak || H.start))), sec;
+  const ciz = () => { const g = G[i]; sec = DIYAGRAM.pay($("spay"), { gunler: G }, i, kisaT, "Gün gün kar gösteren üyelerin payı"); $("spoku").innerHTML = `<b style="color:var(--ink)">${esc(tarih(g.date))}: ${pct(g.p5)}</b>, normali ${pct(g.n5)}.`; };
+  kaydir("spay", (x) => { i = sec(x); ciz(); }); ciz();
+}
 function neden(A, B) {
   if (!A) { $("neden").innerHTML = ""; return; }
   const P = '<i class="a">+</i>', M = '<i class="e">−</i>', kalan = Math.max(0, A.why.length - 3) + Math.max(0, A.missing.length - 2);
@@ -325,6 +348,7 @@ function haftaAnaliz(L) {
   const iz = D.hist.filter((h) => h.hafta && h.hafta[w.start]).slice(0, 7).reverse().map((h) => `${tarih(h.date, { day: "numeric", month: "short" })} <b>${pct(h.hafta[w.start][0])}</b>`);
   $("hanaliz").innerHTML = `<h3>${esc(w.range)}: ${TAKIP[w.takip].toLocaleLowerCase("tr")}</h3><p style="margin-top:6px">${esc(w.label)}. Haftada en az bir kar günü olasılığı ${pct(w.hp)}, normali ${pct(w.hbase)}.</p>`
     + (w.desen.length ? `<h4>Modelin gördüğü desen</h4>` + w.desen.map((x) => `<div class="et">${im[x.d] || '<i class="o">·</i>'}<span><b>${metin(x.ad)} ${pct(x.p)}</b>${x.n != null ? `, olağanı ${pct(x.n)}` : ""} <span class="soft">(${esc(x.t)})</span></span></div>`).join("") : "")
+    + (D.snow.karar && D.snow.karar.hafta && D.snow.karar.hafta[w.start] ? `<h4>Kar gelen üyelerde bu hafta</h4>${satirlar(D.snow.karar.hafta[w.start])}` : "")
     + haftaSoguk(w)
     + `<h4>Neden bu hafta?</h4>` + madde(w.why, P) + madde(w.missing, M)
     + (k >= 0 ? `<h4>O haftanın haritası</h4><p>${esc(an[k].yorum.ozet)}. <span class="soft">Haritaya güven ${esc(an[k].yorum.guven)}.</span></p><button class="hgit" id="hgit">Haritasını aç</button>` : "")
@@ -363,9 +387,18 @@ function degisim() {
     + `</div><div class="eks dgeks num"><span>${esc(kisa(iso(a)))}</span><span>${esc(kisa(iso(b - 1)))}</span></div><p class="soft small" style="margin-top:8px">Solda raporun günü, ortada işaret ettiği dönem, sağda o dönemin en olası gününün kar olasılığı.</p>`;
 }
 const KOVA = [[0, 0.05, "%5'ten az"], [0.05, 0.15, "%5–15"], [0.15, 0.3, "%15–30"], [0.3, 0.5, "%30–50"], [0.5, 1.01, "%50 ve üstü"]], EN_AZ = 20;
+// Geçmiş iddialar: dönem bitti ve gözlem geldiyse tuttu / tutmadı
+function iddiaKarne(g) {
+  const L = [], gor = new Set(), son = g ? Object.keys(g).filter((d) => g[d] != null).sort().pop() : "";
+  for (const h of [...D.hist].sort((a, b) => (a.date < b.date ? -1 : 1))) for (const i of h.iddia || []) { const k = i.start + i.end; if (gor.has(k)) continue; gor.add(k);
+    const bit = son && i.end <= son, kar = bit && Object.keys(g).some((d) => d >= i.start && d <= i.end && g[d] >= 1); L.push({ ...i, h: h.date, s: bit ? (kar ? "tuttu" : "tutmadı") : "bekleniyor" }); }
+  const B = L.filter((x) => x.s !== "bekleniyor"), t = B.filter((x) => x.s === "tuttu").length;
+  $("iddia").innerHTML = L.length ? `<h2>İddialarım</h2><p class="soft small" style="margin-bottom:12px">${B.length ? `Sonuçlanan ${B.length} iddianın ${t} tanesi tuttu.` : "Henüz sonuçlanan iddia yok."} Söylediğim her tarih burada kalır.</p>` + L.reverse().slice(0, 12).map((x) => `<div class="zt num"><b>${esc(tarih(x.start, { day: "numeric", month: "short" }))} – ${esc(tarih(x.end, { day: "numeric", month: "short" }))}</b><span><b>${x.s === "tuttu" ? "Tuttu" : x.s === "tutmadı" ? "Tutmadı" : "Bekleniyor"}</b><br><span class="soft small">${esc(tarih(x.h))} raporunda söyledim; o vadede geçmiş isabet ${pct(x.isabet)}</span></span></div>`).join("") : "";
+}
 function karne() {
   const g = D.gozlem && D.gozlem.days, C = [];
   if (g) for (const h of D.hist) for (const [d, p] of Object.entries(h.p || {})) { const l = gunNo(d) - gunNo(h.date); if (l >= 1 && g[d] != null && h.base[d] != null) C.push({ d, l, p, n: h.base[d], o: g[d] >= 1 ? 1 : 0 }); }
+  iddiaKarne(g);
   const bas = "<h2>Tahmin karnesi</h2>", gunler = new Set(C.map((c) => c.d)).size;
   if (gunler < EN_AZ) { $("karne").innerHTML = bas + `<p>Söylediğim olasılıklar gerçekleşen karla karşılaştırılacak. Örneğin “%30” dediğim günlerin yaklaşık üçte birinde kar yağmış olmalı.</p><p class="soft" style="margin-top:8px">Şu an ${gunler} gün birikti; anlamlı bir karne için en az ${EN_AZ} gün gerekiyor. Gerçekleşen kar birkaç gün geriden gelir.</p>`; return; }
   const ort = (L, f) => L.reduce((t, c) => t + f(c), 0) / L.length;

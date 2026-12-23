@@ -5,7 +5,7 @@ import logging
 import math
 from datetime import date, datetime, timedelta
 
-from .analysis import blocking, candidate, commentary, explain, lagged, outbreak, polar, snow, systems
+from .analysis import blocking, candidate, commentary, explain, lagged, outbreak, polar, senaryo, snow, systems
 from .analysis.climatology import Climatology, load_era5_snow
 from .analysis.regime import RegimeModel
 from . import net
@@ -214,6 +214,8 @@ def build_report() -> dict:
         "errors": errors,
         "method": METHOD_NOTES,
     }
+    rep["karar"] = _safe(lambda: senaryo.build(today, lambda d: marine.outlook(sst["sst"], today, d), clim.base_rate,
+                                              lambda d: systems.week_factor(weeks, d)), "Karar ve senaryo", errors)
     rep["commentary"] = commentary.build(rep)
     return rep
 

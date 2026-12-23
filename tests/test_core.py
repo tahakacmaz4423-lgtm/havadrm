@@ -582,3 +582,46 @@ def test_gem_yariyi_paylasir_ve_ruzgarsiz_model_deniz_etkisini_bozmaz():
     assert abs(snow.combine_models(m, half="E")[d]["p_snow"] - 0.2) < 1e-9                 # GEM yoksa eskisi gibi yarı yarıya
     m.pop("G")
     assert abs(snow.combine_models(m, half="E")[d]["p_snow"] - 0.4) < 1e-9
+
+
+# --- karar ve senaryo -----------------------------------------------------------------
+
+def _senaryo_uye(today, n, gun, kar_uye, kar_gun):
+    from collections import defaultdict
+    out = defaultdict(dict)
+    for i in range(gun):
+        k = np.zeros(n)
+        if i in kar_gun:
+            k[:kar_uye] = 5.0
+        out[today + timedelta(i)] = {"kar": k, "t": np.where(k > 0, -9.0, 2.0), "tort": np.where(k > 0, -8.0, 3.0), "mm": np.full(n, 4.0), "yon": np.full(n, 40.0), "deniz": np.full(n, 12.0)}
+    return dict(out)
+
+
+def test_senaryo_uyelerin_bulustugu_tarihe_oynar():
+    from havadrm.analysis import senaryo
+    t = date(2026, 12, 23)
+    M = {"ecmwf": _senaryo_uye(t, 50, 15, 40, {3, 4}), "gfs": _senaryo_uye(t, 30, 34, 24, {3, 4})}
+    base = lambda d: 0.1
+    y = senaryo.sec(M, t, base, 1, 15, 3, 1.0)
+    r = senaryo.tarif(M, {}, y, t)
+    assert set(date(2026, 12, d) for d in (26, 27)) & set(y["g"]) and abs(y["pay"] - 0.8) < 1e-9 and r["uye"] == [64, 80]
+    assert r["yol"][0][0].startswith("kuzeydoğudan") and r["cm"][1] in (5.0, 10.0)
+    kd = senaryo.kademe(M, t, base)
+    k = senaryo.karar(r, None, kd)
+    assert k["baslik"].startswith("Kar geliyor") and k["hedef"] == "yakin" and kd[0]["s"] == "Kar var" and kd[2]["s"] == "Kar yok"
+
+
+def test_senaryo_yakinda_kar_yoksa_uzak_hedef_ve_oncu():
+    from havadrm.analysis import senaryo
+    t = date(2026, 12, 23)
+    M = {"gfs": _senaryo_uye(t, 30, 34, 12, {24, 25})}
+    u = senaryo.sec(M, t, lambda d: 0.1, 16, 33, 5, 0.6)
+    assert t + timedelta(24) in u["g"]
+    g = np.random.default_rng(0).normal(0, 20, (30, 34))
+    A = {"gfs": {r: {t + timedelta(i): g[:, i].copy() for i in range(34)} for r in senaryo.BOLGE}}
+    for i in range(12, 26):
+        A["gfs"]["iskandinavya"][t + timedelta(i)][:12] += 150          # kar gelen üyelerde önceden blok var
+    r = senaryo.tarif(M, A, u, t)
+    assert r["oncu"][0]["bolge"] == "iskandinavya" and r["oncu"][0]["kar"] > 0.9 > r["oncu"][0]["diger"]
+    k = senaryo.karar(senaryo.tarif(M, A, senaryo.sec(M, t, lambda d: 0.1, 1, 15, 3, 1.0), t), r, senaryo.kademe(M, t, lambda d: 0.1))
+    assert k["hedef"] == "uzak" and k["baslik"].startswith("Kar hedefim") and "1 Ocak gününe kadar kar beklemiyorum" in k["alt"]

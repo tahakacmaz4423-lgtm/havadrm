@@ -5,6 +5,7 @@ from datetime import date, datetime, timedelta
 import numpy as np
 
 from havadrm import report
+from havadrm.analysis import senaryo
 from havadrm.config import POINTS
 from havadrm.sources import ensemble, marine, mjo, seasonal, stratosphere, teleconnections
 
@@ -89,6 +90,7 @@ def test_build_report_offline(monkeypatch):
     monkeypatch.setattr(marine, "load", lambda: {"sst": 10.5, "source": "test"})
     monkeypatch.setattr(report, "load_era5_snow", lambda: clim.snow)
     monkeypatch.setattr(ensemble, "load", _fake_ensemble)
+    monkeypatch.setattr(senaryo, "_alan", lambda kod, n: {r: {today + timedelta(k): np.zeros(10) for k in range(n)} for r in senaryo.BOLGE})
     monkeypatch.setattr(seasonal, "load", lambda pts: {
         "weeks": [today + timedelta(days=7 * k) for k in range(7)],
         "data": {k: {v: [0.0] * 6 + [None] for v in seasonal.VARS} for k in ["merkez", *(p.key for p in pts)]}})
@@ -126,3 +128,7 @@ def test_build_report_offline(monkeypatch):
     assert w["start"] <= (today + timedelta(days=6)).isoformat() <= w["end"]
     assert "potansiyel görüyorum" in c["verdict"]
     assert len(c["paragraphs"]) >= 3 and c["watch"]
+    # karar: soğuk hava girişine oynanmalı ve net söylenmeli
+    k = rep["karar"]
+    assert k["hedef"] == "yakin" and k["baslik"].startswith("Kar") and k["yakin"]["satir"] and k["kademe"][0]["var"]
+    assert k["yakin"]["start"] <= (today + timedelta(days=7)).isoformat() and k["yakin"]["end"] >= (today + timedelta(days=4)).isoformat()
