@@ -18,8 +18,9 @@ import numpy as np
 from PIL import Image
 
 from . import net
-from .analysis import anomali, bant, diyagram, hourly, karne, nowcast, watch, yaklasan
-from .config import today_local
+from . import nobet
+from .analysis import anomali, bant, diyagram, hourly, karne, nowcast, uzman, watch, yaklasan
+from .config import simdi, today_local
 from .net import FetchError
 from .report import _nan_to_none, build_report
 from .sources import ensemble, florya, marine, metar
@@ -60,7 +61,7 @@ def radar_docs(errors: list[str]) -> dict[str, dict]:
         x = olcum.result()
     errors.extend(olcum_hata)
     if x:
-        docs["florya"] = {"generated": _iso(datetime.now(timezone.utc)), **x}
+        docs["florya"] = {"generated": _iso(simdi()), **x}
         d = docs.get("hourly", {}).get("districts", {}).get("florya")
         if d:
             hourly.olcume_yasla(d["rows"], x["sicaklik"], datetime.fromisoformat(x["t"]))
@@ -68,7 +69,7 @@ def radar_docs(errors: list[str]) -> dict[str, dict]:
 
 
 def _radar_docs(errors: list[str]) -> dict[str, dict]:
-    now = datetime.now(timezone.utc)
+    now = simdi()
     models: dict = {}
     try:
         models = src.open_meteo(src.DISTRICTS)
@@ -152,12 +153,8 @@ def _florya_radar(yer: dict, d: dict, now: datetime, frames: list, stack: np.nda
     return out
 
 
-def snow_docs(errors: list[str], gecmis: list[dict] = ()) -> dict[str, dict]:
-    rep = _nan_to_none(build_report())
-    errors.extend(rep["errors"])
-    if not any(d.get("ens") for d in rep["days"]):
-        errors.append("Kar raporu: hiçbir ensemble modeli alınamadı, eski rapor korunuyor.")
-        return {}
+def kar_belgesi(rep: dict) -> dict[str, dict]:
+    """Rapor → {snow: uygulamanın okuduğu belge, history: karne ve bildirim için saklanan özet}"""
     slim = ("date", "lead", "p", "p_ensemble", "base", "source", "confidence", "reasons", "p_heavy", "p_accum")
     days = []
     for d in rep["days"]:
@@ -182,9 +179,19 @@ def snow_docs(errors: list[str], gecmis: list[dict] = ()) -> dict[str, dict]:
     hist["iddia"] = [{"u": ad == "uzak", **{x: k[ad][x] for x in ("start", "end", "pay", "isabet")}} for ad in ("yakin", "uzak")
                      if ad in k and (ad == "uzak" or k[ad]["isabet"] >= .25)]
     hist["hafta"] = {w["start"]: [round(w["p"], 3), round(w["base"], 3)] for w in rep["weeks"]}
-    out = {"snow": doc, "history": hist}
+    return {"snow": doc, "history": hist}
+
+
+def snow_docs(errors: list[str], gecmis: list[dict] = ()) -> dict[str, dict]:
+    rep = _nan_to_none(build_report())
+    errors.extend(rep["errors"])
+    if not any(d.get("ens") for d in rep["days"]):
+        errors.append("Kar raporu: hiçbir ensemble modeli alınamadı, eski rapor korunuyor.")
+        return {}
+    out = kar_belgesi(rep)
+    hist = out["history"]
     try:                                                       # saatlik modelin karnesi: havalimanlarında ne dediğimiz saklanır
-        now, yer = datetime.now(timezone.utc), list(metar.HAVALIMANI.values())
+        now, yer = simdi(), list(metar.HAVALIMANI.values())
         atm = src.open_meteo(yer)
         hist["saat"] = {p.key: [[r["t"][:13], r["p"], r["pk"], r["sf"]] for r in hourly.build(atm.get(p.key, {}), now, None, None, 72, rep["sst"]["sst"])]
                         for p in yer}
@@ -205,6 +212,10 @@ def snow_docs(errors: list[str], gecmis: list[dict] = ()) -> dict[str, dict]:
         hist["soguk"] = {g["date"]: g["p5"] for g in out["diyagram"]["gunler"]}
     except (FetchError, KeyError, ValueError, OSError) as e:
         errors.append(f"Diyagram: {e}")
+    try:
+        out["snow"]["uzman"] = uzman.build(rep, out.get("anomali"), gecmis)
+    except (KeyError, ValueError, TypeError, IndexError) as e:
+        errors.append(f"Uzman tahmini: {e}")
     return out
 
 
@@ -217,6 +228,8 @@ def build(part: str, out: str, history: str | None = None) -> dict:
     """Belgeleri yazar; {files: [{path, file_path, bytes}], errors, partial, bildirim} döner.
 
     bildirim: telefona gönderilmeye değer değişiklik varsa metni, yoksa None (eksik raporda hep None).
+
+    nobet: 48 saat içinde kar bekleniyorsa radarın kendi kendine tazeleneceği aralık (havadrm/nobet.py), yoksa None.
 
     partial: kar raporunda ağır kaynakların çoğu eksik; daha yeni tarihli tam bir rapor varsa üzerine yazılmamalı.
     """
@@ -237,8 +250,16 @@ def build(part: str, out: str, history: str | None = None) -> dict:
             partial = sum(e.startswith(("Ensemble", "Bloklama", "Vorteks", "Soğuk hava", "Sistem deseni")) for e in errors) >= 3
             if "snow" in docs:
                 docs["snow"][1]["partial"] = partial
-        docs["status_" + name] = ("meta/" + name, {"generated": _iso(datetime.now(timezone.utc)), "errors": errors})
+        docs["status_" + name] = ("meta/" + name, {"generated": _iso(simdi()), "errors": errors})
         all_errors += errors
+    w = nobet.pencere(docs["hourly"][1] if "hourly" in docs else None, docs["snow"][1]["days"] if "snow" in docs else None, simdi())
+    if "hourly" in docs:
+        docs["hourly"][1]["nobet"] = w
+    if "snow" in docs:
+        docs["snow"][1]["nobet"] = w                           # radar tek başına tazelenince günlük olasılıktan gelen aralık kaybolmasın
+    if part != "radar" and w:
+        eski = json.loads((dst / "nobet.json").read_text()) if (dst / "nobet.json").exists() else {}
+        (dst / "nobet.json").write_text(json.dumps(eski | {"pencere": w}))
     manifest = []
     for k, (path, d) in docs.items():
         f = dst / f"{k}.json"
@@ -247,5 +268,5 @@ def build(part: str, out: str, history: str | None = None) -> dict:
     note = None
     if history and not partial and "history" in docs:
         note = karne.alert(docs["history"][1], gecmis)
-    return {"files": manifest, "errors": all_errors, "partial": partial, "bildirim": note,
+    return {"files": manifest, "errors": all_errors, "partial": partial, "bildirim": note, "nobet": w,
             "arsiv_hata": sorted(ensemble.ARSIV_HATA)}

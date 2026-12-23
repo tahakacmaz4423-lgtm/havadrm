@@ -19,6 +19,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
 
+from ..config import simdi
 from ..net import FetchError
 
 URL = "https://www.mgm.gov.tr/FTPDATA/uzal/radar/{kod}/{kod}{urun}{i}.jpg"
@@ -162,7 +163,7 @@ def load(now: datetime | None = None, kod: str = "ist") -> list[Frame]:
     with ThreadPoolExecutor(8) as ex:
         got = list(ex.map(lambda i: _get(i, kod), range(1, N_FRAMES + 1)))
     times = _frame_times([m for _, m in got])
-    now = now or datetime.now(timezone.utc)
+    now = now or simdi()
     age = (now - times[-1]).total_seconds() / 60
     if age > MAX_AGE_MIN:
         raise FetchError(f"MGM radarı güncel değil (son kare {age:.0f} dakika önce)")

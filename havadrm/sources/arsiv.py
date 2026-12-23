@@ -21,7 +21,7 @@ import httpx
 import numpy as np
 
 from .. import config, net
-from ..config import Point
+from ..config import Point, simdi
 from ..net import FetchError
 
 EC = "https://storage.googleapis.com/ecmwf-open-data"
@@ -223,7 +223,7 @@ def plan(model: str, rs: list[tuple[datetime, int]], start: datetime, end: datet
 # --- küp ------------------------------------------------------------------------------
 
 def _window(days: int, tz: str) -> tuple[datetime, datetime]:
-    a = datetime.combine(datetime.now(ZoneInfo(tz)).date(), datetime.min.time(), ZoneInfo(tz))
+    a = datetime.combine(simdi().astimezone(ZoneInfo(tz)).date(), datetime.min.time(), ZoneInfo(tz))
     return a.astimezone(timezone.utc), (a + timedelta(days=days)).astimezone(timezone.utc)
 
 
@@ -249,7 +249,7 @@ def cube(model: str) -> dict:
 def _build(model: str) -> dict:
     from ..analysis import anomali
     fields, _, days = MODELS[model]
-    now = datetime.now(timezone.utc)
+    now = simdi()
     start, _ = _window(days, config.TZ)
     start = min(start, start.replace(hour=0))          # UTC gününü kullanan vorteks için de yeter
     _, end = _window(days, config.TZ)
@@ -260,7 +260,7 @@ def _build(model: str) -> dict:
     pts = tuple(SNAP.get((model, p.lat, p.lon), (p.lat, p.lon)) for p in all_points())
     tag = f"{model}_{rs[0][0]:%Y%m%d%H}_{next((r for r, m in rs if m == 840), rs[0][0]):%Y%m%d%H}_{start:%Y%m%d}"
     globe = anomali.points()
-    today = datetime.now(ZoneInfo(config.TZ)).date()
+    today = config.today_local()
     wk = anomali.weeks(today)                          # iki modelde aynı haftalar; kapsanmayan hafta None
     path = net.CACHE_DIR / f"arsiv_{tag}_{len(pts)}h.npz"
     if path.exists():

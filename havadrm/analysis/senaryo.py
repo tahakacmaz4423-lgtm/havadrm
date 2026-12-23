@@ -25,6 +25,7 @@ ISABET = ((5, ((.6, .91), (.3, .51), (0, .05))), (9, ((.6, .83), (.3, .36), (0, 
           (GUN_VADESI, ((.6, .48), (.3, .29), (0, .10))), (99, ((.6, .42), (.3, .31), (0, .25))))
 # "kar yok" iddiasının geçmişte doğru çıkan payı: (ilk gün, son gün, üye payı < %15 iken, %15–30 iken)
 YOK = ((1, 5, .92, .58), (1, 9, .87, .53), (10, GUN_VADESI, .79, .67))
+KAT = 1.25                       # uzak dönem, normalinin bu katını geçmeden "hedef" sayılmaz
 AD = {"gfs": "GFS", "ecmwf": "ECMWF", "gem": "GEM"}
 KOD = {"gfs": GEFS, "ecmwf": ECMWF, "gem": GEM}
 # bölge: (noktalar, yüksekken ne denir, alçakken ne denir)
@@ -44,8 +45,9 @@ YON = (("kuzeydoğudan, Karadeniz üzerinden", 15, 80), ("kuzeyden, Kırım–Ka
 
 
 def isabet(lead: int, pay: float) -> float:
+    """Ölçülen üç basamağın ortaları arasında doğrusal: %32'lik pay, %58'lik payla aynı iddia sayılmasın."""
     tab = next(t for son, t in ISABET if lead <= son)
-    return next(h for alt, h in tab if pay >= alt)
+    return round(float(np.interp(pay, (.07, .45, .85), [h for _, h in tab[::-1]])), 3)
 
 
 def uyeler(pts: dict, sst) -> dict[date, dict]:
@@ -260,6 +262,11 @@ def kademe(M: dict, today: date, base) -> list[dict]:
     return out
 
 
+def guc(u: dict) -> str:
+    """Uzak tarihin gücü: "hedef" demek için üyeler normalin belirgin üstünde olmalı ve Avrupa modelinin haftalık tahmini karşı çıkmamalı."""
+    return "belirgin" if u["pay"] >= KAT * u["base"] and u.get("ec", 1.0) >= .95 else "zayıf"
+
+
 def karar(y: dict | None, u: dict | None, kd: list[dict]) -> dict:
     """Başlık: net bir cümle."""
     if y and y["isabet"] >= .25:
@@ -271,10 +278,20 @@ def karar(y: dict | None, u: dict | None, kd: list[dict]) -> dict:
     alt = f"{_tarih((date.fromisoformat(y['start']) + timedelta(yok[-1]['hi'] - y['lead'])).isoformat())} gününe kadar kar beklemiyorum. " if yok and y else ""
     bas = alt.strip(" .") or "Yakın günler için model verisi yok"
     if u:
-        bas = f"Kar hedefim {u['ad']}" if u["pay"] >= .5 * u["base"] else f"Güçlü hedef yok; en yakını {u['ad']}"
-        alt += f"Hedef uzak; bu mesafede tarihe oynayınca eski kışlarda 10 iddianın {round(10 * u['isabet'])} tanesi tuttu."
+        g = guc(u)
+        bas = f"Kar hedefim {u['ad']}" if g == "belirgin" else f"Zayıf aday: {u['ad']}"
+        alt += f"{u['ad']} arasında en az bir kar günü gösteren üyeler {pct(u['pay'])}, bu dönemin normali {pct(u['base'])}. "
+        alt += (f"Normalin üstünde, ama uzak: bu mesafede 10 iddianın {round(10 * u['isabet'])} tanesi tuttu." if g == "belirgin" else
+                "Avrupa modeli ise bu haftayı normalin altında görüyor; hedef saymıyorum, izliyorum." if u["pay"] >= KAT * u["base"] else
+                "Takvimden belirgin farkı yok; önümdeki en olası dönem bu, o yüzden izliyorum.")
     alt = alt.strip()
     return {"baslik": bas, "alt": alt, "hedef": "uzak" if u else "yakin"}
+
+
+def baska(gun: list[dict], y: dict) -> str:
+    """Seçilen pencere dışında, ilk 9 günde üyelerin çoğunun kar gösterdiği günler: başlık en güçlü dönemi seçer, bunlar gözden kaçmasın."""
+    g = [_tarih(x["date"]) for x in gun if 1 <= x["lead"] <= 9 and x["p5"] >= .6 and not y["start"] <= x["date"] <= y["end"]]
+    return f"Ayrıca kar beklediğim günler: {', '.join(g)}." if g else ""
 
 
 def build(today: date, sst, base, haftalik=lambda d: 1.0) -> dict:
@@ -300,6 +317,9 @@ def build(today: date, sst, base, haftalik=lambda d: 1.0) -> dict:
     for ad, w in (("yakin", y), ("uzak", u)):
         if w:
             r = tarif(M, A, w, today)
+            if ad == "uzak":
+                r["ec"] = round(float(np.mean([haftalik(d) for d in w["g"]])), 2)
+                r["guc"] = guc(r)
             out[ad] = {**r, "satir": metin(r, ad == "uzak")}
     gun = []
     for i in range(34):
@@ -321,4 +341,8 @@ def build(today: date, sst, base, haftalik=lambda d: 1.0) -> dict:
     kd = kademe(M, today, base)
     for r in out.values():
         r["ozet"] = _yalniz(r)
-    return {**karar(out.get("yakin"), out.get("uzak"), kd), **out, "kademe": kd, "hafta": hafta, "gunler": gun}
+    k = karar(out.get("yakin"), out.get("uzak"), kd)
+    if k["hedef"] == "yakin" and "yakin" in out:
+        k["ayrica"] = baska(gun, out["yakin"])
+        k["alt"] = f"{k['ayrica']} {k['alt']}".strip()
+    return {**k, **out, "kademe": kd, "hafta": hafta, "gunler": gun}

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -33,8 +33,14 @@ SEA_POINT = (41.60, 29.20)
 TZ = "Europe/Istanbul"
 
 
+def simdi() -> datetime:
+    """Şu an (UTC). HAVADRM_SIMDI ayarlıysa o an: geçmiş bir günü yeniden yaşatmak için (araclar/prova.py)."""
+    s = os.environ.get("HAVADRM_SIMDI")
+    return datetime.fromisoformat(s).astimezone(timezone.utc) if s else datetime.now(timezone.utc)
+
+
 def now_local() -> datetime:
-    return datetime.now(ZoneInfo(TZ))
+    return simdi().astimezone(ZoneInfo(TZ))
 
 
 def today_local() -> date:

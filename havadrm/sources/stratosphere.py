@@ -7,7 +7,7 @@ from datetime import date, datetime, timedelta, timezone
 import numpy as np
 
 from ..analysis.thermo import zonal_wind
-from ..config import Point, today_local
+from ..config import Point, simdi, today_local
 from ..net import FetchError, fetch_json
 from . import om
 
@@ -65,7 +65,7 @@ def daily_zonal_mean(payload: list[dict]) -> list[tuple[date, float]]:
 
 def _archive(past_days: int) -> list[tuple[date, float]]:
     """Açık arşivden günlük zonal ortalama; u bileşeni doğrudan okunur."""
-    t0 = datetime.combine(datetime.now(timezone.utc).date(), datetime.min.time(), timezone.utc)
+    t0 = datetime.combine(simdi().date(), datetime.min.time(), timezone.utc)
     t, a = om.series([("ncep_gfs025", "wind_u_component_10hPa")], [Point(str(x), "", LAT, x) for x in LONS],
                      t0 - timedelta(days=past_days), t0 + timedelta(days=16))[("ncep_gfs025", "wind_u_component_10hPa")]
     out = []
