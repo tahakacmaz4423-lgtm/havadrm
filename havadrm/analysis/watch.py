@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from datetime import date
 
+from ..config import sea_effect_t850
 from .commentary import _t, _tarih, pct
 
 STATES = ("tamam", "yaklaşıyor", "uzak", "veri yok")
@@ -99,13 +100,13 @@ def build(rep: dict) -> dict:
 
     c = _best(days, 0, 10, ens("p_cold"))
     ct = _best(days, 0, 10, ens("t850_min_mean"), high=False)
-    add("istanbul", "İstanbul üzeri (1500 m)", 41.01, 28.98, "0–3 gün önce", "850 hPa −5°C altı, üyelerin en az yarısında", c,
+    add("istanbul", "İstanbul üzeri (1500 m)", 41.01, 28.98, "0–3 gün önce", "850 hPa −8°C altı, üyelerin en az yarısında", c,
         _state(c and c[0], .25, .50), f"{f'En çok {pct(c[0])} ({_tarih(c[1])})' if c[0] >= .01 else 'Hiçbir üyede yok'}; en soğuk ortalama {_t(ct[0])}" if c else "Veri alınamadı",
         "Yağışın kar olarak inmesi için gereken soğuk.")
 
     e = _best(days, 0, 10, ens("p_sea_effect"))
     add("karadeniz", "Güneybatı Karadeniz", 42.2, 29.8, "Aynı gün",
-        (f"Su ile 850 hPa farkı 13°C'yi geçsin (850 hPa {_t(sst - 13)} altı) ve rüzgar kuzeydoğudan essin" if sst else "Deniz etkisi koşulu"), e,
+        (f"850 hPa {_t(sea_effect_t850(sst))} altına insin (bant için su ile fark 13°C, kar için −8°C) ve rüzgar kuzeydoğudan essin" if sst else "Deniz etkisi koşulu"), e,
         _state(e and e[0], .20, .40), (f"Su {sst:.0f}°C; " if sst else "") + (_olasi("deniz etkisi", e) if e else "veri alınamadı"),
         "Radarda Şile–Zonguldak açığından gelen bantları bu bölgede ara.")
 

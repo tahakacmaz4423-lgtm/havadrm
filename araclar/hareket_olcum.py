@@ -53,7 +53,7 @@ def main():
     for h, ix in HAFTA.items():
         m = ORTA[h]
         Y[h] = np.array([kar(s + timedelta(m - 3)) for s in S], float)
-        B[h] = np.array([np.mean([kar(date(y, 1, 1) + timedelta(dy(s + timedelta(m)) - 3 + k)) for y in range(1992, 2020) if abs(y - (s + timedelta(m)).year) > 0 for k in (-6, 0, 6)]) for s in S])
+        B[h] = np.array([np.mean([kar(date(y, 1, 1) + timedelta(dy(s + timedelta(m)) - 3 + k)) for y in range(1997, 2027) if abs(y - (s + timedelta(m)).year) > 0 for k in (-6, 0, 6)]) for s in S])
     for k, (f, terms) in IDX.items():
         g = lambda X: sum(w * np.mean([X[..., ij(a, o)[0], ij(a, o)[1]] for a, o in p], axis=0) for w, p in terms)
         gun = {y: g(O[f][y]) for y in O[f]}                                       # [gün] ham gösterge

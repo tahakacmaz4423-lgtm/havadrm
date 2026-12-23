@@ -44,7 +44,7 @@ Terminal raporu:
 python -m havadrm rapor
 ```
 
-ERA5 1991–2020 kar günü listesi `havadrm/data/era5_istanbul_snow.json` dosyasında hazır gelir; indirme gerekmez.
+ERA5 1991–2026 kar günü listesi `havadrm/data/era5_istanbul_snow.json` dosyasında hazır gelir; indirme gerekmez. `araclar/kar_kaydi.py` yeniler.
 
 ## Veri kaynakları
 
@@ -60,7 +60,7 @@ ERA5 1991–2020 kar günü listesi `havadrm/data/era5_istanbul_snow.json` dosya
 | Havalimanı gözlemi | METAR (IEM arşivi): LTBA, LTFJ, LTFM | Saatlik modelin karnesi, gerçekleşen kar |
 | Radar | MGM İstanbul (Çatalca) PPI ve MAX, MGM Balıkesir PPI, 6 dakikada bir | Yağış gözlemi, hareket takibi, 0–3 saat simülasyon, Karadeniz bandı, bulut tepesi |
 | Karadeniz SST | Open-Meteo Marine | Deniz etkili kar kriteri |
-| Klimatoloji | ERA5 1991–2020 (Open-Meteo arşivi) | Normal değer |
+| Klimatoloji | ERA5, son 30 kış (Open-Meteo arşivi) | Normal değer |
 | Polar vorteks geometrisi | ECMWF ENS 10 hPa (15 gün) + GEFS 50 hPa (35 gün) jeopotansiyel | Bölünme / kayma / SSW olasılığı |
 | Soğuk hava boşalması | Ensemble T850, 850 hPa rüzgarı, deniz seviyesi basıncı (Sibirya → Kırım/Balkan → Türkiye) | Sibirya atağı / kutup kaçağı, Türkiye'ye ulaşma olasılığı |
 | Bloklama | Ensemble 500 hPa jeopotansiyel, 10–60°D | Tibaldi–Molteni blok olasılığı |
@@ -94,9 +94,9 @@ sıcaklığının 1991–2020 normalinden sapmasını 2,5° dünya ızgarasında
 
 ## Uzun vadede Türkiye'ye sistem gelişini ne haber veriyor?
 
-1979–2025 NCEP/NCAR yeniden analizi ve 1991–2020 ERA5 kar günleriyle sınandı (`araclar/desen_egitim.py`):
+1979–2025 NCEP/NCAR yeniden analizi ve ERA5 kar günleriyle (desen: 1991–2020) sınandı (`araclar/desen_egitim.py`):
 
-- **Bölgesel basınç deseni** (`analysis/systems.py`): Türkiye–Balkan oluğu, Balkan soğuğu, Kuzey Denizi–Hazar farkı (NCP), Britanya–Norveç sırtı. Desen bilindiğinde günlük ve haftalık beceri normale göre +0.34 (kışlar dışarıda bırakılarak). Desenin kendisi ECMWF/GEFS üyelerinden ve 46 günlük ECMWF EC46'dan alınır. EC46 ağırlığı geçmiş tahminlerle sınanmadı.
+- **Bölgesel basınç deseni** (`analysis/systems.py`): Türkiye–Balkan oluğu, Balkan soğuğu, Kuzey Denizi–Hazar farkı (NCP), Britanya–Norveç sırtı. Desen bilindiğinde günlük ve haftalık beceri normale göre +0,35 ve +0,31 (kışlar dışarıda bırakılarak). Desenin kendisi ECMWF/GEFS üyelerinden ve 46 günlük ECMWF EC46'dan alınır. EC46 ağırlığı geçmiş tahminlerle sınanmadı.
 - **İskandinavya bloğu**: Türkiye 1–10 gün sonra 1,4°C soğur; kar günü 1–10 gün sonra 1,49, 10–20 gün sonra 1,37 kat.
 - **Kutup rüzgarının yavaşlaması**: AO 10–20 gün sonra düşer, ama Türkiye 20–40 gün sonra ortalama 1°C **ılık** geçer (kar günü 0,93 kat). Gösterilir, olasılığı değiştirmez.
 - **MJO**: faz 7–8'den 20–40 gün sonra kar günü 1,19 kat, faz 5–6'dan sonra 0,91 kat.
@@ -113,11 +113,24 @@ Uygulama her zaman bir **potansiyel tarih** verir (`analysis/candidate.py`): en 
    - fiziksel faz tanısı: 850 hPa ≤ −3°C ve yüzey ıslak termometre (Stull 2011) ≤ 1°C iken düşen yağış.
 
    Ayrıca şunlar hesaplanır:
-   - 850 hPa ≤ −5°C olasılığı,
+   - 850 hPa ≤ −8°C olasılığı,
    - yerde tutan kar (yüzey sıcaklığı ≤ 0.5°C),
    - 850 hPa rüzgar yönü,
-   - deniz etkili kar koşulu: SST − T850 ≥ 13°C, rüzgar KKB–DKD sektöründe ve ≥ 5 m/s, günde ≥ 6 saat.
-3. **Normal değer:** ERA5 1991–2020 mevsimsel kar günü oranı. AO/NAO/MJO çarpanları gösterilir ama olasılığı
+   - deniz etkili kar koşulu: SST − T850 ≥ 13°C ve 850 hPa ≤ −8°C, rüzgar KKB–DKD sektöründe ve ≥ 5 m/s, günde ≥ 6 saat.
+   "Yeterli soğuk" eşiği havalimanı gözlemleriyle ölçüldü (`araclar/esik_olcum.py`, 2005–2022, 34 654 yağışlı saat):
+
+   | 850 hPa | kar | karışık | yağmur |
+   |---|---|---|---|
+   | −9…−8 | %77 | %17 | %7 |
+   | −8…−7 | %36 | %28 | %36 |
+   | −7…−6 | %13 | %23 | %64 |
+   | −6…−5 | %5 | %11 | %84 |
+
+   Faz tanısındaki −3°C bu eşik değildir: ıslak termometre şartı sağlandığında −6…−5'te bile gözlemin %92'si kardı ve
+   −3'ü −8'e çekmek hatayı büyüttü (0,086 → 0,099).
+3. **Normal değer:** son 30 kışın ERA5 kar günü oranı, kış başına yaklaşık 8 gün. 1981–2026 kışlarında yalnız geçmişe bakılarak
+   sınandı (`araclar/kar_kaydi.py sina`): son 5–15 kışa bakmak ya da düşüş eğilimini uzatmak sonraki kışı daha kötü bildi.
+   Önceki sürümün kaydı (1991–2020) karnenin kullandığı kayıttan %12 fazla kar günü sayıyordu. AO/NAO/MJO çarpanları gösterilir ama olasılığı
    değiştirmez: 29 kışlık (3516 gün) kış-dışarıda-bırak doğrulamada taban orana göre beceri katmadılar
    (Brier beceri skoru −0.002, %95 GA −0.006…+0.003).
 4. **Birleştirme:** `p = w·ensemble + (1−w)·normal`.
@@ -152,7 +165,7 @@ Eşikler 2000–2019'un 257 eski tahmininden (`araclar/hareket_olcum.py`), sına
 
 | Mesafe | İşaret verilen düzen kuruldu (olağanı) | Kar |
 |---|---|---|
-| 8–14. gün | %33–51 (%14–20) | puan ≥ 6: %62, puan 0: %17 (normal %34); 4–5 puan karı artırmadı |
+| 8–14. gün | %33–51 (%14–20) | puan ≥ 6: %57, puan 0: %16 (normal %25); 4–5 puan sınavda karı artırmadı |
 | 15–21. gün | %20–37 (%14–19) | söylemiyor |
 | 22. günden sonra | ilk ölçümde seçilenler sınavda tutmadı | söylemiyor; yalnız izlenir |
 
@@ -234,7 +247,7 @@ Karadeniz bandının bulunması yalnız yapay bantlarla sınandı.
 
 `analysis/diyagram.py`: GFS (GEFS, 31 üye, 35 gün), ECMWF (50 üye, 15 gün) ve GEM (21 üye, 16 gün) üyelerinin İstanbul merkez noktasındaki
 850 hPa sıcaklığı ve 6 saatlik yağışı; `uygulama/diyagram.js` çizer. GFS ve ECMWF açık arşivden, GEM Open-Meteo topluluk API'sinden gelir.
-Soğuğu (günlük ortalama ≤ −5°C) gören üye payı, günün 1991–2020 olağanıyla (`data/t850_istanbul.json`, `araclar/diyagram_iklim.py`) kıyaslanır.
+Soğuğu (günlük ortalama ≤ −8°C) gören üye payı, günün 1991–2020 olağanıyla (`data/t850_istanbul.json`, `araclar/diyagram_iklim.py`) kıyaslanır.
 
 GEM'in İstanbul isabeti ölçüldü: son 95 günün ana koşularında 850 hPa sıcaklığında GFS'ten iyi, ECMWF ile başa baş (`araclar/gem_olcum.py`);
 2001–2016 kışlarında kar gününü GEFS'ten 1–3 gün önceden daha zayıf, 4–9 gün önceden en az onun kadar iyi bildi ve ikisinin ortalaması GEFS'ten iyi çıktı

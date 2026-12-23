@@ -7,12 +7,16 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from pathlib import Path
 
 import httpx
 import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from havadrm.analysis.climatology import load_era5_snow, son_kislar  # noqa: E402
 
 DATA = Path(__file__).resolve().parents[1] / "havadrm" / "data"
 BASE = "https://psl.noaa.gov/thredds/dodsC/Datasets/ncep.reanalysis.dailyavgs/"
@@ -75,6 +79,17 @@ def fit(X, y, off, lam=20.0):
     return b
 
 
+def guncel(n: int) -> np.ndarray:
+    """Son 30 kışta gün numarasına göre, ortasında o gün olan n günlük pencerede kar günü görülme oranı (±10 gün)."""
+    kis = son_kislar(load_era5_snow())
+    G = sorted(kis)
+    y = np.array([kis[d] for d in G], float)
+    if n > 1:
+        y = np.array([y[max(0, i - n // 2):i + n // 2 + 1].max() for i in range(len(y))])
+    doy = np.array([min(d.timetuple().tm_yday, 365) - 1 for d in G])
+    return np.array([y[np.abs((doy - k + 182) % 365 - 182) <= 10].mean() for k in range(365)])
+
+
 def main():
     jobs = [(y, k) for k in FIELDS for y in YEARS]
     with ThreadPoolExecutor(6) as ex:
@@ -119,7 +134,8 @@ def main():
         rec["intercept"] = round(float(b[0]), 4)
         for k, v in zip(specs, b[1:]):
             rec["index"][k]["coef"] = round(float(v), 4)
-        rec["base"] = [round(float(v), 4) for v in base_all]
+        # katsayılar 1991–2020'den, uygulanan normal son 30 kıştan
+        rec["base"] = [round(float(v), 4) for v in guncel(7 if name == "weekly" else 1)]
         rec["skill"] = round(float(1 - ((p - t) ** 2).sum() / ((base - t) ** 2).sum()), 3)
         rec["reliability"] = [[round(float(p[m].mean()), 3), round(float(t[m].mean()), 3), int(m.sum())]
                               for lo, hi in ((0, .05), (.05, .15), (.15, .3), (.3, .5), (.5, .7), (.7, 1.01))

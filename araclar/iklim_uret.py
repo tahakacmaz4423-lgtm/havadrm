@@ -67,38 +67,8 @@ def analysis(job):
     return m, d, {f: np.mean(v, axis=0) for f, v in out.items() if len(v) == 2}
 
 
-def main():
-    days = [date(2025, 12, 1) + timedelta(days=5 * i) for i in range(21)]
-    with ThreadPoolExecutor(3) as ex:
-        clim = dict(zip(F, ex.map(normal, F)))
-
-    def obs(job):
-        f, d = job
-        p, v, lev = F[f]
-        i = d.timetuple().tm_yday - 1
-        a = dap(f"ncep.reanalysis.dailyavgs/{p}.{d.year}.nc", v, f"[{i}:1:{i}]{lev}", 1)[0]
-        return (f, d), a - (273.15 if f == "t850" and a.mean() > 150 else 0)
-    with ThreadPoolExecutor(8) as ex:
-        ncep = dict(ex.map(obs, [(f, d) for f in F for d in days]))
-    with ThreadPoolExecutor(12) as ex:
-        an = list(ex.map(analysis, [(m, d) for m in arsiv.MODELS for d in days]))
-    # yüksek dağlarda deniz seviyesine indirgenmiş basınç ve yerin altında kalan 850 hPa anlamsızdır
-    yer = dap("ncep.reanalysis.derived/surface/pres.sfc.day.ltm.1991-2020.nc", "pres", "[15:1:15]", 1)[0]
-    save = {"dag": yer < 850}
-    print("dağ maskesi", float(save["dag"].mean().round(3)))
-    for f in F:
-        c = clim[f]
-        if f == "t850" and c[0].mean() > 150:
-            c[0] -= 273.15
-        s = np.abs(c).max(axis=(1, 2)) / 32000
-        save[f"normal_{f}"], save[f"olcek_{f}"] = np.rint(c / s[:, None, None]).astype("int16"), s
-        for m in arsiv.MODELS:
-            dif = [x[f].reshape(NLAT, NLON) - ncep[(f, d)] for mm, d, x in an if mm == m and f in x]
-            b = np.mean(dif, axis=0)
-            nh = slice(4, 29)
-            print(m, f, len(dif), "gün; ort fark", b[nh].mean().round(2), "|fark|", np.abs(b[nh]).mean().round(2),
-                  "günlük saçılma", np.std(dif, axis=0)[nh].mean().round(2), flush=True)
-            save[f"fark_{m}_{f}"] = b.astype("float16")
+def kat(save: dict) -> None:
+    """Göstergelerin karlı hafta katları; yalnız kar kaydı değişince: python araclar/iklim_uret.py kat"""
     # bölge göstergelerinin haftalık değişkenliği (desen_egitim.py ile aynı önbellek)
     from desen_egitim import YEARS, download
     fld = {}
@@ -133,8 +103,48 @@ def main():
     save["kat_ad"], save["kat"] = np.array(list(kat)), np.array(list(kat.values()))
     save["sd_ad"], save["sd"] = np.array(list(sd)), np.array(list(sd.values()))
     np.savez_compressed(anomali.DATA, **save)
+
+
+def main():
+    days = [date(2025, 12, 1) + timedelta(days=5 * i) for i in range(21)]
+    with ThreadPoolExecutor(3) as ex:
+        clim = dict(zip(F, ex.map(normal, F)))
+
+    def obs(job):
+        f, d = job
+        p, v, lev = F[f]
+        i = d.timetuple().tm_yday - 1
+        a = dap(f"ncep.reanalysis.dailyavgs/{p}.{d.year}.nc", v, f"[{i}:1:{i}]{lev}", 1)[0]
+        return (f, d), a - (273.15 if f == "t850" and a.mean() > 150 else 0)
+    with ThreadPoolExecutor(8) as ex:
+        ncep = dict(ex.map(obs, [(f, d) for f in F for d in days]))
+    with ThreadPoolExecutor(12) as ex:
+        an = list(ex.map(analysis, [(m, d) for m in arsiv.MODELS for d in days]))
+    # yüksek dağlarda deniz seviyesine indirgenmiş basınç ve yerin altında kalan 850 hPa anlamsızdır
+    yer = dap("ncep.reanalysis.derived/surface/pres.sfc.day.ltm.1991-2020.nc", "pres", "[15:1:15]", 1)[0]
+    save = {"dag": yer < 850}
+    print("dağ maskesi", float(save["dag"].mean().round(3)))
+    for f in F:
+        c = clim[f]
+        if f == "t850" and c[0].mean() > 150:
+            c[0] -= 273.15
+        s = np.abs(c).max(axis=(1, 2)) / 32000
+        save[f"normal_{f}"], save[f"olcek_{f}"] = np.rint(c / s[:, None, None]).astype("int16"), s
+        for m in arsiv.MODELS:
+            dif = [x[f].reshape(NLAT, NLON) - ncep[(f, d)] for mm, d, x in an if mm == m and f in x]
+            b = np.mean(dif, axis=0)
+            nh = slice(4, 29)
+            print(m, f, len(dif), "gün; ort fark", b[nh].mean().round(2), "|fark|", np.abs(b[nh]).mean().round(2),
+                  "günlük saçılma", np.std(dif, axis=0)[nh].mean().round(2), flush=True)
+            save[f"fark_{m}_{f}"] = b.astype("float16")
+    kat(save)
     print(anomali.DATA.stat().st_size)
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] == ["kat"]:
+        with np.load(anomali.DATA) as eski:
+            tum = {k: eski[k] for k in eski.files}
+        kat(tum)
+    else:
+        main()

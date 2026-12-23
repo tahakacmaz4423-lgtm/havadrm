@@ -1,7 +1,7 @@
 """Türkçe gerekçe üretimi."""
 from __future__ import annotations
 
-from ..config import POINTS, SEA_EFFECT_DT
+from ..config import POINTS, SEA_EFFECT_DT, T850_COLD, T850_MIXED, sea_effect_t850
 from .thermo import compass_tr
 
 POINT_NAMES = {p.key: p.name for p in POINTS}
@@ -40,12 +40,14 @@ def ensemble_reasons(e: dict, sst: float) -> list[dict]:
     r: list[dict] = []
     pc, t = e.get("p_cold", 0.0), e.get("t850_min_mean", 99.0)
     if pc >= 0.5:
-        r.append({"k": "+", "t": f"850 hPa sıcaklığı −5°C'nin altına inen üye oranı {pct(pc)} "
+        r.append({"k": "+", "t": f"850 hPa sıcaklığı −8°C'nin altına inen üye oranı {pct(pc)} "
                                f"(gün içi minimum ortalaması {_fmt_t(t)}); kıyıya kadar kar için yeterli soğuk hava."})
     elif pc >= 0.2:
-        r.append({"k": "~", "t": f"Soğuk hava sınırda: 850 hPa'da −5°C altına inen üye oranı {pct(pc)} "
+        r.append({"k": "~", "t": f"Soğuk hava sınırda: 850 hPa'da −8°C altına inen üye oranı {pct(pc)} "
                                f"(ortalama minimum {_fmt_t(t)}). Kar daha çok yüksek kesimlerde."})
-    elif t > -2:
+    elif T850_COLD < t <= T850_MIXED:
+        r.append({"k": "~", "t": f"850 hPa minimumu ortalama {_fmt_t(t)}: sınırda, yağış daha çok yağmur ya da karla karışık düşer."})
+    elif t > T850_MIXED:
         r.append({"k": "−", "t": f"850 hPa minimumu ortalama {_fmt_t(t)}: atmosfer kar için fazla ılık, yağış yağmur olarak düşer."})
 
     pp = e.get("p_precip", 0.0)
@@ -176,7 +178,7 @@ def signal_cards(tele: dict, mjo_now: dict | None, mjo_lifts: dict, vortex: dict
 
     cards.append({"key": "sst", "title": "Karadeniz yüzey sıcaklığı", "value": sst["sst"], "status": "bağlam",
                   "text": (f"SW Karadeniz {sst['sst']:.1f}°C ({sst['source']}). 850 hPa sıcaklığı "
-                           f"{sst['sst'] - SEA_EFFECT_DT:.1f}°C'nin altına inerse ve rüzgar kuzeydoğudan eserse "
+                           f"{_fmt_t(sea_effect_t850(sst['sst']))}'nin altına inerse ve rüzgar kuzeydoğudan eserse "
                            f"deniz etkili kar bantları oluşabilir.")})
     return cards
 

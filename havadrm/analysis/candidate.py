@@ -108,7 +108,7 @@ def _describe(lo: int, hi: int, peak: int, days: list[dict], comp: list[dict], w
 
     lead = days[lo]["lead"]
     if top("ens", "p_cold") < 0.5:
-        need.append("İstanbul üzerinde 850 hPa −5°C altına inen model üyesi oranı %50'yi geçmeli.")
+        need.append("İstanbul üzerinde 850 hPa −8°C altına inen model üyesi oranı %50'yi geçmeli.")
     if top("system", "p_trough") < 0.4:
         need.append("Türkiye üzerine oluk gelme olasılığı %40'ı geçmeli.")
     if gate < 0.35:

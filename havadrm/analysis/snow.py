@@ -44,7 +44,7 @@ def member_day_stats(times: list[datetime], data: dict[str, np.ndarray], sst) ->
     accum = np.where(t2 <= T2M_ACCUM, snow, 0.0)
     sea = None
     if wd850 is not None:
-        sea = ((sst - t850) >= SEA_EFFECT_DT) & in_sector(np.nan_to_num(wd850), SEA_EFFECT_DIR)
+        sea = ((sst - t850) >= SEA_EFFECT_DT) & (t850 <= T850_COLD) & in_sector(np.nan_to_num(wd850), SEA_EFFECT_DIR)
         if ws850 is not None:
             sea &= ws850 >= 5.0
 

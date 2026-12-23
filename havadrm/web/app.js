@@ -373,7 +373,7 @@ function t850Chart(rep) {
   const bandModel = names.find((n) => n.startsWith("ECMWF")) || names[0];
   const band = days.filter((d) => d.ens.models[bandModel]).map((d) => ({ date: d.date, lo: d.ens.models[bandModel].t850_q[0], hi: d.ens.models[bandModel].t850_q[4] }));
   legend($("t850-legend"), [...series.map((s) => ({ type: "line", color: s.color, label: s.name })), { color: css("--band"), label: `${bandModel} %10–90` }, { type: "line", dash: true, color: css("--text-secondary"), label: "Kar eşiği −5°C" }]);
-  lineChart(el, { xDates: days.map((d) => d.date), yLabel: "850 hPa sıcaklık", height: 220, series, bands: [{ name: `${bandModel} %10–90`, fill: css("--band"), pts: band }], refs: [{ v: -5, label: "−5°C" }] });
+  lineChart(el, { xDates: days.map((d) => d.date), yLabel: "850 hPa sıcaklık", height: 220, series, bands: [{ name: `${bandModel} %10–90`, fill: css("--band"), pts: band }], refs: [{ v: -8, label: "−8°C" }] });
 }
 
 // ---------------- MJO faz diyagramı ----------------

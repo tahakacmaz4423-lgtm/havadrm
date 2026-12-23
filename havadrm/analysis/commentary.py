@@ -10,6 +10,8 @@ from __future__ import annotations
 import math
 from datetime import date
 
+from ..config import T850_COLD, T850_MIXED, sea_effect_t850
+
 RATIO_MIN = 1.5
 P_MIN = 0.12
 STRONG = 0.50
@@ -140,7 +142,7 @@ def _window_text(w: dict, days_by: dict, comp_by: dict) -> dict:
 
     var, yok = [], []
     if cold >= 0.4:
-        var.append(f"yeterli soğuk hava (üyelerin {pct(cold)} kadarında 850 hPa ≤ −5°C ya da Türkiye'ye soğuk giriş)")
+        var.append(f"yeterli soğuk hava (üyelerin {pct(cold)} kadarında 850 hPa ≤ −8°C ya da Türkiye'ye soğuk giriş)")
     else:
         yok.append(f"soğuk hava zayıf (en fazla {pct(cold)})")
     if gate >= 0.25:
@@ -182,10 +184,10 @@ def _period_text(name: str, ds: list[dict]) -> str | None:
     blk = max((_g(d.get("block"), "p_block") for d in ds), default=0.0)
     parts = [f"En yüksek kar olasılığı {pct(_g(best, 'p'))} ({_tarih(best['date'])}, klimatoloji {pct(_g(best, 'base'))})."]
     if t850 is not None and t850 < 90:
-        if t850 <= -5:
+        if t850 <= T850_COLD:
             parts.append(f"850 hPa'da kar için yeterli soğuk hava giren günler var (en düşük ortalama {_t(t850)}).")
-        elif t850 <= -2:
-            parts.append(f"Soğuk hava sınırda kalıyor (850 hPa en düşük ortalama {_t(t850)}); kar ancak yüksek kesimlerde.")
+        elif t850 <= T850_MIXED:
+            parts.append(f"Soğuk hava sınırda kalıyor (850 hPa en düşük ortalama {_t(t850)}); yağış daha çok yağmur ya da karla karışık, kar ancak yüksek kesimlerde.")
         else:
             parts.append(f"Atmosfer kar için ılık (850 hPa en düşük ortalama {_t(t850)}).")
     if blk >= 0.3:
@@ -240,10 +242,10 @@ def _watch(days: list[dict], signals: list[dict], windows: list[dict], sst: floa
         out.append("AO pozitif: GEFS AO tahmininin negatife dönmesi, Batı Avrupa'ya soğuk iner; Türkiye için yetmez, asıl işaret İskandinavya bloğudur.")
     if windows:
         w = windows[0]
-        out.append(f"{_aralik(w['start'], w['end'])} penceresi için: ECMWF ve GEFS'in yakınsaması, 850 hPa ≤ −5°C üye oranının "
+        out.append(f"{_aralik(w['start'], w['end'])} penceresi için: ECMWF ve GEFS'in yakınsaması, 850 hPa ≤ −8°C üye oranının "
                    "%50'yi geçmesi ve yağış sinyalinin güçlenmesi gerekiyor.")
     if sst is not None:
-        out.append(f"Karadeniz suyu {sst:.0f}°C: kuzeydoğulu akışta 850 hPa sıcaklığı {_t(sst - 13)} altına inerse "
+        out.append(f"Karadeniz suyu {sst:.0f}°C: kuzeydoğulu akışta 850 hPa sıcaklığı {_t(sea_effect_t850(sst))} altına inerse "
                    "Şile–Arnavutköy hattında deniz etkili kar beklenir.")
     return out
 

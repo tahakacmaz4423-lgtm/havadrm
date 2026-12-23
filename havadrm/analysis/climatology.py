@@ -1,4 +1,7 @@
-"""ERA5 (1991–2020) İstanbul kar günü klimatolojisi ve teleconnection koşullu olasılık çarpanları.
+"""ERA5 İstanbul kar günü klimatolojisi ve teleconnection koşullu olasılık çarpanları.
+
+Normal, son 30 kışın (araclar/kar_kaydi.py ile kurulan kayıt; karneyle aynı kaynak) kar günü oranıdır. 1981–2026 kışlarında
+yalnız geçmişe bakılarak sınandı: son 5–15 kışa bakmak ya da eğilimi uzatmak sonraki kışı daha kötü bildi.
 
 Olay tanımı (ensemble analiziyle aynı): İstanbul noktalarından herhangi birinde günlük kar ≥ 1 cm.
 Çarpan (lift) = gözlenen kar günü / mevsimsel taban orandan beklenen kar günü, Bayes büzülmesiyle.
@@ -18,6 +21,7 @@ from ..net import fetch_json
 ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive"
 SNOW_EVENT_CM = 1.0
 SHRINK = 15.0  # büzülme için sanal beklenen olay sayısı
+KIS = 30       # normalin dayandığı kış sayısı
 WINDOW = 15    # taban oran yumuşatma yarı genişliği (gün)
 
 AO_BINS = [(-99, -1.5, "≤ −1.5"), (-1.5, -0.5, "−1.5 … −0.5"), (-0.5, 0.5, "nötr (−0.5 … 0.5)"),
@@ -75,24 +79,36 @@ APPROX_MJO_LIFT = {"1": 1.0, "2": 0.85, "3": 0.8, "4": 0.85, "5": 1.0, "6": 1.25
                    "zayif": 1.0}
 
 
+def son_kislar(snow: dict[date, bool], n: int = KIS) -> dict[date, bool]:
+    """Kaydın son n kışı (Temmuz–Haziran)."""
+    son = max(snow)
+    kis = son.year + (son.month > 6)
+    return {d: s for d, s in snow.items() if d.year + (d.month > 6) > kis - n}
+
+
+def _oran(snow: dict[date, bool]) -> np.ndarray:
+    counts, totals, base = np.zeros(366), np.zeros(366), np.zeros(366)
+    for d, s in snow.items():
+        k = _doy(d)
+        counts[k] += s
+        totals[k] += 1
+    for k in range(1, 366):
+        idx = [((k - 1 + j) % 365) + 1 for j in range(-WINDOW, WINDOW + 1)]
+        n = totals[idx].sum()
+        base[k] = counts[idx].sum() / n if n else 0.0
+    return base
+
+
 class Climatology:
     def __init__(self, snow: dict[date, bool]):
         self.snow = snow
         self.approximate = not snow
-        self.source = "ERA5 1991–2020 (Open-Meteo arşivi)" if snow else "Yaklaşık (ERA5 indirilemedi; literatür tabanlı)"
-        base = np.zeros(366)
+        self.source = "ERA5 (Open-Meteo arşivi), son 30 kış" if snow else "Yaklaşık (ERA5 indirilemedi; literatür tabanlı)"
         if snow:
-            counts = np.zeros(366)
-            totals = np.zeros(366)
-            for d, s in snow.items():
-                k = _doy(d)
-                counts[k] += s
-                totals[k] += 1
-            for k in range(1, 366):
-                idx = [((k - 1 + j) % 365) + 1 for j in range(-WINDOW, WINDOW + 1)]
-                n = totals[idx].sum()
-                base[k] = counts[idx].sum() / n if n else 0.0
+            self._hep = _oran(snow)                         # çarpanlar bütün kayıttan ölçülür, kendi normaliyle kıyaslanır
+            base = _oran(son_kislar(snow))
         else:
+            base = np.zeros(366)
             raw = np.zeros(366)
             for k in range(1, 366):
                 raw[k] = APPROX_MONTHLY[(date(2001, 1, 1) + timedelta(days=k - 1)).month]
@@ -100,6 +116,7 @@ class Climatology:
                 idx = [((k - 1 + j) % 365) + 1 for j in range(-WINDOW, WINDOW + 1)]
                 base[k] = raw[idx].mean()
         self._base = base
+        self._hep = self._hep if snow else base
         self.years = len({d.year for d in snow})
 
     def base_rate(self, d: date) -> float:
@@ -116,7 +133,7 @@ class Climatology:
             t = d + timedelta(days=lag)
             if t in self.snow:
                 obs += self.snow[t]
-                exp += self.base_rate(t)
+                exp += self._hep[_doy(t)]
                 n += 1
         lift = (obs + SHRINK) / (exp + SHRINK) if n else 1.0
         return lift, n, obs
@@ -152,7 +169,7 @@ class Climatology:
                     t = d + timedelta(days=lag)
                     if t in self.snow:
                         obs += self.snow[t]
-                        exp += self.base_rate(t)
+                        exp += self._hep[_doy(t)]
             lift = (obs / len(MJO_LAGS) + SHRINK) / (exp / len(MJO_LAGS) + SHRINK) if days else 1.0
             out[key] = {"lift": lift, "n": len(days), "events": int(round(obs / len(MJO_LAGS)))}
         return out

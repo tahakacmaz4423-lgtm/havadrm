@@ -7,7 +7,7 @@ Ensemble üyeleriyle, kaynak → kapı → hedef zinciri izlenir:
       Sibirya yüksek basıncının batı uzantısıyla birlikteyse "Sibirya atağı".
     - Kuzey / Balkan kapısı (Romanya–Bulgaristan, 44.5°K 26°D): Skandinavya/Polonya üzerinden inen K/KB akış,
       Arktik kökenli "kutup kaçağı"nın Trakya'ya giriş yolu.
-  Hedef: İstanbul (T850 ≤ −6°C) veya Ankara (T850 ≤ −12°C), kapı olayından 0–2 gün sonra.
+  Hedef: İstanbul (T850 ≤ −8°C) veya Ankara (T850 ≤ −12°C), kapı olayından 0–2 gün sonra.
 Sibirya yüksek basıncı: merkez (50°K 95°D) ve batı uzantısı (50°K 50°D) deniz seviyesi basıncı.
 """
 from __future__ import annotations
@@ -17,7 +17,7 @@ from datetime import date, timedelta
 
 import numpy as np
 
-from ..config import Point
+from ..config import T850_COLD, Point
 from .thermo import in_sector, vector_mean_direction
 from ..sources import ensemble
 
@@ -40,7 +40,7 @@ NE_T850 = -10.0
 NE_SECTOR = (330.0, 100.0)   # K → D
 NW_T850 = -8.0
 NW_SECTOR = (290.0, 40.0)    # KB → KD
-IST_T850 = -6.0
+IST_T850 = T850_COLD
 ANK_T850 = -12.0
 SH_WEST_STRONG = 1035.0
 REACH_DAYS = 2

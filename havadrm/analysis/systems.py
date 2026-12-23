@@ -4,8 +4,8 @@ Model yağışına değil, uzun vadede daha iyi tahmin edilen büyük ölçekli 
   oluk     Türkiye–Balkan üzerinde 500 hPa oluğu (yağışlı sistem)          sırt     Britanya–Norveç sırtı
   ncp      Kuzey Denizi–Hazar farkı (artı: Türkiye'ye kuzeyli akış)        balkan   Balkanlarda 850 hPa soğuğu
   rusya    Batı Rusya'da soğuk hava deposu                                poyraz   Ukrayna–Türkiye basınç farkı
-Katsayılar araclar/desen_egitim.py ile 1991–2020'den öğrenildi (data/desen.json); her kış dışarıda bırakılarak
-sınandığında, desen doğru bilindiğinde normale göre beceri günlükte ve haftalıkta ≈ +0.34'tür.
+Katsayılar araclar/desen_egitim.py ile 1991–2020'den öğrenildi, uygulanan normal son 30 kıştır (data/desen.json); her kış dışarıda bırakılarak
+sınandığında, desen doğru bilindiğinde normale göre beceri günlükte +0.35, haftalıkta +0.31'dir.
 """
 from __future__ import annotations
 

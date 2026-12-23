@@ -890,3 +890,21 @@ def test_nobet_dongusu_beklerken_radar_indirmez_haberde_biter(tmp_path, monkeypa
     n = len(cagri)
     r = nobet.tut(str(tmp_path), 105)
     assert len(cagri) - n >= 6 and r["bildirim"] is None and r["surdur"]                # aynı yağış için ikinci haber yok, radar tazelenmeye devam eder
+
+
+def test_normal_son_30_kis_ve_soguk_esigi():
+    """Normal yalnız son 30 kıştan gelir; −8 kar, −5 yağmur sayılır."""
+    from havadrm import config
+    from havadrm.analysis import explain, systems
+    from havadrm.analysis.climatology import Climatology, load_era5_snow, son_kislar
+    kar = load_era5_snow()
+    kis = son_kislar(kar)
+    assert min(kis) == date(max(kar).year - 30, 7, 1) and max(kis) == max(kar)
+    c = Climatology(kar)
+    assert 7 < c.winter_days_per_season() < 10
+    eski = Climatology({**{d: False for d in kis}, **{d: True for d in kar if d not in kis and d.month == 1}})
+    assert eski.base_rate(date(2027, 1, 15)) == 0                      # 30 kıştan eskisi normale girmez
+    assert .15 < systems.week_base(date(2027, 1, 11)) < .33
+    assert config.T850_COLD == -8
+    metin = lambda t, p: " ".join(x["t"] for x in explain.ensemble_reasons({"p_cold": p, "t850_min_mean": t, "p_precip": .5}, 10))
+    assert "yağmur olarak düşer" in metin(-5, 0) and "karla karışık" in metin(-7, .1) and "yeterli soğuk" in metin(-10, .9)

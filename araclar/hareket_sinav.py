@@ -84,7 +84,7 @@ def sina():
     ham = lambda k, d: sum(w * np.mean([N[T["isaret"][k]["alan"]][d][ij(a, o)] for a, o in p]) for w, p in T["isaret"][k]["terim"])
     snow = json.loads((Path(__file__).resolve().parents[1] / "havadrm/data/era5_istanbul_snow.json").read_text())["snow_days"]
     snow = set(snow)
-    normal = lambda d: np.mean([any(str(date(y, 1, 1) + timedelta(H._doy(d) + j + k)) in snow for k in range(-3, 4)) for y in range(1992, 2020) for j in (-6, 0, 6)])
+    normal = lambda d: np.mean([any(str(date(y, 1, 1) + timedelta(H._doy(d) + j + k)) in snow for k in range(-3, 4)) for y in range(1997, 2027) if y != d.year for j in (-6, 0, 6)])
     r = {}
     for i, s in enumerate(S):
         if np.isnan(A[i]).mean() > .1:
