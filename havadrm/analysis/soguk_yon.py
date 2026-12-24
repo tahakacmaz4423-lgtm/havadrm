@@ -19,15 +19,16 @@ IZ_LO = np.arange(0, 360, 5)                                     # uygulamaya gi
 KES = 0.75
 YONELIYOR, UZAK = 1.3, 0.6                                       # olağanın katı
 AZ_UYE = 5
+OK_VADESI = 17       # gün; bundan sonra soğuğun doğuda mı batıda mı olacağı geçmişte yazı tura tuttu, yol çizilmez
 # ad, yönelme hali, enlemler, boylamlar, etiketin yeri
 BOLGE = (("Balkanlar ve Marmara", "Balkanlar ve Marmara'ya", (40, 45), (20, 30), (42.5, 24)),
-         ("Ukrayna", "Ukrayna'ya", (50, 55), (30, 40), (51, 34)),
+         ("Ukrayna", "Ukrayna'ya", (50,), (30, 40), (50, 34)),
          ("Hazar çevresi", "Hazar çevresine", (40, 45, 50), (50,), (46, 50)),
          ("Doğu Akdeniz", "Doğu Akdeniz'e", (30, 35), (30, 40), (34, 34)),
          ("Orta Avrupa", "Orta Avrupa'ya", (45, 50, 55), (10, 20), (50, 15)),
-         ("İtalya", "İtalya'ya", (35, 40), (10,), (39, 11)),
+         ("İtalya", "İtalya'ya", (40, 45), (10,), (42.5, 12)),
          ("Batı Avrupa", "Batı Avrupa'ya", (45, 50, 55), (350, 0), (49, 0)),
-         ("İspanya", "İspanya'ya", (35, 40), (350, 0), (39, -5)),
+         ("İspanya", "İspanya'ya", (40,), (350, 0), (40, -4)),
          ("İskandinavya", "İskandinavya'ya", (60, 65, 70), (10, 20, 30), (64, 18)))
 
 
@@ -70,15 +71,18 @@ def hafta(t850: dict[str, np.ndarray], msl: dict[str, np.ndarray], n_t: np.ndarr
     soguk = {m: np.einsum("mij,rij->mr", a[:, j][:, :, i], w) <= -KES * c["sd_bolge"] for m, a in t850.items()}
     pay = np.mean([s.mean(axis=0) for s in soguk.values()], axis=0)
     kat = pay / np.maximum(np.mean([_olagan("bolge", m, vade) for m in t850], axis=0), 0.08)
+    kat = np.round(kat, 2)
     sd = _boylam(c["sd_alan"])
     alan = np.mean([(a[:, j][:, :, i5] <= -KES * sd).mean(axis=0) for a in t850.values()], axis=0)
     alan = alan / np.maximum(_boylam(np.mean([_olagan("alan", m, vade) for m in t850], axis=0)), 0.08)
     N, bolge, ok = sum(len(s) for s in soguk.values()), [], []
-    ilk = set(np.argsort(-kat, kind="stable")[:2].tolist())       # olağandan seyrek de olsa soğuğun en çok gittiği iki yer gösterilir
     for r, b in enumerate(BOLGE):
         n = int(sum(s[:, r].sum() for s in soguk.values()))
-        bolge.append([n, round(float(pay[r]), 2), round(float(kat[r]), 1)])
-        if (kat[r] < YONELIYOR and r not in ilk) or n < AZ_UYE:
+        bolge.append([n, round(float(pay[r]), 2), round(float(kat[r]), 2)])
+        if kat[r] < YONELIYOR or n < AZ_UYE:
+            continue
+        if vade > OK_VADESI:
+            ok.append([r, []])
             continue
         # soğuğun girdiği üyelerin ortak havası: yol, onların ortalama akışından geriye izlenir
         T = n_t + np.concatenate([t850[m][s[:, r]] for m, s in soguk.items()]).mean(axis=0)

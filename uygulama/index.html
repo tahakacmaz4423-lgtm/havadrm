@@ -184,7 +184,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 .ind{display:none;gap:10px;margin-top:14px}.indvar .ind{display:flex}.ind button{flex:1;min-height:48px;padding:0 12px;border:0;border-radius:14px;background:var(--surf);color:var(--mavi);font-size:16px;font-weight:700}.ic.ind{margin-top:0;padding-bottom:18px}.ic.ind button{background:rgb(255 255 255/.16);color:#fff}
 #gorsel img{display:block;width:100%;height:auto;margin:12px 0;border-radius:12px;-webkit-touch-callout:default}#gorsel button{width:100%;min-height:48px;border:0;border-radius:14px;background:var(--dolgu);color:#fff;font-weight:700}
 .nd{display:block;margin-top:7px}.nd .hr2{padding:1px 8px}
-.yt{width:100%;border-collapse:separate;border-spacing:3px;font-size:14px;table-layout:fixed}.yt th{font-weight:500;text-align:left;font-size:13px}.yt th:first-child{width:31%}.yt thead th:not(:first-child){text-align:center;color:var(--soft)}.yt thead th[data-s]{color:var(--ink);font-weight:700}.yt td{text-align:center;padding:9px 0;border-radius:7px;background:var(--hz2,rgba(128,128,128,.1))}.yt td[data-k="1"]{background:#8db9ee;color:#0d1b2e;font-weight:700}.yt td[data-k="2"]{background:#1f5fc0;color:#fff;font-weight:700}.yt .biz th{font-weight:700}
+@media(max-width:350px){#agor button{padding-inline:0;font-size:14px}}.yt{width:100%;border-collapse:separate;border-spacing:3px;font-size:14px;table-layout:fixed}.yt th{font-weight:500;text-align:left;font-size:13px}.yt th:first-child{width:31%}.yt thead th:not(:first-child){text-align:center;color:var(--soft)}.yt thead th[data-s]{color:var(--ink);font-weight:700}.yt td{text-align:center;padding:9px 0;border-radius:7px;background:var(--hz2,rgba(128,128,128,.1))}.yt td[data-k="1"]{background:#8db9ee;color:#0d1b2e;font-weight:700}.yt td[data-k="2"]{background:#1f5fc0;color:#fff;font-weight:700}.yt .biz th{font-weight:700}.yt td small{display:block;font-size:13px;font-weight:500;line-height:1.1}.yk[data-e] i::before{background:repeating-linear-gradient(135deg,var(--dolgu) 0 4px,transparent 4px 7px)}
 .hr2.uz{background:none;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--hz)}.soluk{width:100%;font-weight:500;color:var(--soft)}
 .yk{display:grid;grid-template-columns:86px minmax(0,1fr) 78px;gap:10px;align-items:center;font-size:15px;min-height:34px}.yk i{height:12px;border-radius:6px;background:var(--surf);position:relative}.yk i::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--p);border-radius:6px;background:var(--dolgu)}.yk i::after{content:"";position:absolute;top:-4px;bottom:-4px;left:var(--n);width:3px;margin-left:-1px;border-radius:2px;background:var(--ink)}.yk b{text-align:right}.yk[data-s] span{font-weight:800}
 .nv{padding-top:14px;font-size:15px;line-height:1.42}.nv h4{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:16px;font-weight:700;margin:0 0 3px}
@@ -325,14 +325,14 @@ nav a[aria-current]{color:var(--ink)}nav a[aria-current] span{background:var(--d
   <h2>Hafta hafta hava haritası</h2>
   <div class="bolum hs num" id="ahafta" role="group" aria-label="Hafta"></div>
   <div class="hukum" id="ahukum" aria-live="polite"></div>
-  <p class="soft small" style="margin-top:16px">Nedeni dört haritada; yeşil ne kadar çoksa o kadar iyi. Birine dokun:</p>
+  <p class="soft small" style="margin-top:16px" id="akac"></p>
   <div class="hk" id="akat" role="group" aria-label="Harita"></div>
   <p id="aozet" role="heading" aria-level="3" aria-live="polite"></p>
   <p id="aalt" style="margin-top:4px"></p>
   <div class="map amap" id="amap"><canvas id="acan" role="img"></canvas><svg id="asvg" viewBox="0 0 360 320" aria-hidden="true"></svg></div>
   <div class="alej small" id="alej"></div>
   <p class="soft small" id="aoku" aria-live="polite" style="margin-top:12px"></p>
-  <div class="ind"><button type="button" data-n="hafta">Haritayı indir</button><button type="button" data-n="dort">Dördünü indir</button></div>
+  <div class="ind"><button type="button" data-n="hafta">Haritayı indir</button><button type="button" data-n="dort" id="dortb">Dördünü indir</button></div>
   <div class="bolum" id="agor" role="group" aria-label="Görünüm"><button data-g="yakin">Yakından</button><button data-g="avrupa">Atlantik dahil</button><button data-g="dunya">Tüm dünya</button></div>
   <div id="akm"></div>
   <h2 id="aybas"></h2>

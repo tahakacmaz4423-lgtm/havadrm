@@ -18,7 +18,7 @@ EKSEN_SAPMA = 25.0               # m; eksen boyunca normalden sapma en az bu kad
 EKSEN_BOY = 5                    # enlem satırı (≥ 10°)
 RUZGAR = 3.0                     # m/s; altında "belirgin akış yok"
 
-ADLAR = (("Y", (25, 52, -50, 2), "Azor yükseği"), ("Y", (38, 68, 62, 125), "Sibirya yükseği"), ("Y", (54, 72, 5, 50), "İskandinavya yükseği"),
+ADLAR = (("Y", (25, 52, -48, -9), "Azor yükseği"), ("Y", (38, 68, 62, 125), "Sibirya yükseği"), ("Y", (54, 72, 5, 50), "İskandinavya yükseği"),
          ("A", (50, 72, -50, -5), "İzlanda alçağı"), ("A", (30, 46, 5, 38), "Akdeniz alçağı"), ("A", (40, 62, 150, 225), "Aleut alçağı"))
 YERLER = (("Orta Avrupa", 49, 13), ("Balkanlar", 43.5, 21), ("Baltık", 57, 22), ("İskandinavya", 64, 16), ("Batı Rusya", 56, 40), ("Ukrayna", 49, 32),
           ("Karadeniz'in kuzeydoğusu", 47, 42), ("Kafkasya", 42.5, 45), ("Hazar", 42, 52), ("Sibirya'nın batısı", 56, 60), ("Karadeniz", 43.3, 34),

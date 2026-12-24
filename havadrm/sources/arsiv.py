@@ -47,6 +47,7 @@ GE_STEP = {"t850": (6, 12), "t2": (6, 12), "rh": (6, 12), "tp": (6, 6), "cs": (6
 MODELS = {"ecmwf_ifs025": (EC_FIELD, EC_STEP, 15), "gfs05": (GE_FIELD, GE_STEP, 35)}
 SNAP = {("ecmwf_ifs025", 41.17, 29.61): (41.0, 29.5)}   # Şile'nin en yakın hücresi denizdir; kara hücresi kullanılır
 GLOBAL = ("z500", "msl", "t850")   # haftalık dünya haritası için bütün ızgarası da okunan alanlar
+HAFTALIK = GLOBAL + ("tmin",)       # saklananlar; tmin: haftanın en soğuk gününün 850 hPa sıcaklığı
 ACCUM = ("tp", "sf", "cs")          # dönem değeri: (önceki an, an] aralığına aittir
 
 
@@ -277,13 +278,13 @@ def _build(model: str) -> dict:
     globe = anomali.points()
     today = config.today_local()
     wk = anomali.weeks(today)                          # iki modelde aynı haftalar; kapsanmayan hafta None
-    path = net.CACHE_DIR / f"arsiv_{tag}_{len(pts)}h.npz"
+    path = net.CACHE_DIR / f"arsiv_{tag}_{len(pts)}s.npz"
     if path.exists():
         try:
             with np.load(path) as z:
                 out = {f: (z[f + "_t"], z[f + "_d"], z[f]) for f in fields}
                 out[WEEKS] = (wk, {f: [([date.fromisoformat(x) for x in z[f"h_{f}_{i}_g"]], z[f"h_{f}_{i}"]) if f"h_{f}_{i}" in z else None
-                                       for i in range(len(wk))] for f in GLOBAL})
+                                       for i in range(len(wk))] for f in HAFTALIK})
             return out
         except (BadZipFile, EOFError, OSError, KeyError, ValueError):      # yarım kalmış dosya: sil, yeniden indir
             path.unlink(missing_ok=True)
@@ -329,8 +330,9 @@ def _build(model: str) -> dict:
         _, r, s, _ = pl[f][j]
         return np.stack([got.get((f, m, r, s), np.concatenate([nan, void]))[len(pts):] for m in members])
     hafta = {}
-    for f in GLOBAL:
-        rows = anomali.member_weeks(out[f][0], lambda j, f=f: snap(f, j), wk)
+    for f in HAFTALIK:
+        k = "t850" if f == "tmin" else f
+        rows = anomali.member_weeks(out[k][0], lambda j, k=k: snap(k, j), wk, f == "tmin")
         hafta[f] = [x or None for x in rows]
     ortak_uyeler(hafta)
     net.CACHE_DIR.mkdir(parents=True, exist_ok=True)
@@ -339,8 +341,8 @@ def _build(model: str) -> dict:
     yarim = path.with_name("yarim_" + path.name)               # yazarken kesilirse eksik dosya önbellek sanılmasın
     np.savez_compressed(yarim, **{f: x[2] for f, x in out.items()}, **{f + "_t": x[0] for f, x in out.items()},
                         **{f + "_d": x[1] for f, x in out.items()},
-                        **{f"h_{f}_{i}": x[1] for f in GLOBAL for i, x in enumerate(hafta[f]) if x},
-                        **{f"h_{f}_{i}_g": [d.isoformat() for d in x[0]] for f in GLOBAL for i, x in enumerate(hafta[f]) if x})
+                        **{f"h_{f}_{i}": x[1] for f in HAFTALIK for i, x in enumerate(hafta[f]) if x},
+                        **{f"h_{f}_{i}_g": [d.isoformat() for d in x[0]] for f in HAFTALIK for i, x in enumerate(hafta[f]) if x})
     os.replace(yarim, path)
     out[WEEKS] = (wk, hafta)
     return out

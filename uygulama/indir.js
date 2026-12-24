@@ -58,9 +58,9 @@ const INDIR = (() => {
     Y += 50; x.font = yazi(600, 30); x.fillStyle = soft; x.fillText("İstanbul kar takibi", P, Y); x.textAlign = "right"; x.fillText(o.alt || "", G - P, Y); Y += 44;
     const s = document.createElement("canvas"); s.width = G; s.height = Math.ceil(Y); s.getContext("2d").drawImage(c, 0, 0); return s;
   }
-  // dört kart yan yana: iki sütun
+  // kartlar iki sütun: dört ya da iki kart
   function birlestir(L) {
-    const h = [0, 2].map((i) => Math.max(L[i].height, L[i + 1].height)), c = document.createElement("canvas"); c.width = 2 * G; c.height = h[0] + h[1]; const x = c.getContext("2d"); x.fillStyle = getComputedStyle(document.body).backgroundColor; x.fillRect(0, 0, c.width, c.height);
+    const h = [0, 2].map((i) => Math.max(0, ...L.slice(i, i + 2).map((k) => k.height))), c = document.createElement("canvas"); c.width = 2 * G; c.height = h[0] + h[1]; const x = c.getContext("2d"); x.fillStyle = getComputedStyle(document.body).backgroundColor; x.fillRect(0, 0, c.width, c.height);
     L.forEach((k, i) => x.drawImage(k, (i % 2) * G, i > 1 ? h[0] : 0)); return c;
   }
   const png = (c) => new Promise((r, x) => c.toBlob((b) => (b ? r(b) : x(new Error("png"))), "image/png"));
