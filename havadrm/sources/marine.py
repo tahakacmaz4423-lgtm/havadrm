@@ -45,9 +45,9 @@ def load() -> dict:
             v = [v for t, v in zip(x["hourly"]["time"], x["hourly"]["sea_surface_temperature"]) if t <= simdi and v is not None]
             return float(np.mean(v)) if v else None
         T = [ort(x) for x in (data if isinstance(data, list) else [data])]
-        if T[0] is not None:
+        if T and T[0] is not None:
             yol = [t for t in T[1:] if t is not None]
             return {"sst": T[0], "yol": round(float(np.mean(yol)), 1) if yol else None, "source": "Open-Meteo Marine (son 3 gün)"}
-    except (FetchError, KeyError, ValueError, TypeError):
+    except (FetchError, LookupError, ValueError, TypeError, AttributeError):
         pass
-    return {"sst": climatology(today_local()), "source": "Klimatoloji (yaklaşık)"}
+    return {"sst": climatology(today_local()), "yedek": True, "source": "Klimatoloji (yaklaşık)"}

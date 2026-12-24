@@ -109,16 +109,19 @@ def read_history(path: str) -> list[dict]:
 
 
 def read_sessiz(path: str) -> list[dict]:
-    """Uygulamanın history/sessiz belgesine yazdığı susturulmuş dönemler: [{s, e}]. Bozuk kayıt yok sayılır."""
+    """Uygulamanın history/sessiz belgesine yazdığı susturulmuş dönemler: [{s, e, id}]; id: sistem takibindeki kimlik. Bozuk kayıt yok sayılır."""
     out = []
     for line in Path(path).read_text().splitlines():
         try:
             rec = json.loads(line)
             if rec.get("id") == "sessiz":
-                out = [{"s": date.fromisoformat(x["s"]).isoformat(), "e": date.fromisoformat(x["e"]).isoformat()} for x in rec["data"]["L"]]
+                out = [{"s": date.fromisoformat(x["s"]).isoformat(), "e": date.fromisoformat(x["e"]).isoformat(), "id": x.get("id")} for x in rec["data"]["L"]]
         except (ValueError, KeyError, TypeError, AttributeError):
             continue
     return out
+
+
+HAFTA_P = .45                                          # haftada en az bir kar günü; normali %25–33
 
 
 def _peak(h: dict) -> dict | None:
@@ -126,15 +129,24 @@ def _peak(h: dict) -> dict | None:
     return a if a.get("p") is not None and a.get("peak") else None
 
 
-def alert(new: dict, history: list[dict]) -> str | None:
-    """Yeni rapor önceki rapora göre haber vermeye değer mi? Değerse bildirim metni (≤ 200 karakter)."""
+def alert(new: dict, history: list[dict], sessiz: list[dict] = ()) -> str | None:
+    """Yeni rapor önceki rapora göre haber vermeye değer mi? Değerse bildirim metni (≤ 200 karakter).
+
+    Uzak hafta kendi haftalık değerleriyle anlatılır (günün yüzdesi haftanınmış gibi yazılmaz) ve önceki raporda aynı haftayla kıyaslanır."""
     a = _peak(new)
     if not a:
         return None
     old = max((h for h in history if h["generated"] < new["generated"]), key=lambda h: h["generated"], default=None)
+    if a.get("hafta"):
+        p, n, was = a.get("hp"), a.get("hbase"), ((old or {}).get("hafta") or {}).get(a["start"], [None])[0]
+        gun = lambda x: (min(date.fromisoformat(a["end"]), date.fromisoformat(x["e"])) - max(date.fromisoformat(a["start"]), date.fromisoformat(x["s"]))).days + 1
+        if None in (p, n, was) or p < HAFTA_P or p < 1.3 * n or was >= HAFTA_P or any(gun(x) >= 4 for x in sessiz):
+            return None
+        return f"Uzakta kar ihtimali arttı: {_aralik(a['start'], a['end'])} haftasında en az bir kar günü olasılığı {pct(was)} → {pct(p)} (normali {pct(n)})."
     r, p, today = _aralik(a["start"], a["end"]), a["p"], date.fromisoformat(new["date"])
     lead = (date.fromisoformat(a["peak"]) - today).days
     o = _peak(old) if old else None
+    o = None if o and o.get("hafta") else o              # haftalık aday günlük adayla kıyaslanmaz
     was = old["p"].get(a["peak"]) if old else None      # aynı günün önceki raporda aldığı değer
     if p >= 0.30 and (was is None or was < 0.30):
         return f"Kar potansiyeli güçlendi: {r}, olasılık {pct(p)} (normali {pct(a['base'])})."

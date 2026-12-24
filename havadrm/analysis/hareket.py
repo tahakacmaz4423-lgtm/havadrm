@@ -261,7 +261,8 @@ def haber(yeni: dict | None, gecmis: list[dict], sessiz: list[dict] = (), takip:
     Önceki raporun koşusu bugünküyle aynıysa o rapor ikinci kanıt sayılmaz, daha eskisine bakılır.
     takip: sistem takibi kaydı. Aynı sistem hafta sınırını aşıp öteki haftaya kaydıysa önceki puanı ondan okunur, haberi ikinci kez verilmez;
     haber verilince kayda işlenir.
-    sessiz: [{s, e}] kullanıcının Takip sayfasında susturduğu dönemler; en az 4 günü bunlardan birine düşen haftanın haberi verilmez."""
+    sessiz: [{s, e, id}] kullanıcının Takip sayfasında susturduğu dönemler; en az 4 günü bunlardan birine düşen haftanın ya da aynı sistemin haberi verilmez
+    (uygulamadaki `susar` ile aynı kural)."""
     G = sorted(gecmis, key=lambda h: h.get("date", ""))
     once = [h.get("hareket") or {} for h in G]
     ayri = [h.get("hareket") or {} for h in G if not h.get("kosu") or h["kosu"] < (yeni or {}).get("kosu", "9")]
@@ -276,7 +277,8 @@ def haber(yeni: dict | None, gecmis: list[dict], sessiz: list[dict] = (), takip:
         if any(len(o.get(w["start"], [])) > 1 and o[w["start"]][1] for o in once):
             continue
         ortak = lambda x: (min(date.fromisoformat(w["end"]), date.fromisoformat(x["e"])) - max(date.fromisoformat(w["start"]), date.fromisoformat(x["s"]))).days + 1
-        if any(ortak(x) >= 4 for x in sessiz):
+        ayni = lambda x: o and x.get("id") == o.get("id", -1) and abs((date.fromisoformat(x["s"]) - date.fromisoformat(w["start"])).days) <= 14
+        if any(ortak(x) >= 4 or ayni(x) for x in sessiz):
             continue
         w["haber"] = True
         if o:

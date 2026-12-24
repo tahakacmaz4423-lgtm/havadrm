@@ -105,17 +105,20 @@ def guncelle(kayit: dict | None, run: date, P: list[dict]) -> dict:
 
 
 def sonucla(S: dict, kar: dict[str, float]) -> dict:
-    """Dönemi geçmiş sistemlere gerçekleşen karı yazar. Son aralık ve ilk söylenen aralık ayrı puanlanır; eksik gözlemde sonuç yazılmaz."""
+    """Dönemi geçmiş sistemlere gerçekleşen karı yazar. Son aralık ve ilk söylenen aralık ayrı puanlanır; kar görülmediyse eksik gözlemde sonuç yazılmaz.
+    kar: {gün: cm}; bir havalimanında en az 3 saat kar yağan gün de 1 sayılır (`app_data`)."""
     gunler = lambda c: [str(g(c) + timedelta(i)) for i in range(-3, 4)]
 
     def bak(c):
         G = gunler(c)
-        return None if any(kar.get(d) is None for d in G) else max(kar[d] for d in G) >= 1
+        if any((kar.get(d) or 0) >= 1 for d in G):                     # olumlu kanıt tek başına yeter
+            return True
+        return None if any(kar.get(d) is None for d in G) else False
     for o in S["olay"]:
         if o["durum"] != "açık" and "kar" not in o and (x := bak(o["orta"])) is not None and (y := bak(o["ilk"])) is not None:
             o["kar"], o["kar_ilk"] = x, y
             if x:                                                      # komşu iki dönem aynı kar gününü paylaşıyorsa olay bir kez sayılır
-                o["kar_gun"] = [d for d in gunler(o["orta"]) if kar[d] >= 1]
+                o["kar_gun"] = [d for d in gunler(o["orta"]) if (kar.get(d) or 0) >= 1]
     T = [o for o in S["olay"] if o.get("kar_gun")]
     for o in T:
         es = [x for x in T if x is not o and set(x["kar_gun"]) & set(o["kar_gun"])]
