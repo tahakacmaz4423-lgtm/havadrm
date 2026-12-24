@@ -81,15 +81,15 @@ Görselin içindeki yazılar için Figtree gömülüdür (`figtree-*.woff2`, SIL
 `analysis/anomali.py`, bugünden başlayan 5 haftanın (Pazartesi–Pazar) 500 hPa yüksekliği, deniz seviyesi basıncı ve 850 hPa
 sıcaklığının 1991–2020 normalinden sapmasını 2,5° ızgarada (90° K – 30° G) ve normalin kendisini 5° ızgarada verir (yaklaşık 180 KB).
 
-- **Dört harita, her biri tek soru:** *Kar soğuğu* (850 hPa'nın gerçek sıcaklığı dört bölge; −8°'nin İstanbul'a en kısa uzaklığı, `ANOMALI.uzak`, ve olağanı), *Normalden farkı* (850 hPa sapması; soluk renk üyelerin uzlaşmadığını gösterir), *Sırt ve oluk* (500 hPa'da İstanbul'un olağan yüksekliğindeki çizginin bu haftaki ve olağan yeri; arası mavi oluk, turuncu sırt), *Basınç* (gerçek basınç, adlı merkezler).
-- **İyi, kötü:** hafta hükmü `yorum.yon`, sırt ve oluk "Türkiye ve Balkanlar" maddesi, basınç merkezlerin geçmiş kar çarpanlarının çarpımıdır (≥1,2 iyi, ≤0,8 kötü). Kar soğuğu uzaklığı olağanın 0,6 katına inince kötü olmaktan çıkar, İstanbul'a varınca iyidir; sıcaklık −2° iyi, +1° kötü. Bu iki kartın eşikleri okuma kolaylığı içindir, geçmişle ölçülmedi.
+- **Dört harita, her biri tek soru:** *Kar soğuğu* (haftanın **en soğuk gününün** 850 hPa sıcaklığı, üyelerin ortancası, dört bölge; −8°'nin İstanbul'a en kısa uzaklığı, `ANOMALI.uzak`, ve olağanı), *Normalden farkı* (850 hPa sapması; soluk renk üyelerin uzlaşmadığını gösterir), *Sırt ve oluk* (500 hPa'da İstanbul'un olağan yüksekliğindeki çizginin bu haftaki ve olağan yeri; arası mavi oluk, turuncu sırt), *Basınç* (gerçek basınç, adlı merkezler).
+- **İyi, kötü:** hafta hükmü `yorum.yon`, sırt ve oluk "Türkiye ve Balkanlar" maddesi, basınç merkezlerin geçmiş kar çarpanlarının çarpımıdır (≥1,2 iyi, ≤0,8 kötü). Kar soğuğu, İstanbul'da haftanın en az bir günü ≤ −8 °C olan üyelerin payıdır (`soguk`; olağanı `araclar/soguk_gun_uret.py`): yarısı ya da olağanın 1,3 katı (en az %20) iyi, olağanın 0,6 katı ve altı kötü. Haftalık ortalamaya bakılmaz: 1991–2020 kışlarında en az bir günü −8° olan haftaların yalnız %8'inde ortalama da −8°'ye inmişti. Desen lehte ama kar soğuğu kötüyse (ya da tersi) hafta "ne iyi ne kötü"dür. Sıcaklık −2° iyi, +1° kötü; bu eşikler okuma kolaylığı içindir, geçmişle ölçülmedi.
 - **Renk:** mavi soğuk, kırmızı ve turuncu ılık; yeşil ve kırmızı etiket kar için iyi ve kötü (yanında hep ✓ ya da ✕ ve yazı).
 - **Katmanlar** (`analysis/akis.py`): eksenler haftalık ortalama gerçek alanın her enlemdeki tepe ve çukurlarından bulunur; normalden en az 25 m sapmayan eksen çizilmez. Oklar 850 hPa jeostrofik ortalama akışı izler, bir hava parçasının gerçek yolu değildir.
 
 - **Tahmin:** kar raporunun zaten indirdiği ECMWF (50 üye, tam kapsadığı ilk haftalar) ve GEFS (31 üye, 35 gün) alanları; ek indirme yoktur. ECMWF üyeleri bitince yer basıncına ECMWF 46 günlük tahmini de yarı ağırlıkla katılır.
 - **Normal:** `havadrm/data/iklim.npz` (NCEP/NCAR günlük normalleri, 3 harmonik). Modellerin NCEP'ten kendi seviye farkı 2025–26 kışının analizlerinden ölçülüp çıkarılır. `python araclar/iklim_uret.py` yeniden üretir.
 - **Yorum:** her bölge göstergesinde, haftalık doğal oynamanın yarısını aşan üyelerin payı ölçülür (rastgele haftada yaklaşık %31). %45 ve üstü eğilim, %60 ve üstü belirgin sayılır. İstanbul satırı, üyelerin oluk/sırt ve soğuk/ılık durumunun 1991–2020'deki karlı hafta oranına dayanır.
-- **Uzak hafta:** ortası 14 günden uzak haftalarda harita *eğilim haritasıdır* (`ANOMALI.erken`): yalnız üyelerin en az dörtte üçünün aynı yönü gösterdiği yerler boyanır; hava yolu, basınç merkezi, derece ve −8° uzaklığı çizilmez. Dayanağı `araclar/harita_olcum.py` (2020–2025, 66 GEFS tahmini, Avrupa–Atlantik):
+- **Uzak hafta:** ortası 11 günden uzak haftalarda (`KAR_VADESI`) harita *eğilim haritasıdır* (`ANOMALI.erken`). 17 güne kadar *Soğuğun yönü* ile *Sırt ve oluk* eğilimi gösterilir (2020–2025'te sırt %85, oluk %82 doğru), sonrasında yalnız *Soğuğun yönü* kalır (sırt %66–72, oluk %60). Yalnız üyelerin en az dörtte üçünün aynı yönü gösterdiği yerler boyanır; hava yolu, basınç merkezi, derece ve −8° uzaklığı çizilmez. Dayanağı `araclar/harita_olcum.py` (2020–2025, 66 GEFS tahmini, Avrupa–Atlantik):
 
   | Gün | Desen uyumu (z500 / t850 / basınç) | Ters çıkan | Güçlü sinyalde yön tutan |
   |---|---|---|---|
@@ -104,11 +104,11 @@ sıcaklığının 1991–2020 normalinden sapmasını 2,5° ızgarada (90° K �
 
   | Gün | "Olağandan sık" (≥1,3 kat) denen yer | "Uzak duruyor" (≤0,6 kat) denen yer |
   |---|---|---|
-  | 11–17 | olağanın 2,0 katı sık soğudu | 0,5 katı |
-  | 18–24 | 1,35 katı (%80 aralık 1,0–1,7) | 0,6 katı |
-  | 25–31 | 1,3 katı (1,0–1,55) | 0,75 katı |
+  | 11–17 | olağanın 2,1 katı sık soğudu | 0,5 katı |
+  | 18–24 | 1,3 katı | 0,7 katı |
+  | 25–31 | 1,0 katı: bilgi yok | 0,8 katı |
 
-  Üyelerin payı olasılık değildir: en yüksek paylar gerçekleşenin yaklaşık iki katıdır. 1–10. günler ayrıca sınanmadı.
+  18. günden sonra ok çizilmez ve tek ton mavi kullanılır: soğuğun doğuda mı batıda mı olacağı 11–17. günde %74–76, 18–24. günde %50 doğru çıktı. 30K'nin güneyi boyanmaz. Üyelerin payı olasılık değildir: en yüksek paylar gerçekleşenin yaklaşık iki katıdır. 1–10. günler ayrıca sınanmadı.
 - **Güven:** Avrupa–Atlantik'te üyelerin işarette uzlaşma oranı (%85 yüksek, %70 orta, altı düşük). Haritada üyelerin %75'ten azının uzlaştığı yer soluktur.
 - **Sınırlar:** Isınma nedeniyle sapmalar hafifçe artıya kayıktır. Yüksek dağlarda (yer basıncı 850 hPa altı) basınç ve sıcaklık gösterilmez.
 

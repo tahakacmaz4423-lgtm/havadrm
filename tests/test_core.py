@@ -492,6 +492,7 @@ def test_soguk_yon_bolgeyi_ve_yolu_bulur():
     r = sy.hafta({"gfs05": t}, {"gfs05": p}, n["t850"], n["msl"], 21)
     assert r["n"] == 20 and r["b"][0][0] == 12 and r["b"][0][2] >= sy.YONELIYOR and r["b"][7][0] == 0
     assert 0 in [k for k, _ in r["ok"]] and 7 not in [k for k, _ in r["ok"]]
+    assert not any(yol for _, yol in r["ok"])                    # 17. günden sonra ok çizilmez
     bos = sy.hafta({"gfs05": t * 0}, {"gfs05": p * 0}, n["t850"], n["msl"], 21)
     assert not bos["ok"] and all(b[0] == 0 for b in bos["b"])
 
@@ -511,6 +512,27 @@ def test_anomali_haftalik_ortalama_ve_eksik():
     wk = [(date(2026, 12, 28), date(2027, 1, 3)), (date(2027, 1, 4), date(2027, 1, 10))]
     r = anomali.member_weeks(t, lambda j: np.full((2, 3), float(j)), wk)
     assert len(r[0][0]) == 6 and np.allclose(r[0][1], 5.5) and r[1] is None
+    m = anomali.member_weeks(t, lambda j: np.full((2, 3), float(j)), wk, en_az=True)
+    assert len(m[0][0]) == 6 and np.allclose(m[0][1], 0.5)                       # ilk günün ortalaması
+
+
+def test_kar_sogugu_haftanin_en_soguk_gunune_bakar():
+    import base64
+    from havadrm.analysis import anomali
+    today = date(2026, 12, 28)
+    wk = anomali.weeks(today)
+    g = [[a + timedelta(days=i) for i in range(7)] for a, _ in wk]
+    an = {f: [{"gfs05": np.random.default_rng(3).normal(0, 1, (20, *anomali.SHAPE))} for _ in wk] for f in anomali.FIELDS}
+    n, olagan = anomali.en_soguk(g[0])
+    assert 0.1 < olagan < 0.35 and -5 < (n - anomali.normal("t850", g[0]).mean(axis=0))[20, 12] < -2.5       # Aralık–Ocak, 40K 30D
+    an["tmin"] = [{"gfs05": np.repeat(anomali.en_soguk(x)[0][None], 20, 0)} for x in g]
+    an["tmin"][0]["gfs05"][:14] = -10.0                     # 14 üyede bir gün −10°; haftalık ortalama normaline yakın
+    an["model_gun"] = [{"gfs05": x} for x in g]
+    d = anomali.document(an, wk, {}, today)["weeks"]
+    assert d[0]["soguk"] == {"p": 0.7, "olagan": round(olagan, 3), "uye": 20, "gun": [7, 7]} and d[1]["soguk"]["p"] == 0
+    assert "tmin" in d[0]["alan"] and [w["erken"] for w in d] == [False, False, True, True, True][:len(d)] and "tmin" not in d[-1]["alan"]
+    v = np.frombuffer(base64.b64decode(d[0]["alan"]["tmin"]["d"]), "int8").reshape(37, 144)[20, 12] * anomali.SCALE["tmin"]
+    assert abs(n[20, 12] + v + 10) < 0.2                    # ortanca üye −10°
 
 
 def test_anomali_yorumu_esiklere_dayanir():

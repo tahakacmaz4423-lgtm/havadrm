@@ -22,18 +22,19 @@ from ..net import FetchError
 from . import akis, soguk_yon
 
 DATA = Path(__file__).resolve().parents[1] / "data" / "iklim.npz"
+SOGUK_GUN = DATA.with_name("soguk_gun.npz")           # haftanın en soğuk gününün olağanı (araclar/soguk_gun_uret.py)
 FIELDS = ("z500", "msl", "t850")
 LATS = np.arange(90, -60.1, -2.5)
 LONS = np.arange(0, 360, 2.5)
 SHAPE = (len(LATS), len(LONS))
-SCALE = {"z500": 4.0, "msl": 0.3, "t850": 0.2}     # belgede bir birimin karşılığı: m, hPa, °C
+SCALE = {"z500": 4.0, "msl": 0.3, "t850": 0.2, "tmin": 0.25}     # belgede bir birimin karşılığı: m, hPa, °C
 YOK = -128                                         # belgede değersiz nokta (yüksek dağ)
 ESIK = 0.5                                         # sd; üye bazında "sapma var" sayılan sınır
-KAR_VADESI = 14      # gün; GEFS'in 2000–2019 eski tahminlerinde haftalık kar becerisi bundan sonra sıfıra iniyor
+KAR_VADESI = 11      # gün, hafta ortası. 11–17. günlerde desen uyumu 0,5'e, −8° uzaklığının becerisi sıfıra iniyor (araclar/harita_olcum.py)
 EGILIM, BELIRGIN = 0.45, 0.60                      # üyelerin payı
 
 GUNEY = -30.0                                      # belgede haritanın güney sınırı
-NORMAL_KOD = {"z500": (5400.0, 5.0), "msl": (1010.0, 0.5), "t850": (-10.0, 0.5)}   # kuzey yarıküre normali: (sıfır, adım), 5° ızgara
+NORMAL_KOD = {"z500": (5400.0, 5.0), "msl": (1010.0, 0.5), "t850": (-10.0, 0.5), "tmin": (-15.0, 0.5)}   # kuzey yarıküre normali: (sıfır, adım), 5° ızgara
 
 # gösterge: (alan, [(işaret, (güney, kuzey, batı, doğu))], artı sapmanın anlamı)
 BOX = {
@@ -106,20 +107,44 @@ def weeks(today: date, days: int = 35) -> list[tuple[date, date]]:
     return out[:6]
 
 
-def member_weeks(t: np.ndarray, get, wk: list[tuple[date, date]]) -> list[tuple[list[date], np.ndarray] | None]:
-    """Üye bazında haftalık ortalama. t: epoch saat; get(j): [üye, nokta] o anın alanı. Eksik hafta None."""
+def member_weeks(t: np.ndarray, get, wk: list[tuple[date, date]], en_az: bool = False) -> list[tuple[list[date], np.ndarray] | None]:
+    """Üye bazında haftalık ortalama; en_az: günlük ortalamaların en düşüğü. t: epoch saat; get(j): [üye, nokta] o anın alanı. Eksik hafta None."""
     day = [datetime.fromtimestamp(x * 3600, timezone.utc).date() for x in t]
     out = []
     for a, b in wk:
         ds = [a + timedelta(days=i) for i in range((b - a).days + 1)]
-        have, tot = [], 0.0
+        have, tot = [], np.inf if en_az else 0.0
         for d in ds:
             ix = [j for j, x in enumerate(day) if x == d]
             if ix:
-                tot = tot + sum(get(j) for j in ix) / len(ix)
+                gun = sum(get(j) for j in ix) / len(ix)
+                tot = np.minimum(tot, gun) if en_az else tot + gun
                 have.append(d)
-        out.append((have, tot / len(have)) if len(have) >= min(5, len(ds)) else None)
+        out.append((have, tot if en_az else tot / len(have)) if len(have) >= min(5, len(ds)) else None)
     return out
+
+
+@lru_cache
+def _soguk_gun() -> tuple[np.ndarray, np.ndarray]:
+    """(fark [gün sayısı 3–7, ay, enlem, boylam] haritanın ızgarasında, İstanbul payı [gün sayısı, ay])"""
+    with np.load(SOGUK_GUN) as z:
+        a, pay = z["fark"] / 10, z["pay"].astype(float)
+    a = np.concatenate([a, a[..., :1]], axis=-1)
+    y, x = np.clip((80 - LATS) / 5, 0, 12), LONS / 10          # 80K'nin kuzeyi ve 20K'nin güneyi en yakın değeri alır
+    j, i = np.minimum(y.astype(int), 11), np.minimum(x.astype(int), 35)
+    u, v = (y - j)[:, None], (x - i)[None, :]
+    al = lambda q, r: a[:, :, q][..., r]
+    return (1 - u) * ((1 - v) * al(j, i) + v * al(j, i + 1)) + u * ((1 - v) * al(j + 1, i) + v * al(j + 1, i + 1)), pay
+
+
+def en_soguk(days: list[date]) -> tuple[np.ndarray, float]:
+    """Bu günlerin en soğuğunun olağan 850 hPa sıcaklığı [enlem, boylam] ve İstanbul'da en az bir günün ≤ −8°C olma sıklığı."""
+    f, p = _soguk_gun()
+    k, d = min(max(len(days), 3), 7) - 3, days[len(days) // 2]
+    m = d.month - 1 + (d.day - 15.5) / 30.5                     # ay ortalarının arası doğrusal
+    a, u = int(np.floor(m)), m - np.floor(m)
+    ara = lambda x: (1 - u) * x[k, a % 12] + u * x[k, (a + 1) % 12]
+    return normal("t850", days).mean(axis=0) + ara(f), float(ara(p))
 
 
 def anomalies(cubes: dict[str, dict], wk: list[tuple[date, date]]) -> dict:
@@ -136,6 +161,11 @@ def anomalies(cubes: dict[str, dict], wk: list[tuple[date, date]]) -> dict:
                     r[m] = to_unit(f, x[1]).reshape(-1, *SHAPE) - base
             rows.append(r)
         out[f] = rows
+    out["tmin"], out["model_gun"] = [], []                          # haftanın en soğuk günü: mutlak değer (NCEP seviyesinde) ve modelin gün sayısı
+    for i in range(len(wk)):
+        X = {m: cube["tmin"][i] for m, cube in cubes.items() if cube.get("tmin") and cube["tmin"][i] is not None}
+        out["tmin"].append({m: x[1].reshape(-1, *SHAPE) - 273.15 - c[f"fark_{m}_t850"] for m, x in X.items()})
+        out["model_gun"].append({m: x[0] for m, x in X.items()})
     # haftanın, çizilen bütün alan ve modellerde bulunan günleri
     ort = lambda i: [set(cube[f][i][0]) for cube in cubes.values() for f in FIELDS if cube[f][i] is not None]
     out["gunler"] = [sorted(set.intersection(*g)) if (g := ort(i)) else [] for i in range(len(wk))]
@@ -171,13 +201,13 @@ def _where(la: float, lo: float) -> str:
 
 def azores(total: np.ndarray, norm: np.ndarray) -> dict:
     """Haftanın ortalama yer basıncında Azor yükseğinin merkezi ve olağan yeri."""
-    w = box_weight(LATS, LONS, (25, 50, -55, -7.5)) > 0
+    w = box_weight(LATS, LONS, (25, 50, -55, -10)) > 0
 
     def peak(a):
         j, i = np.unravel_index(np.argmax(np.where(w, a, -np.inf)), a.shape)
-        return float(LATS[j]), float((LONS[i] + 180) % 360 - 180), float(a[j, i])
-    (la, lo, p), (nla, nlo, np_) = peak(total), peak(norm)
-    return {"lat": la, "lon": lo, "hpa": round(p), "nlat": nla, "nlon": nlo, "nhpa": round(np_)}
+        return float(LATS[j]), float((LONS[i] + 180) % 360 - 180), float(a[j, i]), not w[max(j - 1, 0):j + 2][:, [i - 1, i, (i + 1) % len(LONS)]].all()
+    (la, lo, p, kenar), (nla, nlo, np_, _) = peak(total), peak(norm)
+    return {"lat": la, "lon": lo, "hpa": round(p), "nlat": nla, "nlon": nlo, "nhpa": round(np_), "kenar": kenar}     # kenar: en yüksek değer kutunun sınırında, merkez değil
 
 
 def _shift(a: dict) -> str:
@@ -226,7 +256,7 @@ def comment(an: dict, i: int, az: dict, ec_uyum: float | None, vade: float = 0) 
     sa, ga, pa = level("avrupa")
     sz = level("azor")[0]
     guc = {1: "normalden güçlü", -1: "normalden zayıf", 0: "normal güçte"}[sz]
-    if guven == "düşük":
+    if guven == "düşük" or az.get("kenar"):
         yer = "Ortalamada yeri net seçilemiyor"
     if sa > 0:
         a_t = f"{yer}, {guc}. Avrupa'ya doğru uzanıyor: Batı ve Orta Avrupa'da basınç normalin üstünde"
@@ -267,7 +297,7 @@ def comment(an: dict, i: int, az: dict, ec_uyum: float | None, vade: float = 0) 
            "nötr": "Kar açısından belirsiz: üyelerin deseni ne belirgin destek ne de engel veriyor."}[yon]
     if uzak:                                           # desen gösterilir ama kar hükmü verilmez
         ist = ("Kar için hüküm vermek erken. " + {"lehine": f"Desen şimdilik lehte ({var})", "aleyhine": f"Desen şimdilik aleyhte ({var})",
-               "nötr": "Desen de belirgin değil"}[yon] + ". Geçmiş tahminlerde 14. günden sonrası, takvim normalinden daha iyi bilinemedi.")
+               "nötr": "Desen de belirgin değil"}[yon] + ". Geçmiş tahminlerde iki haftadan sonrası, takvim normalinden daha iyi bilinemedi.")
         yon = "nötr"
 
     g_t = f"Avrupa–Atlantik'te üyelerin ortalama {_pct(uz)} kadarı aynı yönü gösteriyor (yazı tura %50 olurdu)."
@@ -334,13 +364,38 @@ def normal_kod(n: dict[str, np.ndarray]) -> dict[str, str]:
     return {f: _b64(np.clip(np.rint((n[f][:37:2, ::2] - z) / a), -127, 127).astype("int8")) for f, (z, a) in NORMAL_KOD.items()}
 
 
+def _ortanca(models: dict[str, np.ndarray]) -> np.ndarray:
+    """Üyelerin ortancası; modeller eşit ağırlıklı."""
+    if len(models) == 1:
+        return np.median(next(iter(models.values())), axis=0)
+    a = np.concatenate(list(models.values()))
+    w = np.concatenate([np.full(len(x), 1 / len(x)) for x in models.values()])
+    s = np.argsort(a, axis=0)
+    k = (np.cumsum(w[s], axis=0) >= len(models) / 2 - 1e-9).argmax(axis=0)
+    return np.take_along_axis(np.take_along_axis(a, s, 0), k[None], 0)[0]
+
+
+def soguk_gun(an: dict, i: int, tam: int) -> dict | None:
+    """Haftanın en soğuk günü: İstanbul'da ≤ −8°C gören üyelerin payı, olağanı ve ortancanın olağandan farkı (haritada çizilen)."""
+    U = (an.get("tmin") or {}) and an["tmin"][i]
+    if not U:
+        return None
+    G = an["model_gun"][i]
+    n = max(len(G[m]) for m in U)
+    U = {m: a for m, a in U.items() if len(G[m]) == n}         # haftanın daha az gününü gören model en soğuk günü kaçırabilir
+    gun = G[next(iter(U))]
+    nrm, olagan = en_soguk(gun)
+    v = [akis.at(a, MAIN_POINT.lat, MAIN_POINT.lon) for a in U.values()]
+    return {"p": round(float(np.mean([np.mean(x <= T850_COLD) for x in v])), 3), "olagan": round(olagan, 3), "uye": sum(len(x) for x in v),
+            "gun": [n, tam], "alan": _ortanca(U), "normal": nrm}
+
+
 def istanbul850(an: dict, i: int, n: dict) -> dict:
-    """İstanbul'da haftanın ortalama 850 hPa sıcaklığı: ortalama, normali, üyelerin %80'inin aralığı ve −8°C altındaki pay."""
+    """İstanbul'da haftanın ortalama 850 hPa sıcaklığı: ortalama, normali ve üyelerin %80'inin aralığı."""
     nk = float(akis.at(n["t850"], MAIN_POINT.lat, MAIN_POINT.lon))
     U = [nk + akis.at(a, MAIN_POINT.lat, MAIN_POINT.lon) for a in an["t850"][i].values()]
     q = np.mean([np.percentile(u, (10, 90)) for u in U], axis=0)
-    return {"ort": round(float(np.mean([u.mean() for u in U])), 1), "normal": round(nk, 1), "alt": round(float(q[0]), 1), "ust": round(float(q[1]), 1),
-            "p8": round(float(np.mean([np.mean(u <= T850_COLD) for u in U])), 3)}
+    return {"ort": round(float(np.mean([u.mean() for u in U])), 1), "normal": round(nk, 1), "alt": round(float(q[0]), 1), "ust": round(float(q[1]), 1)}
 
 
 def katmanlar(an: dict, i: int, n: dict, mean: dict) -> dict:
@@ -373,12 +428,20 @@ def document(an: dict, wk: list[tuple[date, date]], ec46: dict[int, np.ndarray],
         tam = [a + timedelta(days=k) for k in range((b - a).days + 1)]
         var = (an.get("gunler") or [None] * len(wk))[i] or tam            # normal, çizilen günlerin normalidir
         nrm = {f: normal(f, var).mean(axis=0) for f in FIELDS}
-        normaller.append(normal_kod(nrm))
+        vade = ((a - today).days + (b - today).days) / 2
+        sg = soguk_gun(an, i, len(tam))
+        normaller.append(normal_kod({**nrm, "tmin": sg["normal"] if sg else en_soguk(tam)[0]}))
         az = azores(nrm["msl"] + mean["msl"], nrm["msl"])
-        rec = {"start": a.isoformat(), "end": b.isoformat(), "kapsam": [len(var), len(tam)], "modeller": sorted(an["z500"][i]), "azor": az, "alan": {},
-               "ec46": round(uyum, 2) if uyum is not None else None, "yorum": comment(an, i, az, uyum, ((a - today).days + (b - today).days) / 2),
+        rec = {"start": a.isoformat(), "end": b.isoformat(), "kapsam": [len(var), len(tam)], "erken": vade > KAR_VADESI, "vade": vade, "modeller": sorted(an["z500"][i]), "azor": az, "alan": {},
+               "ec46": round(uyum, 2) if uyum is not None else None, "yorum": comment(an, i, az, uyum, vade),
                **katmanlar(an, i, nrm, mean),
-               "yon": soguk_yon.hafta(an["t850"][i], an["msl"][i], nrm["t850"], nrm["msl"], ((a - today).days + (b - today).days) / 2)}
+               "yon": soguk_yon.hafta(an["t850"][i], an["msl"][i], nrm["t850"], nrm["msl"], vade)}
+        if sg:
+            rec["soguk"] = {k: sg[k] for k in ("p", "olagan", "uye", "gun")}
+            if not rec["erken"]:
+                v = np.clip(np.rint((sg["alan"] - sg["normal"]) / SCALE["tmin"]), -127, 127).astype("int8")
+                v[_const()["dag"]] = YOK
+                rec["alan"]["tmin"] = {"d": _b64(v[LATS >= 0])}
         for f in FIELDS:
             m = _mean(an[f][i])
             agree = np.mean([np.mean(np.sign(x) == np.sign(m), axis=0) for x in an[f][i].values()], axis=0)
