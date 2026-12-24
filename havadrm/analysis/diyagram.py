@@ -26,7 +26,9 @@ MODELS = (("gfs", "GFS", "gfs05", 35, "ncep_gfs025"), ("ecmwf", "ECMWF", "ecmwf_
 VARS = ["temperature_850hPa", "precipitation"]
 WET = 1.0            # mm / 6 saat
 KAR = 0.1            # mm / 6 saat: aşağıdaki koşulda düşen yağış; yerde tutması şart değil
-KAR_TW = 1.5         # °C ıslak termometre; 850 hPa ≤ T850_COLD ile birlikte. Havalimanı gözlemiyle GFS günlük isabeti (CSI) 0,50 → 0,61
+KAR_TW = 1.5         # °C ıslak termometre; 850 hPa ≤ T850_COLD ile birlikte. −6 ve −7 denendi, yanlış alarmı büyüttü (araclar/diyagram_kural.py)
+KARMA = (-3.0, 2.0)  # °C 850 hPa ve ıslak termometre: kar ya da karla karışık. −8 kuralının kaçırdığı günler çoğunlukla bunlar
+KARMA_VADESI = 11    # gün: bundan sonra kar satırına bir şey katmıyor
 
 
 @lru_cache
@@ -63,9 +65,9 @@ def daily(ts: list[datetime], t: np.ndarray, p: np.ndarray, today: date, k: np.n
     return out
 
 
-def kar_yagisi(d: dict[str, np.ndarray]) -> np.ndarray:
-    """[üye, an] mm: kar olarak düşecek yağış. Modelin kendi kar işareti kullanılmaz: ılık havadaki sulu karı da kar sayıyor."""
-    ok = (d["temperature_850hPa"] <= T850_COLD) & (wet_bulb(d["temperature_2m"], d["dew_point_2m"]) <= KAR_TW)
+def kar_yagisi(d: dict[str, np.ndarray], t850: float = T850_COLD, tw: float = KAR_TW) -> np.ndarray:
+    """[üye, an] mm: kar olarak düşecek yağış; KARMA sınırlarıyla kar ya da karla karışık. Modelin kendi kar işareti kullanılmaz: ılık havadaki sulu karı da kar sayıyor."""
+    ok = (d["temperature_850hPa"] <= t850) & (wet_bulb(d["temperature_2m"], d["dew_point_2m"]) <= tw)
     return np.where(ok, np.nan_to_num(d["precipitation"]), 0.0)
 
 
@@ -92,6 +94,20 @@ def kar_cumlesi(recs: list[dict], today: date) -> str:
     if max(pay(g).values()) < .05:
         return "İlk 15 günde kar yağdıran üye neredeyse yok: en çok " + ", ".join(f"{x} {pct(p)}" for x, p in pay(g).items() if p) + f" ({_tarih(g)})."
     return f"İlk 15 günde en çok üyenin kar yağdırdığı gün {_tarih(g)}: " + ", ".join(f"{a} {pct(p)}" for a, p in pay(g).items()) + "."
+
+
+def karma_cumlesi(recs: list[dict]) -> str | None:
+    """Karla karışık da sayılınca belirgin biçimde artan en yüksek gün; yoksa hiçbir şey söylenmez."""
+    R = [r for r in recs if r.get("karmag")]
+    G = [g for g in sorted({g for r in R for g in r["karmag"]}) if all(g in r["karmag"] for r in R)]
+    if not G:
+        return None
+    pay = lambda k, g: [len(r[k].get(g, [])) / r["uye"] for r in R]
+    g = max(G, key=lambda g: np.mean(pay("karmag", g)))
+    a = pay("karmag", g)
+    if np.mean(a) < .1 or np.mean(a) - np.mean(pay("karg", g)) < .05:
+        return None
+    return f"Karla karışık yağmuru da sayınca öne çıkan gün {_tarih(g)}: " + ", ".join(f"{r['ad']} {pct(p)}" for r, p in zip(R, a)) + "."
 
 
 def shares(models: dict[str, dict[date, dict]], today: date) -> list[dict]:
@@ -251,7 +267,7 @@ def build(today: date) -> dict:
         try:
             rec = ensemble.load(code, forecast_days=n)[MAIN_POINT.key]          # kar tahminiyle aynı istek: önbellekten gelir
             ts, t, p = six_hourly(rec)
-            kh = kar_yagisi(rec["data"])
+            kh, karma = kar_yagisi(rec["data"]), kar_yagisi(rec["data"], *KARMA)
             k = six_hourly(rec, kh)[2]
         except (FetchError, KeyError) as e:
             errs.append(f"{ad}: {e}")
@@ -263,6 +279,8 @@ def build(today: date) -> dict:
         days[key] = daily(ts, t, p, today, k)
         recs.append({"key": key, "ad": ad, "uye": len(t), "t0": ts[0].isoformat(timespec="hours"), "t": _ints(t, 10), "p": _ints(p, 10), **kar_ozeti(ts, k, (rec["times"], kh[ok])),
                      "ana": main_run(op, ts), "anaad": "ana koşu" if op else None})
+        son = (today + timedelta(days=KARMA_VADESI)).isoformat()
+        recs[-1]["karmag"] = {g: u for g, u in kar_ozeti(ts, k, (rec["times"], karma[ok]))["karg"].items() if g <= son}
         if key == "gem":                                 # GEM'de üye 0, bozulmamış kontrol koşusudur
             recs[-1].update(ana=recs[-1]["t"][0], anaad="kontrol koşusu")
     if not recs:
@@ -270,7 +288,7 @@ def build(today: date) -> dict:
     rows = shares(days, today)
     yorum = comment(rows, days, today)
     yer = next((i for i, x in enumerate(yorum["metin"]) if x.startswith("Aynı dönemde")), len(yorum["metin"]) - 1) + 1
-    yorum["metin"].insert(yer, kar_cumlesi(recs, today))
+    yorum["metin"][yer:yer] = [x for x in (kar_cumlesi(recs, today), karma_cumlesi(recs)) if x]
     n = max((r["lead"] for r in rows), default=15) + 1
     return {"generated": now_local().isoformat(timespec="minutes"), "adim": 6, "modeller": recs, "eksik": errs,
             "normal": [_clim("ort", today + timedelta(days=i)) for i in range(n)],
