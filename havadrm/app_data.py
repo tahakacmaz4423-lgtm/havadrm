@@ -114,6 +114,7 @@ def _radar_docs(errors: list[str]) -> dict[str, dict]:
         t0 = frames[-1].time
         kar = lambda k, m: tur.get(k, {}).get((t0 + timedelta(minutes=m)).replace(minute=0, second=0, microsecond=0).isoformat(), snowing)
         series = nowcast.district_series(src.DISTRICTS, frames, sim, olas, kar, kare)
+        info["lines"] = nowcast.ilcelerle(info["lines"], series, {p.key: p.name for p in src.DISTRICTS})
         x, y = radar.to_xy(*CENTRE)
         x0, y0 = int(round(x)) - CROP, int(round(y)) - CROP
         iy, ix = int(round(y)), int(round(x))

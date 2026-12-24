@@ -361,6 +361,20 @@ def kutleler(e: np.ndarray, dist: np.ndarray, mv: dict, cx: float, cy: float) ->
     return out
 
 
+ULASMAZ = "Simülasyona göre önümüzdeki 2 saatte radardaki yağışlar İstanbul'a ulaşmaz."
+
+
+def ilcelerle(lines: list[str], series: dict, adlar: dict[str, str]) -> list[str]:
+    """`interpret` şehrin merkezine bakar; kenardaki bir ilçeye yağış geliyorsa "ulaşmaz" demek ilçe tablosuyla çelişirdi"""
+    var = lambda r: r["m"] <= SINANAN and r["r"] >= RAIN_MIN and (r["y"] == 1 if r.get("y") is not None else r["p"] >= 0.3)
+    L = [adlar[k].split(" / ")[0] for k, R in series.items() if k in adlar and any(map(var, R))]
+    if not L:
+        return lines
+    ad = L[0] if len(L) == 1 else ", ".join(L[:-1]) + " ve " + L[-1] if len(L) <= 4 else f"{len(L)} ilçe noktası"
+    yeni = f"Simülasyona göre önümüzdeki 2 saatte yağış şehrin merkezine ulaşmaz; yağış görünen {'yerler' if len(L) > 1 else 'yer'}: {ad}."
+    return [yeni if s == ULASMAZ else s for s in lines]
+
+
 def yukari_yorum(M: list[tuple[datetime, np.ndarray]], centre: tuple[float, float], yer: tuple[str, float, float]) -> list[str]:
     """Yalnız yukarıda görünen yağış: nerede, yaklaşıyor mu, ne demek. yer: (ad, enlem, boylam)"""
     m = M[-1][1]
@@ -447,7 +461,7 @@ def interpret(frames: list[Frame], mv: dict, sim: dict[int, np.ndarray], checks:
         lines.append(f"Simülasyona göre {what} saat {_saat(frames[-1].time, eta)} civarında İstanbul'a ulaşır." if eta <= SINANAN else
                      f"İki saatten sonra {what} İstanbul'a yaklaşabilir; bu kadar ilerisi sınanmadığı için saat vermiyorum.")
     elif e.any():
-        lines.append("Simülasyona göre önümüzdeki 2 saatte radardaki yağışlar İstanbul'a ulaşmaz.")
+        lines.append(ULASMAZ)
     if a_old > 300 or a_now > 300:
         ch = (a_now - a_old) / max(a_old, 100)
         if abs(ch) >= 0.25:

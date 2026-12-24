@@ -209,3 +209,12 @@ def test_yukaridaki_yagis_yorumu():
     s = " ".join(nowcast.yukari_yorum(seri(*[kutu(0, 0, 25)] * 4), c, yer))
     assert "Florya üzerinde" in s and "İstanbul çevresinin (40 km) %" in s
     assert nowcast.yukari_yorum(seri(bos), c, yer) == ["Şu an yalnız yukarıda kalan bir yağış görünmüyor."]
+
+
+def test_ulasmaz_cumlesi_ilce_tablosuyla_celismez():
+    U, ad = nowcast.ULASMAZ, {"sile": "Şile", "fatih": "Fatih / Eminönü"}
+    yok, var, gec = ([{"m": m, "r": 1.0, "p": .8, "y": y}] for m, y in ((60, 0), (60, 1), (150, 1)))
+    assert nowcast.ilcelerle(["a", U], {"sile": yok, "fatih": gec}, ad) == ["a", U]
+    s = nowcast.ilcelerle(["a", U], {"sile": var, "fatih": yok}, ad)
+    assert s[0] == "a" and s[1].endswith("yağış görünen yer: Şile.") and "merkezine ulaşmaz" in s[1]
+    assert nowcast.ilcelerle([U], {"sile": var, "fatih": var}, ad)[0].endswith("yerler: Şile ve Fatih.")
