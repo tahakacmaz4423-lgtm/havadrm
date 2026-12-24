@@ -3,7 +3,8 @@
 Ölçümler `araclar/ssw_olcum.py` (ERA5, 1959–2026, 68 kıştaki 47 SSW) ve `araclar/ssw_tahmin.py` (GEFS'in 2000–2019 eski
 tahminleri) ile yapıldı, sonuçları data/ssw.json'dadır:
 - Üye payı doğrudan olasılık diye yazılmaz; eski tahminlerde o pay görüldüğünde kaç kez gerçekten döndüğü yazılır.
-- SSW tek başına İstanbul'a soğuk getirmez (10–29. günler ortalama ~1° daha ılık). Belirleyen, ardından yüksek basıncın yeri:
+- Etki haftalar içinde yere iner: ilk etkiler 8. günden sonra, asıl dönem 14–42. günler, 60. güne doğru söner.
+- SSW tek başına İstanbul'a soğuk getirmez (10–29. günlerin ortalaması ~1° daha ılık; bu ortalama içindeki soğuk dalgaları gizler). Belirleyen, ardından yüksek basıncın yeri:
   İskandinavya'ya oturursa soğuk, Grönland'a oturursa ılık. Kar yüzdesine katılmaz.
 """
 from __future__ import annotations
@@ -23,6 +24,8 @@ from .commentary import _aralik, _tarih, pct
 BLOK = {"gronland": (60, 75, -65, -25), "isk": (57, 72, 0, 35)}        # enlem, boylam: araclar/ssw_olcum.py ile ortak
 PENCERE = ((1, 15), (16, 25), (26, 35))
 ETKI = 60                      # olaydan sonra izlenen gün
+ETKI_PEN = [(0, 7), (8, 13), (14, 42), (43, 60)]          # yere iniş: daha inmez, ilk etkiler, asıl dönem (2–6. hafta), sönüş; kaynaklar README'de
+ILK = (0, 45)                  # "SSW'den sonra kar yağdı mı" diye bakılan süre
 ESIK = .35                     # sınanmış ihtimal bunu geçerse "bekleniyor" denir (olağanın yaklaşık iki katı)
 YER = {"Avrupa / Batı Rusya": "Avrupa ve Batı Rusya", "Sibirya": "Sibirya", "Pasifik / Alaska": "Pasifik ve Alaska", "Kanada / Kuzey Atlantik": "Kanada ve Kuzey Atlantik"}
 
@@ -115,22 +118,43 @@ def _bloklar(har: dict | None) -> list[dict]:
     return out
 
 
+def _benzer(d: date) -> list[dict]:
+    """Yılın aynı dönemindeki (±25 gün) geçmiş SSW'ler: mart olayı ocak için, aralık olayı mart için örnek sayılmaz."""
+    return [x for x in tablo()["olay"] if abs(_sira(date.fromisoformat(x["d"])) - _sira(d)) <= 25]
+
+
 def takvim(d: date | None, bugun: date, kesin: bool = False) -> dict:
-    """Etkinin İstanbul'a geldiği dönemler (araclar/ssw_olcum.py: takvim). d: olayın ya da beklenen dönüşün günü; None: gün sayısıyla yazılır."""
-    T = {tuple(x["gun"]): x for x in tablo()["takvim"]}
+    """SSW'nin etkisi yere ne zaman iner, o dönemlerde İstanbul'da kar yağdı mı. d: olayın ya da beklenen dönüşün günü; None: gün sayısı yazılır.
+
+    Dönemler kutuptaki yer basıncının tepkisinden gelir (araclar/ssw_olcum.py: takvim), İstanbul'un ortalama sıcaklığından değil."""
+    T = tablo()["takvim"]
     ad = lambda a, b: _aralik(str(d + timedelta(a)), str(d + timedelta(b))) if d else f"{a}–{b}. gün"
-    ilik, kar = T[10, 29], T[45, 60]
-    S = [((0, 9), "Belirgin etki beklenmez", "Soğuk ve karlı günler olağandan ayırt edilemedi.", ""),
-         ((10, 29), "Önce ılıklık gelir", f"Geçmişte ılık günler {pct(ilik['ilik']['v'])} (olağanı {pct(ilik['ilik']['o'])}), belirgin soğuk günler {pct(ilik['soguk']['v'])} (olağanı {pct(ilik['soguk']['o'])}). En sağlam sonuç bu.", "−"),
-         ((30, 44), "Etki silikleşir", "Sıcaklık ve kar olağandan ayırt edilemedi.", ""),
-         ((45, 60), "Kar ihtimali biraz artabilir", f"Bu dönemde en az bir karlı gün geçmişte {pct(kar['kar']['v'])}, olağanı {pct(kar['kar']['o'])}. Zayıf işaret: 1990'dan sonra {pct(kar['kar']['yari'][1][0])}, olağanı {pct(kar['kar']['yari'][1][1])}.", "+")]
+    X = _benzer(d) if d else []
+    if len(X) < 8:
+        X = []
+    say = lambda a, b: sum(any(a <= k <= b for k in x["karli"]) for x in X)
+    S = [("Etki daha yere inmez", "Bu günlerin havasını SSW değil, onu doğuran düzen belirler. Kar yağarsa SSW'nin sonucu sayılmaz.", ""),
+         ("İlk etkiler başlayabilir", "Kutupta basınç yükselmeye, soğuk hava güneye taşmaya başlar.", "↓"),
+         ("Asıl etki dönemi", "Soğuk taşmaları en çok bu dönemde beklenir. Bize mi, Batı Avrupa'ya mı ineceğini yüksek basıncın yeri belirler.", "!"),
+         ("Etki sürebilir, sonra söner", "Kutuptaki basınç sinyali geçmişte ortalama 60. güne kadar sürdü, sonra kayboldu.", "")]
     k = (bugun - d).days if d else None
-    R = [{"ad": ad(a, b), "b": b_, "t": t, "d": i, "simdi": kesin and a <= k <= b, "gecti": kesin and k > b} for (a, b), b_, t, i in S]
+    R = []
+    for i, ((a, b), (bas, t, im)) in enumerate(zip(ETKI_PEN, S)):
+        o = T["kar"][i][min(_sira(d), 211)] if d else None
+        R.append({"ad": ad(a, b), "b": bas, "t": t, "d": im, "simdi": kesin and a <= k <= b, "gecti": kesin and k > b,
+                  "kar": f"Bu dönemde İstanbul'a kar: benzer SSW'lerde {pct(say(a, b) / len(X))}, bütün kışlarda {pct(o)}." if X and o is not None else None})
+    bas, son = (_tarih(str(d + timedelta(ETKI_PEN[1][0]))), ad(*ETKI_PEN[2])) if d else (None, None)
     ne = "Etkisi" if kesin else "Olursa etkisi"
-    oz = (f"{ne} İstanbul'da önce ılıklık olarak görülür: {ad(10, 29)}. Kar ihtimali en erken {ad(45, 60)} arasında biraz artabilir, ama bu işaret zayıf." if d else
-          "SSW olursa İstanbul'da önce ılıklık görülür: 10–29. günler. Kar ihtimali 45–60. günlerde biraz artabilir, ama bu işaret zayıf.")
-    return {"d": str(d) if d else None, "kesin": kesin, "ozet": oz, "satir": R,
-            "istisna": f"Yüksek basınç SSW'den sonra İskandinavya'ya oturursa bu sıra bozulur: soğuk ve kar daha erken, {ad(5, 45) + ' arasında' if d else '5–45. günlerde'} gelebilir."}
+    oz = (f"{ne} {bas} civarında başlayabilir, asıl dönemi {son}. Soğuğun bize gelip gelmeyeceğini yüksek basıncın yeri belirler." if d else
+          "SSW olursa ilk etkileri yaklaşık bir hafta sonra başlar, asıl dönemi 2–6. haftalardır.")
+    ilk = sorted(next(q for q in x["karli"] if q <= ILK[1]) for x in X if any(q <= ILK[1] for q in x["karli"]))
+    kar = None
+    if ilk and (o := T["kar"][-1][min(_sira(d), 211)]) is not None:
+        fark = len(ilk) / len(X) - o
+        kar = (f"Benzer tarihli {len(X)} SSW'nin {len(ilk)} tanesinden sonra {ILK[1]} gün içinde İstanbul'a kar yağdı; {'hepsinde' if ilk[-1] <= 28 else f'{sum(q <= 28 for q in ilk)} tanesinde'} ilk kar dört hafta içinde geldi. "
+               + (f"Bu {pct(len(ilk) / len(X))}; bütün kışlarda da oran yakın, {pct(o)}. " if abs(fark) < .15 else f"Bu {pct(len(ilk) / len(X))}; bütün kışlarda oran {pct(o)}. ") + "Yani SSW karı garanti etmez; her üç SSW'den yaklaşık biri yerde belirgin etki yapmaz.")
+    return {"d": str(d) if d else None, "kesin": kesin, "ozet": oz, "satir": R, "kar": kar,
+            "istisna": f"İzlenecek işaret: yüksek basınç {ad(5, 45) + ' arasında' if d else '5–45. günlerde'} İskandinavya'ya oturursa soğuk ve kar ihtimali belirgin artar, Grönland'a oturursa bize çoğu kez ılık hava kalır."}
 
 
 def beklenen_gun(run: date, u: np.ndarray, gunler: tuple[int, ...]) -> date | None:
@@ -145,7 +169,7 @@ def istanbul() -> dict:
     B, H = T["blok"], T["sonra"]["hepsi"]
     i, g = B["ssw_isk"], B["ssw_gronland"]
     t = H["ist"][T["pencere"].index([10, 29])][0]
-    return {"t": f"SSW tek başına İstanbul'a kar demek değil. {T['kis']} kıştaki {H['n']} SSW'den sonraki 10–29. günlerde İstanbul ortalama {_sayi(t).lstrip('+')}° daha ılık geçti, karlı gün sayısı da belirgin artmadı. "
+    return {"t": f"SSW tek başına İstanbul'a kar demek değil. {T['kis']} kıştaki {H['n']} SSW'den sonraki 10–29. günlerde İstanbul ortalama {_sayi(t).lstrip('+')}° daha ılık geçti, karlı gün sayısı da belirgin artmadı. Bu bir ortalamadır: aynı günlerde soğuk dalgalar ve kar da oldu. "
                  "Belirleyen, SSW'den sonra yüksek basıncın nereye oturduğu:",
             "yol": [{"yer": "İskandinavya", "d": "+", "t": f"Doğu kenarından kuzeyli akış iner. İstanbul haftalarının {pct(i['soguk'])} kadarı belirgin soğuk geçti; aralık–şubatta {pct(i['kar'])} kadarında kar yağdı."},
                     {"yer": "Grönland", "d": "−", "t": f"Soğuk Batı Avrupa'ya iner, bize çoğu kez ılık hava kalır. Haftaların yalnız {pct(g['soguk'])} kadarı belirgin soğuktu; kar oranı {pct(g['kar'])}."}],
@@ -244,7 +268,7 @@ def build(bugun: date, ruzgar: list[tuple[date, float]], uye: tuple[date, np.nda
         ist = "Tarihleri yukarıdaki takvimde. Soğuk mu ılık mı olacağını yüksek basıncın yeri belirler."
     else:
         ist = "SSW olmadan bu yoldan bir etki beklenmez. Kar başka yollardan da gelebilir."
-    A.append({"ad": "İstanbul'a yansır", "d": "simdi" if canli and o["k"] >= 10 else "bekle" if canli or bekle else "yok", "t": ist})
+    A.append({"ad": "İstanbul'a yansır", "d": "simdi" if canli and o["k"] >= ETKI_PEN[1][0] else "bekle" if canli or bekle else "yok", "t": ist})
 
     tk = takvim(aktif, bugun, True) if canli else takvim(beklenen_gun(*uye, gunler) if bekle else None, bugun)
     G = sorted(d for d in gecmis if d >= bugun - timedelta(75))
@@ -257,7 +281,7 @@ def build(bugun: date, ruzgar: list[tuple[date, float]], uye: tuple[date, np.nda
     n = seri["gun"][-1] if not uye else max(seri["gun"][-1], *seri["tg"])
     seri["n"] = [round(normal(G[0] + timedelta(i)), 1) for i in range(n + 1)]
     return {"asama": asama, "b": b, "t": t, "adim": A, "ihtimal": I, "olay": o if canli else None, "takvim": tk, "bugun": str(bugun), "seri": seri, "ist": istanbul(), "ec": e15,
-            "kosu": str(uye[0]) if uye else None, "gecmis": [{"d": x["d"], "tur": x["tur"], "t": x["t"][1], "kar": x["kar"]} for x in T["olay"]][-12:]}
+            "kosu": str(uye[0]) if uye else None, "gecmis": [{"d": x["d"], "tur": x["tur"], "t": x["t"][1], "kar": x["kar"], "ilk": next((q for q in x["karli"] if q <= 60), None)} for x in T["olay"]][-12:]}
 
 
 def topla(bugun: date, ruzgar: list[tuple[date, float]], ec: dict | None, har: dict | None, errors: list[str]) -> dict:
