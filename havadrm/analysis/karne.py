@@ -63,7 +63,10 @@ def havalimani(today: date, gecmis: list[dict]) -> dict:
     obs = metar.son(DAYS)
     G = {k: metar.gunluk(v, ZoneInfo(TZ)) for k, v in obs.items()}
     gun = {d: {k: g[d][1:] for k, g in G.items() if d in g and g[d][0] >= 18} for d in sorted({d for g in G.values() for d in g}) if d < today.isoformat()}
-    return {"hava": {d: x for d, x in gun.items() if x}, "saatlik": saat_karne(obs, gecmis)}
+    for h in sorted(gecmis, key=lambda h: h.get("generated", "")) if metar.YEDEK else ():        # yedek kaynak kısadır: eski günler saklanan gözlemden
+        for d, x in (h.get("hava") or {}).items():
+            gun[d] = x | gun.get(d, {})
+    return {"hava": {d: gun[d] for d in sorted(gun) if gun[d]}, "saatlik": saat_karne(obs, gecmis)}
 
 
 def saat_karne(obs: dict[str, dict[int, tuple[str, int]]], gecmis: list[dict]) -> dict:

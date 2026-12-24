@@ -87,5 +87,32 @@ def test_metar_yedegi_yalniz_iem_dusunce(monkeypatch):
             raise httpx.ConnectError("kapalı")
         return httpx.Response(200, json=J, request=httpx.Request("GET", url))
     monkeypatch.setattr(metar.httpx, "get", get)
+    monkeypatch.setattr(metar, "BEKLE", (0, 0))
     s = metar.son(3)
+    assert metar.YEDEK == set(metar.HAVALIMANI)
     assert s["LTFM"] == {int(t.timestamp()) // 3600: ("kar", 1)}
+
+
+@pytest.mark.parametrize("yedek", [True, False])
+def test_yedekte_karnenin_eski_gunleri_silinmez(monkeypatch, yedek):
+    t = int(datetime(2027, 1, 3, 21, tzinfo=timezone.utc).timestamp()) // 3600                       # 4 Ocak'ın ilk saati
+    monkeypatch.setattr(metar, "son", lambda g: {"LTFM": {t + i: ("yok", 0) for i in range(24)}})
+    monkeypatch.setattr(metar, "YEDEK", {"LTFM"} if yedek else set())
+    eski = [{"generated": "2027-01-03", "hava": {"2026-12-20": {"LTFM": [3, 2]}, "2027-01-04": {"LTFM": [9, 3], "LTBA": [1, 1]}}}]
+    h = karne.havalimani(T, eski)["hava"]
+    assert h["2027-01-04"]["LTFM"] == [0, 0] and ("2026-12-20" in h) is yedek                         # taze gözlem saklanandan önce gelir
+
+
+def test_anlik_kesintide_yedege_dusulmez(monkeypatch):
+    n = []
+
+    def iem(*a):
+        n.append(1)
+        if len(n) == 1:
+            raise metar.FetchError("anlık")
+        return []
+    monkeypatch.setattr(metar, "iem", iem)
+    monkeypatch.setattr(metar, "awc", lambda k: pytest.fail("yedek çağrılmamalıydı"))
+    monkeypatch.setattr(metar, "BEKLE", (0, 0))
+    metar.son(3)
+    assert not metar.YEDEK

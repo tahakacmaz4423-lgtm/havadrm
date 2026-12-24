@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+import time
 from datetime import date, datetime, timedelta, timezone
 
 import httpx
@@ -164,11 +165,21 @@ def gunluk(saat: dict[int, tuple[str, int]], tz) -> dict[str, list]:
     return out
 
 
+YEDEK: set[str] = set()                                                    # son çağrıda yedekten okunan havalimanları
+BEKLE = (5, 15, 0)                                                         # ana kaynağın denemeleri arası, saniye
+
+
 def son(gun: int = 120) -> dict[str, dict[int, tuple[str, int]]]:
     b = simdi().date() + timedelta(1)
+    YEDEK.clear()
+
     def al(k):
-        try:
-            return iem(k, b - timedelta(gun), b)
-        except FetchError:
-            return awc(k)
+        for bekle in BEKLE:                                                # anlık kesinti yüzünden 8 günlük yedeğe düşülmesin
+            try:
+                return iem(k, b - timedelta(gun), b)
+            except FetchError:
+                time.sleep(bekle)
+        r = awc(k)
+        YEDEK.add(k)
+        return r
     return {k: saatlik(al(k)) for k in HAVALIMANI}

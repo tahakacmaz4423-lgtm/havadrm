@@ -261,6 +261,7 @@ Yakın kar haberleri (`karne.alert`) etkilenmez.
 - *S2S arşivi:* haftalar sonra açılır, günlük tahminde kullanılamaz.
 
 **METAR yedeği:** IEM arşivi alınamazsa aynı raporlar `aviationweather.gov`'dan okunur (yaklaşık son 8 gün; üç havalimanının 601 ortak saatinde ikisi birebir aynıydı). İki kaynak birlikte sayılmaz.
+Ana kaynak önce üç kez denenir. Yedeğe düşülürse günlük karnenin eski günleri `history` → `hava` kaydından tamamlanır, saatlik karne o rapor için kısa kalır ve uygulama bunu yazar.
 
 ## Gözüm bu haftada (`forecast/snow` → `gozum`)
 
