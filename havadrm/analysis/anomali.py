@@ -250,7 +250,7 @@ def comment(an: dict, i: int, az: dict, ec_uyum: float | None, vade: float = 0) 
     st, sc = level("turkiye")[0], level("soguk")[0]
     rows.append(item("Türkiye ve Balkanlar", "turkiye", "Üzerimizde sırt var, hava sakin ve kuru olur", "Üzerimize oluk yerleşiyor, yağış ve soğuk hava için uygun",
                      "Oluk ya da sırt belirgin değil."))
-    rows[-1]["t"] += {1: " Hava normalden ılık.", -1: " Hava normalden soğuk.", 0: " Sıcaklık normaline yakın."}[sc]
+    rows[-1]["t"] += {1: " Balkanlar ve Marmara'nın ortalaması normalden ılık.", -1: " Balkanlar ve Marmara'nın ortalaması normalden soğuk.", 0: " Balkanlar ve Marmara'nın ortalama sıcaklığı normale yakın."}[sc]
 
     # İstanbul: her üyenin (oluk/sırt × soğuk/ılık) durumunun geçmişteki karlı hafta çarpanı, üyeler üzerinden ortalama
     tab = c["tablo"]

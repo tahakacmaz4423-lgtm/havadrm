@@ -112,15 +112,15 @@ const ANOMALI = (() => {
   // gerçek değer (normal + sapma) işlevi
   function gercek(D, i, f) { const N = normal(D, i, f); if (!N) return null; const A = alan(D.weeks[i], f), k = D.olcek[f]; return (lo, la) => N(lo, la) + deger(A, lo, la) * k; }
   const KM = (la, lo) => { const s = Math.sin(((la - 41) * RAD) / 2) ** 2 + Math.cos(41 * RAD) * Math.cos(la * RAD) * Math.sin(((lo - 29) * RAD) / 2) ** 2; return 12742 * Math.asin(Math.sqrt(s)); };
-  // −8° ve altındaki havanın İstanbul'a en kısa uzaklığı. Çevresi de soğuk olmayan tek nokta ve yüksek dağ sayılmaz
+  // −8° ve altındaki havanın İstanbul'a en kısa uzaklığı. Çevresi de soğuk olmayan tek nokta sayılmaz; yüksek dağ ve etekleri de sayılmaz, orada 1500 metre yerin altındadır
   const uzakSakli = new Map();
   function uzak(D, i, olagan) {
     const a = [D.generated, i, !!olagan].join("|"); if (uzakSakli.has(a)) return uzakSakli.get(a);
     const V = olagan ? normal(D, i, "t850") : gercek(D, i, "t850"); if (!V) return null;
-    const A = alan(D.weeks[i], "t850"), dag = (lo, la) => iki(A.dag, NX, A.ny, 2.5, lo, la) > 0.5, soguk = (lo, la) => V(lo, la) <= -8; let en = null;
+    const A = alan(D.weeks[i], "t850"), dag = (lo, la) => { for (let a = -5; a <= 5; a += 2.5) for (let b = -5; b <= 5; b += 2.5) if (iki(A.dag, NX, A.ny, 2.5, lo + b, la + a) > 0.3) return true; return false; }, soguk = (lo, la) => V(lo, la) <= -8; let en = null;
     if (soguk(29, 41)) en = { km: 0, la: 41, lo: 29, yer: "İstanbul" };
-    else for (let la = 30; la <= 84; la++) for (let lo = -60; lo <= 95; lo++) { const km = KM(la, lo); if ((en && km >= en.km) || dag(lo, la) || !soguk(lo, la)) continue; if ([[2, 0], [-2, 0], [0, 2], [0, -2]].filter(([x, y]) => soguk(lo + x, la + y)).length < 3) continue; en = { km, la, lo }; }
-    if (en && en.km) { let d = Infinity; for (const [ad, la, lo] of YERLER) { const u = Math.hypot(la - en.la, (lo - en.lo) * Math.cos(la * RAD)); if (u < d) { d = u; en.yer = ad; } } }
+    else for (let la = 30; la <= 84; la++) for (let lo = -60; lo <= 95; lo++) { const km = KM(la, lo); if ((en && km >= en.km) || !soguk(lo, la) || dag(lo, la)) continue; if ([[2, 0], [-2, 0], [0, 2], [0, -2]].filter(([x, y]) => soguk(lo + x, la + y)).length < 3) continue; en = { km, la, lo }; }
+    if (en && en.km) { let d = Infinity; for (const [ad, la, lo] of YERLER) { const u = Math.hypot(la - en.la, (lo - en.lo) * Math.cos(la * RAD)); if (u < d) { d = u; en.yer = ad; } } if (d > 9) en.yer = null; }
     if (uzakSakli.size > 40) uzakSakli.clear(); uzakSakli.set(a, en); return en;
   }
   // yüksek basınç bize doğru nereye kadar uzanıyor: merkeze bağlı, en çok 9 hPa düşük alanın İstanbul'a en yakın noktası
@@ -220,7 +220,7 @@ const ANOMALI = (() => {
       const enlem = (F, lo) => { for (let la = 76; la > 20; la -= 0.5) if (F(lo, la) >= zI) return la; return 20; }, S = [];
       for (let lo = dunya ? -168 : -30; lo <= (dunya ? 188 : 70); lo += 2) { const l0 = enlem(NR, lo), l1 = enlem(V, lo); S.push([lo, l0, l1, l1 - l0]); }
       const arada = !dunya && ((hafta.yorum || {}).maddeler || []).some((m) => m.ad === "Türkiye ve Balkanlar" && m.t.startsWith("Oluk ya da")); // üzerimizde belirgin değilse ok İstanbul'un üstünden geçmez
-      const sec = []; for (const q of [...S].sort((x, y) => Math.abs(y[3]) - Math.abs(x[3]))) { if (Math.abs(q[3]) < 3.5 || sec.length >= (dunya ? 6 : 3)) break; if (arada && Math.abs(q[0] - 29) < 7) continue; if (!dunya && (q[3] > 0 ? V(q[0], q[1] - 2.5) < zI : V(q[0], q[1] + 2.5) >= zI)) continue; if (!dunya && sec.filter((k) => k[3] * q[3] > 0).length > 1) continue; if (sec.some((k) => Math.abs(k[0] - q[0]) < (dunya ? 32 : 22) && k[3] * q[3] > 0)) continue; const p = ileri(q[0], q[2]); if (p && ic(p[0], p[1], 22)) sec.push(q); }
+      const sec = []; for (const q of [...S].sort((x, y) => Math.abs(y[3]) - Math.abs(x[3]))) { if (Math.abs(q[3]) < 3.5 || sec.length >= (dunya ? 6 : 3)) break; if (arada && Math.abs(q[0] - 29) < 7) continue; if (!dunya && [-5, 0, 5].some((k) => (q[3] > 0 ? V(q[0] + k, q[1] - 2.5) < zI : V(q[0] + k, q[1] + 2.5) >= zI))) continue; if (!dunya && sec.filter((k) => k[3] * q[3] > 0).length > 1) continue; if (sec.some((k) => Math.abs(k[0] - q[0]) < (dunya ? 32 : 22) && k[3] * q[3] > 0)) continue; const p = ileri(q[0], q[2]); if (p && ic(p[0], p[1], 22)) sec.push(q); }
       const yr = []; for (const [lo, l0, l1, d] of sec) { const t = d > 0 ? 1 : -1, e = t > 0 ? C.sirt : C.soguk, A2 = ileri(lo, l0 - t * (dunya ? 1 : 1.5)), B2 = ileri(lo, l1 - t * 0.8); if (!A2 || !B2) continue; uzanti(A2, B2, e, dunya ? 4 : 9); const uzun = Math.hypot(B2[0] - A2[0], B2[1] - A2[1]) > 70; yr.push([uzun ? [(A2[0] + B2[0]) / 2, (A2[1] + B2[1]) / 2 - t * 15] : A2, t, e]); } // uzun okta ad, renkli alanın içinde okun yanında durur
       istYaz(); for (const [q, t, e] of yr) hap(q[0], q[1] + t * (dunya ? 10 : 15), t > 0 ? "SIRT" : "OLUK", e, C.kasa, 48, dunya ? 11 : 14);
       if (!dunya) { // okun girmediği ama büyük renkli alanlar da adını taşır (kopmuş soğuk hava gibi)
@@ -229,7 +229,7 @@ const ANOMALI = (() => {
           if (B.length < 70 || sec.some((q) => q[3] * t > 0 && ((p) => p && B.some(([x, y]) => Math.hypot(4 * x - p[0], 4 * y - p[1]) < 12))(ileri(q[0], (q[1] + q[2]) / 2)))) continue;
           hap((4 * B.reduce((a, q) => a + q[0], 0)) / B.length, (4 * B.reduce((a, q) => a + q[1], 0)) / B.length, t > 0 ? "SIRT" : "OLUK", t > 0 ? C.sirt : C.soguk, C.kasa, 30, 14); }
       }
-      if (!dunya) { const say = [0, 0]; for (const [ad, sg, yer] of [["Soğuk taraf", 1, [[62, 35], [60, 15], [66, 25], [58, 45], [64, 0]]], ["Ilık taraf", 0, [[34, 15], [32, 5], [33, 40], [30, 30], [36, 0]]]]) for (const [la, lo] of yer) { const q = ileri(lo, la); if (say[sg] || !q || !ic(q[0], q[1], 46) || (V(lo, la) < zI) !== !!sg || !bos(q[0], q[1], 42, 10)) continue; say[sg] = 1; al(q[0], q[1], 42, 10); yz += yazi(q[0], q[1] + 5, 15, ad); } }
+      if (!dunya) { const say = [0, 0]; for (const [ad, sg, yer] of [["Soğuk taraf", 1, [[62, 35], [60, 15], [66, 25], [58, 45], [64, 0]]], ["Ilık taraf", 0, [[34, 6], [32, 0], [31, 12], [31, 38], [29, 30], [36, 0]]]]) for (const [la, lo] of yer) { const q = ileri(lo, la); if (say[sg] || !q || !ic(q[0], q[1], 46) || (V(lo, la) < zI) !== !!sg || !bos(q[0], q[1], 48, 14)) continue; say[sg] = 1; al(q[0], q[1], 42, 10); yz += yazi(q[0], q[1] + 5, 15, ad); } }
     }
     if (tur === "msl" && V) {
       const [z, nx, ny] = agi(4); let lo = Infinity, hi = -Infinity; for (const v of z) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
@@ -243,8 +243,8 @@ const ANOMALI = (() => {
         if (ad && !dunya) adli.push([x, y + 27, ad]);
         if (uza) { const y2 = kol(V, la, lo2, v), q2 = y2 && ileri(y2[1], y2[0]); if (q2 && Math.hypot(q2[0] - x, q2[1] - y) > 45) { const e = Math.atan2(q2[1] - y, q2[0] - x); uzanti([x + 16 * Math.cos(e), y + 16 * Math.sin(e)], q2, C.sirt, 7); } }
       }
-      for (const [ad, la, lo2] of [["Azor yükseği", 38, -14], ["İskandinavya", 63, 17], ["Grönland", 71, -40], ["İzlanda alçağı", 64, -22], ["Sibirya yükseği", 50, 52]]) if (!dunya && H[ad] && H[ad] !== "·" && !adli.some((q) => q[2] === ad)) { const p = ileri(lo2, la); if (p && ic(p[0], p[1], 5)) adli.push([p[0], p[1], ad]); }
-      for (const [x, y, ad] of adli) hap(x, y, im2(H[ad]) + ad + (/^(İsk|Grö)/.test(ad) && H[ad] === "+" ? " bloğu" : ""), rk(H[ad]), C.kasa, 60, 12.5);
+      for (const [ad, la, lo2] of [["Azor yükseği", 38, -14], ["İzlanda alçağı", 64, -22], ["Sibirya yükseği", 50, 52]]) if (!dunya && H[ad] && H[ad] !== "·" && !adli.some((q) => q[2] === ad)) { const p = ileri(lo2, la); if (p && ic(p[0], p[1], 5)) adli.push([p[0], p[1], ad]); }
+      for (const [x, y, ad] of adli) hap(x, y, im2(H[ad]) + ad, rk(H[ad]), C.kasa, 40, 12.5);
       okCiz();
     }
     svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
