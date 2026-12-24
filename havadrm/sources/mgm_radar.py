@@ -183,14 +183,17 @@ def load(now: datetime | None = None, kod: str = "ist") -> list[Frame]:
 BLK = (39.74, 27.62)                 # Balıkesir radarı: kıyı çizgisi İstanbul görüntüsüyle %99 örtüşecek biçimde bulundu
 
 
+BRS = (40.54, 29.898)                # Bursa radarı: aynı yolla, %99,8 örtüşme
+
+
 @lru_cache
-def _blk_izgara() -> tuple[np.ndarray, np.ndarray]:
-    """İstanbul ızgarasının her pikseli Balıkesir görüntüsünde nereye düşer (y, x)"""
+def _izgara(yer: tuple[float, float]) -> tuple[np.ndarray, np.ndarray]:
+    """İstanbul ızgarasının her pikseli, `yer`deki radarın görüntüsünde nereye düşer (y, x)"""
     p0, dx, dy = math.radians(LAT0), _dx / 6371.0, _dy / 6371.0
     c = np.hypot(dx, dy) + 1e-12
     la = np.arcsin(np.cos(c) * math.sin(p0) + dy * np.sin(c) * math.cos(p0) / c)
     lo = math.radians(LON0) + np.arctan2(dx * np.sin(c), c * math.cos(p0) * np.cos(c) - dy * math.sin(p0) * np.sin(c))
-    q0, dl = math.radians(BLK[0]), lo - math.radians(BLK[1])
+    q0, dl = math.radians(yer[0]), lo - math.radians(yer[1])
     c = np.arccos(np.clip(math.sin(q0) * np.sin(la) + math.cos(q0) * np.cos(la) * np.cos(dl), -1, 1)) + 1e-12
     k = 6371.0 * c / np.sin(c)
     return (360 - k * (math.cos(q0) * np.sin(la) - math.sin(q0) * np.cos(la) * np.cos(dl)) / KM_PER_PX,
@@ -199,7 +202,7 @@ def _blk_izgara() -> tuple[np.ndarray, np.ndarray]:
 
 def birlestir(ist: list[Frame], blk: list[Frame]) -> int:
     """Balıkesir'e daha yakın yerlerde iki radarın güçlü olanını kullanır (uzakta ışın yerden yükselir, alçak yağışı kaçırır). → eşleşen kare sayısı"""
-    y, x = _blk_izgara()
+    y, x = _izgara(BLK)
     uzak = np.hypot(x - 360, y - 360) * KM_PER_PX
     yakin, n = uzak < RANGE, 0
     for f in ist:
@@ -214,6 +217,50 @@ def birlestir(ist: list[Frame], blk: list[Frame]) -> int:
 
 PANEL, HARITA, KM_MAX = 60, 660, 500.0 / 660           # MAX görüntüsü: üstte ve sağda 60 piksellik düşey kesit, 250 km menzil
 KM_DUSEY = 5.1 / 20                                    # kesitte 20 piksel = 5,1 km
+
+
+UST = {"ist": (LAT0, LON0), "blk": BLK, "brs": BRS}
+UST_ESIK, UST_BOY = 7.0, 60                            # dBZ; bundan zayıfı ve küçüğü (piksel) çoğunlukla yer yankısı
+
+
+def ust_coz(rgb: np.ndarray, yer: tuple[float, float]) -> np.ndarray:
+    """MAX görüntüsünün harita kısmı → İstanbul ızgarasında, her noktanın bütün yüksekliklerdeki en güçlü yankısı (dBZ); 250 km dışında 0"""
+    q = rgb[PANEL:PANEL + HARITA, :HARITA] >> 3
+    z = np.nan_to_num(_LUT[q[..., 0], q[..., 1], q[..., 2]]).astype(np.float32)
+    cov = ndi.uniform_filter((z > 0).astype(np.float32), 5)
+    z = np.where(_dark[q[..., 0], q[..., 1], q[..., 2]] & (cov >= 0.4), ndi.uniform_filter(z, 5) / np.maximum(cov, 1e-6), z)
+    y, x = _izgara(yer)
+    o = KM_PER_PX / KM_MAX
+    z = ndi.map_coordinates(z, [(y - 360) * o + HARITA / 2, (x - 360) * o + HARITA / 2], order=0, mode="constant", cval=0.0)
+    return np.where(np.hypot(y - 360, x - 360) * KM_PER_PX <= 248, z, 0)
+
+
+def ust_maske(ust: np.ndarray, yer: np.ndarray) -> np.ndarray:
+    """Yukarıda yankı olup alçak taramada (5 km çevresinde bile) olmayan yerler. Pay: iki görüntü birkaç dakika arayla alınır."""
+    m = (ndi.median_filter(ust, 3) >= UST_ESIK) & ~ndi.maximum_filter(yer > 0, 11)
+    lab, n = ndi.label(m, np.ones((3, 3)))
+    return m & (np.bincount(lab.ravel())[lab] >= UST_BOY) if n else m
+
+
+def yukari(frames: list[Frame]) -> tuple[list[tuple[datetime, np.ndarray]], list[str]]:
+    """[(saat, maske)] son 15 karenin ikide biri için, ve okunabilen radarlar. `frames`: `load`un döndürdüğü 15 alçak tarama karesi."""
+    K = range(0, N_FRAMES, 2)
+    Z = [np.zeros((SIZE, SIZE), np.float32) for _ in K]
+    acik = []
+    for kod, yer in UST.items():
+        try:
+            with ThreadPoolExecutor(8) as ex:
+                got = list(ex.map(lambda i: _get(i + 1, kod, "max"), K))
+            if abs((_frame_times([m for _, m in got])[-1] - frames[-1].time).total_seconds()) > 15 * 60:
+                continue                               # bu radar bayat: eski yağışı şimdi varmış gibi gösterir
+            R = [ust_coz(np.asarray(Image.open(io.BytesIO(b)).convert("RGB")), yer) for b, _ in got]
+        except (FetchError, OSError, ValueError, IndexError):
+            continue
+        Z = [np.maximum(a, b) for a, b in zip(Z, R)]
+        acik.append(kod)
+    if not acik:
+        raise FetchError("MGM radarının yükseklik görüntüleri alınamadı")
+    return [(frames[i].time, ust_maske(z, frames[i].dbz)) for i, z in zip(K, Z)], acik
 
 
 def tepe_coz(rgb: np.ndarray) -> tuple[np.ndarray, np.ndarray]:

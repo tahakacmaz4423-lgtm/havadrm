@@ -1,6 +1,6 @@
 """Kişisel uygulamanın veri belgelerini üretir (her biri ayrı JSON dosyası).
 
-  python -m havadrm uygulama --parca radar   → radar_info, radar_past, radar_sim, hourly, florya   (hafif, sık)
+  python -m havadrm uygulama --parca radar   → radar_info, radar_past, radar_sim, radar_ust, hourly, florya   (hafif, sık)
   python -m havadrm uygulama --parca kar     → snow, history, gozlem, anomali              (ağır, günde 1)
   --gecmis DOSYA: önceki raporlar; bildirim kararı bunlara göre verilir
 Başarısız olan parça için dosya yazılmaz; uygulama son sağlam veriyi yaşıyla birlikte göstermeyi sürdürür.
@@ -45,6 +45,16 @@ def _png(rate: np.ndarray, x0: int, y0: int, step: int) -> str:
     im = Image.fromarray(q, "P")
     im.putpalette([v for i in range(256) for v in (i, i, i)])
     im.save(buf, "PNG", optimize=True, bits=4)
+    return base64.b64encode(buf.getvalue()).decode()
+
+
+def _maske_png(m: np.ndarray, x0: int, y0: int) -> str:
+    """Var/yok alanı → 0/1 değerli PNG, base64"""
+    c = np.pad(m, CROP)[y0 + CROP:y0 + 3 * CROP, x0 + CROP:x0 + 3 * CROP].astype(np.uint8)
+    im = Image.fromarray(c, "P")
+    im.putpalette([v for i in range(256) for v in (i, i, i)])
+    buf = io.BytesIO()
+    im.save(buf, "PNG", optimize=True, bits=1)
     return base64.b64encode(buf.getvalue()).decode()
 
 
@@ -116,6 +126,10 @@ def _radar_docs(errors: list[str]) -> dict[str, dict]:
         docs["radar_karne"] = {"t": _iso(t0), "alan": round(float((frames[-1].dbz > 0).sum()) * radar.KM_PER_PX ** 2), "c": checks}
         past = [{"t": _iso(f.time), "png": _png(nowcast.rain_rate(f.dbz), x0, y0, 1)} for f in frames[::2]]
         docs["radar_past"] = {"generated": _iso(now), "frames": past}
+        if len(frames) == radar.N_FRAMES and (u := net.guvenli("Yukarıdaki yağış", errors, lambda: radar.yukari(frames))):
+            fl = next((p for p in src.DISTRICTS if p.key == FLORYA))
+            docs["radar_ust"] = {"generated": _iso(now), "radar": u[1], "metin": nowcast.yukari_yorum(u[0], CENTRE, (fl.name, fl.lat, fl.lon)),
+                                 "frames": [{"t": _iso(t), "png": _maske_png(m, x0, y0)} for t, m in u[0]]}
         for adim in (1, 2):                                    # yaygın yağışta sığmazsa yarı çözünürlük
             docs["radar_sim"] = {"generated": _iso(now), "frames": [{"m": m, "png": _png(r, x0, y0, adim)} for m, r in kare.items()]}
             if len(json.dumps(docs["radar_sim"])) <= LIMIT:
@@ -290,7 +304,7 @@ def snow_docs(errors: list[str], gecmis: list[dict] = ()) -> dict[str, dict]:
     return out
 
 
-PATHS = {"radar_info": "radar/info", "radar_past": "radar/past", "radar_sim": "radar/sim", "hourly": "forecast/hourly",
+PATHS = {"radar_info": "radar/info", "radar_past": "radar/past", "radar_ust": "radar/ust", "radar_sim": "radar/sim", "hourly": "forecast/hourly",
          "snow": "forecast/snow", "gozlem": "forecast/gozlem", "florya": "forecast/florya",
          "anomali": "forecast/anomali", "diyagram": "forecast/diyagram", "karharita": "forecast/karharita"}
 

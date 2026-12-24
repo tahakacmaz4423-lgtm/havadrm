@@ -361,6 +361,30 @@ def kutleler(e: np.ndarray, dist: np.ndarray, mv: dict, cx: float, cy: float) ->
     return out
 
 
+def yukari_yorum(M: list[tuple[datetime, np.ndarray]], centre: tuple[float, float], yer: tuple[str, float, float]) -> list[str]:
+    """Yalnız yukarıda görünen yağış: nerede, yaklaşıyor mu, ne demek. yer: (ad, enlem, boylam)"""
+    m = M[-1][1]
+    cx, cy = to_xy(*centre)
+    d = np.hypot(_XX - cx, _YY - cy) * KM_PER_PX
+    if not (m & (d <= 250)).any():
+        return ["Şu an yalnız yukarıda kalan bir yağış görünmüyor."]
+    fx, fy = to_xy(*yer[1:])
+    ustunde, pay = bool((m & (np.hypot(_XX - fx, _YY - fy) * KM_PER_PX <= 4)).any()), m[d <= 40].mean()
+    uzak = lambda a: float(d[a].min()) if a.any() else None
+    L = []
+    if ustunde:
+        L.append(f"Şu an {yer[0]} üzerinde havada yağış var ama yere inmiyor görünüyor.")
+    if pay >= 0.01:
+        L.append(f"İstanbul çevresinin (40 km) %{100 * pay:.0f} kadarında havada yağış var ama yere inmiyor görünüyor.")
+    elif not ustunde:
+        k = np.unravel_index(np.argmin(np.where(m, d, 1e9)), m.shape)
+        L.append(f"Yere inmeyen en yakın yağış {uzak(m):.0f} km uzakta, {compass_uzun(math.degrees(math.atan2(k[1] - cx, cy - k[0])) % 360)} yönünde.")
+    if len(M) > 3 and not ustunde and pay < 0.01 and (eski := uzak(M[-4][1])) is not None and abs(eski - uzak(m)) >= 10:
+        dk = round((M[-1][0] - M[-4][0]).total_seconds() / 60)
+        L.append(f"{dk} dakika önce {eski:.0f} km uzaktaydı: " + ("yaklaşıyor." if eski > uzak(m) else "uzaklaşıyor."))
+    return L + ["Bu yağış büyük olasılıkla alttaki kuru havada buharlaşıyor. Hava nemlenirse yere inebilir, ama tek başına kesin bir işaret değil."]
+
+
 def interpret(frames: list[Frame], mv: dict, sim: dict[int, np.ndarray], checks: list[dict],
               centre: tuple[float, float], snow_now: bool = False) -> dict:
     """Radarın sözel yorumu: nerede yağış var, nereye gidiyor, İstanbul'a ne zaman ulaşır. sim: `simulate`nin olasılıktan gelen alanları;
