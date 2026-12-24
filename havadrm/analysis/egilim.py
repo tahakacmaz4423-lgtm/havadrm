@@ -16,7 +16,7 @@ LA, LO = np.arange(80, 19, -5), np.arange(0, 360, 10)
 KES, SIK = 0.75, 1.3
 # bizim için okunan göstergeler: (alan, [(işaret, (güney, kuzey, batı, doğu))])
 YER = {"biz_t": ("t850", [(1, (40, 45, 20, 30))]), "biz_z": ("z500", [(1, (35, 45, 20, 30))]),
-       "kuzeyli": ("msl", [(1, (40, 50, 10, 20)), (-1, (40, 50, 40, 50))])}
+       "avrupa": ("msl", [(1, (45, 55, 0, 30))])}      # alçakken bize güneybatının ılığı, yüksekken kuzeyin soğuğu gelir
 
 
 def ortalama(a: np.ndarray, yer) -> np.ndarray:

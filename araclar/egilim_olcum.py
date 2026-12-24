@@ -126,6 +126,9 @@ def main(klasor: str):
                     q, yo = boyali(p, po, disi), disi(yb)
                     print(f" | {a}: n={q.sum()} %{100 * yb[q].mean():.0f} (olağanı %{100 * yo[q].mean():.0f})", end="")
                 print()
+    b, t = (eg.ortalama(iklim(eg.YER[a][0]), eg.YER[a]) for a in ("avrupa", "biz_t"))        # kartın sözü: Avrupa'da basınç böyleyken bizde sıcaklık
+    for ad, m in (("alçak", b <= -eg.KES * b.std()), ("yüksek", b >= eg.KES * b.std())):
+        print(f"Avrupa {ad}: bizde soğuk %{100 * (t <= -eg.KES * t.std())[m].mean():.0f}, ılık %{100 * (t >= eg.KES * t.std())[m].mean():.0f} | r {np.corrcoef(b, t)[0, 1]:.2f}")
     np.savez_compressed(eg.DATA, **{a: np.asarray(b, "float32") for a, b in out.items()})
 
 

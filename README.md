@@ -97,6 +97,8 @@ sıcaklığının 1991–2020 normalinden sapmasını 2,5° ızgarada (90° K �
   | 18–24 | 1,4 / 1,4 | 1,6 / 1,5 | 1,5 / 1,5 |
   | 25–31 | 1,2 / 1,2 | 1,4 / 1,3 | 1,5 / 1,3 |
 
+  Basınç kartı Avrupa'nın ortasına (45–55K, 0–30D) bakar: orada alçak varken 1991–2020 kış haftalarının %51'i bizde belirgin ılık, %2'si soğuk; yüksek varken %57'si soğuk, %6'sı ılık geçti (r −0,58; önceki Avrupa–Hazar farkında −0,39). Hüküm kutusu basınçla sıcaklığın birbirini tutup tutmadığını söyler. Dört uzak harita aynı çerçevede açılır.
+
   18. günden sonra boyalı yerin yarısından azı tuttu (%24–42). Model düzeltmesi (`fark_gfs05`) son kıştan geldiği için sızıntı olabilir diye ayrıca kış dışarıda düzeltmeyle ölçüldü: başarı düşmedi (soğuk 2,0 / 1,6 / 1,4). Üye ortalamasının deseniyle ölçüm (`araclar/harita_olcum.py`, 2020–2025, Avrupa–Atlantik):
 
   | Gün | Desen uyumu (z500 / t850 / basınç) | Ters çıkan | Güçlü sinyalde yön tutan |
