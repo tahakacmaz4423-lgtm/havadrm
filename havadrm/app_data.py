@@ -232,7 +232,10 @@ def snow_docs(errors: list[str], gecmis: list[dict] = ()) -> dict[str, dict]:
                         for p in yer}
 
     def gozlem():                                              # biri alınamazsa belge yazılmaz, uygulamada önceki karne kalır
-        out["gozlem"] = karne.observed(today_local()) | karne.havalimani(today_local(), gecmis) | {"sinama": karne.sinama()}
+        out["gozlem"] = g = karne.observed(today_local()) | karne.havalimani(today_local(), gecmis) | {"sinama": karne.sinama()}
+        hist["hava"] = dict(list(g["hava"].items())[-8:])        # her günün kaydı 8 günü taşır; yedek kaynağa düşülürse karne bunlardan tamamlanır
+        if metar.YEDEK:
+            errors.append("Havalimanı gözlemi: ana kaynak yanıt vermedi, yedek kaynak kullanıldı. Saatlik karne bu raporda yalnız son 8 günü kapsıyor.")
 
     def diy():
         d = diyagram.build(today_local())
