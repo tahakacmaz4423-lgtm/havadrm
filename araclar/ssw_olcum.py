@@ -14,7 +14,7 @@ import numpy as np
 
 from araclar.ssw_indir import KJ, KLA, KLO, S13, yukle
 from havadrm.analysis import polar
-from havadrm.analysis.ssw import BLOK
+from havadrm.analysis.ssw import BLOK, ETKI_PEN, ILK
 
 PEN = [(0, 9), (10, 29), (30, 44), (45, 60)]
 R = np.random.default_rng(7)
@@ -123,30 +123,29 @@ def bilesim(S, gun, kis, I, ad=("ist", "tr", "avr", "isk", "kar"), n=3000):
     return out
 
 
-def takvim(S, gun, kis, E, n=600):
-    """Olaydan sonraki dönemlerde belirgin soğuk ve ılık gün payı, en az bir karlı gün; olağanı ve p: aynı takvim günleri, rastgele öteki kışlar."""
-    T, ay = S["ist"], np.array([d.month in (11, 12, 1, 2, 3) for d in gun])
-    sd, Y, r = np.nanstd(T[ay]), np.unique(kis), np.random.default_rng(1)
-    X = {"soguk": (T <= -.75 * sd).astype(float), "ilik": (T >= .75 * sd).astype(float), "kar": S["kar"]}
-    X["soguk"][~np.isfinite(T)] = X["ilik"][~np.isfinite(T)] = np.nan
-    yer = {d: j for j, d in enumerate(gun)}
+def takvim(S, gun, kis, E, n=5000):
+    """Etki ne zaman yere iner ve o dönemlerde İstanbul'da kar yağdı mı.
+
+    yer: kutup üstünde yer basıncının (1000 hPa yüksekliği, 65–90K) sapması [sd, rastlantı p'si], ETKI_PEN dönemlerinde.
+    kar: 1 Ekim'den gün sayısına göre, o günden başlayan dönemde en az bir karlı gün görülen kışların payı (SSW olsun olmasın, ±10 gün)."""
+    z = S["kutup"][:, S13.index(1000)] / np.nanstd(S["kutup"][:, S13.index(1000)])
+    yer, Y, r = {d: j for j, d in enumerate(gun)}, np.unique(kis), np.random.default_rng(1)
     kay = lambda i, y: yer.get(date(int(y) - (gun[i].month > 6), gun[i].month, min(gun[i].day, 28)))
-    out = []
-    for a, b in PEN:
-        z = {"gun": [a, b]}
-        for k, x in X.items():
-            f = lambda i: np.nan if i is None or i + b >= len(kis) or kis[i + b] != kis[i] or not np.isfinite(x[i + a:i + b + 1]).any() else \
-                float(np.nansum(x[i + a:i + b + 1]) > 0) if k == "kar" else float(np.nanmean(x[i + a:i + b + 1]))
-            tum = [[v for y in Y if y != kis[i] and np.isfinite(v := f(kay(i, y)))] for i in E]
-            g = np.array([f(i) for i in E])
-            ok = [j for j in range(len(E)) if np.isfinite(g[j])]
-            rs = np.mean([r.choice(tum[j], 5 * n) for j in ok], axis=0)
-            m, o = g[ok].mean(), np.mean([np.mean(tum[j]) for j in ok])
-            yari = [[round(float(np.mean([g[j] for j in q])), 2), round(float(np.mean([np.mean(tum[j]) for j in q])), 2)] for q in ([j for j in ok if kis[E[j]] <= 1990], [j for j in ok if kis[E[j]] > 1990])]
-            z[k] = {"v": round(float(m), 2), "o": round(float(o), 2), "p": round(float((np.abs(rs - o) >= abs(m - o)).mean()), 3), "yari": yari}
-        out.append(z | {"n": len(ok)})
-        print(z)
-    return out
+    Z = []
+    for a, b in ETKI_PEN:
+        f = lambda i: np.nan if i is None else pencere(z, i, a, b, kis)
+        g = np.array([f(i) for i in E])
+        tum = [np.array([v for y in Y if y != kis[i] and np.isfinite(v := f(kay(i, y)))]) for i in E]
+        ok = np.where(np.isfinite(g))[0]
+        rs, o = np.mean([r.choice(tum[j], n) for j in ok], axis=0), np.mean([tum[j].mean() for j in ok])
+        Z.append([round(float(g[ok].mean() - o), 2), round(float((np.abs(rs - o) >= abs(g[ok].mean() - o)).mean()), 3)])
+    dn = np.array([(d - date(d.year - (d.month < 7), 10, 1)).days for d in gun])
+    K = []
+    for a, b in ETKI_PEN + [ILK]:
+        v = np.array([np.nan if i + b >= len(kis) or kis[i + b] != kis[i] else float(np.nansum(S["kar"][i + a:i + b + 1]) > 0) for i in range(len(kis))])
+        K.append([None if not np.isfinite(q := v[np.abs(dn - k) <= 10]).any() else round(float(np.nanmean(q)), 2) for k in range(212)])
+    print("kutupta yer basıncı", Z)
+    return {"pen": [list(x) for x in ETKI_PEN], "ilk": list(ILK), "yer": Z, "kar": K}
 
 
 def bloklar(S, gun, kis, E, n=2000):
@@ -222,7 +221,8 @@ def main():
            "sonra": {ad: {"n": len(G[ad]), **{f: p(ad, f) for f in ("ist", "tr", "kar")}} for ad in G},
            "olay": [{"d": gun[i].isoformat(), "tur": K[i]["tur"], "enaz": round(float(D["u10"][i:i + 20].min())), "indi": bool(K[i]["erken"] >= .5),
                      "t": [None if not np.isfinite(v := pencere(S["ist"], i, a_, b_, kis)) else round(float(v), 1) for a_, b_ in PEN],
-                     "kar": [int(np.nansum(S["kar"][i + a_:i + b_ + 1])) for a_, b_ in ((0, 30), (31, 60))]} for i in E]}
+                     "kar": [int(np.nansum(S["kar"][i + a_:i + b_ + 1])) for a_, b_ in ((0, 30), (31, 60))],
+                     "karli": [int(k) for k in range(63) if i + k < len(kis) and kis[i + k] == kis[i] and S["kar"][i + k] > 0]} for i in E]}
     f = Path("havadrm/data/ssw.json")
     eski = json.loads(f.read_text()) if f.exists() else {}
     doc["tahmin"] = eski.get("tahmin")                                                  # araclar/ssw_tahmin.py yazar

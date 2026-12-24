@@ -96,7 +96,19 @@ def test_etki_takvimi_tarih_soyler():
     """SSW bekleniyorsa etkinin tarihleri yazılır; beklenmiyorsa gün sayısı kalır, tarih uydurulmaz."""
     x = ssw.build(BUGUN, _ruzgar(), _uye(.5, a=27), st.GUNLER)["takvim"]
     assert x["d"] == "2027-02-16" and not x["kesin"]
-    assert [r["ad"] for r in x["satir"]] == ["16–25 Şubat", "26 Şubat – 17 Mart", "18 Mart – 1 Nisan", "2–17 Nisan"]
-    assert "26 Şubat – 17 Mart" in x["ozet"] and "2–17 Nisan" in x["ozet"] and "zayıf" in x["ozet"]
+    assert [r["ad"] for r in x["satir"]] == ["16–23 Şubat", "24 Şubat – 1 Mart", "2–30 Mart", "31 Mart – 17 Nisan"]
+    assert "24 Şubat" in x["ozet"] and "2–30 Mart" in x["ozet"]
     y = ssw.build(BUGUN, _ruzgar(), _uye(0), st.GUNLER)["takvim"]
-    assert y["d"] is None and y["satir"][1]["ad"] == "10–29. gün"
+    assert y["d"] is None and y["satir"][1]["ad"] == "8–13. gün" and y["kar"] is None
+
+
+def test_etki_aylar_sonraya_atilmaz():
+    """Ocak ortası SSW'sinin etkisi haftalar içinde başlar; benzer olaylarda kar beklenirken mart ilk tarih gibi söylenmez."""
+    x = ssw.takvim(date(2027, 1, 19), date(2026, 12, 24))
+    assert "27 Ocak civarında başlayabilir" in x["ozet"] and "2 Şubat – 2 Mart" in x["ozet"] and "en erken" not in x["ozet"]
+    y = ssw.tablo()["takvim"]["yer"]
+    assert y[2][1] < .01 < y[0][1] and y[2][0] > y[0][0]      # yere iniş: ilk hafta belirgin değil, 14–42. günlerde belirgin
+    X = ssw._benzer(date(2027, 1, 19))
+    assert len(X) >= 15 and all(e["d"][5:7] in ("12", "01", "02") for e in X)
+    ilk = [k for e in X if (k := next((q for q in e["karli"] if q <= 45), None)) is not None]
+    assert np.median(ilk) < 28 and "garanti etmez" in x["kar"]
