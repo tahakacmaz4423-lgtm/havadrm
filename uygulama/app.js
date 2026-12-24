@@ -692,6 +692,13 @@ function uzakSicak(w) { // bizim bölgede sıcaklık: [yan, hüküm]; soğuk −
   const [n, , k] = w.yon.b[0], [, , un, uk] = w.eg.biz.biz_t, d = yanBul([n, k, un, uk]), s = sogukH(w);
   return [d, d < 0 && s !== "kotu" ? "iyi" : (d > 0 || (!d && k <= 0.6)) && s !== "iyi" ? "kotu" : "arada"];
 }
+// kart bölgenin bütününe, harita noktaya bakar: İstanbul'un boyası bölgeninkiyle aynı değilse kart bunu söyler
+function kenar(w, f, yan, ad) {
+  const p = ANOMALI.egilim(D.anomali, D.anomali.weeks.indexOf(w), f, 29, 41);
+  if (p === yan) return null;
+  if (!yan) return { k: `${ad[p < 0 ? 0 : 1]} kenarındayız`, b: `${ad[p < 0 ? 0 : 1]} kenarındayız`, t: " Boyalı alan İstanbul'a uzanıyor ama bölgemizin bütününde belirgin değil." };
+  return p ? { h: "arada", soz: "Belirsiz", uz: 0, b: "İki alanın sınırındayız", k: "İki alanın sınırındayız", t: " Bölgemizin çoğu bir yanda, İstanbul öteki yanda kalıyor." } : { t: " İstanbul'un kendisi boyalı alanın dışında kalıyor." };
+}
 function eKart(w) {
   const O = {}, bil = { h: "arada", soz: "Belirsiz" }; if (!w.yon || !w.eg) { for (const f of Object.keys(AAD)) O[f] = { ...bil, k: "Henüz belli değil", b: "Bu hafta için eğilim hesabı yok", t: "Yeni kar raporu alınca dolar." }; return O; }
   const v = w.vade || 14, Y = w.yon, B = D.anomali.yon_bolge, z = w.eg.biz.biz_z, m = w.eg.biz.kuzeyli, [d, sic] = uzakSicak(w), kati = (x) => `olağanın ${num(x)} katı`, son = isabet(v), hk = (h) => (v > 24 || h === "arada" ? bil : { h, uz: 1 });
@@ -705,6 +712,7 @@ function eKart(w) {
   const o = yanBul(z), k = yanBul(m), ters = (x) => (x < 0 ? (sic === "kotu" ? "arada" : "iyi") : x > 0 ? (sic === "iyi" ? "arada" : "kotu") : "arada");
   O.z500 = { ...hk(ters(o)), k: o < 0 ? "Bizde oluk sık" : o > 0 ? "Bizde sırt sık" : "Bizde belirgin değil", b: o < 0 ? "Üzerimizde oluk olağandan sık" : o > 0 ? "Üzerimizde sırt olağandan sık" : "Üzerimizde belirgin sırt ya da oluk yok",
     t: `Bizim üzerimizde ${Y.n} senaryonun ${tane(z[0])} oluk, ${tane(z[2])} sırt var.` + (o < 0 && sic === "kotu" ? " Oluk yağış getirebilir ama soğuk uzak durduğu için tek başına kar işareti değil." : o > 0 && sic === "iyi" ? " Soğuk da olağandan sık: ikisi birbirini tutmadığı için hüküm vermiyorum." : "") + son };
+  for (const [f, yan, ad] of [["t850", d, ["Soğuk alanın", "Ilık alanın"]], ["z500", o, ["Oluğun", "Sırtın"]]]) { const x = kenar(w, f, yan, ad); if (x) O[f] = { ...O[f], ...x, t: O[f].t.replace(son, x.t + son) }; }
   O.msl = { ...hk(ters(-k)), k: k > 0 ? "Kuzeyden akış sık" : k < 0 ? "Güneyden akış sık" : "Belirgin akış yok", b: k > 0 ? "Basınç düzeni kuzeyden havaya yatkın" : k < 0 ? "Basınç düzeni güneyden havaya yatkın" : "Basınç düzeni belirgin bir akış göstermiyor",
     t: `Hava bize ${Y.n} senaryonun ${tane(m[2])} olağandan kuzeyli, ${tane(m[0])} olağandan güneyli geliyor.` + (k > 0 && sic === "kotu" ? " Ama soğuk uzak durduğu için kuzeyden gelen hava da kar soğuğu taşımıyor." : k < 0 && sic === "iyi" ? " Soğuk ise olağandan sık: ikisi birbirini tutmadığı için hüküm vermiyorum." : "") + son };
   return O;
