@@ -470,10 +470,12 @@ Sınav (`araclar/radar_topla.py`, `araclar/radar_sinav.py`): 96 yağışlı baş
 kütlenin yanındaki hızlı bandı atıyordu: 24 Aralık 2026 gecesi 80 km/sa giden bant 25 km/sa taşındı, ucu bir saatte 49 km geride kaldı (yeni hesapla 4 km). 183 yağışlı başlangıçta
 genel beceri değişmedi (30–60. dakikada aynı ya da +0,01). Farklı hızda iki büyük kütle varsa yorum ikisinin hızını ayrı söyler.
 
-**Yukarıdaki yağış** (`mgm_radar.yukari`): haritadaki renkler alçak taramadır (PPI). İstanbul, Balıkesir ve Bursa radarlarının bütün yükseklikleri toplayan görüntülerinde (MAX) en az 7 dBZ olup
-alçak taramada 5 km çevrede bile olmayan yerler ayrı, çizgili bir katmanda gösterilir (`radar/ust` belgesi; radarlara 250 km'den uzakta bilinmez). 25 Aralık 2026 gecesi Sabiha Gökçen ve Çorlu'nun
-üstünde bir buçuk saat bu yankı vardı ve iki havalimanı da yağış bildirmedi. Yankının sonradan yere inmesi zayıf bir işarettir: aynı gece bir saat sonra yerde yağış görülen pay, üstünde yankı olmayan yerde
-%24, olan yerde gücüne göre %17–43 çıktı ve güçle artmadı. Tek gecelik ölçüm olduğu için uygulamada olasılık verilmez, katman simülasyona katılmaz.
+**Yukarıdaki yağış** (`mgm_radar.yukari`, `app_data._ust`): MGM'nin birleşik haritası bütün yükseklikleri (MAX) gösterir, alçak tarama (PPI) yalnız yere yakın olanı. İstanbul, Balıkesir ve Bursa
+radarlarının MAX görüntülerinde en az 7 dBZ olan yağış, alçak taramayla birlikte kendi hareketiyle yürütülür ve haritada aynı renklerle çizilir; alçak taramada 5 km çevrede bile olmayan yerler çizgilidir
+(`radar/ust` belgesi; radarlara 250 km'den uzakta bilinmez). 25 Aralık 2026 gecesi 18 dakika sonrası için MAX haritasıyla örtüşme %50–52'den %74–75'e, 48 dakika sonrası için %42'den %61'e çıktı
+(yağış yerinde kalsa %65–67 ve %54). Aynı gece Sabiha Gökçen ve Çorlu'nun üstünde bir buçuk saat yalnız yukarıda yankı vardı ve iki havalimanı da yağış bildirmedi; bu yüzden ilçe tablosu, varış
+saatleri ve Florya yorumu alçak taramadan hesaplanır. Yankının sonradan yere inmesi zayıf bir işarettir (bir saat sonra yerde yağış payı: üstünde yankı yokken %24, varken %17–43) ve olasılığı verilmez.
+Bu sayılar tek gecenin ölçümüdür.
 
 **Haritadaki kareler** (`nowcast.kareler`): son görüntü boylarına göre altı banda ayrılıp taşınır; küçük parçalar dakikalar, büyük kütleler saatler içinde
 aynı dokuda yeni parçalara dönüşür. Alan taşınan yağışınki kadar kalır, yer olasılığın en yüksek olduğu yerdir. Önceden olasılığı %40'ı aşan yer boyanıyordu:

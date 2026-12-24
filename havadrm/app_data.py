@@ -48,14 +48,45 @@ def _png(rate: np.ndarray, x0: int, y0: int, step: int) -> str:
     return base64.b64encode(buf.getvalue()).decode()
 
 
-def _maske_png(m: np.ndarray, x0: int, y0: int) -> str:
-    """Var/yok alanı → 0/1 değerli PNG, base64"""
-    c = np.pad(m, CROP)[y0 + CROP:y0 + 3 * CROP, x0 + CROP:x0 + 3 * CROP].astype(np.uint8)
-    im = Image.fromarray(c, "P")
+UST_SIN = 7                      # yukarıdaki yağışın değerleri: 1–7 şiddet sınıfı, 8–14 aynı sınıflar ama yere inmiyor (haritada çizgili)
+
+
+def _ust_png(ust: np.ndarray, yer: np.ndarray, x0: int, y0: int, step: int) -> str:
+    """Alçak taramada (`yer`, mm/sa) olmayan yağışın şiddeti (`ust`, mm/sa) → sınıf numaralı PNG, base64"""
+    q = np.where(yer >= CLASSES[0], 0, np.minimum(np.digitize(ust, CLASSES), UST_SIN))
+    q = np.where((q > 0) & radar.ust_maske(q, yer), q + UST_SIN, q)
+    im = Image.fromarray(np.pad(q, CROP)[y0 + CROP:y0 + 3 * CROP:step, x0 + CROP:x0 + 3 * CROP:step].astype(np.uint8), "P")
     im.putpalette([v for i in range(256) for v in (i, i, i)])
     buf = io.BytesIO()
-    im.save(buf, "PNG", optimize=True, bits=1)
+    im.save(buf, "PNG", optimize=True, bits=4)
     return base64.b64encode(buf.getvalue()).decode()
+
+
+def _ust(frames: list, stack: np.ndarray, kare: dict, hareket, x0: int, y0: int) -> dict:
+    """Bütün yüksekliklerdeki yağış: gözlem ve onun kendi hareketiyle yürütülen simülasyonu. MGM'nin birleşik haritası da bunu gösterir."""
+    U, acik = radar.yukari(frames)
+    mv = hareket(U)
+    sim, olas = nowcast.simulate(U, mv)
+    ust = nowcast.kareler(U, mv, olas, int(frames[-1].time.timestamp()) // 360, sim)
+    fl = next(p for p in src.DISTRICTS if p.key == FLORYA)
+    M = [(f.time, radar.ust_maske(u, f.dbz)) for f, u in zip(frames[::2], U[::2])]
+    return {"radar": acik, "metin": nowcast.yukari_yorum(M, CENTRE, (fl.name, fl.lat, fl.lon)), "ham": lambda a, b: {
+        "frames": [{"t": _iso(f.time), "png": _ust_png(nowcast.rain_rate(u), nowcast.rain_rate(f.dbz), x0, y0, a)} for f, u in zip(frames[::2], U[::2])],
+        "sim": [{"m": m, "png": _ust_png(r, kare[m], x0, y0, b)} for m, r in ust.items()]}}
+
+
+def _sigdir(docs: dict) -> None:
+    """Yukarıdaki yağış belgesi kendi sınırına ve bir yazma çağrısının toplamına (960 KiB) sığana dek küçülür; sığmazsa yazılmaz, harita alçak taramayla sürer."""
+    boy = lambda d: len(json.dumps(_nan_to_none(d), ensure_ascii=False).encode())
+    u = docs.pop("radar_ust", None)
+    if not u:
+        return
+    ham, sinir = u.pop("ham"), min(LIMIT, 930_000 - sum(map(boy, docs.values())))
+    for a, b in ((1, 1), (1, 2), (2, 2)):
+        d = u | ham(a, b)
+        if boy(d) <= sinir:
+            docs["radar_ust"] = d
+            return
 
 
 def _iso(t: datetime) -> str:
@@ -127,10 +158,8 @@ def _radar_docs(errors: list[str]) -> dict[str, dict]:
         docs["radar_karne"] = {"t": _iso(t0), "alan": round(float((frames[-1].dbz > 0).sum()) * radar.KM_PER_PX ** 2), "c": checks}
         past = [{"t": _iso(f.time), "png": _png(nowcast.rain_rate(f.dbz), x0, y0, 1)} for f in frames[::2]]
         docs["radar_past"] = {"generated": _iso(now), "frames": past}
-        if len(frames) == radar.N_FRAMES and (u := net.guvenli("Yukarıdaki yağış", errors, lambda: radar.yukari(frames))):
-            fl = next((p for p in src.DISTRICTS if p.key == FLORYA))
-            docs["radar_ust"] = {"generated": _iso(now), "radar": u[1], "metin": nowcast.yukari_yorum(u[0], CENTRE, (fl.name, fl.lat, fl.lon)),
-                                 "frames": [{"t": _iso(t), "png": _maske_png(m, x0, y0)} for t, m in u[0]]}
+        if len(frames) == radar.N_FRAMES and (u := net.guvenli("Yukarıdaki yağış", errors, lambda: _ust(frames, stack, kare, lambda st: hareket(st, steer), x0, y0))):
+            docs["radar_ust"] = {"generated": _iso(now), **u}
         for adim in (1, 2):                                    # yaygın yağışta sığmazsa yarı çözünürlük
             docs["radar_sim"] = {"generated": _iso(now), "frames": [{"m": m, "png": _png(r, x0, y0, adim)} for m, r in kare.items()]}
             if len(json.dumps(docs["radar_sim"])) <= LIMIT:
@@ -159,6 +188,7 @@ def _radar_docs(errors: list[str]) -> dict[str, dict]:
             if k:                                              # hesap yapılamadıysa uygulamada önceki harita kalır, kayda "hata" yazılır
                 docs["karharita"] = {"generated": _iso(now), **k}
             docs["kar_guncel"] = kar_harita.ozet(k, _iso(now))
+    _sigdir(docs)
     return docs
 
 

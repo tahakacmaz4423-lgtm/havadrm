@@ -184,9 +184,9 @@ def test_yukaridaki_yagis(monkeypatch):
     z = np.zeros((SIZE, SIZE), np.float32)
     z[300:420, 380:460] = 25                                                 # alçak tarama doğu yarısını görüyor
     F = [R.Frame(T0 - timedelta(minutes=6 * (14 - i)), z) for i in range(15)]
-    M, acik = R.yukari(F)
-    assert acik == ["ist"] and len(M) == 8 and M[-1][0] == F[-1].time
-    m = M[-1][1]
+    U, acik = R.yukari(F)
+    assert acik == ["ist"] and U.shape == (15, SIZE, SIZE) and (U[-1] >= z).all() and U[-1][300, 460 - 1] == 25
+    m = R.ust_maske(U[-1], z)
     assert m[350, 345] and not m[350, 376:].any() and not (m & (z > 0)).any() and 400 < m.sum() < 4000
     monkeypatch.setattr(R, "_get", lambda *a: (_ for _ in ()).throw(R.FetchError("yok")))
     with pytest.raises(R.FetchError):
@@ -218,3 +218,25 @@ def test_ulasmaz_cumlesi_ilce_tablosuyla_celismez():
     s = nowcast.ilcelerle(["a", U], {"sile": var, "fatih": yok}, ad)
     assert s[0] == "a" and s[1].endswith("yağış görünen yer: Şile.") and "merkezine ulaşmaz" in s[1]
     assert nowcast.ilcelerle([U], {"sile": var, "fatih": var}, ad)[0].endswith("yerler: Şile ve Fatih.")
+
+
+def test_yukaridaki_yagis_belgesi(monkeypatch):
+    """Alçak taramada olan yer 0, yalnız yukarıda olan 1–7, alçak yağıştan uzaksa 8–14; belge sınıra sığmazsa küçülür, hiç sığmazsa yazılmaz."""
+    import base64
+    import io
+    from PIL import Image
+    from havadrm import app_data as A
+    oku = lambda b: np.asarray(Image.open(io.BytesIO(base64.b64decode(b))))
+    ust, yer = np.zeros((SIZE, SIZE)), np.zeros((SIZE, SIZE))
+    ust[200:300, 200:300], yer[200:300, 200:240] = 100.0, 1.0
+    q = oku(A._ust_png(ust, yer, 100, 100, 1))
+    assert q.shape == (504, 504) and q[150, 120] == 0 and q[150, 142] == 7 and q[150, 180] == 14 and q[10, 10] == 0
+    assert oku(A._ust_png(ust, yer, 100, 100, 2)).shape == (252, 252)
+    L = []
+    ham = lambda a, b: (L.append((a, b)), {"frames": ["x" * (900 // a)], "sim": ["y" * (900 // b)]})[1]
+    monkeypatch.setattr(A, "LIMIT", 1500)
+    A._sigdir(d := {"a": {}, "radar_ust": {"generated": "g", "ham": ham}})
+    assert L == [(1, 1), (1, 2)] and "ham" not in d["radar_ust"] and d["radar_ust"]["generated"] == "g"
+    monkeypatch.setattr(A, "LIMIT", 500)
+    A._sigdir(d := {"a": {}, "radar_ust": {"generated": "g", "ham": ham}})
+    assert d == {"a": {}}

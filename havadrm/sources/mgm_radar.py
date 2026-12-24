@@ -235,32 +235,39 @@ def ust_coz(rgb: np.ndarray, yer: tuple[float, float]) -> np.ndarray:
     return np.where(np.hypot(y - 360, x - 360) * KM_PER_PX <= 248, z, 0)
 
 
-def ust_maske(ust: np.ndarray, yer: np.ndarray) -> np.ndarray:
-    """Yukarıda yankı olup alçak taramada (5 km çevresinde bile) olmayan yerler. Pay: iki görüntü birkaç dakika arayla alınır."""
-    m = (ndi.median_filter(ust, 3) >= UST_ESIK) & ~ndi.maximum_filter(yer > 0, 11)
+def _boylu(m: np.ndarray) -> np.ndarray:
     lab, n = ndi.label(m, np.ones((3, 3)))
     return m & (np.bincount(lab.ravel())[lab] >= UST_BOY) if n else m
 
 
-def yukari(frames: list[Frame]) -> tuple[list[tuple[datetime, np.ndarray]], list[str]]:
-    """[(saat, maske)] son 15 karenin ikide biri için, ve okunabilen radarlar. `frames`: `load`un döndürdüğü 15 alçak tarama karesi."""
-    K = range(0, N_FRAMES, 2)
-    Z = [np.zeros((SIZE, SIZE), np.float32) for _ in K]
+def ust_maske(ust: np.ndarray, yer: np.ndarray) -> np.ndarray:
+    """Yukarıda yankı olup alçak taramada (5 km çevresinde bile) olmayan yerler. Pay: iki görüntü birkaç dakika arayla alınır."""
+    return _boylu((ust > 0) & ~ndi.maximum_filter(yer > 0, 11))
+
+
+def yukari(frames: list[Frame]) -> tuple[np.ndarray, list[str]]:
+    """[15, y, x] bütün yüksekliklerdeki en güçlü yankı (dBZ; alçak tarama dahil) ve okunabilen radarlar. `frames`: `load`un döndürdüğü 15 kare."""
+    Z = np.stack([np.zeros((SIZE, SIZE), np.float32)] * N_FRAMES)
     acik = []
     for kod, yer in UST.items():
         try:
             with ThreadPoolExecutor(8) as ex:
-                got = list(ex.map(lambda i: _get(i + 1, kod, "max"), K))
-            if abs((_frame_times([m for _, m in got])[-1] - frames[-1].time).total_seconds()) > 15 * 60:
-                continue                               # bu radar bayat: eski yağışı şimdi varmış gibi gösterir
-            R = [ust_coz(np.asarray(Image.open(io.BytesIO(b)).convert("RGB")), yer) for b, _ in got]
+                got = list(ex.map(lambda i: _get(i + 1, kod, "max"), range(N_FRAMES)))
+                if abs((_frame_times([m for _, m in got])[-1] - frames[-1].time).total_seconds()) > 15 * 60:
+                    continue                           # bu radar bayat: eski yağışı şimdi varmış gibi gösterir
+                R = list(ex.map(lambda g: ust_coz(np.asarray(Image.open(io.BytesIO(g[0])).convert("RGB")), yer), got))
         except (FetchError, OSError, ValueError, IndexError):
             continue
-        Z = [np.maximum(a, b) for a, b in zip(Z, R)]
+        Z = np.maximum(Z, np.stack(R))
         acik.append(kod)
     if not acik:
         raise FetchError("MGM radarının yükseklik görüntüleri alınamadı")
-    return [(frames[i].time, ust_maske(z, frames[i].dbz)) for i, z in zip(K, Z)], acik
+
+    def temiz(i):
+        z = ndi.median_filter(Z[i], 3)
+        return np.maximum(np.where(_boylu(z >= UST_ESIK), z, 0), frames[i].dbz)
+    with ThreadPoolExecutor(4) as ex:
+        return np.stack(list(ex.map(temiz, range(N_FRAMES)))).astype(np.float32), acik
 
 
 def tepe_coz(rgb: np.ndarray) -> tuple[np.ndarray, np.ndarray]:

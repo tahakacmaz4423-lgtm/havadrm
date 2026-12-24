@@ -228,8 +228,9 @@ async function kareler() {
   const no = ++yukle, t0 = new Date(D.info.radar_time), ayni = D.past.generated === D.info.generated && D.sim.generated === D.info.generated;
   if (!ayni && frames.length) { kareNot = `Yeni kareler bekleniyor; ${saat(new Date(kareT))} görüntüsü gösteriliyor.`; durum(); return; }
   const src = [...D.past.frames.map((f) => ({ t: new Date(f.t), png: f.png, sim: false })), ...(ayni ? D.sim.frames : []).map((f) => ({ t: new Date(+t0 + f.m * 60000), png: f.png, sim: true, m: f.m }))];
-  const ust = new Map((D.ust ? D.ust.frames : []).map((f) => [+new Date(f.t), f.png]));     // aynı saatin yukarıdaki yağışı; yoksa kare yine çizilir
-  const hep = await Promise.all(src.map(async (f) => { const u = !f.sim && ust.get(+f.t); try { return { ...f, c: await coz(f.png), u: u ? await coz(u).catch(() => null) : null }; } catch { return { ...f, c: null }; } }));
+  // aynı saatin yukarıdaki yağışı; yoksa kare yine çizilir. Simülasyonu yalnız aynı çalıştırmadansa kullanılır
+  const ust = new Map((D.ust ? D.ust.frames : []).map((f) => [+new Date(f.t), f.png])), ustS = new Map((D.ust && D.ust.sim && D.ust.generated === D.info.generated ? D.ust.sim : []).map((f) => [f.m, f.png]));
+  const hep = await Promise.all(src.map(async (f) => { const u = f.sim ? ustS.get(f.m) : ust.get(+f.t); try { return { ...f, c: await coz(f.png), u: u ? await cozUst(u).catch(() => null) : null }; } catch { return { ...f, c: null }; } }));
   if (no !== yukle) return;
   const G = hep.filter((f) => !f.sim), sonG = G[G.length - 1], bozuk = hep.filter((f) => !f.c).length;
   let out = hep.filter((f) => f.c);
@@ -244,29 +245,37 @@ async function kareler() {
   fi = ng - 1;
   ciz(); durum();
 }
-// Yalnız yukarıda görünen yağış: renk ölçeğine karışmasın diye çizgili taranır; çizgi sıklığı yakınlaşınca değişmez
-let ustAcik = store.get("ust") !== "0", ustT = null;
-$("ustd").onclick = () => { ustAcik = !ustAcik; store.set("ust", ustAcik ? "1" : "0"); if (ustAcik && frames[fi] && frames[fi].sim) { dur(); fi = frames.findLastIndex((f) => !f.sim); } ciz(); };
-function ustCiz(m, g) {
-  const c = ustT = ustT || document.createElement("canvas"); c.width = c.height = 504;
-  const x = c.getContext("2d"), renk = getComputedStyle($("rmap")).color;
-  x.imageSmoothingEnabled = g.w < 504; x.drawImage(m, g.x, g.y, g.w, g.w, 0, 0, 504, 504);
-  x.globalCompositeOperation = "source-in"; x.fillStyle = renk; x.globalAlpha = 0.16; x.fillRect(0, 0, 504, 504);
-  // tarama ayrı katmanda: maskenin üstüne değil içine çizilir
-  const d = document.createElement("canvas"); d.width = d.height = 504; const y = d.getContext("2d");
-  y.drawImage(m, g.x, g.y, g.w, g.w, 0, 0, 504, 504); y.globalCompositeOperation = "source-in";
-  const t = document.createElement("canvas"); t.width = t.height = 504; const z = t.getContext("2d"); z.strokeStyle = renk; z.lineWidth = 1.8; z.beginPath(); for (let i = -504; i < 504; i += 8) { z.moveTo(i, 504); z.lineTo(i + 504, 0); } z.stroke();
-  y.globalAlpha = 0.75; y.drawImage(t, 0, 0);
-  x.globalCompositeOperation = "source-over"; x.globalAlpha = 1; x.drawImage(d, 0, 0);
-  return c;
+// Bütün yüksekliklerdeki yağış: alçak taramanın altına aynı renklerle çizilir; yere inmeyen yerler çizgilidir. Çizgi sıklığı yakınlaşınca değişmez
+let ustAcik = store.get("ust2") !== "0", ustT = null;
+$("ustd").onclick = () => { ustAcik = !ustAcik; store.set("ust2", ustAcik ? "1" : "0"); ciz(); };
+async function cozUst(b64) {
+  const im = new Image(); im.src = "data:image/png;base64," + b64; await im.decode();
+  const [r, c] = [0, 1].map(() => { const k = document.createElement("canvas"); k.width = im.width; k.height = im.height; return k; }), x = r.getContext("2d", { willReadFrequently: true }), y = c.getContext("2d");
+  x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, im.width, im.height), m = y.createImageData(im.width, im.height);
+  for (let i = 0; i < d.data.length; i += 4) {
+    const v = d.data[i];
+    if (!v) { d.data[i + 3] = 0; continue; }
+    const k = RGB[(v > 7 ? v - 7 : v) - 1]; d.data[i] = k[0]; d.data[i + 1] = k[1]; d.data[i + 2] = k[2]; d.data[i + 3] = 225; if (v > 7) m.data[i + 3] = 255;
+  }
+  x.putImageData(d, 0, 0); y.putImageData(m, 0, 0);
+  return { r, c };
+}
+function ustCiz(u, g, yumusak) {
+  if (!ustT) ustT = [0, 1].map(() => { const k = document.createElement("canvas"); k.width = k.height = 504; return k; });
+  const [a, b] = ustT, x = a.getContext("2d"), y = b.getContext("2d"), o = u.r.width / 504, K = [g.x * o, g.y * o, g.w * o, g.w * o, 0, 0, 504, 504];
+  y.globalCompositeOperation = "source-over"; y.clearRect(0, 0, 504, 504); y.imageSmoothingEnabled = yumusak; y.drawImage(u.c, ...K);
+  y.globalCompositeOperation = "destination-in"; y.lineWidth = 2.6; y.beginPath(); for (let i = -504; i < 504; i += 8) { y.moveTo(i, 504); y.lineTo(i + 504, 0); } y.stroke();
+  x.globalCompositeOperation = "source-over"; x.globalAlpha = 1; x.clearRect(0, 0, 504, 504); x.imageSmoothingEnabled = yumusak; x.drawImage(u.r, ...K);
+  x.globalCompositeOperation = "destination-out"; x.globalAlpha = 0.8; x.drawImage(b, 0, 0);
+  return a;
 }
 function ciz() {
   const f = frames[fi]; if (!f) return;
   const x = $("rcan").getContext("2d"), g = gorus(), o = f.c.width / 504;
-  x.clearRect(0, 0, 504, 504); x.imageSmoothingEnabled = f.sim; x.drawImage(f.c, g.x * o, g.y * o, g.w * o, g.w * o, 0, 0, 504, 504);
-  if (f.u && ustAcik) x.drawImage(ustCiz(f.u, g), 0, 0);
+  x.clearRect(0, 0, 504, 504); if (f.u && ustAcik) x.drawImage(ustCiz(f.u, g, f.sim), 0, 0);
+  x.imageSmoothingEnabled = f.sim; x.drawImage(f.c, g.x * o, g.y * o, g.w * o, g.w * o, 0, 0, 504, 504);
   const uv = frames.some((k) => k.u); $("ustd").hidden = !uv; $("ustd").setAttribute("aria-pressed", ustAcik); $("usta").textContent = ustAcik ? "Açık" : "Kapalı";
-  $("ustn").textContent = !ustAcik ? "Haritada gizli" : f.sim ? "Simülasyonda çizilmez, gözleme dön" : f.u ? "Çizgili yer: havada var, yere inmiyor gibi" : "Bu saat için görüntü yok";
+  $("ustn").textContent = !ustAcik ? "Gizli; yalnız yere yakın yağış çiziliyor" : f.u ? "Çizgili yer: havada var, yere inmiyor gibi" : "Bu saat için görüntü yok";
   $("kare").value = fi; $("kare").setAttribute("aria-valuetext", `${saat(f.t)}, ${f.sim ? "simülasyon" : "gözlem"}`);
   $("stamp").className = "num" + (f.sim ? " sim" : "");
   $("stamp").innerHTML = `<b>${saat(f.t)}</b>${f.sim ? `simülasyon, +${f.m} dk${f.m > 120 ? "<br>sınanmadı" : ""}` : "radar gözlemi"}`;
