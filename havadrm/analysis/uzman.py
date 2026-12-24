@@ -121,7 +121,7 @@ def _neden(rep: dict, anomali: dict | None, ufuk: int) -> list[str]:
     v = S.get("vortex") or S.get("polar")
     if v and v.get("value") is not None:
         hal, sw = _vorteks(rep, v["value"]), rep.get("ssw") or {}
-        u.append(f"Kutup rüzgarı {v['value']:.0f} m/s" + (f", {hal}; ama {sw['b']}. Olursa etkisi haftalar sonra başlar." if sw.get("asama") == "bekleniyor" else f", {hal}; 15 gün içinde yukarıdan gelecek bir bozulma beklemiyorum." if hal == "normalden güçlü" else ", zayıf; etkisi haftalar sonra ve çoğu kez önce Batı Avrupa'da görülür." if v["value"] < 20 else "."))
+        u.append(f"Kutup rüzgarı {v['value']:.0f} m/s" + (f", {hal}; ama {sw['b']}. Olursa asıl etkisi 2–6 hafta sonra görülür." if sw.get("asama") == "bekleniyor" else f", {hal}; 15 gün içinde yukarıdan gelecek bir bozulma beklemiyorum." if hal == "normalden güçlü" else ", zayıf; etkisi haftalar sonra ve çoğu kez önce Batı Avrupa'da görülür." if v["value"] < 20 else "."))
     for s in (rep.get("lagged") or {}).get("signals", []):
         for e in s["effects"]:
             if e["dir"] == "+" and e.get("factor", 1) > 1:
