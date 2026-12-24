@@ -11,7 +11,7 @@ görüntüsü alınır.
 - **Şimdi:** 14 ilçe ve Florya için 72 saatlik saat saat hava (ilk 3 saat radar simülasyonu, sonrası kendi modelimiz), 72 saatte kar (başlangıç saati, ilçe ilçe miktar, Karadeniz bandı) ve 7 günlük tahmin. Hafif kardan çok yoğun kara ikonlar: `uygulama/ikon.js`.
 - **Radar:** Son 84 dakikanın gözlemi (İstanbul ve Balıkesir radarları birleşik), 3 saatlik simülasyon, Florya için varış saati, süre ve tür, Karadeniz bandının yeri ve kayması, ilçelere varış, simülasyonun karnesi.
 - **Kar:** **Tahmin** bölümünde karar, üç kısa neden, karın altı koşulundan hangisinin tamam hangisinin eksik olduğu ve uzak haftalardaki hareket; uzun anlatım, dönem dönem beklenti, güven ve yanılma payı dokununca açılır. **Takvim**de ilk 15 gün için gün gün, sonrası için yalnız haftalık kar olasılığı (16. günden sonra günlük tahminin becerisi yok: `araclar/vade_olcum.py`). **Harita**da 5 haftanın anomali haritası, **Diyagram**da GFS, ECMWF ve GEM üyeleri, **Karne**de geçmiş tahminlerin sonucu.
-- **Takip:** Karın öncülleri sırasıyla (vorteks → blok → Sibirya → Kırım/Balkan → İstanbul → Karadeniz).
+- **Takip:** Kutup vorteksi ve SSW yorumu; karın öncülleri sırasıyla (vorteks → blok → Sibirya → Kırım/Balkan → İstanbul → Karadeniz).
 
 Veri belgelerini üretmek için:
 
@@ -186,6 +186,27 @@ Uygulama her zaman bir **potansiyel tarih** verir (`analysis/candidate.py`): en 
 ```bash
 python -m pytest -q
 ```
+
+## SSW yorumu (`forecast/snow` → `ssw`)
+
+Ani stratosferik ısınma (SSW): 10 hPa'da 60°K kuşak ortalama batı rüzgarının kasım–martta ters dönmesi (Charlton ve Polvani 2007; olaylar arası en az 20 gün). `analysis/ssw.py` dört soruyu cevaplar:
+
+1. **Oldu mu?** GFS analizinin rüzgarı mevsim başından izlenir. Olaydan sonra rüzgar bir hafta boyunca normalin üstünde kaldıysa o olay kapanmış sayılır (bu bir karar kuralıdır, ayrıca sınanmadı).
+2. **Olacak mı?** GEFS'in 31 üyesinin 35 günlük 10 hPa rüzgarı. Üye payı doğrudan yazılmaz; `araclar/ssw_tahmin.py` ile 2000–2019'un 370 eski tahmininden 312 uygun olanında o pay görüldüğünde kaç kez gerçekten döndüğü yazılır:
+
+   | Pencere | Olağanı | Hiçbir üye | %20'den az | %20–80 | %80 ve üstü | Brier becerisi |
+   |---|---|---|---|---|---|---|
+   | 1–15. gün | %11 | %2 | %29 | %58 (12 tahmin) | %94 | +0,62 |
+   | 16–25. gün | %16 | %3 | %27 | %42 | %83 | +0,27 |
+   | 26–35. gün | %18 | %8 | %14 | %43 | %80 (5 tahmin) | +0,11 |
+
+   Eski tahminler 11, bugünküler 31 üyelidir; oranlar bu yüzden yaklaşıktır.
+3. **Aşağı iniyor mu?** 150 hPa'da 60°K kuzeyinin ortalama yüksekliği, olaydan sonraki 3–12. günlerde normalin en az 0,5 sd üstündeyse "indi" denir.
+4. **İstanbul için ne demek?** `araclar/ssw_olcum.py`: ERA5, 68 kış, 47 SSW. Rastlantı aralığı başka kışların aynı günleriyle kuruldu.
+   - 10–29. günlerde İstanbul ortalama 0,9° daha ılık (p = 0,01; 1959–1990'da +0,5°, 1991–2026'da +1,3°). Karlı gün sayısında ayırt edilebilir bir değişiklik yok. Sonraki dönemlerin farkları rastlantıdan ayrılmıyor.
+   - Belirleyen yüksek basıncın yeri (olaydan sonraki 5–45. günler, 7 günlük ortalama): yalnız İskandinavya'da ise haftaların %59'u belirgin soğuk (iki yarıda %61 ve %59), yalnız Grönland'da ise %5'i (%4 ve %6).
+
+SSW kar yüzdesine katılmaz. Söylenen ihtimaller `history` belgesinde saklanır; kış sonunda ölçülebilir. Yenilemek: `python -m araclar.ssw_indir`, `python -m araclar.ssw_olcum`, `python -m araclar.ssw_tahmin indir`, `python -m araclar.ssw_tahmin`.
 
 ## Uzman tahmini (`forecast/snow` → `uzman`)
 

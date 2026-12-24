@@ -5,7 +5,7 @@ import logging
 import math
 from datetime import date, timedelta
 
-from .analysis import blocking, candidate, commentary, explain, gunluk, hareket, lagged, mjo_uyari, outbreak, polar, senaryo, snow, systems, yollar
+from .analysis import blocking, candidate, commentary, explain, gunluk, hareket, lagged, mjo_uyari, outbreak, polar, senaryo, snow, ssw, systems, yollar
 from .analysis.climatology import Climatology, load_era5_snow
 from .analysis.regime import RegimeModel
 from . import net
@@ -38,7 +38,9 @@ def build_report() -> dict:
 
     tele = _safe(teleconnections.load_all, "CPC teleconnection", errors, {}) or {}
     rmm = _safe(mjo.load, "MJO RMM", errors, []) or []
-    strat = _safe(stratosphere.load, "Stratosfer (GFS 10 hPa)", errors, []) or []
+    # SSW yorumu mevsimin başından bakar; öteki okuyucular son 45 günü kullanır
+    kis = _safe(lambda: stratosphere.load(min(170, max(75, (today - date(today.year - (today.month < 8), 10, 20)).days))), "Stratosfer (GFS 10 hPa)", errors, []) or []
+    strat = [s for s in kis if s["date"] >= today - timedelta(days=45)]
     sst = marine.load()
     clim = Climatology(_safe(load_era5_snow, "ERA5 klimatoloji", errors, {}) or {})
 
@@ -222,6 +224,7 @@ def build_report() -> dict:
                                               lambda d: systems.week_factor(weeks, d)), "Karar ve senaryo", errors)
     rep["hareket"] = _safe(lambda: hareket.build(weeks), "Uzak hafta hareketi", errors)
     hareket.basliga(rep["karar"], rep["hareket"])
+    rep["ssw"] = _safe(lambda: ssw.topla(today, [(s["date"], s["u"]) for s in kis or strat], vortex_ens.get("ecmwf_ifs025"), rep["hareket"], errors), "SSW yorumu", errors)
     rep["gunluk"] = _safe(lambda: gunluk.build(uye_gun, today, {date.fromisoformat(d["date"]): d["p"] for d in rep["days"]}, AVRUPA),
                           "Gün gün tahmin", errors, [])
     rep["mjo"] = _safe(lambda: mjo_uyari.build(rmm, today), "MJO uyarısı", errors)

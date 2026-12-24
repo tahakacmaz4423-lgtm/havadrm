@@ -199,7 +199,7 @@ def kar_belgesi(rep: dict) -> dict[str, dict]:
            "signals": [{k: s.get(k) for k in ("key", "title", "value", "status", "text")} for s in rep["signals"]],
            "events": rep["outbreak"]["events"], "sst": rep["sst"], "errors": rep["errors"], "method": rep["method"],
            "points": rep["points"], "karar": rep.get("karar"), "gunluk": rep.get("gunluk") or [], "weeks": rep["weeks"], "lagged": rep["lagged"],
-           "hareket": rep.get("hareket"), "yollar": rep.get("yollar"), "mjo": rep.get("mjo")}
+           "hareket": rep.get("hareket"), "yollar": rep.get("yollar"), "mjo": rep.get("mjo"), "ssw": rep.get("ssw")}
     today = today_local().isoformat()
     hist = {"date": today, "generated": rep["generated"], "verdict": com.get("verdict"),
             "aday": {k: (com.get("aday") or {}).get(k) for k in ("start", "end", "peak", "p", "base", "hafta", "hp", "hbase")},
@@ -215,6 +215,8 @@ def kar_belgesi(rep: dict) -> dict[str, dict]:
     hist["hareket"] = {w["start"]: [w["puan"]] for w in H}
     hist["kosu"] = (rep.get("hareket") or {}).get("kosu")
     hist["ec46"] = {w["start"]: {k: round(v, 2) for k, v in w["z"].items() if v is not None} for w in rep["weeks"] if w.get("z")}      # Avrupa modelinin geçmişi başka yerde saklanmıyor
+    if v := rep.get("ssw"):                                    # kış sonunda "SSW olacak" dediğimizin tutup tutmadığı ölçülebilsin
+        hist["ssw"] = {"asama": v["asama"], "p": {x["start"] + "/" + x["end"]: [x["pay"], x["p"]] for x in v["ihtimal"]}}
     hist["hafta"] = {w["start"]: [round(w["p"], 3), round(w["base"], 3)] for w in rep["weeks"]}
     return {"snow": doc, "history": hist}
 
