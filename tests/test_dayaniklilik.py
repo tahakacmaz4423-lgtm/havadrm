@@ -1,7 +1,9 @@
 """Kaynak bozulunca: yalnız o parça düşer, neden yazılır, eksik veri "kar yok" diye sunulmaz."""
+import json
 from datetime import date, datetime, timedelta, timezone
 
 import numpy as np
+import pytest
 
 from havadrm import app_data, net
 from havadrm.analysis import nowcast, senaryo, uzman
@@ -93,3 +95,23 @@ def test_en_yakin_kucuk_hucre_asil_yagisi_gizlemez():
     mv = {"u": np.zeros(z.shape), "v": np.zeros(z.shape), "source": "radar"}
     t = nowcast.interpret(F, mv, {m: np.zeros(z.shape) for m in (10, 20)}, [], (41.01, 28.98), False)["lines"]
     assert "güneydoğu" in t[0] and any("asıl geniş yağış batı" in s for s in t)
+
+
+@pytest.mark.parametrize("yanit", ([], [{}], None, [{"hourly": {"time": [], "sea_surface_temperature": []}}]))
+def test_bos_deniz_yaniti_mevsim_ortalamasina_doner(monkeypatch, yanit):
+    monkeypatch.setattr(app_data.marine, "fetch_json", lambda *a, **k: yanit)
+    x = app_data.marine.load()
+    assert x["yedek"] and 5 < x["sst"] < 27
+
+
+def test_deniz_verisi_bozulunca_radar_ve_saatlik_tahmin_surer(monkeypatch, tmp_path):
+    now = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
+    monkeypatch.setattr(app_data.src, "open_meteo", lambda N: {p.key: {"GFS": _firtina(now)} for p in N})
+    monkeypatch.setattr(app_data.radar, "load", _radar)
+    monkeypatch.setattr(app_data.radar, "bulut_tepesi", _patla)
+    monkeypatch.setattr(app_data.florya, "son", lambda h: None)
+    monkeypatch.setattr(app_data.marine, "load", _patla)
+    r = app_data.build("radar", str(tmp_path))
+    assert {"radar/info", "forecast/hourly"} <= {f["path"] for f in r["files"]} and any(e.startswith("Deniz sıcaklığı") for e in r["errors"])
+    d = json.loads((tmp_path / "status_radar.json").read_text())
+    assert d["radar"] == json.loads((tmp_path / "radar_info.json").read_text())["generated"] == d["saatlik"]

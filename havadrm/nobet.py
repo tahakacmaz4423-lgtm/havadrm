@@ -56,14 +56,17 @@ def haber(hourly: dict, radar_time: str, now: datetime, son_haber: dict | None) 
             L.append((k != ILK, n["gelis"], k, n))
     if not L:
         return None
-    _, _, k, n = min(L, key=lambda x: x[:2])
-    if son_haber and now - datetime.fromisoformat(son_haber["t"]) < SESSIZ and (son_haber["yer"] == ILK or k != ILK):
+    baslar = [x for x in L if x[1] <= 0]
+    _, _, k, n = min(baslar or L, key=lambda x: x[:2])           # yağmaya başlayan yer önce söylenir; Florya'ya varış hemen ardından
+    ilk = next((x[3] for x in L if x[2] == ILK and k != ILK), None)
+    yer = ILK if ilk else k
+    if son_haber and now - datetime.fromisoformat(son_haber["t"]) < SESSIZ and (son_haber["yer"] == ILK or yer != ILK):
         return None
-    metin = " ".join(n["metin"][:2])
-    diger = sum(x[2] != k for x in L)
+    metin = " ".join([n["metin"][0], ilk["metin"][0]] if ilk else n["metin"][:2])
+    diger = sum(x[2] not in (k, yer) for x in L)
     if diger:
         metin += f" {diger} ilçede daha kar görünüyor."
-    return {"t": now.isoformat(timespec="minutes"), "yer": k, "metin": ("Kar yaklaşıyor: " if n["gelis"] > 0 else "Kar başladı: ") + metin}
+    return {"t": now.isoformat(timespec="minutes"), "yer": yer, "metin": ("Kar yaklaşıyor: " if n["gelis"] > 0 else "Kar başladı: ") + metin}
 
 
 def tut(cikti: str, dakika: float = 105, aralik: float = 15) -> dict:

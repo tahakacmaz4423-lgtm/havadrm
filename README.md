@@ -87,7 +87,9 @@ sıcaklığının 1991–2020 normalinden sapmasını 2,5° ızgarada (90° K �
 ## Karne ve bildirim
 
 - `forecast/gozlem`: son 120 günün gerçekleşen karı (4 noktanın en yükseği, Open-Meteo arşivi). Uygulama bunu saklanan günlük raporlarla (`history/…`) karşılaştırıp karneyi çıkarır.
-- `python -m havadrm uygulama --parca hepsi --gecmis DOSYA`: `DOSYA` önceki raporlardır (history koleksiyonunun `as_file` çıktısı). Çıktıdaki `bildirim` yalnız anlamlı değişimde doludur (`analysis/karne.py: alert`).
+- `python -m havadrm uygulama --parca hepsi --gecmis DOSYA`: `DOSYA` önceki raporlardır (history koleksiyonunun `as_file` çıktısı). Çıktıdaki `bildirim` yalnız anlamlı değişimde doludur (`analysis/karne.py: alert`); uzak hafta haberi yalnız haftalık değerlerle yazılır.
+- `meta/kar` ve `meta/radar`, o çalıştırmanın yenilediği belgelerin saatini de taşır (`rapor`, `radar`, `saatlik`; yenilenemediyse boş). Uygulama başarısız denemeyi buradan söyler.
+- Bir iddia, dönemde herhangi bir olumlu gözlem varsa (en az 1 cm ya da bir havalimanında 3 saat kar) tuttu sayılır; "tutmadı" için her günün gözlemi gerekir.
 
 ## Uzun vadede Türkiye'ye sistem gelişini ne haber veriyor?
 
@@ -251,6 +253,7 @@ kanıtlanmış değildir. 1500 m gerçeği IFS çözümlemesidir. Her modelin g�
 yola çıkıp İstanbul'a inmeyen; kapının hiç açılmadığı. Kapı ve soğuk eşikleri `outbreak.py` ile aynıdır. Modeller eşit ağırlıklıdır. Olasılığa ayrıca eklenmez.
 
 **Sessize alma:** Takip sayfasındaki düğme dönemi `history/sessiz` belgesine yazar; sabah raporu en az 4 günü o döneme düşen haftanın uzaktan hareket haberini vermez.
+Dönem sistemin kimliğiyle saklanır: sistem kayarsa sessizlik de onunla gider. Düğmenin gösterdiği durum aynı kuralla bulunur (`app.js: susar`, `hareket.haber`).
 Yakın kar haberleri (`karne.alert`) etkilenmez.
 
 **Eklenmeyenler ve nedeni**

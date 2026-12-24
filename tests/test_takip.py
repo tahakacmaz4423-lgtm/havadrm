@@ -159,3 +159,35 @@ def test_hafta_sinirini_asan_sistemin_haberi_bir_kez_verilir():
     T = {"olay": [{"id": 1, "durum": "açık", "orta": "2027-01-12", "iz": [["2026-12-23", 5, "2027-01-10"], ["2026-12-24", 6, "2027-01-12"]]}]}
     assert hareket.haber(y, [dun], takip=T) and T["olay"][0]["haber"] == "2026-12-24"
     assert hareket.haber(y, [dun], takip=T) is None
+
+
+def test_havalimani_kari_era5_eksikken_de_sayilir():
+    from havadrm.app_data import gercek_kar
+    G = [str(HEDEF + timedelta(i)) for i in range(-3, 4)]
+    S = lambda: {"kosu": str(R), "sira": 1, "olay": [{"id": 1, "durum": "yaklaştı", "ilk": str(HEDEF), "orta": str(HEDEF)}]}
+    g = {"days": {d: 0.0 for d in G if d != str(HEDEF)}, "hava": {str(HEDEF): {"LTFM": [4, 1]}}}
+    assert st.sonucla(S(), gercek_kar(g))["olay"][0]["kar"] is True
+    assert "kar" not in st.sonucla(S(), gercek_kar(g | {"hava": {str(HEDEF): {"LTFM": [2, 1]}}}))["olay"][0]      # kanıt yok, gün eksik: beklenir
+    assert gercek_kar(None) == {}
+
+
+def test_uzak_hafta_haberi_haftanin_degerleriyle():
+    from havadrm.analysis import karne
+    a = {"start": "2027-01-25", "end": "2027-01-31", "peak": "2027-01-27", "p": .32, "base": .11, "hafta": True, "hp": .48, "hbase": .33}
+    y = {"date": "2026-12-24", "generated": "2026-12-24", "aday": a, "p": {"2027-01-27": .32}}
+    e = {"date": "2026-12-23", "generated": "2026-12-23", "aday": a, "p": {"2027-01-27": .15}, "hafta": {"2027-01-25": [.35, .33]}}
+    m = karne.alert(y, [e])
+    assert "%35 → %48 (normali %33)" in m and "%32" not in m
+    assert karne.alert(y, [e | {"hafta": {"2027-01-25": [.47, .33]}}]) is None and karne.alert(y, []) is None      # zaten yüksekti; kıyas yok
+    assert karne.alert(y | {"aday": a | {"hp": .26}}, [e]) is None                                              # günün yüzdesi haftayı haber yapmaz
+    assert karne.alert(y, [e], [{"s": "2027-01-25", "e": "2027-01-31", "id": None}]) is None
+
+
+def test_sessizlik_kayan_sistemi_izler():
+    w = {"start": "2027-01-11", "end": "2027-01-17", "ad": "11–17 Ocak", "duzey": "hareketli", "avrupa": "destekliyor", "kar": {"p": .5, "n": .25},
+         "isaret": [{"ad": "Balkanlarda soğuk", "g": 2, "kar": 2.0}, {"ad": "Kuzeyli akış", "g": 2, "kar": 1.9}]}
+    T = lambda: {"olay": [{"id": 7, "durum": "açık", "orta": "2027-01-13", "iz": [["2026-12-23", 5, "2027-01-10"], ["2026-12-24", 6, "2027-01-13"]]}]}
+    y = lambda: {"kosu": "2026-12-24", "haftalar": [dict(w)]}
+    s = {"s": "2027-01-07", "e": "2027-01-13", "id": 7}                                                        # yalnız üç ortak gün, ama aynı sistem
+    assert hareket.haber(y(), [], [s], T()) is None
+    assert hareket.haber(y(), [], [s | {"id": 3}], T())

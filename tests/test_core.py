@@ -890,6 +890,8 @@ def test_kar_nobeti_yalniz_kar_varken_ve_bir_kez_haber():
     f = nobet.haber(ist(60, 0), now.isoformat(), now + timedelta(minutes=30), x)
     assert f["yer"] == "florya" and nobet.haber(ist(30, 0), now.isoformat(), now + timedelta(hours=1), f) is None
     assert nobet.haber(ist(170, 170), now.isoformat(), now, None) is None
+    b = nobet.haber(ist(80, 0), now.isoformat(), now, None)                                                      # yağan yer önce, sıradaki varış ardından
+    assert b["metin"].startswith("Kar başladı: Şile'de") and "Florya'ya" in b["metin"] and b["yer"] == "florya" and "ilçede daha" not in b["metin"]
 
 
 def test_nobet_dongusu_beklerken_radar_indirmez_haberde_biter(tmp_path, monkeypatch):
