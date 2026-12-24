@@ -182,11 +182,15 @@ def kar_belgesi(rep: dict) -> dict[str, dict]:
            "signals": [{k: s.get(k) for k in ("key", "title", "value", "status", "text")} for s in rep["signals"]],
            "events": rep["outbreak"]["events"], "sst": rep["sst"], "errors": rep["errors"], "method": rep["method"],
            "points": rep["points"], "karar": rep.get("karar"), "gunluk": rep.get("gunluk") or [], "weeks": rep["weeks"], "lagged": rep["lagged"],
-           "hareket": rep.get("hareket")}
+           "hareket": rep.get("hareket"), "yollar": rep.get("yollar")}
     today = today_local().isoformat()
     hist = {"date": today, "generated": rep["generated"], "verdict": com.get("verdict"),
             "aday": {k: (com.get("aday") or {}).get(k) for k in ("start", "end", "peak", "p", "base", "hafta")},
             "p": {d["date"]: d["p"] for d in days if d["source"] != "rejim"}, "base": {d["date"]: d["base"] for d in days}}
+    hist["mod"] = {}                                           # model model kar payı: hangisinin daha iyi bildiği kış sonunda ölçülebilsin
+    for d in days:
+        for m, p in d["models"].items():
+            hist["mod"].setdefault(m, {})[d["date"]] = p
     k = rep.get("karar") or {}
     hist["iddia"] = [{"u": ad == "uzak", **{x: k[ad][x] for x in ("start", "end", "pay", "isabet")}} for ad in ("yakin",) if ad in k and k[ad]["isabet"] >= .25]
     H = (rep.get("hareket") or {}).get("haftalar") or []
@@ -309,7 +313,7 @@ def build(part: str, out: str, history: str | None = None, arsivle: bool = True)
     if history and not partial and "history" in docs:
         h = docs["history"][1]
         note = karne.alert(h, gecmis)
-        if not note and "snow" in docs and (note := hareket.haber(docs["snow"][1].get("hareket"), gecmis)):
+        if not note and "snow" in docs and (note := hareket.haber(docs["snow"][1].get("hareket"), gecmis, karne.read_sessiz(history))):
             for w in docs["snow"][1]["hareket"]["haftalar"]:
                 if w.pop("haber", None):
                     h["hareket"][w["start"]].append(1)                # bu hafta için bir daha haber verilmesin

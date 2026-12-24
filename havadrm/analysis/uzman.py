@@ -220,7 +220,7 @@ def _yanilma(rep: dict, k: dict, days: list[dict]) -> list[dict]:
 
 def _modeller(r: dict | None) -> list[dict]:
     """Seçilen dönemde her modelin kar gösteren üyeleri."""
-    AD = {"ecmwf": "Avrupa (ECMWF)", "gfs": "Amerikan (GFS)", "gem": "Kanada (GEM)"}
+    AD = {"ecmwf": "Avrupa (ECMWF)", "aifs": "Avrupa yapay zekâ (AIFS)", "gfs": "Amerikan (GFS)", "gem": "Kanada (GEM)"}
     out = []
     if r:
         for k, (a, n) in r["m"].items():

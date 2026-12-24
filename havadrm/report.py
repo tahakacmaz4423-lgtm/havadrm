@@ -5,11 +5,11 @@ import logging
 import math
 from datetime import date, timedelta
 
-from .analysis import blocking, candidate, commentary, explain, gunluk, hareket, lagged, outbreak, polar, senaryo, snow, systems
+from .analysis import blocking, candidate, commentary, explain, gunluk, hareket, lagged, outbreak, polar, senaryo, snow, systems, yollar
 from .analysis.climatology import Climatology, load_era5_snow
 from .analysis.regime import RegimeModel
 from . import net
-from .config import ECMWF, GEFS, GEM, HORIZON_DAYS, POINTS, now_local, today_local
+from .config import AIFS, AIFS_FROM, AVRUPA, ECMWF, GEFS, GEM, HORIZON_DAYS, POINTS, now_local, today_local
 from .net import FetchError
 from .sources import ensemble, marine, mjo, stratosphere, teleconnections
 
@@ -54,16 +54,18 @@ def build_report() -> dict:
         if gun:
             models_daily[name] = gun
             uye_gun[name] = _safe(lambda p=pts: gunluk.uyeler(p, deniz), f"Gün gün tahmin {name}", errors) or {}
-    # GEM istek sınırı olan kaynaktan gelir: alınamazsa rapor eksik sayılmaz, iki modelle sürer
-    try:
-        pts = ensemble.load(GEM[0], forecast_days=GEM[2])
-        models_daily[GEM[1]] = snow.model_daily(pts, deniz)
-        uye_gun[GEM[1]] = gunluk.uyeler(pts, deniz)
-    except Exception as e:  # noqa: BLE001 — üçüncü modelin hatası raporu düşürmesin
-        log.warning("GEM alınamadı, iki modelle sürülüyor: %s", e)
+    # AIFS ve GEM istek sınırı olan kaynaktan gelir: alınamazsa rapor eksik sayılmaz, kalan modellerle sürer
+    for kod, ad, n in (AIFS, GEM):
+        try:
+            pts = ensemble.load(kod, forecast_days=n)
+            gun, uye = snow.model_daily(pts, deniz), gunluk.uyeler(pts, deniz)
+            bas = today + timedelta(days=AIFS_FROM if ad == AIFS[1] else 0)
+            models_daily[ad], uye_gun[ad] = gun, {d: r for d, r in uye.items() if d >= bas}
+        except Exception as e:  # noqa: BLE001 — ek modelin hatası raporu düşürmesin
+            log.warning("%s alınamadı, kalan modellerle sürülüyor: %s", ad, e)
     ecmwf = models_daily.get(ECMWF[1], {})
     gefs = models_daily.get(GEFS[1], {})
-    # ECMWF ufku içinde ağırlığın yarısı ECMWF'nin, kalanı GEFS'in; GEM_FROM'dan sonra o yarıyı GEM ile paylaşır.
+    # ECMWF ufku içinde ağırlığın yarısı Avrupa'nın (AIFS_FROM'dan sonra IFS ile AIFS yarı yarıya), kalanı GEFS'in; GEM_FROM'dan sonra o yarıyı GEM ile paylaşır.
     # Sonrasında GEFS tek başına (uzatılmış)
     # ECMWF alınamazsa GEFS ilk 15 günde yine tam ağırlıklı kullanılır (klimatolojiye düşülmez)
     # ECMWF'nin 15 günü +14'te biter; +15. gün, ona uzanan modellerle (GEFS, GEM) hesaplanır (senaryo.modeller ile aynı liste)
@@ -71,8 +73,9 @@ def build_report() -> dict:
     core = snow.combine_models({k: v for k, v in {
         ECMWF[1]: ecmwf,
         GEFS[1]: {d: r for d, r in gefs.items() if d <= core_last},
+        AIFS[1]: {d: r for d, r in models_daily.get(AIFS[1], {}).items() if today + timedelta(days=AIFS_FROM) <= d <= core_last},
         GEM[1]: {d: r for d, r in models_daily.get(GEM[1], {}).items() if today + timedelta(days=senaryo.GEM_FROM) <= d <= core_last},
-    }.items() if v}, half=ECMWF[1])
+    }.items() if v}, half=AVRUPA)
     ext_only = snow.combine_models({GEFS[1] + " (uzatılmış)": {d: r for d, r in gefs.items() if d > core_last}})
 
     # (istek sınırı dolarsa önce bağlam verileri eksilsin diye blok ve vorteksten önce çekilir)
@@ -219,8 +222,9 @@ def build_report() -> dict:
                                               lambda d: systems.week_factor(weeks, d)), "Karar ve senaryo", errors)
     rep["hareket"] = _safe(lambda: hareket.build(weeks), "Uzak hafta hareketi", errors)
     hareket.basliga(rep["karar"], rep["hareket"])
-    rep["gunluk"] = _safe(lambda: gunluk.build(uye_gun, today, {date.fromisoformat(d["date"]): d["p"] for d in rep["days"]}, ECMWF[1]),
+    rep["gunluk"] = _safe(lambda: gunluk.build(uye_gun, today, {date.fromisoformat(d["date"]): d["p"] for d in rep["days"]}, AVRUPA),
                           "Gün gün tahmin", errors, [])
+    rep["yollar"] = _safe(lambda: yollar.build([ECMWF, AIFS, GEFS]), "Soğuğun yolu", errors)
     rep["commentary"] = commentary.build(rep)
     return rep
 
@@ -312,7 +316,7 @@ def _clim_info(clim: Climatology, regime: RegimeModel | None) -> dict:
 
 METHOD_NOTES = [
     "Olay tanımı: İstanbul'daki 4 noktadan (merkez, Çatalca/Arnavutköy, Şile, Sancaktepe/Çekmeköy) herhangi birinde günlük kar ≥ 1 cm.",
-    "Ensemble olasılığı: ECMWF IFS ENS 0.25° (50 üye, 15 gün) ve NCEP GEFS 0.5° (31 üye) eşit ağırlıkla. 4. günden sonra GEFS payını Kanada GEM GEPS (21 üye) ile paylaşır: 2001–2016 kışlarında kar tahminine katkısı 4–9 gün önceden ölçüldü. 16–35. günler yalnız GEFS (uzatılmış).",
+    "Ensemble olasılığı: ECMWF IFS ENS 0.25° (50 üye, 15 gün) ve NCEP GEFS 0.5° (31 üye) eşit ağırlıkla. 3–14. günlerde ECMWF'nin payını yapay zekâ topluluğu AIFS ENS (51 üye) ile yarı yarıya paylaşır: Aralık 2025–Şubat 2026'da sıcaklıkta eşit, 5–7. gün yağışında daha iyiydi. 4. günden sonra GEFS payını Kanada GEM GEPS (21 üye) ile paylaşır: 2001–2016 kışlarında kar tahminine katkısı 4–9 gün önceden ölçüldü. 16–35. günler yalnız GEFS (uzatılmış).",
     "Her üye için kar miktarı = model kar yağışı ile fiziksel faz tanısının (850 hPa ≤ −3°C ve yüzey ıslak termometre ≤ 1°C iken düşen yağış) ortalaması.",
     "Kar için yeterli soğuk = 850 hPa ≤ −8°C. 2005–2022'nin 34 654 yağışlı havalimanı saatinde −9…−8'de yağışın %77'si, −8…−7'de %36'sı, −6…−5'te %5'i kardı. Üyelerin kar hesabı buna yere yakın ıslak termometreyi de katar; o soğuksa −6'da da kar yağabilir.",
     "Normal değer = son 30 kışın ERA5 kar günü oranı (kış başına yaklaşık 8 gün; karneyle aynı kayıt). 1981–2026 kışlarında yalnız geçmişe bakılarak sınandı: son 5–15 kışa bakmak ya da düşüşü uzatmak sonraki kışı daha kötü bildi. AO/NAO/MJO çarpanları gösterilir ama olasılığı değiştirmez: 29 kışlık doğrulamada taban orana göre beceri katmadılar.",

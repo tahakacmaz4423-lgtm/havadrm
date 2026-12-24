@@ -5,7 +5,7 @@ from datetime import date
 
 import numpy as np
 
-from ..config import SEA_POINT, TZ, now_local, today_local
+from ..config import SEA_POINT, SEA_YOL, TZ, now_local, today_local
 from ..net import FetchError, fetch_json
 
 MARINE_URL = "https://marine-api.open-meteo.com/v1/marine"
@@ -32,16 +32,22 @@ def outlook(sst_now: float, today: date, d: date) -> float:
 
 
 def load() -> dict:
+    """sst: İstanbul açığı (modellerin ayarlandığı nokta); yol: kuzeydoğu rüzgarının geçtiği hattın ortalaması, yalnız bilgi olarak gösterilir."""
+    P = (SEA_POINT, *SEA_YOL)
     try:
         data = fetch_json(MARINE_URL, params={
-            "latitude": SEA_POINT[0], "longitude": SEA_POINT[1],
+            "latitude": ",".join(str(p[0]) for p in P), "longitude": ",".join(str(p[1]) for p in P),
             "hourly": "sea_surface_temperature", "timezone": TZ,
             "past_days": 3, "forecast_days": 1,
         }, ttl=6 * 3600)
         simdi = now_local().strftime("%Y-%m-%dT%H:%M")            # yalnız geçmiş 3 gün: gelecek günlerin soğuması `outlook`ta ayrıca hesaplanır
-        vals = np.array([np.nan if v is None else v for t, v in zip(data["hourly"]["time"], data["hourly"]["sea_surface_temperature"]) if t <= simdi], dtype=float)
-        if np.isfinite(vals).any():
-            return {"sst": float(np.nanmean(vals)), "source": "Open-Meteo Marine (son 3 gün)"}
+        def ort(x):
+            v = [v for t, v in zip(x["hourly"]["time"], x["hourly"]["sea_surface_temperature"]) if t <= simdi and v is not None]
+            return float(np.mean(v)) if v else None
+        T = [ort(x) for x in (data if isinstance(data, list) else [data])]
+        if T[0] is not None:
+            yol = [t for t in T[1:] if t is not None]
+            return {"sst": T[0], "yol": round(float(np.mean(yol)), 1) if yol else None, "source": "Open-Meteo Marine (son 3 gün)"}
     except (FetchError, KeyError, ValueError, TypeError):
         pass
     return {"sst": climatology(today_local()), "source": "Klimatoloji (yaklaşık)"}

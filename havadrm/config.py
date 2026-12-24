@@ -29,6 +29,7 @@ MAIN_POINT = POINTS[0]
 
 # Güneybatı Karadeniz: İstanbul'a kuzeydoğulu akışta denizden nem ve ısı taşınan bölge.
 SEA_POINT = (41.60, 29.20)
+SEA_YOL = ((42.0, 30.0), (42.4, 30.6), (43.2, 31.7), (44.0, 32.8))     # kuzeydoğu rüzgarının Karadeniz'de geçtiği hat
 
 TZ = "Europe/Istanbul"
 
@@ -71,6 +72,11 @@ SEA_EFFECT_DIR = (330.0, 80.0)   # derece, Karadeniz üzerinden İstanbul'a fetc
 # 850 hPa verisi olan ve 35 güne uzanan 0.5° koşusu kullanılır.
 ECMWF = ("ecmwf_ifs025", "ECMWF IFS ENS", 15)
 GEFS = ("gfs05", "NCEP GEFS", 35)
+# ECMWF'nin yapay zekâ topluluğu (51 üye). AIFS_FROM'dan sonra Avrupa'nın payını IFS ile yarı yarıya paylaşır: Aralık 2025–Şubat 2026'da
+# 1500 m sıcaklığında IFS'e eşit, 5–7. gün yağışında daha iyiydi (araclar/aifs_sinav.py; 3. günden kısası ölçülmedi).
+AIFS = ("ecmwf_aifs025_ensemble", "ECMWF AIFS ENS", 15)
+AIFS_FROM = 3
+AVRUPA = (ECMWF[1], AIFS[1])
 GEM = ("gem_global", "GEM GEPS", 16)      # Kanada; 21 üye, yalnız Open-Meteo API'sinden
 
 HORIZON_DAYS = 35

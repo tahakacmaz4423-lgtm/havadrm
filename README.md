@@ -228,6 +228,40 @@ yağma sıklığıdır (normali %25–27):
 - 15–21 gün kala görünen işaretlerin yaklaşık yarısı bir hafta sonra kaybolmuştu (5 üye %54, 11 üye %51, sınavda %56).
 - Arşiv yalnız aralık–şubat çıkışlarını içerir; sınama haftada 3 gün, uygulama 7 gün örnekler; kar ERA5'ten türetilmiş vekil ölçümdür.
 
+## AIFS: Avrupa'nın yapay zekâ topluluğu
+
+`ecmwf_aifs025_ensemble` (51 üye, 15 gün, Open-Meteo) 3–14. günlerde Avrupa'nın yarım payını IFS ile eşit paylaşır (`snow.agirlik`). Alınamazsa eski düzen sürer.
+Karar `araclar/aifs_sinav.py` ile verildi: Aralık 2025–Şubat 2026, gün aşırı 41 koşu, model başına 12 üye, 9 nokta. Hata ölçüsü adil CRPS'tir (küçük iyi);
+aralıklar 10 günlük blokların yeniden örneklenmesiyle %90:
+
+| Vade | 1500 m sıcaklığı IFS / AIFS / ikisi | İstanbul yağışı IFS / AIFS / ikisi | Yağışta AIFS − IFS |
+|---|---|---|---|
+| 3. gün | 0,52 / 0,54 / 0,50 | 1,17 / 1,15 / 1,15 | −0,21 … +0,16 |
+| 5. gün | 0,93 / 0,87 / 0,87 | 1,73 / 1,33 / 1,50 | −0,65 … −0,16 |
+| 7. gün | 1,54 / 1,61 / 1,54 | 2,39 / 2,04 / 2,19 | −0,60 … −0,05 |
+| 10. gün | 2,44 / 2,48 / 2,43 | 1,49 / 1,63 / 1,54 | −0,12 … +0,39 |
+| 14. gün | 2,83 / 2,73 / 2,77 | 1,77 / 1,81 / 1,80 | −0,20 … +0,29 |
+
+İkisinin karışımı hiçbir vadede güvenilir biçimde kötüleşmedi. Sınırlar: tek kış, İstanbul'da yalnız 10 soğuk ve yağışlı gün-tahmin çifti; kar isabeti ayrıca
+kanıtlanmış değildir. 1500 m gerçeği IFS çözümlemesidir. Her modelin günlük kar payı `history` → `mod` içinde saklanır; kış sonunda gerçek karla yeniden ölçülür.
+
+## Soğuğun yolu (`forecast/snow` → `yollar`)
+
+`analysis/yollar.py` önümüzdeki 14 günde IFS, AIFS ve GEFS üyelerini tek tek beş gruba ayırır: Kırım üzerinden, Balkanlar üzerinden, başka yoldan İstanbul'a inen;
+yola çıkıp İstanbul'a inmeyen; kapının hiç açılmadığı. Kapı ve soğuk eşikleri `outbreak.py` ile aynıdır. Modeller eşit ağırlıklıdır. Olasılığa ayrıca eklenmez.
+
+**Sessize alma:** Takip sayfasındaki düğme dönemi `history/sessiz` belgesine yazar; sabah raporu en az 4 günü o döneme düşen haftanın uzaktan hareket haberini vermez.
+Yakın kar haberleri (`karne.alert`) etkilenmez.
+
+**Eklenmeyenler ve nedeni**
+- *MJO tahmini:* yayımlanan tahmin yalnız resimdir. 36 kışta (4334 gün) fazı **gözlemden, kusursuz bilerek** yapılan kar tahmini bile 5–30 günlük yedi gecikmenin
+  altısında takvimden kötüydü (beceri −0,0036 … +0,0014).
+- *Copernicus deniz haritası:* hesap ister. Yerine kuzeydoğu rüzgarının geçtiği hattın dört noktası okunur (`SEA_YOL`). Üç kışta hat ortalaması İstanbul açığından
+  yalnız −0,2 … +0,3° farklıydı; bu yüzden hesaba girmez, Takip sayfasında fark varsa yazılır.
+- *S2S arşivi:* haftalar sonra açılır, günlük tahminde kullanılamaz.
+
+**METAR yedeği:** IEM arşivi alınamazsa aynı raporlar `aviationweather.gov`'dan okunur (yaklaşık son 8 gün; üç havalimanının 601 ortak saatinde ikisi birebir aynıydı). İki kaynak birlikte sayılmaz.
+
 ## Gözüm bu haftada (`forecast/snow` → `gozum`)
 
 `havadrm/analysis/gozum.py` Tahmin sayfasının başında tek bir uzak haftayı nedenleri, eksikleri, bakılacak tarihleri ve gidişiyle anlatır. Hareket puanı "hareketli" olan
@@ -356,4 +390,3 @@ Bir model alınamazsa diğerleriyle devam edilir.
 - Diğer iller (konum listesi `havadrm/config.py` içinde)
 - Ensemble sonuçlarını geçmiş tahminlerle doğrulayıp olasılıkları kalibre etmek
 - EA/WR indeksi ve bloklama/boşalma sinyallerinin ERA5 ile geçmiş kar olaylarına karşı doğrulanması
-- Gerçek MJO dinamik tahmini (ECMWF/GEFS RMM)

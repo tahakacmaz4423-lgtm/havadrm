@@ -1,4 +1,4 @@
-"""İstanbul topluluk diyagramları: GFS (GEFS), ECMWF ve GEM üyelerinin 850 hPa sıcaklığı ve yağışı, sade yorumuyla.
+"""İstanbul topluluk diyagramları: GFS (GEFS), ECMWF, AIFS ve GEM üyelerinin 850 hPa sıcaklığı ve yağışı, sade yorumuyla.
 
 Diyagram ham model değerini gösterir. Yorum, soğuğu (850 hPa günlük ortalama ≤ −8°C) gören üyelerin payını o günün
 1991–2020 olağanıyla (data/t850_istanbul.json, `araclar/diyagram_iklim.py`) kıyaslar; modeller eşit ağırlıklıdır.
@@ -14,7 +14,7 @@ from pathlib import Path
 
 import numpy as np
 
-from ..config import GEM, MAIN_POINT, T850_COLD, now_local
+from ..config import AIFS, GEM, MAIN_POINT, T850_COLD, now_local
 from ..net import FetchError
 from ..sources import ensemble, om
 from . import systems
@@ -22,7 +22,7 @@ from .commentary import GUN_VADESI, _aralik, _tarih, pct
 from .thermo import wet_bulb
 
 MODELS = (("gfs", "GFS", "gfs05", 35, "ncep_gfs025"), ("ecmwf", "ECMWF", "ecmwf_ifs025", 15, "ecmwf_ifs025"),
-          ("gem", "GEM", GEM[0], GEM[2], None))
+          ("aifs", "AIFS", AIFS[0], AIFS[2], None), ("gem", "GEM", GEM[0], GEM[2], None))
 VARS = ["temperature_850hPa", "precipitation"]
 WET = 1.0            # mm / 6 saat
 KAR = 0.1            # mm / 6 saat: aşağıdaki koşulda düşen yağış; yerde tutması şart değil
@@ -201,7 +201,7 @@ def comment(rows: list[dict], models: dict[str, dict[date, dict]], today: date) 
         if len(a["m"]) > 1:
             fark = max(a["m"].values()) - min(a["m"].values())
             text.append("Modeller: " + ", ".join(f"{AD[k]} {pct(v)}" for k, v in a["m"].items()) + ". "
-                        + ("Hemfikir değiller; soğuk gösteren modelin çizgisi sonraki raporlarda sürüyor mu diye bak." if fark >= 0.25 else "Üçü de benzer şeyi söylüyor." if len(a["m"]) == 3 else "Benzer şeyi söylüyorlar."))
+                        + ("Hemfikir değiller; soğuk gösteren modelin çizgisi sonraki raporlarda sürüyor mu diye bak." if fark >= 0.25 else "Hepsi benzer şeyi söylüyor." if len(a["m"]) > 2 else "Benzer şeyi söylüyorlar."))
         text.append(f"Aynı dönemde soğuk ve yağışı birlikte gören üyeler en çok {pct(a['kar'])}." if a["kar"] >= 0.01 else
                     "Aynı dönemde soğuk ve yağışı birlikte gören üye yok.")
     else:
