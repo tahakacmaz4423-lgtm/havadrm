@@ -254,11 +254,28 @@ yola çıkıp İstanbul'a inmeyen; kapının hiç açılmadığı. Kapı ve soğ
 Yakın kar haberleri (`karne.alert`) etkilenmez.
 
 **Eklenmeyenler ve nedeni**
-- *MJO tahmini:* yayımlanan tahmin yalnız resimdir. 36 kışta (4334 gün) fazı **gözlemden, kusursuz bilerek** yapılan kar tahmini bile 5–30 günlük yedi gecikmenin
+- *MJO'dan kar yüzdesi:* (MJO'nun önden uyarısı eklendi, aşağıya bak.) Yayımlanan MJO tahmini yalnız resimdir. 36 kışta (4334 gün) fazı **gözlemden, kusursuz bilerek** yapılan kar tahmini bile 5–30 günlük yedi gecikmenin
   altısında takvimden kötüydü (beceri −0,0036 … +0,0014).
 - *Copernicus deniz haritası:* hesap ister. Yerine kuzeydoğu rüzgarının geçtiği hattın dört noktası okunur (`SEA_YOL`). Üç kışta hat ortalaması İstanbul açığından
   yalnız −0,2 … +0,3° farklıydı; bu yüzden hesaba girmez, Takip sayfasında fark varsa yazılır.
 - *S2S arşivi:* haftalar sonra açılır, günlük tahminde kullanılamaz.
+
+## MJO'nun önden uyarısı (`forecast/snow` → `mjo`)
+
+`analysis/mjo_uyari.py`, bir haftanın ortasından 14 ve 21 gün önceki **gözlenmiş** MJO'ya bakar; faz 1–4 fren, faz 5–8 destek, genlik < 1 yönsüz sayılır.
+Ölçüm `araclar/mjo_olcum.py`: 1990–2025, aralık–şubat haftaları, NCEP yeniden analizi. Rastlantı aralığı, aynı günlere başka yılların MJO'su konularak bulundu (%90):
+
+| O hafta | Normali | MJO fren (faz 1–4) | iki yarı | MJO destek (faz 5–8) | iki yarı |
+|---|---|---|---|---|---|
+| Türkiye üzerinde oluk | %13 | **0,51 kat** [0,79–1,21] | 0,45 / 0,59 | 1,26 kat [0,72–1,27] | 1,44 / 1,14 |
+| Balkanlar'da soğuk | %14 | **0,67 kat** [0,73–1,25] | 0,67 / 0,67 | 1,09 kat [0,75–1,28] | 1,25 / 0,98 |
+| Hareketli hafta (puan ≥ 4) | %23 | 0,81 kat [0,85–1,17] | 0,64 / 1,00 | 1,07 kat [0,85–1,15] | 1,23 / 0,95 |
+| İstanbul'da kar | %26 | 0,91 kat [0,85–1,12] | 0,95 / 0,85 | 1,06 kat [0,86–1,15] | 1,29 / 0,90 |
+
+- Güvenilir olan fren tarafıdır; destek rastlantı aralığının içindedir ve küçüktür. Kar için kanıt yoktur.
+- `araclar/mjo_ek_bilgi.py`: 257 GEFS tahmininde MJO, modelin kendi oluk tahminine 8–14. günde (+0,08; %90 aralığı +0,02…+0,13) ve 15–21. günde (+0,11; +0,02…+0,19) ek bilgi kattı.
+- Kış dışarıda bırakılan sınavda günlük oluk becerisi çok küçüktür (14. gün +0,006); bu yüzden puana ve yüzdeye katılmaz, ayrı bir ses olarak gösterilir.
+- Fazları 1–4 ve 5–8 diye ikiye ayırmak sonuçlara bakıldıktan sonra seçildi; aralıklar bu seçimi içermez.
 
 **METAR yedeği:** IEM arşivi alınamazsa aynı raporlar `aviationweather.gov`'dan okunur (yaklaşık son 8 gün; üç havalimanının 601 ortak saatinde ikisi birebir aynıydı). İki kaynak birlikte sayılmaz.
 Ana kaynak önce üç kez denenir. Yedeğe düşülürse günlük karnenin eski günleri `history` → `hava` kaydından tamamlanır, saatlik karne o rapor için kısa kalır ve uygulama bunu yazar.

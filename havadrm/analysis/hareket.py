@@ -271,5 +271,5 @@ def haber(yeni: dict | None, gecmis: list[dict], sessiz: list[dict] = ()) -> str
         if any(ortak(x) >= 4 for x in sessiz):
             continue
         w["haber"] = True
-        return f"Uzakta hareket var: {w['ad']} haftası. {_say([i['ad'] for i in w['isaret'][:3]])}. Böyle haftaların {pct(w['kar']['p'])} kadarında kar yağdı (normali {pct(w['kar']['n'])}).{'' if w['avrupa'] else ' Avrupa modeliyle karşılaştıramadım.'}"
+        return f"Uzakta hareket var: {w['ad']} haftası. {_say([i['ad'] for i in w['isaret'][:3]])}. Böyle haftaların {pct(w['kar']['p'])} kadarında kar yağdı (normali {pct(w['kar']['n'])}).{'' if w['avrupa'] else ' Avrupa modeliyle karşılaştıramadım.'}{ {'+': ' MJO da biraz lehte.', '−': ' MJO ise aleyhte.'}.get(w.get('mjo'), '')}"
     return None
