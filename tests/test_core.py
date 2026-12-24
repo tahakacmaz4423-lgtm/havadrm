@@ -49,9 +49,10 @@ def test_rmm_parse_and_phase():
 
 def test_vortex_climatology_interp():
     m, sd = stratosphere.climatology(date(2025, 1, 15))
-    assert m == pytest.approx(31.0)
+    from havadrm.analysis import ssw
+    assert m == ssw.normal(date(2025, 1, 15))                    # her bölüm aynı ölçülmüş normali söyler
     m2, _ = stratosphere.climatology(date(2025, 1, 1))
-    assert 30.0 < m2 < 31.0
+    assert m2 > m                                               # vorteks yılbaşında ocak ortasından güçlüdür
 
 
 def test_parse_members():

@@ -203,7 +203,7 @@ def _far_text(w: dict | None) -> str | None:
     if not w:
         return None
     return (f"Uzun vade (16–35 gün): Bu kadar önceden tek gün söylenemez; geçmiş tahminlerde 16. günden sonrası takvim normalinden "
-            f"iyi bilinemedi. Takibe değer hafta {_aralik(w['start'], w['end'])}: haftada en az bir kar günü olasılığı {pct(w['hp'])}, "
+            f"iyi bilinemedi. {'Uzakta takvime göre en karlı hafta' if w['strength'] == 'düşük' else 'Takibe değer hafta'} {_aralik(w['start'], w['end'])}: haftada en az bir kar günü olasılığı {pct(w['hp'])}, "
             f"normali {pct(w['hbase'])}. {w['label']}.")
 
 

@@ -9,6 +9,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from ..config import T850_COLD, T850_MIXED, sea_effect_t850
+from . import ssw
 from .commentary import GUN_VADESI, _aralik, _g, _tarih, pct
 
 GUNEY = (110.0, 290.0)                   # 850 hPa rüzgarı bu yönler arasından esiyorsa hava güneyden ya da batıdan gelir: ılık
@@ -119,7 +120,8 @@ def _neden(rep: dict, anomali: dict | None, ufuk: int) -> list[str]:
                  + (f"; 2. haftada {f:+.1f} bekleniyor, yani soğuk güneye inmeye daha yatkın olacak".replace("-", "−").replace(f"{abs(f):.1f}", f"{abs(f):.1f}".replace(".", ",")) if f is not None and f <= -.5 < a else "") + ".")
     v = S.get("vortex") or S.get("polar")
     if v and v.get("value") is not None:
-        u.append(f"Kutup rüzgarı {v['value']:.0f} m/s" + (", normalden güçlü; kısa sürede yukarıdan gelecek bir bozulma beklemiyorum." if v["value"] > 35 else ", zayıf; etkisi haftalar sonra ve çoğu kez önce Batı Avrupa'da görülür." if v["value"] < 20 else "."))
+        hal, sw = _vorteks(rep, v["value"]), rep.get("ssw") or {}
+        u.append(f"Kutup rüzgarı {v['value']:.0f} m/s" + (f", {hal}; ama {sw['b']}. Olursa etkisi haftalar sonra başlar." if sw.get("asama") == "bekleniyor" else f", {hal}; 15 gün içinde yukarıdan gelecek bir bozulma beklemiyorum." if hal == "normalden güçlü" else ", zayıf; etkisi haftalar sonra ve çoğu kez önce Batı Avrupa'da görülür." if v["value"] < 20 else "."))
     for s in (rep.get("lagged") or {}).get("signals", []):
         for e in s["effects"]:
             if e["dir"] == "+" and e.get("factor", 1) > 1:
@@ -127,6 +129,12 @@ def _neden(rep: dict, anomali: dict | None, ufuk: int) -> list[str]:
     if u:
         out.append("Uzun vadeli işaretler: " + " ".join(u))
     return out
+
+
+def _vorteks(rep: dict, v: float) -> str:
+    """Rüzgar o günün ölçülmüş normaline göre; eşik SSW bölümüyle aynı."""
+    f = v - ssw.normal(date.fromisoformat(str(rep["days"][0]["date"])))
+    return "normalden güçlü" if f > 10 else "normalden zayıf" if f < -12 else "normale yakın"
 
 
 def _kisa(rep: dict, ufuk: int) -> list[dict]:
@@ -141,8 +149,8 @@ def _kisa(rep: dict, ufuk: int) -> list[dict]:
                    {"d": "−", "t": "Kuzeyde blok bekleniyor ama soğuk Karadeniz'e inmiyor." if b >= .4 else "Batıdan ılık hava geliyor; önünü kesecek bir blok yok."})
     S = {s["key"]: s for s in rep.get("signals") or []}
     v, ao = (S.get("vortex") or S.get("polar") or {}).get("value"), (S.get("ao") or {}).get("value")
-    if v is not None and (v > 35 or v < 20):
-        out.append({"d": "−", "t": f"Kutup rüzgarı güçlü (10 hPa, {v:.0f} m/s): soğuk genelde kutup çevresinde kalır; tek başına kar kararı vermez."} if v > 35 else
+    if v is not None and (_vorteks(rep, v) == "normalden güçlü" or v < 20):
+        out.append({"d": "·", "t": f"Kutup rüzgarı güçlü (10 hPa, {v:.0f} m/s): soğuk genelde kutup çevresinde kalır, ama geçmişte İstanbul'un karını azaltmadı."} if v >= 20 else
                    {"d": "+", "t": f"Kutup rüzgarı zayıf (10 hPa, {v:.0f} m/s): etkisi haftalar sonra görülebilir."})
     elif ao is not None:
         a = f"{ao:+.1f}".replace("-", "−").replace(".", ",")
