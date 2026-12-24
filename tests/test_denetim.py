@@ -205,3 +205,31 @@ def test_soguk_yagis_rapora_ve_sinav_metnine_ulasir():
     assert report._slim({"p_soguk_yagis": .4}) == {"p_soguk_yagis": .4}
     t = karne._donem_ad({"2025": ["2025-03-31", 1], "2026": ["2026-03-31", 1], "2027": ["2026-12-23", 1]})
     assert t == "Son 2 kış ve başlamış olan kışın 23 Aralık gününe kadarki bölümü"
+
+
+def test_kuvvetli_yagis_beklenen_yere_cizilir():
+    """Haritada en kuvvetli yağış, beklenen şiddetin yüksek olduğu yerde durur; alan ve şiddet dağılımı değişmez."""
+    import numpy as np
+    from havadrm.analysis import nowcast as N
+    y, x = np.mgrid[:N.SIZE, :N.SIZE]
+    c = N.SIZE // 2
+    kare = lambda k: 45 * np.exp(-((x - c - 3 * k) ** 2 + (y - c) ** 2) / (2 * 40 ** 2)).astype(np.float32)
+    st = np.stack([kare(k) for k in range(7)])
+    mv = N.motion(st)
+    E, P = N.simulate(st, mv, [30])
+    eski, yeni = N.kareler(st, mv, P)[30], N.kareler(st, mv, P, E=E)[30]
+    assert np.allclose(np.sort(eski.ravel()), np.sort(yeni.ravel()))
+    r = lambda k: np.corrcoef(k[k > 0], E[30][k > 0])[0, 1]
+    assert r(yeni) > r(eski)
+
+
+def test_pencere_avrupa_modelini_dusurmez():
+    """Avrupa modelinin görmediği son güne taşan üç günlük pencere seçilmez; yoksa o model oylamadan düşer."""
+    from datetime import date, timedelta
+    import numpy as np
+    from havadrm.analysis import senaryo
+    t = date(2026, 12, 24)
+    kar = lambda n, son: {t + timedelta(k): {"kar": np.full(n, 5.0 if k >= son else 0.0)} for k in range(1, 40)}
+    M = {"gfs": kar(31, 15), "ecmwf": {d: {"kar": np.zeros(51)} for d in (t + timedelta(k) for k in range(1, 15))}}
+    w = senaryo.sec(M, t, lambda d: .1, 1, senaryo.GUN_VADESI, 3, 1.0)
+    assert "ecmwf" in w["p"] and w["g"][-1] <= t + timedelta(14)

@@ -150,7 +150,7 @@ def _kisa(rep: dict, ufuk: int) -> list[dict]:
     S = {s["key"]: s for s in rep.get("signals") or []}
     v, ao = (S.get("vortex") or S.get("polar") or {}).get("value"), (S.get("ao") or {}).get("value")
     if v is not None and (_vorteks(rep, v) == "normalden güçlü" or v < 20):
-        out.append({"d": "·", "t": f"Kutup rüzgarı güçlü (10 hPa, {v:.0f} m/s): soğuk genelde kutup çevresinde kalır, ama geçmişte İstanbul'un karını azaltmadı."} if v >= 20 else
+        out.append({"d": "·", "t": f"Kutup rüzgarı güçlü (10 hPa, {v:.0f} m/s): soğuk kutupta kalır, ama geçmişte bizim karımızı azaltmadı."} if v >= 20 else
                    {"d": "+", "t": f"Kutup rüzgarı zayıf (10 hPa, {v:.0f} m/s): etkisi haftalar sonra görülebilir."})
     elif ao is not None:
         a = f"{ao:+.1f}".replace("-", "−").replace(".", ",")

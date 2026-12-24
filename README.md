@@ -91,15 +91,15 @@ sıcaklığının 1991–2020 normalinden sapmasını 2,5° ızgarada (90° K �
 - **Yorum:** her bölge göstergesinde, haftalık doğal oynamanın yarısını aşan üyelerin payı ölçülür (rastgele haftada yaklaşık %31). %45 ve üstü eğilim, %60 ve üstü belirgin sayılır. İstanbul satırı, üyelerin oluk/sırt ve soğuk/ılık durumunun 1991–2020'deki karlı hafta oranına dayanır.
 - **Uzak hafta:** ortası 11 günden uzak haftalarda (`KAR_VADESI`, `ANOMALI.erken`) dört harita da **aynı ölçütle** boyanır (`analysis/egilim.py`): bir yerde haftalık sapması doğal oynamanın 0,75 katını geçen üyelerin payı, modelin kendi eski tahminlerindeki olağan payının 1,3 katını aşıyor mu? En az 5 üye gerekir ve öteki yandan %15 çok olmalıdır; iki yan başa başsa boyanmaz. Payda, o alanı veren modellerindir; iki model eşit ağırlık alır. 30–80. enlemlerin dışı "hesap dışı" diye taralıdır. Hüküm tektir: sırt/oluk ve basınç kartları, bizim bölgenin sıcaklık hükmüyle ters düşerse "Belirsiz" yazar; 24. günden sonra hepsi "Belirsiz"dir. Kart bölgenin bütününe, harita noktaya bakar; İstanbul'un boyası bölgeninkinden farklıysa kart "Sırtın kenarındayız" gibi bunu söyler. Hava yolu, basınç merkezi, derece ve −8° uzaklığı çizilmez. Boyalı yer ne kadar tuttu (`araclar/egilim_olcum.py`, 66 GEFS tahmini × 31 üye, ekrandaki kuralla, kış dışarıda; olağanın katı. Her haftadan dört gün örneklendi; altı kış var, 66 bağımsız olay yok):
 
-  **Kar soğuğu haritası ayrıdır** (`anomali.kar_sogugu`): haftanın en soğuk gününde 1500 metrede −8° ve altını gören üyelerin payı boyanır; düz çizgi payın yarıyı geçtiği yer, kesikli çizgi aynı sınırın yılın o haftasındaki olağan yeridir. GEFS'in uzak vadedeki soğuk kayması (Avrupa'da ortalama −1,8°) çıkarılır. Ölçüm `araclar/eksi8_olcum.py`: 2020–2025'in 66 tahmini, 31 üye, gerçek ERA5, kayma o kış dışarıda bırakılarak:
+  **Kar soğuğu haritası ayrıdır** (`anomali.kar_sogugu`): haftanın en soğuk gününde 1500 metrede −8° ve altını gören üyelerin payı boyanır; düz çizgi payın yarıyı geçtiği yer, kesikli çizgi aynı sınırın yılın o haftasındaki olağan yeridir. GEFS'in uzak vadedeki soğuk kayması (Avrupa'da ortalama −0,7°, İstanbul'da −1,2°) çıkarılır. Ölçüm `araclar/eksi8_olcum.py`: 2020–2025'in 66 tahmini, 31 üye, gerçek GEFS analizi, kayma o kış dışarıda bırakılarak. İlk sürüm kaymayı 5,6°'lik ERA5'e göre −1,8° ölçmüştü; farkın çoğu ızgaradandı ve soğuğu olduğundan uzak gösteriyordu:
 
-  | Gün | %10–25 denen yerde oldu | %25–50 | %50–75 | %75+ | Olağana göre Brier becerisi | Sınırın kaydığı yön |
-  |---|---|---|---|---|---|---|
-  | 11–17 | %14 | %35 | %66 | %93 | +0,08 | %70 |
-  | 18–24 | %15 | %35 | %65 | %90 | −0,04 | %59 |
-  | 25–31 | %15 | %37 | %64 | %88 | −0,04 | %54 |
+  | Gün | %10–25 denen yerde oldu | %25–50 | %50–75 | %75+ | Takvime göre Brier becerisi (%90 aralık) | Sınır hatası / takvim | Sınırın kaydığı yön |
+  |---|---|---|---|---|---|---|---|
+  | 11–17 | %18 | %35 | %65 | %92 | +0,10 (0,08…0,13) | 636 / 730 km | %69 |
+  | 18–24 | %17 | %36 | %65 | %89 | 0,00 (−0,03…0,02) | 748 / 774 km | %65 |
+  | 25–31 | %17 | %36 | %68 | %85 | −0,01 (−0,03…0,00) | 782 / 818 km | %50 |
 
-  Paylar güvenilir, ama 18. günden sonra sınırın yeri olağandan daha iyi bilinmiyor; kart bunu yazar.
+  Paylar tutuyor, ama 18. günden sonra takvimden daha iyi bilmiyor; kart bunu yazar, 24. günden sonra çizgi ince çizilir.
 
   | Gün | Soğuk / ılık | Oluk / sırt | Alçak / yüksek |
   |---|---|---|---|
@@ -178,8 +178,8 @@ Uygulama her zaman bir **potansiyel tarih** verir (`analysis/candidate.py`): en 
    −3'ü −8'e çekmek hatayı büyüttü (0,086 → 0,099).
 3. **Normal değer:** son 30 kışın ERA5 kar günü oranı, kış başına yaklaşık 8 gün. 1981–2026 kışlarında yalnız geçmişe bakılarak
    sınandı (`araclar/kar_kaydi.py sina`): son 5–15 kışa bakmak ya da düşüş eğilimini uzatmak sonraki kışı daha kötü bildi.
-   Önceki sürümün kaydı (1991–2020) karnenin kullandığı kayıttan %12 fazla kar günü sayıyordu. AO/NAO/MJO çarpanları gösterilir ama olasılığı
-   değiştirmez: 29 kışlık (3516 gün) kış-dışarıda-bırak doğrulamada taban orana göre beceri katmadılar
+   Önceki sürümün kaydı (1991–2020) karnenin kullandığı kayıttan %12 fazla kar günü sayıyordu. AO/NAO/MJO'nun aynı günlere ait çarpanları gösterilir ama olasılığı
+   değiştirmez (gecikmeli etkilerden yalnız İskandinavya bloğu ×1,18 ve MJO 7–8 ×1,10 değiştirir): 29 kışlık (3516 gün) kış-dışarıda-bırak doğrulamada taban orana göre beceri katmadılar
    (Brier beceri skoru −0.002, %95 GA −0.006…+0.003).
 4. **Birleştirme:** `p = w·ensemble + (1−w)·normal`.
    - `w`, 1. günde 0.97, 13. günde 0.67, 14. günde 0.45, 15. günde 0.30, 16. günden sonra 0.10'dur (`report.py`); basınç deseni yarım ağırlıkla katılır. ECMWF +14. günde biter, +15. gün GEFS ve GEM'indir.
@@ -469,6 +469,7 @@ Sınav (`araclar/radar_topla.py`, `araclar/radar_sinav.py`): 96 yağışlı baş
 **Haritadaki kareler** (`nowcast.kareler`): son görüntü boylarına göre altı banda ayrılıp taşınır; küçük parçalar dakikalar, büyük kütleler saatler içinde
 aynı dokuda yeni parçalara dönüşür. Alan taşınan yağışınki kadar kalır, yer olasılığın en yüksek olduğu yerdir. Önceden olasılığı %40'ı aşan yer boyanıyordu:
 süre uzadıkça olasılık düştüğü için yağış siliniyor, kalanı hiç değişmeyen düz bir leke oluyordu. Sınav (`araclar/radar_cizim.py`, 43 yağışlı başlangıç; 60. dakikada 20, 120. dakikada yalnız 5; tek gün):
+Kuvvetli yağışın haritadaki yeri beklenen şiddetten gelir (`_YER`). Önceki sürüm yerini çoğunlukla dokudan alıyordu ve ≥ 1 mm/sa yağışı düz taşımadan kötü yerleştiriyordu; aynı alan ve şiddetle örtüşme 12/30/60. dakikada 0,29/0,18/0,14'ten 0,44/0,30/0,22'ye çıktı (10/7/4 başlangıç), eski 20 başlangıçta 0,31/0,19/0,11'den 0,39/0,27/0,19'a.
 
 | Dakika | Örtüşme: yeni / eski | Alan, gerçeğe oranı, en kötü %10: yeni / eski | Doku, gerçeğe oranı: yeni / eski |
 |---|---|---|---|

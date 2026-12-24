@@ -42,7 +42,7 @@ def is_(a):
     S = np.stack(S)
     mv = N.motion(S)
     E, P = N.simulate(S, mv, list(LEAD))
-    K, r, out = N.kareler(S, mv, P), N.rain_rate(S[-1]), []
+    K, r, out = N.kareler(S, mv, P, E=E), N.rain_rate(S[-1]), []
     for m, o in O.items():
         if o is None:
             continue

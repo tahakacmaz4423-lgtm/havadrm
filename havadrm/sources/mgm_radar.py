@@ -19,6 +19,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
 
+from .. import net
 from ..config import simdi
 from ..net import FetchError
 
@@ -148,7 +149,7 @@ def _get(i: int, kod: str = "ist", urun: str = "ppi") -> tuple[bytes, datetime]:
     err: Exception | None = None
     for _ in range(3):
         try:
-            r = httpx.get(URL.format(i=i, kod=kod, urun=urun), timeout=30, headers={"User-Agent": "Mozilla/5.0"})
+            r = httpx.get(URL.format(i=i, kod=kod, urun=urun), timeout=30, headers={"User-Agent": net._UA})
             r.raise_for_status()
             if not r.headers.get("content-type", "").startswith("image"):
                 raise ValueError("görüntü değil")
