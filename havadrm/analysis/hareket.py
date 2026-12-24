@@ -253,10 +253,11 @@ def basliga(karar: dict | None, h: dict | None) -> None:
         karar["alt"] = f"{o['b']}. {o['t']}" if karar["baslik"] != o["b"] else o["t"]
 
 
-def haber(yeni: dict | None, gecmis: list[dict]) -> str | None:
+def haber(yeni: dict | None, gecmis: list[dict], sessiz: list[dict] = ()) -> str | None:
     """Telefon haberi: iki ayrı koşuda hareketlenen, Avrupa modelinin karşı çıkmadığı yakın hafta; hafta başına bir kez.
 
-    Önceki raporun koşusu bugünküyle aynıysa o rapor ikinci kanıt sayılmaz, daha eskisine bakılır."""
+    Önceki raporun koşusu bugünküyle aynıysa o rapor ikinci kanıt sayılmaz, daha eskisine bakılır.
+    sessiz: [{s, e}] kullanıcının Takip sayfasında susturduğu dönemler; en az 4 günü bunlardan birine düşen haftanın haberi verilmez."""
     G = sorted(gecmis, key=lambda h: h.get("date", ""))
     once = [h.get("hareket") or {} for h in G]
     ayri = [h.get("hareket") or {} for h in G if not h.get("kosu") or h["kosu"] < (yeni or {}).get("kosu", "9")]
@@ -265,6 +266,9 @@ def haber(yeni: dict | None, gecmis: list[dict]) -> str | None:
         if w["duzey"] != "hareketli" or kar < 3 or w["avrupa"] == "karşı" or not ayri or ayri[-1].get(w["start"], [0])[0] < 4:
             continue
         if any(len(o.get(w["start"], [])) > 1 and o[w["start"]][1] for o in once):
+            continue
+        ortak = lambda x: (min(date.fromisoformat(w["end"]), date.fromisoformat(x["e"])) - max(date.fromisoformat(w["start"]), date.fromisoformat(x["s"]))).days + 1
+        if any(ortak(x) >= 4 for x in sessiz):
             continue
         w["haber"] = True
         return f"Uzakta hareket var: {w['ad']} haftası. {_say([i['ad'] for i in w['isaret'][:3]])}. Böyle haftaların {pct(w['kar']['p'])} kadarında kar yağdı (normali {pct(w['kar']['n'])}).{'' if w['avrupa'] else ' Avrupa modeliyle karşılaştıramadım.'}"

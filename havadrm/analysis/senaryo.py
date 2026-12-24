@@ -13,7 +13,7 @@ from datetime import date, timedelta
 
 import numpy as np
 
-from ..config import ECMWF, GEFS, GEM, MAIN_POINT, POINTS, Point
+from ..config import AIFS, AIFS_FROM, ECMWF, GEFS, GEM, MAIN_POINT, POINTS, Point
 from ..net import FetchError
 from ..sources import arsiv, ensemble
 from . import anomali, snow, systems
@@ -26,8 +26,9 @@ ISABET = ((5, ((.6, .84), (.3, .41), (0, .04))), (9, ((.6, .78), (.3, .28), (0, 
 # dönemde hiç kar yağmayanların payı: (ilk gün, son gün, üye payı < %15 iken, %15–30 iken, modele hiç bakmadan); eski GEFS ve GEM tahminleri, aynı dönemler
 YOK = ((1, 5, .95, .64, .77), (6, 9, .92, .71, .79), (10, GUN_VADESI, .82, .72, .73))
 GEM_FROM = 4      # gün; GEM daha kısa vadede kar tahminine katkı vermedi (araclar/gem_kar_olcum.py)
-AD = {"gfs": "GFS", "ecmwf": "ECMWF", "gem": "GEM"}
-KOD = {"gfs": GEFS, "ecmwf": ECMWF, "gem": GEM}
+AD = {"gfs": "GFS", "ecmwf": "ECMWF", "aifs": "AIFS", "gem": "GEM"}
+KOD = {"gfs": GEFS, "ecmwf": ECMWF, "aifs": AIFS, "gem": GEM}
+BAS = {"gem": GEM_FROM, "aifs": AIFS_FROM}      # bu modeller şu günden önce söz almaz
 # bölge: (noktalar, yüksekken ne denir, alçakken ne denir)
 BOLGE = {
     "gronland": ([(65, -40), (70, -40), (65, -60)], "Grönland üzerinde yüksek basınç", "Grönland–İzlanda arasında derin alçak"),
@@ -65,7 +66,7 @@ def uyeler(pts: dict, sst) -> dict[date, dict]:
 def modeller(M: dict[str, dict], today: date, gunler: list[date]) -> dict[str, dict]:
     """O günlerde sözü olan modeller; takvim (report) ile senaryo aynı listeyi kullanır."""
     a, b = ((g - today).days for g in (gunler[0], gunler[-1]))
-    return {k: m for k, m in M.items() if (k == "gfs" or b <= GUN_VADESI) and (k != "gem" or a >= GEM_FROM)}
+    return {k: m for k, m in M.items() if (k == "gfs" or b <= GUN_VADESI) and a >= BAS.get(k, 0)}
 
 
 def pay(M: dict[str, dict], gunler: list[date]) -> dict[str, float]:
@@ -79,8 +80,8 @@ def _kapsar(m: dict, gunler: list[date]) -> bool:
 
 
 def ortak(p: dict[str, float]) -> float:
-    w = {k: (max(len(p) - 1, 1) if k == "ecmwf" else 1) for k in p}
-    return sum(w[k] * v for k, v in p.items()) / sum(w.values())
+    w = snow.agirlik(p, ("ecmwf", "aifs"))
+    return sum(w[k] * v for k, v in p.items())
 
 
 def _lg(p: float) -> float:
@@ -304,7 +305,7 @@ def build(today: date, sst, base, haftalik=lambda d: 1.0) -> dict:
             continue
         if m:
             M[k] = m
-        if k != "gem":
+        if kod in arsiv.MODELS:
             try:
                 A[k] = _alan(kod, n)
             except (FetchError, KeyError, ValueError, OSError):

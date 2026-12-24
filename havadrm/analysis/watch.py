@@ -55,7 +55,8 @@ def _state(value, near, met, high=True):
 def build(rep: dict) -> dict:
     """Rapor → {steps: [...], focus: anahtar, text}. Adımlar, kara uzaklık sırasıyla (haftalar → saatler)."""
     days = rep.get("days", [])
-    sst = (rep.get("sst") or {}).get("sst")
+    sst, yol = ((rep.get("sst") or {}).get(k) for k in ("sst", "yol"))
+    su = f", rüzgarın geçeceği açık denizde {yol:.0f}°C" if yol and round(yol) != round(sst) else ""
     ob = lambda k: (lambda d: (d.get("outbreak") or {}).get(k))
     ens = lambda k: (lambda d: (d.get("ens") or {}).get(k))
     pol = (rep.get("polar") or {}).get("ecmwf_ifs025") or []
@@ -108,7 +109,7 @@ def build(rep: dict) -> dict:
     e = _best(days, 0, 10, ens("p_sea_effect"))
     add("karadeniz", "Güneybatı Karadeniz", 42.2, 29.8, "Aynı gün",
         (f"850 hPa {_t(sea_effect_t850(sst))} altına insin (bant için su ile fark 13°C, kar için −8°C) ve rüzgar kuzeydoğudan essin" if sst else "Deniz etkisi koşulu"), e,
-        _state(e and e[0], .20, .40), (f"Su {sst:.0f}°C; " if sst else "") + (_olasi("deniz etkisi", e) if e else "veri alınamadı"),
+        _state(e and e[0], .20, .40), (f"Su {sst:.0f}°C{su}; " if sst else "") + (_olasi("deniz etkisi", e) if e else "veri alınamadı"),
         "Radarda Şile–Zonguldak açığından gelen bantları bu bölgede ara.")
 
     known = [s for s in steps if s["state"] != "veri yok"]

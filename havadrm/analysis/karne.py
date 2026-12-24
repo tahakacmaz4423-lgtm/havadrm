@@ -105,6 +105,19 @@ def read_history(path: str) -> list[dict]:
     return out
 
 
+def read_sessiz(path: str) -> list[dict]:
+    """Uygulamanın history/sessiz belgesine yazdığı susturulmuş dönemler: [{s, e}]. Bozuk kayıt yok sayılır."""
+    out = []
+    for line in Path(path).read_text().splitlines():
+        try:
+            rec = json.loads(line)
+            if rec.get("id") == "sessiz":
+                out = [{"s": date.fromisoformat(x["s"]).isoformat(), "e": date.fromisoformat(x["e"]).isoformat()} for x in rec["data"]["L"]]
+        except (ValueError, KeyError, TypeError, AttributeError):
+            continue
+    return out
+
+
 def _peak(h: dict) -> dict | None:
     a = h.get("aday") or {}
     return a if a.get("p") is not None and a.get("peak") else None

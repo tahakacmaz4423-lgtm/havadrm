@@ -27,10 +27,11 @@ const SOZ = {
   gefs: ["GEFS", "Amerikan hava tahmin modeli. Burada 35 güne kadar 31 üyesiyle kullanılıyor."],
   ecmwf: ["ECMWF", "Avrupa hava tahmin modeli. İlk 15 günde günlük, 46 güne kadar haftalık tahmini kullanılıyor."],
   gfs: ["GFS", "Amerikan hava tahmin modeli. 31 üyesi 35 güne kadar gidiyor; uzak günlerin tek kaynağı bu."],
+  aifs: ["AIFS", "Avrupa merkezinin yapay zekâ modeli. 51 üye, 15 gün. Kar yüzdesinde 3. günden sonra Avrupa'nın payını ECMWF ile yarı yarıya paylaşıyor. Geçen kış 5–7 gün sonrasının yağışını ECMWF'den iyi bildi."],
   gem: ["GEM", "Kanada hava tahmin modeli. 21 üye, 16 gün. Kar yüzdesine 4. günden 15. güne kadar dörtte bir ağırlıkla giriyor."],
   dbz: ["dBZ", "Radarın yağıştan aldığı yankının gücü. 20 civarı hafif, 40 ve üstü kuvvetli yağıştır."],
 };
-const SOZ_RE = [["h850", /850 hPa/], ["h500", /500 hPa/], ["h10", /(?<!\d)10 hPa/], ["oluk", /(?<!\p{L})olu[kğ]\p{L}*/u], ["blok", /(?<!\p{L})[Bb]lo[kğ]\p{L}*/u], ["mjo", /MJO/], ["nao", /NAO/], ["ao", /(?<!\p{L})AO/u], ["vorteks", /(?<!\p{L})[Vv]orteks\p{L}*/u], ["uye", /(?<!\p{L})(?:model )?üye\p{L}*/u], ["gefs", /GEFS/], ["ecmwf", /ECMWF/], ["gfs", /GFS/], ["gem", /GEM/], ["dbz", /dBZ/]];
+const SOZ_RE = [["h850", /850 hPa/], ["h500", /500 hPa/], ["h10", /(?<!\d)10 hPa/], ["oluk", /(?<!\p{L})olu[kğ]\p{L}*/u], ["blok", /(?<!\p{L})[Bb]lo[kğ]\p{L}*/u], ["mjo", /MJO/], ["nao", /NAO/], ["ao", /(?<!\p{L})AO/u], ["vorteks", /(?<!\p{L})[Vv]orteks\p{L}*/u], ["uye", /(?<!\p{L})(?:model )?üye\p{L}*/u], ["gefs", /GEFS/], ["aifs", /AIFS/], ["ecmwf", /ECMWF/], ["gfs", /GFS/], ["gem", /GEM/], ["dbz", /dBZ/]];
 // Girdi kaçışlanmış metindir; yer tutucu kullanılır ki bir terim başka terimin düğmesine denk gelmesin
 function terim(h) {
   const b = [];
@@ -45,7 +46,8 @@ document.addEventListener("click", (e) => {
 $("sozluk").onclick = (e) => { if (e.target === $("sozluk") || e.target.id === "sozkapat") $("sozluk").close(); };
 
 // Uygulamadaki güncelleme görevlerinin kimlikleri meta/ayar belgesinden okunur
-const D = { info: null, past: null, sim: null, hourly: null, snow: null, gozlem: null, anomali: null, diyagram: null, florya: null, hist: [], rk: [], ayar: null, mr: null, mk: null };
+let SDB = null;
+const D = { info: null, past: null, sim: null, hourly: null, snow: null, gozlem: null, anomali: null, diyagram: null, florya: null, hist: [], rk: [], ayar: null, sessiz: [], mr: null, mk: null };
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* yok say */ } } };
 let ilce = store.get("ilce") || "florya", frames = [], fi = 0, timer = null, secili = null, hata = "";
 const acilis = Date.now();
@@ -337,7 +339,7 @@ function kar() {
   neden(H || (A && A.hafta && c.haftalar) ? null : A, A2);
   hareket(); gozum();
   if (s.hareket) $("hafta").innerHTML = ""; else if (c.haftalar && c.haftalar.length) haftalar(c.haftalar, A); else hafta((s.weeks || []).filter((w) => w.end > yakin[yakin.length - 1].date));
-  $("sogukozet").innerHTML = D.diyagram && D.diyagram.donemler ? `<h2>Dönem dönem tahmin</h2><p class="soft small" style="margin-bottom:12px">Avrupa, Amerikan ve Kanada modellerinin ortak görüntüsü. 15. günden sonrası yalnız GFS eğilimidir. Üye payı kar olasılığı değildir; yer sıcaklığını hesaba katmaz.</p>`
+  $("sogukozet").innerHTML = D.diyagram && D.diyagram.donemler ? `<h2>Dönem dönem tahmin</h2><p class="soft small" style="margin-bottom:12px">Avrupa (ECMWF ve AIFS), Amerikan ve Kanada modellerinin ortak görüntüsü. 15. günden sonrası yalnız GFS eğilimidir. Üye payı kar olasılığı değildir; yer sıcaklığını hesaba katmaz.</p>`
     + D.diyagram.donemler.map((x) => `<div class="zt"><b>${esc(x.ad)}</b><span${x.uzak ? ' class="soft"' : ""}>${metin(x.t)}</span></div>`).join("") : "";
   const win = (d) => (A && d >= A.start && d <= A.end) || W.some((w) => d >= w.start && d <= w.end), bos = (new Date(days[0].date + "T12:00:00Z").getUTCDay() + 6) % 7;
   $("winkey").hidden = !yakin.some((d) => win(d.date));
@@ -595,8 +597,8 @@ function diyagramCiz() {
   DY.o = DIYAGRAM.ciz($("dciz"), d, DY.m, gun, kisaT);
   $("doku").textContent = "Bir ana dokun ya da parmağını kaydır, değerleri burada çıksın.";
   const c = (r, ad, k) => `<span><i${k ? ' class="k"' : ""} style="--c:${r}"></i>${ad}</span>`, M = d.modeller.find((m) => m.key === DY.m);
-  $("dlej").innerHTML = (DY.m === "hepsi" ? d.modeller.map((m) => c(DIYAGRAM.RENK[m.key], `${m.ad} ortalaması`)).join("") : c("var(--dolgu)", `${M.uye} üyenin her biri`) + c("var(--ink)", "üyelerin ortalaması") + (M.ana ? c(DIYAGRAM.RENK.gfs, M.anaad) : "")) + c("var(--soft)", "1991–2020 normali", 1);
-  $("dnot").textContent = `${DY.m === "hepsi" ? "Renkli alan her modelin üyelerinin %80'ini kapsar. " : ""}İstanbul merkez noktası. ${d.modeller.map((m) => `${m.ad} ${m.uye} üye`).join(", ")}. ${d.modeller.some((m) => m.karg) ? "Kar satırı: 1500 metrede −8° ya da altı ve yere yakın hava da soğukken yağış gösteren üyelerin payı. Ilık havadaki sulu kar sayılmaz. Az kar da sayıldığı için takvimdeki olasılıktan (en az 1 cm) farklı olabilir. " : ""}GFS'in uzak günlerdeki ölçülmüş soğuk kayması çubuklardan düşülür, diyagramda ham değer çizilir.${d.eksik.length ? " Bu raporda alınamayan model var." : ""} ${saat(new Date(d.generated))}, ${tarih(d.generated.slice(0, 10))} hesabı.`;
+  $("dlej").innerHTML = (DY.m === "hepsi" ? d.modeller.map((m) => c(DIYAGRAM.RENK[m.key], `${m.ad} ortalaması`, DIYAGRAM.KES[m.key])).join("") : c("var(--dolgu)", `${M.uye} üyenin her biri`) + c("var(--ink)", "üyelerin ortalaması") + (M.ana ? c(DIYAGRAM.RENK.gfs, M.anaad) : "")) + c("var(--soft)", "1991–2020 normali", 1);
+  $("dnot").textContent = `${DY.m === "hepsi" ? "Renkli alan GFS, ECMWF ve GEM üyelerinin %80'ini kapsar. " : ""}İstanbul merkez noktası. ${d.modeller.map((m) => `${m.ad} ${m.uye} üye`).join(", ")}. ${d.modeller.some((m) => m.karg) ? "Kar satırı: 1500 metrede −8° ya da altı ve yere yakın hava da soğukken yağış gösteren üyelerin payı. Ilık havadaki sulu kar sayılmaz. Az kar da sayıldığı için takvimdeki olasılıktan (en az 1 cm) farklı olabilir. " : ""}GFS'in uzak günlerdeki ölçülmüş soğuk kayması çubuklardan düşülür, diyagramda ham değer çizilir.${d.eksik.length ? " Bu raporda alınamayan model var." : ""} ${saat(new Date(d.generated))}, ${tarih(d.generated.slice(0, 10))} hesabı.`;
   payCiz();
 }
 function payCiz() {
@@ -705,12 +707,29 @@ const FILL = { tamam: "#1f43b8", yakin: "#fff", uzak: "var(--alan-takip)", yok: 
 const kucuk = (t) => t.charAt(0).toLocaleLowerCase("tr") + t.slice(1);
 const DURUM = { tamam: "Koşul oluştu", "yaklaşıyor": "Yaklaşıyor", uzak: "Uzak", "veri yok": "Veri yok" };
 const ASAMA = { "yakın takip": "tamam", izleme: "yakin", tarama: "" };
+// Susturulan dönemler history/sessiz belgesinde durur; sabah raporu okur, o dönemin uzaktan haberini göndermez
+const susmus = (x) => D.sessiz.some((s) => s.s <= x.end && s.e >= x.start);
+const sus = (x) => (SDB ? `<button class="sus" data-s="${esc(x.start)}" data-e="${esc(x.end)}" aria-pressed="${susmus(x)}">${susmus(x) ? "Haberleri aç" : "Bu dönemi sessize al"}</button>${susmus(x) ? '<p class="soft small">Sessizde: uzaktan hareket haberi gelmez. Kar yaklaşırsa yine haber veririm.</p>' : ""}` : "");
+$("sistem").onclick = async (e) => {
+  const b = e.target.closest(".sus"); if (!b || b.disabled) return;
+  const x = { start: b.dataset.s, end: b.dataset.e }, eski = D.sessiz, g = isoGun(new Date());
+  $("sistem").querySelectorAll(".sus").forEach((q) => { q.disabled = true; });
+  D.sessiz = susmus(x) ? eski.filter((s) => !(s.s <= x.end && s.e >= x.start)) : [...eski.filter((s) => s.e >= g), { s: x.start, e: x.end }];
+  try { await SDB.set({ L: D.sessiz }); sistemler(); } catch { D.sessiz = eski; sistemler(); $("sistem").insertAdjacentHTML("afterbegin", '<p role="alert" style="margin-top:16px">Kaydedilemedi, sessize alma değişmedi. Biraz sonra yeniden dene.</p>'); }
+};
+// Soğuğun yolu: önümüzdeki 14 günde her üye tek gruba girer
+function yollar() {
+  const y = D.snow.yollar, e = $("yollar"); if (!y) { e.innerHTML = ""; return; }
+  const kisaAd = { "ECMWF IFS ENS": "ECMWF", "ECMWF AIFS ENS": "AIFS", "NCEP GEFS": "GFS" };
+  e.innerHTML = `<h2 style="margin-top:30px">Soğuk hangi yoldan gelir?</h2><p class="hukm">${esc(y.b)}</p><p class="soft small" style="margin-bottom:12px">Önümüzdeki ${y.gun} gün. Her model üyesi ayrı bir senaryodur ve tek gruba girer. Yalnız soğuğa bakar, yağışa bakmaz.</p>`
+    + y.grup.map((g) => `<div class="yo"><b>${esc(g.ad)}</b><b class="num">${pct(g.pay)}</b><i style="--p:${Math.round(100 * g.pay)}%${g.k === "yok" || g.k === "kacti" ? ";--c:var(--soft)" : ""}"></i><small>${esc(Object.entries(g.n).map(([k, n]) => `${kisaAd[k] || k} ${n}/${y.uye[k]}`).join(", "))}${g.bas ? `. Varış ${esc(g.bas === g.son ? tarih(g.bas) : `${tarih(g.bas)} – ${tarih(g.son)}`)}` : ""}${g.not ? `. ${esc(buyuk(g.not))}` : ""}</small></div>`).join("");
+}
 function sistemler() {
   const t = D.snow.takip, e = $("sistem"); if (!t) { e.innerHTML = ""; return; }
   const bugun = gunNo(isoGun(new Date())), kisa = (iso) => tarih(iso, { day: "numeric", month: "short" });
   const kart = (x) => { const n = gunNo(x.start) - bugun; return `<div class="sis"><div class="ust2"><h3>${esc(x.ad)}</h3><span class="etk ${x.zayif ? "" : ASAMA[x.asama]}">${esc(x.zayif ? "Zayıflıyor" : buyuk(x.asama))}</span></div><p class="soft small">${n > 0 ? `${n} gün kaldı` : "içindeyiz"}${x.kayma ? `, ${esc(x.kayma)}` : ""}</p>`
     + `<div class="koc num" role="img" aria-label="Hareket puanı ${esc(x.iz.map((i) => `${kisa(i[0])}: ${i[1]}`).join(", "))}">${x.iz.slice(-6).map((i) => `<span><b>${i[1]}</b><i style="height:${4 + 3.5 * i[1]}px"></i>${esc(kisa(i[0]))}</span>`).join("")}</div><p>${metin(x.gidis)}</p>`
-    + `<dl><dt>Görünen</dt><dd>${x.isaret.length ? metin(x.isaret.join(", ")) : "Artık belirgin işaret yok"}</dd><dt>Avrupa</dt><dd>${metin(x.avrupa.t)}</dd><dt>Risk</dt><dd>${metin(x.risk)}</dd><dt>Sırada</dt><dd>${metin(x.sirada)}</dd><dt>Geçmiş</dt><dd>${esc(x.ilk)}</dd></dl></div>`; };
+    + `<dl><dt>Görünen</dt><dd>${x.isaret.length ? metin(x.isaret.join(", ")) : "Artık belirgin işaret yok"}</dd><dt>Avrupa</dt><dd>${metin(x.avrupa.t)}</dd><dt>Risk</dt><dd>${metin(x.risk)}</dd><dt>Sırada</dt><dd>${metin(x.sirada)}</dd><dt>Geçmiş</dt><dd>${esc(x.ilk)}</dd></dl>${n > 7 ? sus(x) : ""}</div>`; };
   const one = t.acik.filter((x) => x.asama !== "tarama").slice(0, 2), oteki = t.acik.filter((x) => !one.includes(x));
   e.innerHTML = `<h2 style="margin-top:26px">İzlediğim sistemler</h2><p class="hukm">${esc(t.ozet.b)}</p>${one.length ? "" : `<p style="margin-bottom:14px">${esc(t.ozet.t)}</p>`}` + one.map(kart).join("")
     + (oteki.length ? `<details class="cok"><summary><span>Uzakta kaydını tuttuklarım</span><span class="soft small">${oteki.length}</span></summary>${oteki.map(kart).join("")}</details>` : "")
@@ -718,7 +737,7 @@ function sistemler() {
     + `<p class="soft small" style="margin-top:12px">Son koşu ${esc(tarih(t.kosu))}. Puan 16 üzerinden hareketi ölçer, kar olasılığı değildir. 2000–2019'da 15–21 gün kala görünen işaretlerin yarısı bir hafta sonra kaybolmuştu; erken işaret kar sözü değildir.</p>`;
 }
 function takip() {
-  sistemler();
+  sistemler(); yollar();
   const w = D.snow.watch, o = w.steps.find((x) => x.key === w.focus);
   $("tbas").textContent = o ? `Şu an izle: ${o.name}` : w.text;
   $("tbas2").textContent = w.ozet || (o ? `Şu an ${kucuk(o.now)}. Beklenen: ${kucuk(o.need)}.` : "");
@@ -783,6 +802,8 @@ dugme("oynat"); bolumSec("ozet"); goster(); simdi(); radar(); kar();
   if (!db) { hata = kapali; durum(); return; }
   const M = { info: "radar/info", past: "radar/past", sim: "radar/sim", hourly: "forecast/hourly", snow: "forecast/snow", gozlem: "forecast/gozlem", anomali: "forecast/anomali", diyagram: "forecast/diyagram", florya: "forecast/florya", ayar: "meta/ayar", mr: "meta/radar", mk: "meta/kar" };
   const err = () => { hata = kapali; durum(); };
+  SDB = db.doc("history/sessiz");
+  SDB.onSnapshot((s) => { const v = s.exists ? s.data() : null; D.sessiz = v && Array.isArray(v.L) ? v.L.filter((x) => x && x.s && x.e) : []; if (D.snow) sistemler(); }, () => {});
   for (const [k, p] of Object.entries(M)) db.doc(p).onSnapshot((s) => { if (s.exists) yeni(k, s.data()); }, err);
   db.collection("radar_karne").orderBy("t", "desc").limit(300).onSnapshot((q) => yeni("rk", q.docs.map((x) => x.data())), () => { /* karne yoksa sekme yine çalışır */ });
   db.collection("history").orderBy("date", "desc").limit(120).onSnapshot((q) => yeni("hist", q.docs.map((x) => x.data())), err);

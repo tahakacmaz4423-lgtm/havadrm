@@ -101,6 +101,21 @@ def iem(kod_: str, a: date, b: date) -> list[tuple]:
     return coz(r.text)
 
 
+AWC = "https://aviationweather.gov/api/data/metar"                       # ABD havacılık servisi: aynı raporlar; istek başına 400 rapor, yaklaşık 8 gün
+
+
+def awc(kod_: str, saat: int = 360) -> list[tuple]:
+    """Yedek kaynak: iem() ile aynı biçim. Yalnız IEM alınamazsa kullanılır, böylece aynı rapor iki kez sayılmaz."""
+    try:
+        r = httpx.get(AWC, timeout=60, params={"ids": kod_, "format": "json", "hours": saat})
+        r.raise_for_status()
+        L = r.json() if r.content else []
+    except (httpx.HTTPError, ValueError) as e:
+        raise FetchError(f"METAR yedeği: {type(e).__name__}") from e
+    return coz("istasyon,an,metar\n" + "\n".join(f"{kod_},{datetime.fromtimestamp(x['obsTime'], timezone.utc):%Y-%m-%d %H:%M},{x['rawOb']}"
+                                                 for x in sorted(L, key=lambda x: x["obsTime"]) if x.get("obsTime") and x.get("rawOb")))
+
+
 def coz(metin: str) -> list[tuple]:
     out = []
     for s in metin.splitlines()[1:]:
@@ -151,4 +166,9 @@ def gunluk(saat: dict[int, tuple[str, int]], tz) -> dict[str, list]:
 
 def son(gun: int = 120) -> dict[str, dict[int, tuple[str, int]]]:
     b = simdi().date() + timedelta(1)
-    return {k: saatlik(iem(k, b - timedelta(gun), b)) for k in HAVALIMANI}
+    def al(k):
+        try:
+            return iem(k, b - timedelta(gun), b)
+        except FetchError:
+            return awc(k)
+    return {k: saatlik(al(k)) for k in HAVALIMANI}

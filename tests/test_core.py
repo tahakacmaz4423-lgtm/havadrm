@@ -606,12 +606,12 @@ def test_gem_yariyi_paylasir_ve_ruzgarsiz_model_deniz_etkisini_bozmaz():
     d = date(2027, 1, 5)
     r = lambda p, **k: {d: {"p_snow": p, "members": 20, "t850_q": [0] * 5, "p_snow_point": {"merkez": p}, "snow_mean_point": {"merkez": p}, **k}}
     m = {"E": r(0.4, p_sea_effect=0.6), "G": r(0.0, p_sea_effect=0.0), "K": r(0.8)}
-    c = snow.combine_models(m, half="E")[d]
+    c = snow.combine_models(m, half=("E",))[d]
     assert abs(c["p_snow"] - 0.4) < 1e-9 and abs(c["p_sea_effect"] - 0.3) < 1e-9          # K'da deniz etkisi yok: E ile G eşit
     m.pop("K")
-    assert abs(snow.combine_models(m, half="E")[d]["p_snow"] - 0.2) < 1e-9                 # GEM yoksa eskisi gibi yarı yarıya
+    assert abs(snow.combine_models(m, half=("E", "Y"))[d]["p_snow"] - 0.2) < 1e-9                 # GEM yoksa eskisi gibi yarı yarıya
     m.pop("G")
-    assert abs(snow.combine_models(m, half="E")[d]["p_snow"] - 0.4) < 1e-9
+    assert abs(snow.combine_models(m, half=("E",))[d]["p_snow"] - 0.4) < 1e-9
 
 
 # --- karar ve senaryo -----------------------------------------------------------------

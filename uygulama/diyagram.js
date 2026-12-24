@@ -1,7 +1,8 @@
 // İstanbul topluluk diyagramı: üstte 1500 m (850 hPa) sıcaklığı, altta 6 saatlik yağış. Yalnız çizim; veri forecast/diyagram.
 const DIYAGRAM = (() => {
   const L = 28, R = 354, T0 = 12, T1 = 206, P0 = 226, P1 = 286, K0 = 322, KH = 24, KY = 28, K1 = K0 + KH + 34, SAAT = 36e5;   // K: kar yüzdesi satırları
-  const RENK = { ecmwf: "light-dark(#257de0,#338ced)", gfs: "light-dark(#f47230,#e76624)", gem: "light-dark(#00b894,#00a888)" };
+  const KES = { aifs: "7 4" };                       // AIFS de Avrupa'nın: aynı mavi, kesik çizgi (dördüncü renk renk körlüğü sınavını geçmiyor)
+  const RENK = { ecmwf: "light-dark(#257de0,#338ced)", aifs: "light-dark(#257de0,#338ced)", gfs: "light-dark(#f47230,#e76624)", gem: "light-dark(#00b894,#00a888)" };
   const ort = (a, i) => { let s = 0, n = 0; for (const u of a) if (u[i] != null) { s += u[i]; n++; } return n ? s / n / 10 : null; };
   const dilim = (a, i, q) => { const v = a.map((u) => u[i]).filter((x) => x != null).sort((x, y) => x - y); if (!v.length) return null; const k = q * (v.length - 1), j = Math.floor(k); return (v[j] + (v[Math.min(j + 1, v.length - 1)] - v[j]) * (k - j)) / 10; };
   const yol = (P) => { let s = "", on = false; for (const [x, y] of P) { if (y == null) { on = false; continue; } s += (on ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1); on = true; } return s; };
@@ -27,7 +28,7 @@ const DIYAGRAM = (() => {
     let s = `<text x="${L}" y="${K0 - 9}">Kar yağdıran üyeler, %${n > 1 ? ` (${n} günlük)` : ""}</text>`;
     mods.forEach((m, j) => {
       const y = K0 + j * KY;
-      s += secim === "hepsi" ? `<circle cx="${L - 12}" cy="${y + KH / 2}" r="5" fill="${RENK[m.key]}"/>` : "";
+      s += secim === "hepsi" ? `<circle cx="${L - 12}" cy="${y + KH / 2}" ${KES[m.key] ? `r="4" fill="none" stroke="${RENK[m.key]}" stroke-width="2"` : `r="5" fill="${RENK[m.key]}"`}/>` : "";
       for (let k = 0; k * n < gun; k++) {
         const p = karPay(m, a, k * n, n); if (p == null) continue;
         const x = L + k * w, v = Math.round(100 * p), dol = Math.min(100, 2 * v), gen = Math.min(w, R - x);
@@ -58,7 +59,7 @@ const DIYAGRAM = (() => {
     for (let k = 0; k < gun; k++) { const t = a + k * 864e5, g = new Date(t), et = gun > 16 ? k % 7 === 0 : k % 3 === 0; if (et) s += `<path d="M${X(t)} ${T0}V${P1}" stroke="var(--rule)"/><text x="${X(t)}" y="${alt + 17}" text-anchor="${k ? "middle" : "start"}">${ad(g.toISOString().slice(0, 10))}</text>`; }
     const uc = (m, f) => m.t[0].map((_, i) => [ms(m.t0) + i * d.adim * SAAT, i]).filter(([t]) => t <= b).map(([t, i]) => [X(t), f(i)]);
     const kes = (v, F) => (v == null ? null : F(v));
-    if (secim === "hepsi") for (const m of mods) {
+    if (secim === "hepsi") for (const m of mods.filter((m) => !KES[m.key])) {
       const ust = uc(m, (i) => kes(dilim(m.t, i, 0.9), Y)).filter((p) => p[1] != null), alt = uc(m, (i) => kes(dilim(m.t, i, 0.1), Y)).filter((p) => p[1] != null);
       s += `<path d="${yol(ust)}L${alt.reverse().map((p) => p[0].toFixed(1) + " " + p[1].toFixed(1)).join("L")}Z" fill="${RENK[m.key]}" opacity=".13"/>`;
     } else for (const m of mods) {
@@ -68,9 +69,9 @@ const DIYAGRAM = (() => {
     const nr = d.normal.map((v, k) => [a + (k + 0.5) * 864e5, v]).filter(([t]) => t <= b);
     s += `<path d="${yol(nr.map(([t, v]) => [X(t), Y(v)]))}" fill="none" stroke="var(--soft)" stroke-width="2" stroke-dasharray="5 4"/>`;
     for (const m of mods) {
-      const c = secim === "hepsi" ? RENK[m.key] : "var(--ink)";
+      const c = secim === "hepsi" ? RENK[m.key] : "var(--ink)", k = secim === "hepsi" && KES[m.key] ? ` stroke-dasharray="${KES[m.key]}"` : "";
       if (secim !== "hepsi" && m.ana) s += `<path d="${yol(uc(m, (i) => kes(m.ana[i], (v) => Y(v / 10))))}" fill="none" stroke="${RENK.gfs}" stroke-width="1.8"/>`;
-      s += `<path d="${yol(uc(m, (i) => kes(ort(m.t, i), Y)))}" fill="none" stroke="${c}" stroke-width="2.6" stroke-linejoin="round"/><path d="${yol(uc(m, (i) => P(ort(m.p, i) || 0)))}" fill="none" stroke="${c}" stroke-width="2"/>`;
+      s += `<path d="${yol(uc(m, (i) => kes(ort(m.t, i), Y)))}" fill="none" stroke="${c}" stroke-width="2.6" stroke-linejoin="round"${k}/><path d="${yol(uc(m, (i) => P(ort(m.p, i) || 0)))}" fill="none" stroke="${c}" stroke-width="2"${k}/>`;
     }
     s += `<text x="${L + 5}" y="${T1 - 6}" class="et5">−8° altı: kar için yeterli soğuk</text><text x="${L + 5}" y="${T0 + 11}">1500 m sıcaklığı, °C</text><text x="${L + 5}" y="${P0 + 10}">Yağış, mm / 6 saat</text>${sicSatir(mods, a, gun)}${karSatir(kars, a, gun, secim)}<path class="imlec" stroke="var(--ink)" stroke-width="1.2" visibility="hidden"/>`;
     el.innerHTML = `<svg viewBox="0 0 360 ${H}" width="360" height="${H}" role="img" aria-label="${mods.map((m) => m.ad).join(", ")} topluluk diyagramı">${s}</svg>`;
@@ -99,5 +100,5 @@ const DIYAGRAM = (() => {
     el.innerHTML = `<svg viewBox="0 0 360 140" width="360" height="140" role="img" aria-label="${etiket || "Gün gün soğuğu gören üyelerin payı"}">${s}</svg>`;
     return (x) => Math.min(G.length - 1, Math.max(0, Math.floor((x * 360 - L) / w)));
   }
-  return { ciz, oku, pay, RENK };
+  return { ciz, oku, pay, RENK, KES };
 })();

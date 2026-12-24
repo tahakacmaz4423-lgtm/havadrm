@@ -126,10 +126,19 @@ _AVG_KEYS = ("p_snow", "p_heavy", "p_accum", "p_cold", "p_precip", "p_soguk_yagi
              "t2_max_mean", "tw_min_mean", "precip_mean", "snow_p90_any", "p_ne_flow", "p_sea_effect")
 
 
-def combine_models(models: dict[str, dict[date, dict]], half: str | None = None) -> dict[date, dict]:
-    """Modelleri eşit ağırlıkla ya da (half) biri yarıyı, ötekiler kalan yarıyı paylaşarak birleştirir; model ayrışmasını (spread) da kaydeder."""
+def agirlik(adlar, yari=()) -> dict[str, float]:
+    """Modellerin ağırlığı: `yari` grubu toplamın yarısını kendi içinde, ötekiler kalan yarıyı eşit paylaşır; bir taraf yoksa öteki bütününü alır."""
+    a = [n for n in adlar if n in yari]
+    b = [n for n in adlar if n not in yari]
+    pay = {n: (.5 if a and b else 1.0) / len(g) for g in (a, b) for n in g}
+    return pay
+
+
+def combine_models(models: dict[str, dict[date, dict]], half: tuple | None = None) -> dict[date, dict]:
+    """Modelleri eşit ağırlıkla ya da (half) o grup yarıyı, ötekiler kalan yarıyı paylaşarak birleştirir; model ayrışmasını (spread) da kaydeder."""
     def avg(pairs):
-        return float(np.average([v for _, v in pairs], weights=[max(len(pairs) - 1, 1) if n == half else 1 for n, _ in pairs]))
+        w = agirlik([n for n, _ in pairs], half or ())
+        return float(np.average([v for _, v in pairs], weights=[w[n] for n, _ in pairs]))
     days = sorted({d for m in models.values() for d in m})
     out = {}
     for d in days:

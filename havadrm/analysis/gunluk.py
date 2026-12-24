@@ -7,7 +7,7 @@ import numpy as np
 
 from . import kendi
 from .hourly import tutma
-from .snow import _day_slices
+from .snow import _day_slices, agirlik
 from .thermo import rh_from_dewpoint
 
 GUN = 8                                                      # 7 gün gösterilir; fazlası, gece yarısından yeni rapora kadar liste kısalmasın diye
@@ -54,7 +54,7 @@ def kod(p_kar: float, cm: float, p_yag: float, mm: float, sulu: float) -> str:
     return ""
 
 
-def build(modeller: dict[str, dict[date, dict]], today: date, p_kar: dict[date, float], yari: str) -> list[dict]:
+def build(modeller: dict[str, dict[date, dict]], today: date, p_kar: dict[date, float], yari: tuple) -> list[dict]:
     """modeller: {ad: uyeler(...)}; p_kar: raporun kalibre günlük kar olasılığı (yüzdeler her yerde aynı kalsın)."""
     out = []
     for i in range(GUN):
@@ -62,7 +62,8 @@ def build(modeller: dict[str, dict[date, dict]], today: date, p_kar: dict[date, 
         R = {n: m[g] for n, m in modeller.items() if g in m}
         if not R or g not in p_kar:
             continue
-        w = np.concatenate([np.full(len(r["mm"]), (max(len(R) - 1, 1) if n == yari else 1) / len(r["mm"])) for n, r in R.items()])
+        pay = agirlik(R, yari)
+        w = np.concatenate([np.full(len(r["mm"]), pay[n] / len(r["mm"])) for n, r in R.items()])
         w /= w.sum()
         x = {k: np.concatenate([r[k] for r in R.values()]) for k in ("mm", "mmh", "cm", "tut", "sulu", "tmin", "tmax")}
 
