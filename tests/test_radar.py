@@ -3,6 +3,7 @@ import json
 from datetime import datetime, timedelta, timezone
 
 import numpy as np
+import pytest
 from scipy import ndimage as ndi
 
 from havadrm.analysis import bant, nowcast
@@ -136,7 +137,7 @@ def test_florya_yorumu():
 
 
 def test_iki_radar_birlesimi():
-    y, x = R._blk_izgara()
+    y, x = R._izgara(R.BLK)
     fx, fy = (int(round(v)) for v in R.to_xy(*R.BLK))
     assert abs(y[fy, fx] - 360) < 1.5 and abs(x[fy, fx] - 360) < 1.5                 # Balıkesir kendi görüntüsünün ortasında
     z = np.zeros((SIZE, SIZE), np.float32)
@@ -155,3 +156,65 @@ def test_bulut_tepesi_kesitten_okunur():
     rgb[60 - 50:60 - 45, 300:360] = (0, 187, 39)                                     # kopuk gürültü sayılmaz
     tx, _ = R.tepe_coz(rgb)
     assert abs(tx[330] - 4.1) < .4 and tx[100] == 0
+
+
+def _max_resmi(kutu=None):
+    """880×720 MAX görüntüsü: açık zemin, istenirse harita kısmında 21 dBZ civarı bir kutu (x0, x1, y0, y1)"""
+    import io
+    from PIL import Image
+    a = np.full((720, 880, 3), (255, 255, 222), np.uint8)
+    if kutu:
+        a[R.PANEL + kutu[2]:R.PANEL + kutu[3], kutu[0]:kutu[1]] = (0, 165, 49)
+    b = io.BytesIO()
+    Image.fromarray(a).save(b, "PNG")
+    return b.getvalue()
+
+
+def test_yukaridaki_yagis(monkeypatch):
+    """Üstte olup alçak taramada olmayan yağış ayrılır; okunamayan ya da bayat radar ötekileri durdurmaz."""
+    son = T0 + timedelta(minutes=5)
+    ust = _max_resmi((300, 420, 300, 360))                                   # radarın 0–23 km batısı ve doğusu, kuzeyde
+
+    def al(i, kod="ist", urun="ppi"):
+        assert urun == "max"
+        if kod == "blk":
+            raise R.FetchError("yok")
+        return (ust, son) if kod == "ist" else (_max_resmi((0, 660, 0, 660)), son - timedelta(hours=3))      # Bursa bayat
+    monkeypatch.setattr(R, "_get", al)
+    z = np.zeros((SIZE, SIZE), np.float32)
+    z[300:420, 380:460] = 25                                                 # alçak tarama doğu yarısını görüyor
+    F = [R.Frame(T0 - timedelta(minutes=6 * (14 - i)), z) for i in range(15)]
+    M, acik = R.yukari(F)
+    assert acik == ["ist"] and len(M) == 8 and M[-1][0] == F[-1].time
+    m = M[-1][1]
+    assert m[350, 345] and not m[350, 376:].any() and not (m & (z > 0)).any() and 400 < m.sum() < 4000
+    monkeypatch.setattr(R, "_get", lambda *a: (_ for _ in ()).throw(R.FetchError("yok")))
+    with pytest.raises(R.FetchError):
+        R.yukari(F)
+
+
+def test_yukaridaki_yagis_yorumu():
+    c, yer = (41.05, 28.98), ("Florya", 40.98, 28.79)
+    x, y = (int(v) for v in R.to_xy(*c))
+    bos = np.zeros((SIZE, SIZE), bool)
+
+    def kutu(dy, dx=0, b=12):
+        m = bos.copy()
+        m[y + dy - b:y + dy + b, x + dx - b:x + dx + b] = True
+        return m
+    seri = lambda *L: [(T0 + timedelta(minutes=12 * i), m) for i, m in enumerate(L)]
+    s = " ".join(nowcast.yukari_yorum(seri(kutu(150), kutu(130), kutu(110), kutu(90)), c, yer))
+    assert "güney yönünde" in s and "36 dakika önce" in s and "yaklaşıyor" in s and "kesin bir işaret değil" in s
+    assert "uzaklaşıyor" in " ".join(nowcast.yukari_yorum(seri(kutu(90), kutu(110), kutu(130), kutu(150)), c, yer))
+    s = " ".join(nowcast.yukari_yorum(seri(*[kutu(0, 0, 25)] * 4), c, yer))
+    assert "Florya üzerinde" in s and "İstanbul çevresinin (40 km) %" in s
+    assert nowcast.yukari_yorum(seri(bos), c, yer) == ["Şu an yalnız yukarıda kalan bir yağış görünmüyor."]
+
+
+def test_ulasmaz_cumlesi_ilce_tablosuyla_celismez():
+    U, ad = nowcast.ULASMAZ, {"sile": "Şile", "fatih": "Fatih / Eminönü"}
+    yok, var, gec = ([{"m": m, "r": 1.0, "p": .8, "y": y}] for m, y in ((60, 0), (60, 1), (150, 1)))
+    assert nowcast.ilcelerle(["a", U], {"sile": yok, "fatih": gec}, ad) == ["a", U]
+    s = nowcast.ilcelerle(["a", U], {"sile": var, "fatih": yok}, ad)
+    assert s[0] == "a" and s[1].endswith("yağış görünen yer: Şile.") and "merkezine ulaşmaz" in s[1]
+    assert nowcast.ilcelerle([U], {"sile": var, "fatih": var}, ad)[0].endswith("yerler: Şile ve Fatih.")

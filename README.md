@@ -469,7 +469,11 @@ Sınav (`araclar/radar_topla.py`, `araclar/radar_sinav.py`): 96 yağışlı baş
 **Hareket** (`nowcast.motion`): hatalı eşleşme, 150 km çevresindeki ölçümlere bakılarak ayıklanır. Önceki sürüm bütün haritanın ortancasına bakıyordu ve büyük, yavaş bir
 kütlenin yanındaki hızlı bandı atıyordu: 24 Aralık 2026 gecesi 80 km/sa giden bant 25 km/sa taşındı, ucu bir saatte 49 km geride kaldı (yeni hesapla 4 km). 183 yağışlı başlangıçta
 genel beceri değişmedi (30–60. dakikada aynı ya da +0,01). Farklı hızda iki büyük kütle varsa yorum ikisinin hızını ayrı söyler.
-Gözlem alçak taramadır (PPI). Bütün yükseklikleri toplayan haritalar (MAX) yere inmeyen yağışı da gösterir; aynı gece Yalova–Kocaeli'deki yankı böyleydi.
+
+**Yukarıdaki yağış** (`mgm_radar.yukari`): haritadaki renkler alçak taramadır (PPI). İstanbul, Balıkesir ve Bursa radarlarının bütün yükseklikleri toplayan görüntülerinde (MAX) en az 7 dBZ olup
+alçak taramada 5 km çevrede bile olmayan yerler ayrı, çizgili bir katmanda gösterilir (`radar/ust` belgesi; radarlara 250 km'den uzakta bilinmez). 25 Aralık 2026 gecesi Sabiha Gökçen ve Çorlu'nun
+üstünde bir buçuk saat bu yankı vardı ve iki havalimanı da yağış bildirmedi. Yankının sonradan yere inmesi zayıf bir işarettir: aynı gece bir saat sonra yerde yağış görülen pay, üstünde yankı olmayan yerde
+%24, olan yerde gücüne göre %17–43 çıktı ve güçle artmadı. Tek gecelik ölçüm olduğu için uygulamada olasılık verilmez, katman simülasyona katılmaz.
 
 **Haritadaki kareler** (`nowcast.kareler`): son görüntü boylarına göre altı banda ayrılıp taşınır; küçük parçalar dakikalar, büyük kütleler saatler içinde
 aynı dokuda yeni parçalara dönüşür. Alan taşınan yağışınki kadar kalır, yer olasılığın en yüksek olduğu yerdir. Önceden olasılığı %40'ı aşan yer boyanıyordu:

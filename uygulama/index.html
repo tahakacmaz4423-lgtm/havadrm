@@ -122,6 +122,8 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 .play .eks{margin:-6px 0 0;font-weight:600}
 .skala{display:grid;grid-template-columns:repeat(8,1fr);margin-top:16px;font-size:13px;color:var(--soft)}
 .skala span::before{content:"";display:block;height:9px;background:var(--c);margin-bottom:3px}
+.ustd{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;margin-top:14px;padding:6px 14px;border:0;border-radius:14px;background:var(--surf);color:var(--ink);font-size:15px;line-height:1.3;text-align:left}.ustd[hidden]{display:none}
+.ustd i{flex:none;width:34px;height:34px;border-radius:9px;background:repeating-linear-gradient(135deg,var(--ink) 0 2px,transparent 2px 7px) var(--kara)}.ustd span{flex:1}.ustd b{display:block;font-size:16px}.ustd em{font-style:normal;font-weight:700;color:var(--mavi)}.ustd[aria-pressed=false] i{opacity:.35}
 .yorum p{padding-top:10px}.yorum p:first-child{font-size:19px;font-weight:600;line-height:1.35}
 .rk{display:grid;grid-template-columns:auto 1fr 1fr;gap:0 14px;margin-top:10px;font-size:15px}.rk>*{padding:7px 0;border-top:1px solid var(--surf)}.rk>:nth-child(-n+3){border:0;font-size:13px;color:var(--soft);line-height:1.3}
 .ilc{all:unset;box-sizing:border-box;display:grid;grid-template-columns:104px 1fr;gap:10px;align-items:center;width:100%;min-height:44px;cursor:pointer;font-size:15px}
@@ -288,8 +290,10 @@ nav a[aria-current]{color:var(--ink)}nav a[aria-current] span{background:var(--d
 <section id="s-radar" class="ic" hidden>
   <div class="play"><button id="oynat" aria-label="Oynat"></button><div><input type="range" id="kare" min="0" max="0" value="0" aria-label="Zaman"><div class="eks num"><span id="e0"></span><span style="color:var(--mavi)">gözlem</span><span style="color:var(--kirmizi)">simülasyon</span><span id="e1"></span></div></div></div>
   <div class="skala num" id="skala"></div><div class="skalaa"><span>hafif</span><span>orta</span><span>kuvvetli, mm/saat</span></div>
+  <button type="button" id="ustd" class="ustd" aria-pressed="true" hidden><i></i><span><b>Yukarıdaki yağış</b><small id="ustn"></small></span><em id="usta"></em></button>
   <div class="ind"><button type="button" data-n="radar">Görseli indir</button></div>
   <div id="rflorya"></div>
+  <div id="rust"></div>
   <div id="rbant"></div>
   <h2>Radar yorumu</h2>
   <p class="soft small" id="ryzaman"></p>
@@ -299,7 +303,7 @@ nav a[aria-current]{color:var(--ink)}nav a[aria-current] span{background:var(--d
   <div id="rilce"></div><div class="eks ilceks num" id="ieks"></div>
   <h2>Simülasyon ne kadar tutuyor?</h2>
   <div id="rbasari"></div>
-  <p class="not">Radar gözlemi: <a href="https://www.mgm.gov.tr/sondurum/radar.aspx?rG=anm&amp;rR=34C">MGM İstanbul radarı</a><span id="rblk" hidden>, güney ve batıda MGM Balıkesir radarı</span>. Simülasyon yağışı taşır ve zamanla şeklini değiştirir. Büyük yağış alanlarının yeri hesaptır; küçük parçaların yeri ilk yarım saatten sonra temsilidir. Ortada hiç yağış yokken doğacak yağışı göremez. <span id="not2"></span></p>
+  <p class="not">Radar gözlemi: <a href="https://www.mgm.gov.tr/sondurum/radar.aspx?rG=anm&amp;rR=34C">MGM İstanbul radarı</a><span id="rblk" hidden>, güney ve batıda MGM Balıkesir radarı</span>. Yukarıdaki yağış, bütün yükseklikleri tarayan MGM görüntülerinden (İstanbul, Balıkesir, Bursa) bulunur; radarlara 250 km'den uzakta bilinmez. Simülasyon yağışı taşır ve zamanla şeklini değiştirir. Büyük yağış alanlarının yeri hesaptır; küçük parçaların yeri ilk yarım saatten sonra temsilidir. Ortada hiç yağış yokken doğacak yağışı göremez. <span id="not2"></span></p>
 </section>
 
 <section id="s-kar" class="ic" hidden>
