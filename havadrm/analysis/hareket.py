@@ -226,14 +226,17 @@ def _build(ec: list[dict], now: datetime) -> dict:
     with ProcessPoolExecutor(arsiv.PROCS, mp_context=get_context("spawn")) as ex:
         for n in (0, *ONCEKI):
             r = son - timedelta(n)
-            adim = [24 * (H[0][0] - r.date()).days + 24 * i for i in range((H[-1][1] - H[0][0]).days + 1)]
+            ilk = min(H[0][0], son.date() + timedelta(5))                       # sistem takibinin kayan pencereleri 5. günden 35. güne
+            adim = [24 * (ilk - r.date()).days + 24 * i for i in range(36)]
             adim = [s for s in adim if s <= 840]
             try:
                 K.append((r.date(), kosu(r, adim, ex), [r.date() + timedelta(s // 24) for s in adim]))
             except FetchError:
                 if not n:
                     raise
-    return yaz(K, ec)
+    from .sistem_takip import pencereler
+    pen = [{"kosu": str(r), "P": [w | {"c": str(w["c"])} for w in pencereler(ham, r, g)]} for r, ham, g in reversed(K)]
+    return yaz(K, ec) | {"pen": pen}
 
 
 def basliga(karar: dict | None, h: dict | None) -> None:
@@ -251,14 +254,18 @@ def basliga(karar: dict | None, h: dict | None) -> None:
 
 
 def haber(yeni: dict | None, gecmis: list[dict]) -> str | None:
-    """Telefon haberi: iki rapor üst üste hareketlenen, Avrupa modelinin karşı çıkmadığı yakın hafta; hafta başına bir kez."""
-    once = [h.get("hareket") or {} for h in sorted(gecmis, key=lambda h: h.get("date", ""))]
+    """Telefon haberi: iki ayrı koşuda hareketlenen, Avrupa modelinin karşı çıkmadığı yakın hafta; hafta başına bir kez.
+
+    Önceki raporun koşusu bugünküyle aynıysa o rapor ikinci kanıt sayılmaz, daha eskisine bakılır."""
+    G = sorted(gecmis, key=lambda h: h.get("date", ""))
+    once = [h.get("hareket") or {} for h in G]
+    ayri = [h.get("hareket") or {} for h in G if not h.get("kosu") or h["kosu"] < (yeni or {}).get("kosu", "9")]
     for w in (yeni or {}).get("haftalar", []):
         kar = sum(i["g"] for i in w["isaret"] if i["kar"] >= 1.5)
-        if w["duzey"] != "hareketli" or kar < 3 or w["avrupa"] == "karşı" or not once or once[-1].get(w["start"], [0])[0] < 4:
+        if w["duzey"] != "hareketli" or kar < 3 or w["avrupa"] == "karşı" or not ayri or ayri[-1].get(w["start"], [0])[0] < 4:
             continue
         if any(len(o.get(w["start"], [])) > 1 and o[w["start"]][1] for o in once):
             continue
         w["haber"] = True
-        return f"Uzakta hareket var: {w['ad']} haftası. {_say([i['ad'] for i in w['isaret'][:3]])}. Böyle haftaların {pct(w['kar']['p'])} kadarında kar yağdı (normali {pct(w['kar']['n'])})."
+        return f"Uzakta hareket var: {w['ad']} haftası. {_say([i['ad'] for i in w['isaret'][:3]])}. Böyle haftaların {pct(w['kar']['p'])} kadarında kar yağdı (normali {pct(w['kar']['n'])}).{'' if w['avrupa'] else ' Avrupa modeliyle karşılaştıramadım.'}"
     return None

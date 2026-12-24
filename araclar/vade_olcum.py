@@ -5,7 +5,7 @@
 Uygulamanın desen formülü eski tahminlere uygulanır, ERA5 kar günleriyle karşılaştırılır; her kış dışarıda bırakılır.
 Sınır: 5 üye ve yalnız GEFS. ECMWF'nin becerisi ölçülmedi. Bulunan kayma systems.DRIFT ile uygulamada çıkarılır.
 """
-import json,time
+import json,sys,time
 from concurrent.futures import ProcessPoolExecutor,ThreadPoolExecutor
 from datetime import date,timedelta
 from functools import lru_cache
@@ -52,7 +52,7 @@ def job(a):
     return a,r
 def batch(js):
     with ThreadPoolExecutor(20) as ex: return list(ex.map(job,js))
-def indir():
+def indir(MEM=MEM,CACHE=CACHE):
     S=[d for d in (date(2000,1,1)+timedelta(i) for i in range(7300)) if d.weekday()==2 and d.month in(12,1,2)]
     J=[(d,m,f) for d in S for m in MEM for f in "zt"]; n=max(1,len(J)//60); R={}
     with ProcessPoolExecutor(4) as ex:
@@ -140,5 +140,7 @@ def sina():
 
 
 if __name__=="__main__":
+    if "uye11" in sys.argv:                                   # çarşamba koşularının kalan 6 üyesi (takip_sinav.py için, ≈ 6 dk)
+        indir([f"p{i:02d}" for i in range(5,11)],Path(".cache")/"gefs_yeniden_ek.npz"); sys.exit()
     if not CACHE.exists(): indir()
     sina()
