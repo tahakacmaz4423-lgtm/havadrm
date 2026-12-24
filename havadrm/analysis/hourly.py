@@ -78,6 +78,7 @@ def build(models: dict[str, dict[datetime, dict]], now: datetime, nowcast: list[
             continue
         mm = _mean([max(0.0, r["mm"]) if r["mm"] is not None else None for r in rec.values()])      # yuvarlama eksi verebiliyor
         P = P or {o: float("nan") for o in kendi.OLAY} | {"yagis": 0.0, "karma": 0.0, "kar": 0.0}
+        P["yagis"] = kendi.vadele(P["yagis"], i)
         src = "model"
         if rad is not None:
             w = radar_payi(rad[2]) * rad[3] if mm is not None else 1.0          # görmediği dakikalar modelin

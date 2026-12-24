@@ -90,6 +90,18 @@ def birlestir(P: list[dict], k: dict | None = None) -> dict[str, np.ndarray]:
     return out
 
 
+def vadele(p: float, saat: float, k: dict | None = None) -> float:
+    """Yağış olasılığını kaç saat sonrası için söylendiğine göre düzeltir.
+
+    Katsayılar 0,2 dolayındaki olasılıkların uzak saatlerde fazla düşük, 0,9 dolayındakilerin fazla yüksek kaldığını gösterdi. 24 ve 48 saat önceden
+    verilmiş tahminlerden öğrenildi (`araclar/onceki_olcum.py`); aradaki saatlere doğrusal geçilir, 48 saatten sonrası 48 saat gibidir."""
+    v = (katsayi() if k is None else k).get("vade")
+    if not v or not np.isfinite(p) or saat <= 0 or p <= 0 or p >= 1:
+        return p
+    a, b = (np.interp(saat, [0, 24, 48], [x0, v[0][i], v[1][i]]) for i, x0 in ((0, 0.0), (1, 1.0)))
+    return float(sig(a + b * np.log(p / (1 - p))))
+
+
 def kuvvetlenme(p: list[float]) -> float:
     """Kar beklenen günde en az bir saatin orta ya da yoğun (havalimanı ölçüsü) geçme olasılığı; önce hafif yağması şart değildir.
 

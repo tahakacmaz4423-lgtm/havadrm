@@ -146,6 +146,10 @@ def sinama() -> str:
     from . import kendi
     s, d = kendi.katsayi()["sinama"]["saat"], kendi.katsayi()["sinama"].get("donem") or {}
     y, k = s["yagis"], s["kar"]
-    return (f"{_donem_ad(d)} ile sınadım; her kış, model ve eşikleri o kışı hiç görmeden kuruldu. Sınama, modellerin arşivlenmiş kısa vadeli tahminleriyledir; kaç saat öncesinden olduğu bilinmiyor. Yağış dediği her 100 saatin {100 * y[1] / y[0]:.0f} tanesi yağışlı çıktı. "
-            f"Kar dediği {k[0]} saatin {k[1]} tanesinde kar ya da sulu kar yağdı, kar yağan {k[2]} saatin {k[3]} tanesini yakaladı. "
+    v = kendi.katsayi()["sinama"].get("vade")
+    vade = ("Aynı sınavı 1 ve 2 gün önceden verilmiş tahminlerle de yaptım: yağış dediği her 100 saatin "
+            f"{100 * v[0]['yagis'][1] / v[0]['yagis'][0]:.0f} ve {100 * v[1]['yagis'][1] / v[1]['yagis'][0]:.0f} tanesi yağışlı, kar dediği her 100 saatin "
+            f"{100 * v[0]['kar'][1] / v[0]['kar'][0]:.0f} ve {100 * v[1]['kar'][1] / v[1]['kar'][0]:.0f} tanesi karlı ya da sulu karlı çıktı. ") if v else ""
+    return (f"{_donem_ad(d)} ile sınadım; her kış, model ve eşikleri o kışı hiç görmeden kuruldu. En yeni tahminlerle, yağış dediği her 100 saatin {100 * y[1] / y[0]:.0f} tanesi yağışlı çıktı. "
+            f"Kar dediği {k[0]} saatin {k[1]} tanesinde kar ya da sulu kar yağdı, kar yağan {k[2]} saatin {k[3]} tanesini yakaladı. " + vade +
             "Saatin şiddetini (hafif, orta, yoğun) tutturmak daha zor; şiddet ikonunu 3 saat ileri geri düşün.")

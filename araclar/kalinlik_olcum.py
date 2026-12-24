@@ -75,17 +75,18 @@ def su(mm, P):
     return mm * np.array([{"k": P["kar"][i], "s": .5 * P["karma"][i]}.get(c, 0.0) for i, c in enumerate(s)])
 
 
-def ornekler():
-    """[(kış, artan cm, saatlik kar suyu[24], sıcaklık[24])]"""
+def ornekler(ek=None):
+    """[(kış, artan cm, saatlik kar suyu[24], sıcaklık[24], istasyon, gün sonu)]; ek: {ad: (olasılıklar, mm, sıcaklık)} verilirse
+    aynı günlerin örnekleri onlardan da kurulur (ör. bir ve iki gün önceki tahminler) → (liste, {ad: liste})"""
     D.mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(6) as ex:
         G = {k: ({}, set()) for k in IST}
         for k, kal, var in ex.map(indir, [(k, y) for k in IST for y in range(2009, 2026)]):
             G[k][0].update(kal)
             G[k][1].update(var)
-    out, dis = [], []
+    out, dis, ekout = [], [], {}
 
-    def ekle(k, y, h, w, T):
+    def ekle(k, y, h, w, T, out=out, hep=False):
         kal, var = G[k]
         for i in range(24, len(h) + 1):
             t = int(h[i - 1]) + 1                             # gün: [t−24, t), t = 06 UTC
@@ -96,8 +97,8 @@ def ornekler():
                 dis.append((w[i - 24:i].sum() >= .05, x))
                 continue
             a, b = kal[t], kal[t - 24]
-            if max(a, b) < 90 and (w[i - 24:i].sum() >= .05 or a > b):         # 90 cm üstü hatalı kayıt
-                out.append((y, max(a - b, 0), w[i - 24:i], T[i - 24:i]))
+            if max(a, b) < 90 and (hep or w[i - 24:i].sum() >= .05 or a > b):         # 90 cm üstü hatalı kayıt
+                out.append((y, max(a - b, 0), w[i - 24:i], T[i - 24:i], k, t))
     ESKI = me.eski_kislar()
     for y in range(2010, 2023):
         m = me.egit({}, ESKI[1], None, ESKI, ESKI[2]["kis"] != y)
@@ -114,9 +115,13 @@ def ornekler():
         for y in np.unique(K):
             q = np.where(K == y)[0]
             ekle(k, int(y), H[q], su(mm[s][q], {o: x[s][q] for o, x in P.items()}), T[s][q])
+            n = len(dis)
+            for ad, (pe, me_, te) in (ek or {}).items():
+                ekle(k, int(y), H[q], su(me_[s][q], {o: x[s][q] for o, x in pe.items()}), te[s][q], ekout.setdefault(ad, []), True)
+            del dis[n:]
     dis = np.array(dis, float)
     print("kalınlığın iki ucundan biri bildirilmediği için dışlanan gün", len(dis), "| kar beklenen", int(dis[:, 0].sum()), "| eksik sıfır sayılsa 5 cm ve üstü artış olacak", int((dis[:, 1] >= 5).sum()))
-    return out
+    return (out, ekout) if ek else out
 
 
 if __name__ == "__main__":
