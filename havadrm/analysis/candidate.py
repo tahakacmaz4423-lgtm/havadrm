@@ -193,7 +193,10 @@ def _describe_week(ix: list[int], comp: list[dict], rep: dict) -> dict:
             "strength": code, "label": label, "confidence": "düşük", "lead": pk["lead"], "range": f"{_aralik(start, end)} haftası",
             "hafta": True, "hp": hp, "hbase": hbase, "why": var, "missing": yok, "desen": desen, "takip": takip, "izle": izle,
             "need": [f"{x['t']}: {x['ne']}" for x in izle],
-            "text": f"Takibe değer hafta {_aralik(start, end)}: haftada en az bir kar günü olasılığı {pct(hp)}, normali {pct(hbase)}. {label}."}
+            "text": f"{BASLIK[code == 'düşük']} {_aralik(start, end)}: haftada en az bir kar günü olasılığı {pct(hp)}, normali {pct(hbase)}. {label}."}
+
+
+BASLIK = ("Takibe değer hafta", "Uzakta takvime göre en karlı hafta")          # normalinin altındaki haftaya "takibe değer" denmez
 
 
 def _pattern(ix: list[int], days: list[dict]) -> list[dict]:

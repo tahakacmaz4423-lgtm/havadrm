@@ -16,7 +16,7 @@ GFS_URL = "https://api.open-meteo.com/v1/gfs"
 LONS = list(range(-180, 180, 15))  # 24 boylam → zonal ortalama (Open-Meteo −180…180 ister)
 LAT = 60.0
 
-# 10 hPa / 60°K zonal rüzgar günlük klimatolojisi (ERA5 1991–2020'den yaklaşık, m/s).
+# 10 hPa / 60°K zonal rüzgar günlük klimatolojisi (yaklaşık, m/s); ekim–nisanda yerini data/ssw.json'daki ölçülmüş ERA5 normali alır.
 # Ay ortası değerleri; günlere doğrusal enterpolasyon yapılır.
 CLIM_MONTH_MID = {1: 31.0, 2: 26.0, 3: 16.0, 4: 3.0, 5: -6.0, 6: -12.0,
                   7: -14.0, 8: -7.0, 9: 3.0, 10: 15.0, 11: 24.0, 12: 30.0}
@@ -40,6 +40,9 @@ def climatology(d: date) -> tuple[float, float]:
         f = (d - prv).days / (mid - prv).days
         a, b = m0, d.month
     mean = CLIM_MONTH_MID[a] * (1 - f) + CLIM_MONTH_MID[b] * f
+    if d.month in (10, 11, 12, 1, 2, 3, 4):                                         # kışın ölçülmüş ERA5 normali: her bölüm aynı normali söylesin
+        from ..analysis import ssw
+        mean = ssw.normal(d)
     sd = CLIM_SD[a] * (1 - f) + CLIM_SD[b] * f
     return mean, sd
 

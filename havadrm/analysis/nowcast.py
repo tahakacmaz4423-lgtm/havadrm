@@ -227,6 +227,7 @@ def esik(p: np.ndarray, alan: int) -> float:
 _BOY = (2, 4, 8, 16, 32, 64)                     # bantları ayıran Gauss genişlikleri, piksel (≈ km)
 _ORTA = (1.5, 3, 6, 12, 24, 48)                  # her bandın tipik boyu
 _YENI = (0.5, 0.8, 1, 1, 1, 1)                   # yeni dokunun bantlardaki payı: en incede az, yoksa benek benek görünür
+_YER = 0.9                                      # kuvvetli yağışın yerinde beklenen şiddetin payı (araclar/radar_cizim.py)
 _OMUR = 60.0                                     # 4 km'lik parçanın ömrü, dakika; boyla birlikte uzar
 
 
@@ -244,7 +245,7 @@ def _bantlar(x: np.ndarray, olcekle: bool = False) -> list[np.ndarray]:
     return [l / l.std() for l in L] if olcekle else L
 
 
-def kareler(stack: np.ndarray, mv: dict, P: dict[int, np.ndarray], tohum: int = 0) -> dict[int, np.ndarray]:
+def kareler(stack: np.ndarray, mv: dict, P: dict[int, np.ndarray], tohum: int = 0, E: dict[int, np.ndarray] | None = None) -> dict[int, np.ndarray]:
     """{dakika: haritada çizilecek yağış şiddeti, mm/sa}.
 
     Son görüntü boylarına göre bantlara ayrılır ve taşınır. Her bant kendi ömrüyle yerini aynı bölgenin dokusunu taşıyan yeni parçalara
@@ -281,7 +282,11 @@ def kareler(stack: np.ndarray, mv: dict, P: dict[int, np.ndarray], tohum: int = 
             w = puan >= np.partition(puan.ravel(), -n)[-n]
             w &= ndi.uniform_filter(w.astype(np.float32), 5) >= 0.3                 # gözlemdeki gibi tek tük benekler atılır
             i = np.flatnonzero(w)
-            i = i[np.argsort(T[0].ravel()[i] + 3 * m / (m + 60) * puan.ravel()[i])]      # şiddetin yeri önce gerçek görüntüden, zamanla olasılıktan
+            sira = lambda a: np.argsort(np.argsort(a.ravel()[i])) / len(i)
+            k = sira(T[0] + 3 * m / (m + 60) * puan)
+            if E is not None:                                                        # kuvvetli yağışın yeri: beklenen şiddet; doku yalnız pay katar
+                k = _YER * sira(E[m]) + (1 - _YER) * k
+            i = i[np.argsort(k)]
             f.ravel()[i] = siddet[np.arange(len(i)) * len(siddet) // max(len(i), 1)]
         out[m] = f
     return out
@@ -322,7 +327,7 @@ def hindcast(stack: np.ndarray, steer=None, hareket=motion) -> list[dict]:
         if len(past) < 5:
             continue
         mv = hareket(past, steer)
-        s = csi(kareler(past, mv, simulate(past, mv, [back])[1])[back], ob)
+        s = csi((lambda E, P: kareler(past, mv, P, E=E))(*simulate(past, mv, [back]))[back], ob)
         p = csi(rain_rate(past[-1]), ob)
         if s is not None and p is not None:
             out.append({"lead": back, "csi": round(s, 2), "persistence": round(p, 2)})
@@ -390,10 +395,10 @@ def interpret(frames: list[Frame], mv: dict, sim: dict[int, np.ndarray], checks:
         if abs(ch) >= 0.25:
             lines.append(f"150 km çevrede yağış alanı son yarım saatte %{abs(ch) * 100:.0f} "
                          + ("genişledi: sistem güçleniyor." if ch > 0 else "daraldı: sistem zayıflıyor."))
-    # Yağışın geleceği yön: İstanbul'dan geriye 2 saatlik yol
+    # Yağışın geleceği yön; uzaklık yalnız gerçekten gelecek bir yağış varsa söylenir
     up = None
     if toward is not None:
-        up = {"bearing": (toward + 180) % 360, "dir": compass_tr((toward + 180) % 360), "km": round(2 * speed)}
+        up = {"bearing": (toward + 180) % 360, "dir": compass_tr((toward + 180) % 360), "km": round(speed * eta / 60) if eta and eta <= SINANAN and not wet_now else None}
     return {"lines": lines, "speed": round(speed), "toward": toward, "upstream": up, "eta": 0 if wet_now else eta,
             "motion_source": mv["source"], "checks": checks}
 

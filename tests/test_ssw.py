@@ -112,3 +112,11 @@ def test_etki_aylar_sonraya_atilmaz():
     assert len(X) >= 15 and all(e["d"][5:7] in ("12", "01", "02") for e in X)
     ilk = [k for e in X if (k := next((q for q in e["karli"] if q <= 45), None)) is not None]
     assert np.median(ilk) < 28 and "garanti etmez" in x["kar"]
+
+
+def test_uzman_ssw_bolumuyle_celismez():
+    """SSW bölümü ihtimal artışı söylerken uzman "yukarıdan bozulma beklemiyorum" demez; normale yakın rüzgara "güçlü" denmez."""
+    from havadrm.analysis import uzman
+    r = {"days": [{"date": "2026-12-24"}]}
+    n = ssw.normal(date(2026, 12, 24))
+    assert uzman._vorteks(r, n + 8) == "normale yakın" and uzman._vorteks(r, n + 12) == "normalden güçlü"

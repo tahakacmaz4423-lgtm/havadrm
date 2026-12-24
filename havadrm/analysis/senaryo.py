@@ -92,6 +92,9 @@ def _lg(p: float) -> float:
 def sec(M: dict, today: date, base, lo: int, hi: int, n: int, w: float, haftalik=lambda d: 1.0) -> dict | None:
     """[lo, hi] vadede n günlük en iyi pencere. base: gün → normal kar günü olasılığı."""
     best = None
+    if hi <= GUN_VADESI and M.get("ecmwf"):                      # Avrupa modelinin görmediği güne taşan pencere, onu oylamadan düşürürdü
+        son = max((k for k in range(lo, hi + 1) if _kapsar(M["ecmwf"], [today + timedelta(q) for q in range(lo, k + 1)])), default=hi)
+        hi = son if son - lo + 1 >= n else hi
     for i in range(lo, hi - n + 2):
         g = [today + timedelta(i + k) for k in range(n)]
         p = pay(modeller(M, today, g), g)
@@ -345,4 +348,7 @@ def build(today: date, sst, base, haftalik=lambda d: 1.0) -> dict:
     if k["hedef"] == "yakin" and "yakin" in out:
         k["ayrica"] = baska(gun, out["yakin"])
         k["alt"] = f"{k['ayrica']} {k['alt']}".strip()
+        en = max((g["p5"] for g in gun if out["yakin"]["start"] <= g["date"] <= out["yakin"]["end"]), default=1)
+        if en < .5:                                           # üç günlük söz tutabilir ama günlük ikon kar göstermez: neden olduğu söylenir
+            k["alt"] += f" Üç günün hangisinde yağacağı belli değil: tek bir günde kar gösteren üye en çok {pct(en)}."
     return {**k, **out, "kademe": kd, "hafta": hafta, "gunler": gun}

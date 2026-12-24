@@ -419,6 +419,8 @@ def kar_sogugu(an: dict, i: int, vade: float, nrm: np.ndarray) -> dict | None:
     U = (an.get("tmin") or {}) and an["tmin"][i]
     if not U:
         return None
+    if G := an.get("model_gun"):                              # haftanın daha az gününü gören model en soğuk günü kaçırabilir
+        U = {m: a for m, a in U.items() if len(G[i][m]) == max(len(G[i][q]) for q in U)}
     v, K = _kayma()
     k = np.array([np.interp(vade, v, K[:, a, b]) for a, b in np.ndindex(*SHAPE)]).reshape(SHAPE)
     p = np.mean([ndtr((T850_COLD - (a - (k if m == "gfs05" else 0))) / YUMUSAK).mean(axis=0) for m, a in U.items()], axis=0)

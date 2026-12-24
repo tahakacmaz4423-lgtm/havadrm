@@ -99,7 +99,7 @@ def _radar_docs(errors: list[str]) -> dict[str, dict]:
         mv = hareket(stack, steer)
         sim, olas = nowcast.simulate(stack, mv)
         checks = nowcast.hindcast(stack, steer, hareket)
-        kare = nowcast.kareler(stack, mv, olas, int(frames[-1].time.timestamp()) // 360)      # aynı görüntüden hep aynı kareler çıkar
+        kare = nowcast.kareler(stack, mv, olas, int(frames[-1].time.timestamp()) // 360, sim)      # aynı görüntüden hep aynı kareler çıkar
         info = nowcast.interpret(frames, mv, sim, checks, CENTRE, snowing)
         t0 = frames[-1].time
         kar = lambda k, m: tur.get(k, {}).get((t0 + timedelta(minutes=m)).replace(minute=0, second=0, microsecond=0).isoformat(), snowing)

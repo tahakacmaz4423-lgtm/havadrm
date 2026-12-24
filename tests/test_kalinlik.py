@@ -22,7 +22,8 @@ def _rapor(t850, blok, kapi, ruzgar):
 def test_kisa_nedenler():
     a = uzman._kisa(_rapor(-2, .5, 0, 46), 10)
     b = uzman._kisa(_rapor(-10, .6, .7, 12), 10)
-    assert [x["d"] for x in a] == ["−"] * 3 and [x["d"] for x in b] == ["+"] * 3
+    assert [x["d"] for x in a] == ["−", "−", "·"]          # güçlü vorteks 64 kışta İstanbul'un karını azaltmadı
+    assert [x["d"] for x in b] == ["+"] * 3
     assert all(len(x["t"]) < 110 for x in a + b) and "inmiyor" in a[1]["t"]
     assert "blok yok" in uzman._kisa(_rapor(-2, .1, 0, 30), 10)[1]["t"]
     assert uzman._kisa({"days": [], "signals": []}, 10) == []
