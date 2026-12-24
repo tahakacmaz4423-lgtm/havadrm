@@ -85,7 +85,7 @@ def analyse(pts: dict) -> dict[date, dict]:
     tr_cold = (m["istanbul"]["tmin"] <= IST_T850) | (m["ankara"]["tmin"] <= ANK_T850)
     n_days = len(days)
     ist_cold = m["istanbul"]["tmin"] <= IST_T850
-    ulas = lambda c: np.array([gate[i] & c[i:i + REACH_DAYS + 1].any(axis=0) for i in range(n_days)])
+    ulas = lambda c: np.array([gate[i] & c[[j for j in range(i, n_days) if (days[j] - days[i]).days <= REACH_DAYS]].any(axis=0) for i in range(n_days)])
     reach, reach_ist = ulas(tr_cold), ulas(ist_cold)
     sh_w = m["sh_bati"]["mslp"]
     siberian = ne & (sh_w >= SH_WEST_STRONG)

@@ -211,7 +211,7 @@ def _yanilma(rep: dict, k: dict, days: list[dict]) -> list[dict]:
                     + ("ihtimal küçük, gözüm orada." if r["pay"] < .15 else "bu payı küçümsemiyorum, bir sonraki raporda artarsa kararım değişir.")})
     u = k.get("uzak")
     if u and k.get("hedef") == "uzak":
-        out.append({"b": "Uzak haftalar", "t": "Hareket görmek kar görmek değildir. 8–14 gün kala işaretler gerçekten işe yarıyor; 15. günden sonra düzenin hareketleneceği biraz, karın geleceği hiç bilinemedi. Bu haftaları plan yapmak için değil, izlemek için kullan."})
+        out.append({"b": "Uzak haftalar", "t": "Hareket görmek kar görmek değildir. 8–14 gün kala düzenin hareketleneceği görülebiliyor ama karın hangi haftaya geleceği takvimden iyi bilinemedi; 15. günden sonra hareket de az görülüyor. Bu haftaları plan yapmak için değil, izlemek için kullan."})
     ek = [e for e in rep.get("errors") or [] if e.startswith(("Ensemble", "Bloklama", "Soğuk hava", "ECMWF 46"))]
     if ek:
         out.append({"b": "Eksik veri", "t": "Bu raporda bazı kaynaklar alınamadı; güvenimi buna göre düşük tut."})

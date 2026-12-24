@@ -30,7 +30,7 @@ _KEYS = {"precipitation": "mm", "temperature_2m": "t", "dew_point_2m": "td", "te
          "wind_speed_10m": "ws", "wind_direction_10m": "wd", "wind_speed_700hPa": "ws700", "wind_direction_700hPa": "wd700",
          "wind_speed_850hPa": "ws850", "wind_direction_850hPa": "wd850", "cloud_cover": "cc"}
 DAYS = 5
-GECMIS = 2                    # gün; başlamış bir yağışın toplamı eksik kalmasın (kar haritası)
+GECMIS = 5                    # gün; başlamış bir fırtınanın ve yerde duran karın hesabı eksik kalmasın (kar haritası)
 YUKSEK: dict[str, float | dict[str, float]] = {}      # nokta → sıcaklığın ait olduğu yükseklik (m); arşivde model model
 
 

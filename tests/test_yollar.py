@@ -116,3 +116,14 @@ def test_anlik_kesintide_yedege_dusulmez(monkeypatch):
     monkeypatch.setattr(metar, "BEKLE", (0, 0))
     metar.son(3)
     assert not metar.YEDEK
+
+
+def test_eksik_uye_kapali_sayilmaz_ve_eksik_gun_yolu_uzatmaz():
+    days, m = _m()
+    m["kirim"]["tmin"][:, 0] = np.nan
+    assert len(yollar.uyeler(days, m, T)) == m["kirim"]["tmin"].shape[1] - 1
+    days, m = _m()
+    m["kirim"]["tmin"][3], m["kirim"]["wdir"][3], m["istanbul"]["tmin"][6] = -15, 30, -12
+    kes = [i for i in range(len(days)) if i not in (4, 5)]                    # iki gün listede yok: kapı ile iniş sırada komşu, takvimde üç gün uzak
+    k = {a: {b: v[kes] for b, v in x.items()} for a, x in m.items()}
+    assert {x[0] for x in yollar.uyeler([days[i] for i in kes], k, T)} == {"diger"}

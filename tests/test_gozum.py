@@ -8,7 +8,7 @@ BUGUN = date(2026, 12, 23)
 
 def _h(bas, duzey="olağan", puan=2, yon="aynı", iz=(2, 2), isaret=None, avrupa=None):
     return {"start": bas, "duzey": duzey, "puan": puan, "yon": yon, "iz": [[str(BUGUN - timedelta(3 * i)), p] for i, p in zip(range(len(iz) - 1, -1, -1), iz)],
-            "isaret": isaret or [], "avrupa": avrupa, "guven": "işe yarıyor"}
+            "isaret": isaret or [], "avrupa": avrupa, "guven": "aday"}
 
 
 def _w(bas, hp=.24, hbase=.30, one=False, why=("Takvim uygun: x.",), missing=()):

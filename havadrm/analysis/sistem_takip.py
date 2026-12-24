@@ -1,7 +1,7 @@
 """Sistem takibi: uzaktaki her hareketli döneme kalıcı bir kimlik verir; tarihi kaysa da ilk işareti, gidişi ve sonucu aynı kayıtta kalır.
 
 GEFS'in 35 günlük koşusu 7 günlük kayan pencerelerle taranır (`hareket.py` puanı). Puanı 4 ve üstü olan dönem aday olur; sonraki koşuda
-ortası en çok 3 gün kaymış, işaretleri benzeyen aday aynı kimlikte kalır. İki ayrı koşuda 4'ün altında kalan kapanır, kaydı silinmez.
+ortası en çok 3 gün kaymış, işaretleri benzeyen aday aynı kimlikte kalır. İki ayrı koşuda eşleşmeyen (puanı düşen, işaretleri değişen ya da tarihi çok kayan) kapanır; nedeni yazılır, kaydı silinmez.
 Aynı koşu ikinci kez işlenmez: raporu tekrar almak süreklilik kanıtı sayılmaz. Kayıt `history` belgelerinde taşınır.
 
 Takip bir hafıza aracıdır, kar olasılığını artırmaz: `araclar/takip_sinav.py` ile 2000–2026'da sınandı; "iki koşuda da görünsün" şartı
@@ -35,6 +35,8 @@ def pencereler(ham: dict, run: date, gunler: list[date]) -> list[dict]:
         if len(ix) < 7:
             continue
         z = hareket.sapma({k: v[:, ix] for k, v in ham.items()}, [gunler[i] for i in ix], lead)
+        if not np.isfinite(list(z.values())).all():                # eksik alan sinyal kaybı sayılmaz
+            continue
         out.append({"c": c, "lead": lead, "p": hareket.puanla(z, lead), "z": [z[k] for k in K]})
     return out
 
@@ -90,6 +92,8 @@ def guncelle(kayit: dict | None, run: date, P: list[dict]) -> dict:
             o["kacan"] += 1
             if o["kacan"] >= KACAN:
                 o["durum"], o["bitti"] = "kapandı", str(run)
+                yakin = [w for w in A if abs((w["c"] - g(o["orta"])).days) <= KAYMA]
+                o["neden"] = ("puan" if not yakin else "tarih" if any(_iliski(o["z"], w["z"]) >= BENZER for w in yakin) else "desen")
     n = S["sira"]
     for j, w in enumerate(A):
         if j not in ej:
@@ -102,12 +106,22 @@ def guncelle(kayit: dict | None, run: date, P: list[dict]) -> dict:
 
 def sonucla(S: dict, kar: dict[str, float]) -> dict:
     """Dönemi geçmiş sistemlere gerçekleşen karı yazar. Son aralık ve ilk söylenen aralık ayrı puanlanır; eksik gözlemde sonuç yazılmaz."""
+    gunler = lambda c: [str(g(c) + timedelta(i)) for i in range(-3, 4)]
+
     def bak(c):
-        G = [str(g(c) + timedelta(i)) for i in range(-3, 4)]
+        G = gunler(c)
         return None if any(kar.get(d) is None for d in G) else max(kar[d] for d in G) >= 1
     for o in S["olay"]:
         if o["durum"] != "açık" and "kar" not in o and (x := bak(o["orta"])) is not None and (y := bak(o["ilk"])) is not None:
             o["kar"], o["kar_ilk"] = x, y
+            if x:                                                      # komşu iki dönem aynı kar gününü paylaşıyorsa olay bir kez sayılır
+                o["kar_gun"] = [d for d in gunler(o["orta"]) if kar[d] >= 1]
+    T = [o for o in S["olay"] if o.get("kar_gun")]
+    for o in T:
+        es = [x for x in T if x is not o and set(x["kar_gun"]) & set(o["kar_gun"])]
+        uz = lambda x: (min(abs((g(d) - g(x["orta"])).days) for d in x["kar_gun"]), x["id"])
+        if es and uz(y := min(es, key=uz)) < uz(o):
+            o["ortak"] = _ad(y["orta"])
     return S
 
 
@@ -174,6 +188,9 @@ def _sirada(c: date, bugun: date) -> str:
     return "15 günlük tahminde soğuk ve yağış aynı saatlere denk geliyor mu? Takvim ve Diyagram bölümüne bak."
 
 
+KAPANIS = {"puan": "Kapandı: iki koşuda da puanı 4'ün altında kaldı (en son {}).",
+           "desen": "Kapandı: o günlerde hâlâ hareket var (puan {}) ama işaretleri başka; ayrı kayıtla izleniyor.",
+           "tarih": "Kapandı: ilk söylediğim tarihten 5 günden çok uzaklaştı (puan {}); ayrı kayıtla izleniyor."}
 ASAMA = ((14, "yakın takip"), (21, "izleme"), (99, "tarama"))
 
 
@@ -184,7 +201,8 @@ def belge(S: dict, ec: list[dict], bugun: date, mjo: dict | None = None) -> dict
         c, iz = g(o["orta"]), o["iz"]
         kay = (c - g(o["ilk"])).days
         x = {"id": o["id"], "ad": _ad(o["orta"]), "start": str(c - timedelta(3)), "end": str(c + timedelta(3)), "puan": iz[-1][1], "iz": [i[:2] for i in iz][-8:],
-             "ilk": f"İlk işaret {_tarih(iz[0][0])} koşusunda, {(g(o['ilk']) - g(iz[0][0])).days} gün kala" + (f"; o zaman {_ad(o['ilk'])} görünüyordu." if kay else "."),
+             "ilk": f"İlk işaret {_tarih(iz[0][0])} koşusunda, dönemin ilk gününe {(g(o['ilk']) - g(iz[0][0])).days - 3} gün kala" + (f"; o zaman {_ad(o['ilk'])} görünüyordu." if kay else ".")
+             + (f" Uygulama bunu {_tarih(o['gor'])} günü eski koşulardan tamamladı." if o.get("gor") and (g(o["gor"]) - g(iz[0][0])).days > 2 else ""),
              "kayma": f"{abs(kay)} gün {'gecikti' if kay > 0 else 'öne geldi'}" if kay else ""}
         if o["durum"] == "açık" and c > bugun:
             lead = (c - bugun).days
@@ -192,9 +210,11 @@ def belge(S: dict, ec: list[dict], bugun: date, mjo: dict | None = None) -> dict
                   "avrupa": _avrupa(o, ec, lead), "risk": _risk(o["p"]), "sirada": _sirada(c, bugun), "mjo": mjo_uyari.kisa(mjo, c), "zayif": o["kacan"] > 0}
             acik.append(x)
         else:
-            x["son"] = {"kapandı": f"Kapandı: iki koşuda da puanı 4'ün altında kaldı (en son {iz[-1][1]}).", "yaklaştı": "Yaklaştı: artık 15 günlük tahminin içinde."}.get(o["durum"], "Dönemi geçti.")
+            x["son"] = {"kapandı": KAPANIS.get(o.get("neden"), "Kapandı.").format(iz[-1][1]) + (f" {_gidis(o)}" if len(iz) > 2 else ""), "yaklaştı": "Yaklaştı: artık 15 günlük tahminin içinde."}.get(o["durum"], "Dönemi geçti.")
             if "kar" in o:
                 x["son"] += " O dönemde İstanbul'da " + ("kar yağdı." if o["kar"] else "kar yağmadı.") + ("" if o["kar"] == o["kar_ilk"] else " İlk söylediğim aralıkta ise " + ("yağdı." if o["kar_ilk"] else "yağmadı."))
+                if o.get("ortak"):
+                    x["son"] += f" Bu kar {o['ortak']} dönemine de düşüyor; tek kar sayılır."
             biten.append(x | {"_": o.get("bitti", S["kosu"])})
     sira = {a: i for i, (_, a) in enumerate(ASAMA)}
     acik.sort(key=lambda x: (sira[x["asama"]], x["zayif"], -x["puan"]))

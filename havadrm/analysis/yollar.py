@@ -23,16 +23,20 @@ YER = {"doğu": "çoğunda doğuya, Ankara tarafına kayıyor", "batı": "çoğu
 
 
 def uyeler(days: list[date], m: dict, bugun: date) -> list[tuple[str, str | None, date | None]]:
-    """[(grup, kaçtıysa nereye, İstanbul'a iniş günü)] her üye için bir kayıt"""
+    """[(grup, kaçtıysa nereye, İstanbul'a iniş günü)] her üye için bir kayıt. İstanbul'un ya da kapıların verisi günlerin beşte birinden çoğunda
+    eksik üye hiçbir gruba yazılmaz: eksik veri "kapılar kapalı" demek değildir."""
     I = [i for i, d in enumerate(days) if 0 <= (d - bugun).days <= GUN]
     ne = (m["kirim"]["tmin"] <= ob.NE_T850) & in_sector(m["kirim"]["wdir"], ob.NE_SECTOR)
     nw = (m["balkan"]["tmin"] <= ob.NW_T850) & in_sector(m["balkan"]["wdir"], ob.NW_SECTOR)
     ist, ank = m["istanbul"]["tmin"] <= ob.IST_T850, m["ankara"]["tmin"] <= ob.ANK_T850
+    tam = np.isfinite(np.stack([m[k]["tmin"][I] for k in ("istanbul", "kirim", "balkan")] + [m[k]["wdir"][I] for k in ("kirim", "balkan")]))
     out = []
     for u in range(ist.shape[1]):
+        if not I or tam[..., u].mean(1).min() < .8:
+            continue
         i = next((i for i in I if ist[i, u]), None)
         if i is not None:
-            o = [j for j in I if i - ob.REACH_DAYS <= j <= i]
+            o = [j for j in I if 0 <= (days[i] - days[j]).days <= ob.REACH_DAYS]      # sıra numarası değil gerçek tarih farkı
             a, b = (sum(bool(k[j, u]) for j in o) for k in (ne, nw))
             out.append(("kirim" if a and a >= b else "balkan" if b else "diger", None, days[i]))
         elif any(ne[j, u] or nw[j, u] for j in I):
@@ -81,5 +85,6 @@ def build(modeller: list[tuple[str, str, int]]) -> dict | None:
             days, m = ob.member_days(ensemble.load(kod, points=ob.PTS, forecast_days=n, variables=ob.VARS, six_hourly=True, tz=TZ))
         except Exception:  # noqa: BLE001 — alınamayan model zaten "Soğuk hava boşalması" hatasıyla bildirildi
             continue
-        M[ad] = uyeler(days, m, today_local())
+        if v := uyeler(days, m, today_local()):
+            M[ad] = v
     return ozet(M) if M else None

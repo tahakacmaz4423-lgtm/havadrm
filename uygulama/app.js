@@ -179,7 +179,7 @@ function simdi() {
   $("d3").hidden = nc.length < 6;
   if (nc.length >= 6) {
     const isl = (r) => r.r >= 0.1 && (r.y == null ? r.p >= 0.3 : r.y === 1), i = nc.findIndex(isl), at = (r) => new Date(t0 + r.m * 60000), mx = Math.max(1, ...nc.map((r) => r.r));
-    $("d3t").textContent = i < 0 ? `${saat(at({ m: Math.min(120, nc[nc.length - 1].m) }))} saatine kadar bu ilçede yağış görünmüyor.` : i === 0 ? "Yağış şu an ilçenin üzerinde." : nc[i].m > 120 ? "İki saatten sonra yağış gelebilir; saati kestirilemez." : `İlk yağış ${saat(at(nc[i]))} civarı.`;
+    $("d3t").textContent = (i < 0 ? `${saat(at({ m: Math.min(120, nc[nc.length - 1].m) }))} saatine kadar bu ilçede yağış görünmüyor.` : i === 0 ? "Yağış şu an ilçenin üzerinde." : nc[i].m > 120 ? "İki saatten sonra yağış gelebilir; saati kestirilemez." : `İlk yağış ${saat(at(nc[i]))} civarı.`) + (nc[nc.length - 1].m > 120 ? ` İlk 2 saat sınandı; ${saat(at({ m: 120 }))} sonrası deneme.` : "");
     $("dakika").hidden = $("deks").hidden = i < 0;
     $("dakika").innerHTML = nc.map((r) => (isl(r) ? `<i style="background:${renk(r.r)};height:${Math.max(12, 100 * r.r / mx)}%"></i>` : "<i></i>")).join("");
     $("deks").innerHTML = [0, nc.length >> 1, nc.length - 1].map((k) => `<span>${saat(at(nc[k]))}</span>`).join("");
@@ -450,7 +450,7 @@ function gozum() {
     + `<p class="soft small">${esc(EMIN[g.guven])}</p>` + (g.uzunu ? `<button class="hgit" id="ggit">Haftanın bütün analizini aç</button>` : "") + "</div>";
   if ($("ggit")) $("ggit").onclick = () => { seciliH = g.start; hareketDetay(D.snow.hareket); $("hdetay").scrollIntoView({ block: "start" }); };
 }
-const EMIN = { "işe yarıyor": "Bu mesafede işaretler geçmişte gerçekten işe yaradı.", "zayıf": "Bu mesafede işaretler zayıf; çoğu boşa çıkar.", "yalnız izleme": "Bu mesafede işaretler geçmişte tutmadı; yalnız nereye gittiğini izliyoruz." };
+const EMIN = { "aday": "Bu mesafede hareket görülebiliyor; ama kar yağacak haftayı takvimden iyi seçtiği kanıtlanmadı.", "zayıf": "Bu mesafede işaretler zayıf; çoğu boşa çıkar.", "yalnız izleme": "Bu mesafede işaretler geçmişte tutmadı; yalnız nereye gittiğini izliyoruz." };
 function hareketDetay(h) {
   const w = h.haftalar.find((x) => x.start === seciliH), d = $("hdetay"), EC = { "+": " Avrupa modeli de görüyor.", "−": " Avrupa modeli görmüyor.", "·": " Avrupa modeli kararsız." };
   for (const b of $("hareket").querySelectorAll("button.hr")) b.setAttribute("aria-expanded", b.dataset.h === seciliH);
@@ -819,7 +819,7 @@ dugme("oynat"); bolumSec("ozet"); goster(); simdi(); radar(); kar();
   SDB.onSnapshot((s) => { const v = s.exists ? s.data() : null; D.sessiz = v && Array.isArray(v.L) ? v.L.filter((x) => x && x.s && x.e) : []; if (D.snow) sistemler(); }, () => {});
   for (const [k, p] of Object.entries(M)) db.doc(p).onSnapshot((s) => { if (s.exists) yeni(k, s.data()); }, err);
   db.collection("radar_karne").orderBy("t", "desc").limit(300).onSnapshot((q) => yeni("rk", q.docs.map((x) => x.data())), () => { /* karne yoksa sekme yine çalışır */ });
-  db.collection("kar_guncel").orderBy("t", "desc").limit(60).onSnapshot((q) => yeni("kg", q.docs.map((x) => x.data())), () => { /* güncelleme kaydı yoksa harita yine çalışır */ });
+  db.collection("kar_guncel").orderBy("t", "desc").limit(150).onSnapshot((q) => yeni("kg", q.docs.map((x) => x.data())), () => { /* güncelleme kaydı yoksa harita yine çalışır */ });
   db.collection("history").orderBy("date", "desc").limit(120).onSnapshot((q) => yeni("hist", q.docs.map((x) => x.data())), err);
 })();
 }

@@ -3,9 +3,10 @@
 Dört atmosfer hesabının ham alanları 31 noktadan 2 km'lik ızgaraya taşınır; sıcaklık her hücrenin yüksekliğine göre düzeltilir ve yağışın türü
 ile kar suyu, saatlik tahminin aynı modeliyle (`kendi.py`) hücre hücre yeniden hesaplanır. Yağış miktarı yükseklikle artırılmaz.
 
-Yerdeki kar: olay sürerken saatlik tahmindeki gibi `hourly.tutma` kadar birikir, olay bitince oturur ve erir. Erime sabitleri dört istasyonun 15 kışlık
-kalınlık ölçümüyle seçildi (`araclar/erime_olcum.py`), aralık 62 kar olayıyla ölçüldü (`araclar/tutma_firtina.py`): hesap çoğunlukla az söyler, 62 olayın
-üçte birinde ölçülen, saatlik tahminin aralığını da aştı; haritanın aralığı bu yüzden daha geniş. Yol, çatı ve güneş alan yamaç ayrımı yoktur; hesap açık, düz zemin içindir.
+Yerdeki kar her hücrede kesintisiz yürür: o hücreye kar yağan saatte `hourly.tutma` kadar birikir, yağmayan saatte oturur ve erir; başka bir ilçede
+karın sürmesi erimeyi durdurmaz, yeni yağış eski karın üstüne eklenir. Hesap beş gün öncesinden başlar, daha eski kar bilinmez. Erime sabitleri
+(`araclar/erime_olcum.py`) ve aralık (`araclar/tutma_firtina.py`) dört istasyonun kalınlık ölçümüyle sınandı; ilçe ilçe sınanmadı. Hesap büyük karlarda
+çoğunlukla az söyler. Yol, çatı ve güneş alan yamaç ayrımı yoktur; açık, düz zemin içindir.
 """
 from __future__ import annotations
 
@@ -32,9 +33,10 @@ KATLI = 6.5e-3                                               # °C/m
 TAZE = 1.18                                                  # 1 mm kar suyu, hepsi tutarsa kaç cm (`hourly.tutma` ile aynı üst sınır)
 OTURMA, ERIME, YAGMUR = .01, .04, .2                         # saatte oransal oturma; cm / (°C·saat); cm / mm yağmur
 ESIK = .02                                                   # mm kar suyu / saat: bunun altı kar saati sayılmaz
-ARA = 12                                                     # saat; bundan uzun kesinti ayrı kar olayıdır
-SONRA = 24                                                   # kar bittikten sonra gösterilen saat
-OLASI = .10                                                  # ilçe noktalarında saatlik kar olasılığı bunu geçince harita hesaplanır
+ARA = 12                                                     # saat; kar en az bu kadar kesilirse ayrı olaydır
+SONRA = 24                                                   # kar bittikten (yerde kar duruyorsa şu andan) sonra gösterilen saat
+GERI = 119                                                   # yerdeki karın hesabı bu kadar saat önceden başlar
+UZAK = 40.0                                                  # km; bundan yakında verisi olan nokta yoksa hücre boş kalır
 
 
 @lru_cache
@@ -78,6 +80,20 @@ def _vadele(p: np.ndarray, saat: np.ndarray) -> np.ndarray:
     return np.where(saat > 0, kendi.sig(a + b * np.log(q / (1 - q))), p)
 
 
+def _tasi(W: np.ndarray, U: np.ndarray, v: np.ndarray) -> np.ndarray:
+    """Noktalar → hücreler. O saatte verisi olmayan noktanın payı en yakın verili noktalara geçer; UZAK km içinde veri yoksa hücre boş (NaN) kalır."""
+    x = np.isfinite(v)
+    if x.all():
+        return W @ v
+    out = np.full((len(W), v.shape[1]), np.nan)
+    for d in np.unique(x, axis=1).T:                              # aynı noktaları eksik olan saatler birlikte
+        s = (x == d[:, None]).all(0)
+        if d.any():
+            A = W[:, d] + (1 - W[:, d].sum(1, keepdims=True)) * (y := U[:, d] ** -2.0) / y.sum(1, keepdims=True)
+            out[:, s] = np.where(U[:, d].min(1, keepdims=True) <= UZAK, A @ v[d][:, s], np.nan)
+    return out
+
+
 def alanlar(models: dict, yuksek: dict, H: list[datetime], sst: float) -> dict[str, dict]:
     """{model: hücrelere taşınmış ham alanlar [hücre, saat]}"""
     z = izgara()
@@ -88,12 +104,15 @@ def alanlar(models: dict, yuksek: dict, H: list[datetime], sst: float) -> dict[s
         if len(N) < 12:
             continue
         f = {k: np.array([[say(models[p.key][m].get(t, {}).get(k)) for t in [H[0] - timedelta(hours=1), *H, H[-1] + timedelta(hours=1)]] for p in N]) for k in ("mm", "t", "td", "t850", "wd850", "ws850")}
-        hy = np.array([(q.get(m) if isinstance(q := yuksek.get(p.key), dict) else q) or 0.0 for p in N])
+        hy = np.array([say(q.get(m) if isinstance(q := yuksek.get(p.key), dict) else q) for p in N])      # bilinmeyen yükseklik 0 m sayılmaz: noktanın sıcaklığı kullanılmaz
+        if np.isfinite(hy).sum() < 12:
+            continue
         rh = rh_from_dewpoint(f["t"], np.where(np.isfinite(f["td"]), f["td"], f["t"] - 2))
         a = np.radians(f["wd850"])
         G = {"mm": np.clip(f["mm"], 0, None), "t": f["t"] + KATLI * hy[:, None], "rh": rh, "t850": f["t850"], "u": -f["ws850"] * np.sin(a), "v": -f["ws850"] * np.cos(a)}
         W = _agirlik(N)
-        c = {k: W @ v for k, v in G.items()}                       # eksik saat bütün hücrelerde eksik kalır
+        U = np.maximum(np.hypot(z["lat"][:, None] - [p.lat for p in N], (z["lon"][:, None] - [p.lon for p in N]) * np.cos(np.radians(41.1))) * 111, 1)
+        c = {k: _tasi(W, U, v) for k, v in G.items()}
         mm = np.clip(c["mm"], 0, None)
         q = {"mm": mm[:, 1:-1], "once": np.where(np.isfinite(mm[:, :-2]), mm[:, :-2], mm[:, 1:-1]), "sonra": np.where(np.isfinite(mm[:, 2:]), mm[:, 2:], mm[:, 1:-1])}
         c = {k: v[:, 1:-1] for k, v in c.items()}
@@ -103,16 +122,21 @@ def alanlar(models: dict, yuksek: dict, H: list[datetime], sst: float) -> dict[s
 
 
 def kar_suyu(F: list[dict], saat: np.ndarray) -> tuple[np.ndarray, ...]:
-    """(kar suyu mm, yağmur mm, sıcaklık, saatlik kar olasılığı) [hücre, saat]; `hourly.build` ile aynı karar kuralı"""
+    """(kar suyu mm, yağmur mm, sıcaklık, saatlik kar olasılığı) [hücre, saat]; `hourly.build` ile aynı karar kuralı, veri yoksa NaN"""
     P = kendi.birlestir([kendi.puan(f) for f in F])
     py = _vadele(P["yagis"], saat)
-    ort = lambda k: np.nanmean(np.stack([f[k] for f in F]), 0)
+    def ort(k):
+        x = np.stack([f[k] for f in F])
+        n = np.isfinite(x).sum(0)
+        return np.where(n, np.nansum(x, 0) / np.maximum(n, 1), np.nan)
+
     mm, t, e = ort("mm"), ort("t"), kendi.katsayi()["esik"]["yagis"]
+    yok = ~(np.isfinite(mm) & np.isfinite(P["yagis"]) & np.isfinite(P["karma"]))      # hiçbir modelin verisi yok: kuru hava sayılmaz
     yagar = ((mm >= .05) | (py >= max(.5, e))) & (py >= e)
     k = np.where(~yagar | ~(P["karma"] >= .5), 0.0, np.where(P["kar"] < .5, .5 * P["karma"], P["kar"]))
     mm = np.where(yagar, np.maximum(mm, .1), mm)
-    w = np.nan_to_num(mm * k)
-    return w, np.nan_to_num(mm) - w, t, np.nan_to_num(py * P["kar"])
+    w = np.where(yok, np.nan, mm * np.nan_to_num(k))
+    return w, mm - w, np.where(yok, np.nan, t), np.where(yok, np.nan, py * P["kar"])
 
 
 def aralik(cm: float) -> list[int]:
@@ -120,12 +144,16 @@ def aralik(cm: float) -> list[int]:
     return [max(0, round(.6 * cm - 2)), round(6 + 1.5 * cm)]
 
 
-def ortu(w: np.ndarray, yagmur: np.ndarray, t: np.ndarray, b: int) -> np.ndarray:
-    """Yerdeki kar (cm), saatlerin sonunda [hücre, saat]; b: olayın son kar saati, erime ondan sonra başlar"""
-    ek = TAZE * w / (1 + np.exp((np.nan_to_num(t, nan=9.0) - 1.02) / .44))
+def ortu(w: np.ndarray, yagmur: np.ndarray, t: np.ndarray, otur: float = OTURMA, erit: float = ERIME, yg: float = YAGMUR) -> np.ndarray:
+    """Yerdeki kar (cm), saatlerin sonunda [hücre, saat]. Verisi olmayan saatte kar olduğu gibi kalır: ne birikir ne erir."""
+    var = np.isfinite(t) & np.isfinite(w)
+    w, yagmur, t = np.nan_to_num(w), np.nan_to_num(yagmur), np.nan_to_num(t)
+    ek = np.where(var, TAZE * w / (1 + np.exp((t - 1.02) / .44)), 0)
+    er = np.where(var, erit * np.clip(t, 0, None) + yg * yagmur, 0)
+    kar = w >= ESIK
     d, out = np.zeros(len(w)), np.zeros(w.shape)
     for i in range(w.shape[1]):
-        d = d + ek[:, i] if i <= b else np.clip(d * (1 - OTURMA) - ERIME * np.clip(np.nan_to_num(t[:, i], nan=9.0), 0, None) - YAGMUR * yagmur[:, i], 0, None)
+        d = np.where(kar[:, i], d + ek[:, i], np.clip(d * (1 - otur * var[:, i]) - er[:, i], 0, None))
         out[:, i] = d
     return out
 
@@ -150,52 +178,81 @@ def olaylar(var: np.ndarray) -> list[tuple[int, int]]:
     return [tuple(x) for x in L]
 
 
-def gerekli(ilceler: dict[str, dict]) -> bool:
-    """İlçe noktalarının saatlik tahmininde kar ihtimali var mı?"""
-    return any(r["sf"][:1] in ("k", "s") or (r.get("pk") or 0) >= OLASI for x in ilceler.values() for r in x["rows"])
+def gerekli(models: dict) -> bool:
+    """Kaba eleme: son beş günde ya da önümüzdeki saatlerde kar olabilecek kadar soğukta yağış var mı? (yüksek hücreler noktadan 3° soğuk olabilir)"""
+    return any((h.get("mm") or 0) >= .05 and h.get("t") is not None and h["t"] <= 5 for v in models.values() for r in v.values() for h in r.values())
+
+
+def _yukseklik(yer: np.ndarray, a: np.ndarray, h: np.ndarray) -> dict:
+    """İlçenin alçak ve yüksek üçte birindeki kar; arada 100 m yoksa ayrım yapılmaz. a: hücrelerin ilçedeki payı"""
+    j = np.flatnonzero(a > 0)
+    j = j[np.argsort(h[j])]
+    p = np.cumsum(a[j]) / a[j].sum()
+    A, U = j[p <= max(1 / 3, p[0])], j[p > 2 / 3]
+    ort = lambda x, q: float(np.average(x[q], weights=a[q]))
+    if ort(h, U) - ort(h, A) < 100:
+        return {}
+    return {"alt": round(ort(yer, A), 1), "ust": round(ort(yer, U), 1), "mt": [round(ort(h, A), -1), round(ort(h, U), -1)]}
 
 
 def build(models: dict, yuksek: dict, sst: float, now: datetime, ufuk: int = 96) -> dict:
-    """Haritanın belgesi. Kar yoksa {"var": False}."""
+    """Haritanın belgesi. Yağan, gelen ya da yerde duran kar yoksa {"var": False}."""
     h0 = now.replace(minute=0, second=0, microsecond=0)
-    T = sorted({t for v in models.values() for r in v.values() for t in r if h0 - timedelta(hours=47) <= t <= h0 + timedelta(hours=ufuk)})
+    T = sorted({t for v in models.values() for r in v.values() for t in r if h0 - timedelta(hours=GERI) <= t <= h0 + timedelta(hours=ufuk)})
     if len(T) < 12:
         raise ValueError("kar haritası için saatlik alan yok")
     H = [T[0] + timedelta(hours=i) for i in range(int((T[-1] - T[0]).total_seconds() // 3600))]
-    saat = np.array([(t - h0).total_seconds() / 3600 for t in H])
     F = alanlar(models, yuksek, H, sst)
     if not F:
         raise ValueError("kar haritası için yeterli nokta yok")
     z = izgara()
-    ic = z["A"].sum(0) > 0
+    pay = z["A"].sum(0) / z["A"].sum()                            # hücrenin il yüzölçümündeki payı
+    saat = np.array([(t - h0).total_seconds() / 3600 for t in H])
     w, yag, t, pk = kar_suyu(list(F.values()), saat)
-    var = (w[ic] >= ESIK).mean(0) >= .02                          # ilin en az %2'sinde kar
-    L = [o for o in olaylar(var) if saat[o[1]] >= -SONRA]
+    dolu = pay @ (np.isfinite(w) & np.isfinite(t)) >= .9          # saatin verisi ilin en az %90'ında var
+    if not dolu.any():
+        raise ValueError("kar haritası için saatlik alan eksik")
+    n = int(np.flatnonzero(dolu)[-1]) + 1                         # sondaki boş saatler "kar yok" sayılmaz, hiç gösterilmez
+    H, saat, w, yag, t, pk, dolu = H[:n], saat[:n], w[:, :n], yag[:, :n], t[:, :n], pk[:, :n], dolu[:n]
+    if saat[-1] < 0:
+        raise ValueError("kar haritası için ileri saatlerin verisi yok")
+    yer = ortu(w, yag, t)
+    simdi = int(np.flatnonzero(saat <= 0)[-1]) if saat[0] <= 0 else 0
+    yerde = pay @ (yer[:, simdi] >= 1) >= .01
+    L = [o for o in olaylar(pay @ (np.nan_to_num(w) >= ESIK) >= .01) if saat[o[1]] >= -SONRA or yerde]
     if not L:
         return {"var": False}
     n = next((i for i, o in enumerate(L) if saat[o[1]] >= 0), len(L) - 1)            # süren ya da gelen kar; yoksa yeni biten
     a, b = L[n]
-    son = min(len(H) - 1, b + SONRA)
-    icinde = (np.arange(len(H)) >= a) & (np.arange(len(H)) <= b)                     # yalnız bu olayın karı
-    w0 = np.where(icinde, w, 0.0)
-    yer = ortu(w0, yag, t, b)
-    taze = TAZE * np.cumsum(w0, 1)
-    adim = 3 if son - a <= 96 else 6
-    S = sorted({min(i, son) for i in range(a + adim - 1, son + adim, adim)})
+    son = min(len(H) - 1, max(b, simdi) + SONRA)
     ort = lambda x: (z["A"] @ x) / z["A"].sum(1, keepdims=True)
-    Y, C, SU = ort(yer), ort(taze), ort(w0)
-    M = [ort(ortu(np.where(icinde, x[0], 0.0), x[1], x[2], b)).max(1) for x in (kar_suyu([f], saat) for f in F.values())]
-    ilce, PK = {}, ort(pk)
+    w0 = np.where((np.arange(len(H)) >= a) & (np.arange(len(H)) <= b), np.nan_to_num(w), 0.0)      # "yağan" yalnız bu olayın karıdır
+    taze = TAZE * np.cumsum(w0, 1)
+    Y, C, SU, PK = ort(yer), ort(taze), ort(w0), ort(np.nan_to_num(pk))
+    once = a > 0 and float(Y[:, a - 1].max()) >= .5               # bu olay başlarken yerde eski kar vardı
+    kal = ortu(np.where(np.isfinite(w), w0, np.nan), yag, t) if once else yer         # yalnız yeni karın yerde kalan kısmı (tutma payı bundan)
+    K = ort(kal)
+    bas0 = min(a, simdi) if once else a
+    adim = 3 if son - bas0 <= 96 else 6
+    S = sorted({min(i, son) for i in range(bas0 + adim - 1, son + adim, adim)})
+    M, yarim = {}, []
+    for m, f in F.items():                                        # her model kendi başına, kendi saatlerinde
+        x = kar_suyu([{k: v[:, :len(H)] for k, v in f.items()}], saat)
+        if (pay @ np.isfinite(x[0][:, a:b + 1])).mean() < .8:
+            yarim.append(m)
+        else:
+            M[m] = ort(ortu(*x[:3]))[:, max(0, a - ARA):son + 1].max(1)
+    ilce = {}
     for i, ad in enumerate(z["ad"]):
-        hc = z["A"][i] > 0
-        ep = int(Y[i].argmax())
+        ep = a + int(Y[i, a:son + 1].argmax())
         ku = np.flatnonzero(SU[i] >= ESIK)
         biter = next((j for j in range(ep, len(H)) if Y[i, j] < 1), None) if Y[i, ep] >= 1 else None
-        ilce[ad] = {"y": [round(float(Y[i, s]), 1) for s in S], "t": [round(float(C[i, s]), 1) for s in S], "f": round(float(C[i, b]), 1), "mx": round(float(Y[i, ep]), 1), "en": (H[ep] + timedelta(hours=1)).isoformat(),
-                    "alt": round(float(np.quantile(yer[hc][:, ep], .1)), 1), "ust": round(float(np.quantile(yer[hc][:, ep], .9)), 1), "ar": aralik(float(Y[i, ep])),
-                    "mod": [round(float(f(Y[i, ep], *(m[i] for m in M))), 1) for f in (min, max)], "p": round(float(PK[i, a:b + 1].max()), 2),
+        sat = lambda x: [round(float(x[i, s]), 1) for s in S]
+        ilce[ad] = {"y": sat(Y), "t": sat(C), "f": round(float(C[i, b]), 1), "mx": round(float(Y[i, ep]), 1), "en": (H[ep] + timedelta(hours=1)).isoformat(),
+                    "ar": aralik(float(Y[i, ep])), "mod": {m: round(float(v[i]), 1) for m, v in M.items()}, "p": round(float(PK[i, a:b + 1].max()), 2),
                     "bas": H[ku[0]].isoformat() if len(ku) else None, "son": (H[ku[-1]] + timedelta(hours=1)).isoformat() if len(ku) else None,
-                    "git": (H[biter] + timedelta(hours=1)).isoformat() if biter is not None else None}
+                    "git": (H[biter] + timedelta(hours=1)).isoformat() if biter is not None else None,
+                    **({"k": sat(K), "eski": round(float(Y[i, a - 1]), 1)} if once else {}), **_yukseklik(yer[:, ep], z["A"][i], z["h"])}
     en = max(ilce, key=lambda k: ilce[k]["mx"])
     x, bas, bit = ilce[en], H[a], H[b] + timedelta(hours=1)
     acik = saat[b] >= saat[-1] - 3                                # tahminin sonunda hâlâ kar var: bitişi bilinmiyor
@@ -208,11 +265,16 @@ def build(models: dict, yuksek: dict, sst: float, now: datetime, ufuk: int = 96)
     bs += f". Yerde en çok {en} tarafında birikir: {x['mx']:.0f} cm civarı, {x['ar'][0]}–{x['ar'][1]} cm olabilir." if x["mx"] >= 1 else ". Yerde tutacak miktar görünmüyor."
     if acik:
         bs += " Karın sonu bu tahminde görünmüyor, miktar artabilir."
-    return {"var": True, "baslik": bs, "bas": bas.isoformat(), "son": bit.isoformat(), "acik": bool(acik), "an": [(H[s] + timedelta(hours=1)).isoformat() for s in S],
-            "taze": [kodla(taze[:, s]) for s in S], "yer": [kodla(yer[:, s]) for s in S], "ilce": ilce, "enc": en, "model": list(F),
-            "once": n > 0, "sonra": H[L[n + 1][0]].isoformat() if len(L) > n + 1 else None}
+    return {"var": True, "baslik": bs, "bas": bas.isoformat(), "son": bit.isoformat(), "acik": bool(acik), "adim": adim, "an": [(H[s] + timedelta(hours=1)).isoformat() for s in S],
+            "taze": [kodla(taze[:, s]) for s in S], "yer": [kodla(yer[:, s]) for s in S], **({"kal": [kodla(kal[:, s]) for s in S]} if once else {}),
+            "ilce": ilce, "enc": en, "model": list(M), "yarim": yarim, "bos": int((~dolu[a:son + 1]).sum()), "once": bool(once),
+            "sonra": H[L[n + 1][0]].isoformat() if len(L) > n + 1 else None}
 
 
-def ozet(k: dict, t: str) -> dict:
-    """Güncellemeden güncellemeye kıyas için saklanan kısa kayıt"""
-    return {"t": t, "bas": k["bas"], "son": k["son"], "i": {ad: [x["mx"], x["f"]] for ad, x in k["ilce"].items()}}
+def ozet(k: dict | None, t: str) -> dict:
+    """Her güncellemede saklanan kısa kayıt. durum: "kar", "yok" (hesap çalıştı, kar yok) ya da "hata" (hesap yapılamadı; kar yok demek değildir)"""
+    if not k:
+        return {"t": t, "durum": "hata"}
+    if not k["var"]:
+        return {"t": t, "durum": "yok"}
+    return {"t": t, "durum": "kar", "bas": k["bas"], "son": k["son"], "model": k["model"], "i": {ad: [x["mx"], x["f"]] for ad, x in k["ilce"].items()}}

@@ -137,23 +137,21 @@ def _radar_docs(errors: list[str]) -> dict[str, dict]:
                               "sources": sorted({m for v in models.values() for m in v}), "districts": out}
             kucult(docs["hourly"])
             docs["hourly"]["yaklasan"] = yaklasan.build(out, main, sst, now)          # özet, gösterilen saatlerle aynı süreyi anlatsın
-            if x := net.guvenli("Kar haritası", errors, lambda: _kar_harita(models, out, sst, now)):
-                docs |= x
-                if x["karharita"]["var"]:
-                    docs["hourly"]["yaklasan"]["baslik"] = x["karharita"]["baslik"]      # iki yerde iki ayrı sayı söylenmesin
+            k = net.guvenli("Kar haritası", errors, lambda: _kar_harita(models, sst, now, errors))
+            if k:                                              # hesap yapılamadıysa uygulamada önceki harita kalır, kayda "hata" yazılır
+                docs["karharita"] = {"generated": _iso(now), **k}
+            docs["kar_guncel"] = kar_harita.ozet(k, _iso(now))
     return docs
 
 
-def _kar_harita(models: dict, ilceler: dict, sst: float, now: datetime) -> dict[str, dict]:
-    """Kar ihtimali varsa harita ve güncelleme kaydı; yoksa yalnız "kar yok" belgesi (ek noktalar indirilmez)."""
-    k = {"var": False}
-    if kar_harita.gerekli(ilceler):
-        ek = src.open_meteo(kar_harita.EK)
+def _kar_harita(models: dict, sst: float, now: datetime, errors: list[str]) -> dict:
+    """Önce ilçe noktalarıyla bakılır; yağan, gelen ya da yerde duran kar varsa ek noktalar da indirilip harita sıklaştırılır."""
+    if not kar_harita.gerekli(models):
+        return {"var": False}
+    k = kar_harita.build(models, src.YUKSEK, sst, now)
+    if k["var"] and (ek := net.guvenli("Kar haritasının ek noktaları", errors, lambda: src.open_meteo(kar_harita.EK), {})):
         k = kar_harita.build(models | ek, src.YUKSEK, sst, now)
-    out = {"karharita": {"generated": _iso(now), **k}}
-    if k["var"]:
-        out["kar_guncel"] = kar_harita.ozet(k, _iso(now))
-    return out
+    return k
 
 
 def kucult(h: dict) -> None:
@@ -227,6 +225,10 @@ def takip(har: dict | None, weeks: list[dict], gecmis: list[dict], kar: dict | N
     S = eski
     for x in pen:
         S = sistem_takip.guncelle(S, date.fromisoformat(x["kosu"]), [w | {"c": date.fromisoformat(w["c"])} for w in x["P"]])
+    bilinen = {o["id"] for o in (eski or {}).get("olay", [])}
+    for o in S["olay"]:                                        # koşunun tarihi ile uygulamanın onu ilk gördüğü gün ayrı şeydir
+        if o["id"] not in bilinen:
+            o["gor"] = str(bugun)
     S = sistem_takip.sonucla(S, kar or {})
     return S, sistem_takip.belge(S, weeks, bugun, mjo)
 
@@ -332,7 +334,7 @@ def build(part: str, out: str, history: str | None = None, arsivle: bool = True)
     if history and not partial and "history" in docs:
         h = docs["history"][1]
         note = karne.alert(h, gecmis)
-        if not note and "snow" in docs and (note := hareket.haber(docs["snow"][1].get("hareket"), gecmis, karne.read_sessiz(history))):
+        if not note and "snow" in docs and (note := hareket.haber(docs["snow"][1].get("hareket"), gecmis, karne.read_sessiz(history), h.get("takip"))):
             for w in docs["snow"][1]["hareket"]["haftalar"]:
                 if w.pop("haber", None):
                     h["hareket"][w["start"]].append(1)                # bu hafta için bir daha haber verilmesin
