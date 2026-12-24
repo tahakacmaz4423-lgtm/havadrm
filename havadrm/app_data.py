@@ -182,7 +182,7 @@ def kar_belgesi(rep: dict) -> dict[str, dict]:
            "signals": [{k: s.get(k) for k in ("key", "title", "value", "status", "text")} for s in rep["signals"]],
            "events": rep["outbreak"]["events"], "sst": rep["sst"], "errors": rep["errors"], "method": rep["method"],
            "points": rep["points"], "karar": rep.get("karar"), "gunluk": rep.get("gunluk") or [], "weeks": rep["weeks"], "lagged": rep["lagged"],
-           "hareket": rep.get("hareket"), "yollar": rep.get("yollar")}
+           "hareket": rep.get("hareket"), "yollar": rep.get("yollar"), "mjo": rep.get("mjo")}
     today = today_local().isoformat()
     hist = {"date": today, "generated": rep["generated"], "verdict": com.get("verdict"),
             "aday": {k: (com.get("aday") or {}).get(k) for k in ("start", "end", "peak", "p", "base", "hafta")},
@@ -202,7 +202,7 @@ def kar_belgesi(rep: dict) -> dict[str, dict]:
     return {"snow": doc, "history": hist}
 
 
-def takip(har: dict | None, weeks: list[dict], gecmis: list[dict], kar: dict | None, bugun: date) -> tuple[dict, dict] | None:
+def takip(har: dict | None, weeks: list[dict], gecmis: list[dict], kar: dict | None, bugun: date, mjo: dict | None = None) -> tuple[dict, dict] | None:
     """(kayıt, belge): son kayıt yeni koşularla ilerletilir. Kayıt yoksa elde olan üç koşuyla baştan kurulur."""
     pen = (har or {}).pop("pen", None)
     eski = next((h["takip"] for h in sorted(gecmis, key=lambda h: h.get("generated") or h.get("date", ""), reverse=True) if h.get("takip")), None)
@@ -212,7 +212,7 @@ def takip(har: dict | None, weeks: list[dict], gecmis: list[dict], kar: dict | N
     for x in pen:
         S = sistem_takip.guncelle(S, date.fromisoformat(x["kosu"]), [w | {"c": date.fromisoformat(w["c"])} for w in x["P"]])
     S = sistem_takip.sonucla(S, kar or {})
-    return S, sistem_takip.belge(S, weeks, bugun)
+    return S, sistem_takip.belge(S, weeks, bugun, mjo)
 
 
 def snow_docs(errors: list[str], gecmis: list[dict] = ()) -> dict[str, dict]:
@@ -247,7 +247,7 @@ def snow_docs(errors: list[str], gecmis: list[dict] = ()) -> dict[str, dict]:
     if a := net.guvenli("Haftalık anomali haritası", errors, lambda: anomali.build(today_local())):
         out["anomali"] = a
     net.guvenli("Diyagram", errors, diy)
-    if t := net.guvenli("Sistem takibi", errors, lambda: takip(out["snow"]["hareket"], rep["weeks"], gecmis, (out.get("gozlem") or {}).get("days"), today_local())):
+    if t := net.guvenli("Sistem takibi", errors, lambda: takip(out["snow"]["hareket"], rep["weeks"], gecmis, (out.get("gozlem") or {}).get("days"), today_local(), rep.get("mjo"))):
         hist["takip"], out["snow"]["takip"] = t
     out["snow"]["gozum"] = z = net.guvenli("Gözüm bu haftada", errors, lambda: gozum.build(out["snow"], gecmis), None)
     if z:

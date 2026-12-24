@@ -5,7 +5,7 @@ import logging
 import math
 from datetime import date, timedelta
 
-from .analysis import blocking, candidate, commentary, explain, gunluk, hareket, lagged, outbreak, polar, senaryo, snow, systems, yollar
+from .analysis import blocking, candidate, commentary, explain, gunluk, hareket, lagged, mjo_uyari, outbreak, polar, senaryo, snow, systems, yollar
 from .analysis.climatology import Climatology, load_era5_snow
 from .analysis.regime import RegimeModel
 from . import net
@@ -224,6 +224,9 @@ def build_report() -> dict:
     hareket.basliga(rep["karar"], rep["hareket"])
     rep["gunluk"] = _safe(lambda: gunluk.build(uye_gun, today, {date.fromisoformat(d["date"]): d["p"] for d in rep["days"]}, AVRUPA),
                           "Gün gün tahmin", errors, [])
+    rep["mjo"] = _safe(lambda: mjo_uyari.build(rmm, today), "MJO uyarısı", errors)
+    for w in (rep["hareket"] or {}).get("haftalar", []):
+        w["mjo"] = ((rep["mjo"] or {}).get("gun") or {}).get((date.fromisoformat(w["start"]) + timedelta(days=3)).isoformat())
     rep["yollar"] = _safe(lambda: yollar.build([ECMWF, AIFS, GEFS]), "Soğuğun yolu", errors)
     rep["commentary"] = commentary.build(rep)
     return rep

@@ -458,6 +458,7 @@ function hareketDetay(h) {
   const L = D.snow.commentary.haftalar || [], v = L.find((x) => x.start === w.start);
   d.innerHTML = `<h3>${esc(w.ad)}: ${esc(w.duzey)}</h3><p style="margin-top:6px">${esc(EMIN[w.guven])} Hareket puanı ${w.iz.map((x) => x[1]).join(" → ")} (en çok 16).</p>`
     + (w.isaret.length ? `<h4>Ne kıpırdıyor?</h4>` + w.isaret.map((i) => `<div class="et"><i class="${i.kar >= 1.5 ? "a" : "o"}">${i.kar >= 1.5 ? "+" : "·"}</i><span><b>${metin(i.ad)}${i.g > 1 ? ", belirgin" : ""}</b><br>${metin(buyuk(i.ne))}. Geçmişte böyle görününce ${pct(i.p)} kuruldu, olağanı ${pct(i.hep)}.${i.ec ? EC[i.ec] : ""}</span></div>`).join("") : `<h4>Ne kıpırdıyor?</h4><p>İzlediğim sekiz düzenin hiçbiri olağanından belirgin ayrılmıyor.</p>`)
+    + (w.mjo === "+" || w.mjo === "−" ? `<div class="et"><i class="${w.mjo === "+" ? "a" : "e"}">${w.mjo}</i><span><b>${w.mjo === "+" ? "MJO biraz lehte" : "MJO fren yapıyor"}</b><br>${w.mjo === "+" ? "Böyle haftalarda Türkiye'ye yağışlı sistem normalden biraz sık geldi; etki küçük ve kesin değil." : "Böyle haftalarda Türkiye'ye yağışlı sistem normalden belirgin seyrek geldi."}</span></div>` : "")
     + `<h4>Kar için ne demek?</h4><p>${metin(w.kar.t)}</p>` + (v ? `<details class="cok" open><summary><span>Haftanın bütün ayrıntıları</span><span></span></summary><div id="hanaliz"></div></details>` : "");
   if (v) haftaAnaliz(L);
 }
@@ -729,15 +730,22 @@ function sistemler() {
   const bugun = gunNo(isoGun(new Date())), kisa = (iso) => tarih(iso, { day: "numeric", month: "short" });
   const kart = (x) => { const n = gunNo(x.start) - bugun; return `<div class="sis"><div class="ust2"><h3>${esc(x.ad)}</h3><span class="etk ${x.zayif ? "" : ASAMA[x.asama]}">${esc(x.zayif ? "Zayıflıyor" : buyuk(x.asama))}</span></div><p class="soft small">${n > 0 ? `${n} gün kaldı` : "içindeyiz"}${x.kayma ? `, ${esc(x.kayma)}` : ""}</p>`
     + `<div class="koc num" role="img" aria-label="Hareket puanı ${esc(x.iz.map((i) => `${kisa(i[0])}: ${i[1]}`).join(", "))}">${x.iz.slice(-6).map((i) => `<span><b>${i[1]}</b><i style="height:${4 + 3.5 * i[1]}px"></i>${esc(kisa(i[0]))}</span>`).join("")}</div><p>${metin(x.gidis)}</p>`
-    + `<dl><dt>Görünen</dt><dd>${x.isaret.length ? metin(x.isaret.join(", ")) : "Artık belirgin işaret yok"}</dd><dt>Avrupa</dt><dd>${metin(x.avrupa.t)}</dd><dt>Risk</dt><dd>${metin(x.risk)}</dd><dt>Sırada</dt><dd>${metin(x.sirada)}</dd><dt>Geçmiş</dt><dd>${esc(x.ilk)}</dd></dl>${n > 7 ? sus(x) : ""}</div>`; };
+    + `<dl><dt>Görünen</dt><dd>${x.isaret.length ? metin(x.isaret.join(", ")) : "Artık belirgin işaret yok"}</dd><dt>Avrupa</dt><dd>${metin(x.avrupa.t)}</dd>${x.mjo ? `<dt>MJO</dt><dd>${esc(x.mjo)}</dd>` : ""}<dt>Risk</dt><dd>${metin(x.risk)}</dd><dt>Sırada</dt><dd>${metin(x.sirada)}</dd><dt>Geçmiş</dt><dd>${esc(x.ilk)}</dd></dl>${n > 7 ? sus(x) : ""}</div>`; };
   const one = t.acik.filter((x) => x.asama !== "tarama").slice(0, 2), oteki = t.acik.filter((x) => !one.includes(x));
   e.innerHTML = `<h2 style="margin-top:26px">İzlediğim sistemler</h2><p class="hukm">${esc(t.ozet.b)}</p>${one.length ? "" : `<p style="margin-bottom:14px">${esc(t.ozet.t)}</p>`}` + one.map(kart).join("")
     + (oteki.length ? `<details class="cok"><summary><span>Uzakta kaydını tuttuklarım</span><span class="soft small">${oteki.length}</span></summary>${oteki.map(kart).join("")}</details>` : "")
     + (t.biten.length ? `<details class="cok"><summary><span>Biten takipler</span><span class="soft small">${t.biten.length}</span></summary>${t.biten.map((x) => `<div class="dn"><b>${esc(x.ad)}</b><p>Puanı ${esc(x.iz.map((i) => i[1]).join(" → "))}. ${esc(x.ilk)} ${esc(x.son)}</p></div>`).join("")}</details>` : "")
     + `<p class="soft small" style="margin-top:12px">Son koşu ${esc(tarih(t.kosu))}. Puan 16 üzerinden hareketi ölçer, kar olasılığı değildir. 2000–2019'da 15–21 gün kala görünen işaretlerin yarısı bir hafta sonra kaybolmuştu; erken işaret kar sözü değildir.</p>`;
 }
+// MJO: 2–3 hafta sonrası için fren ya da destek
+function mjo() {
+  const m = D.snow.mjo, e = $("mjo"); if (!m) { e.innerHTML = ""; return; }
+  e.innerHTML = `<h2 style="margin-top:30px">MJO önden ne diyor?</h2><p class="hukm">${esc(m.b)}</p><p>${metin(m.t)}</p>`
+    + m.donem.map((x) => `<div class="et" style="margin-top:12px"><i class="${x.d === "+" ? "a" : "e"}">${x.d}</i><span><b>${esc(x.ad)}</b><br>${metin(x.t)}</span></div>`).join("")
+    + `<p class="soft small" style="margin-top:10px">${metin(m.simdi)} 36 kışta ölçüldü. Yağışlı sistemi anlatır, karı değil; kar yüzdesine ve hareket puanına katılmaz.</p>`;
+}
 function takip() {
-  sistemler(); yollar();
+  sistemler(); mjo(); yollar();
   const w = D.snow.watch, o = w.steps.find((x) => x.key === w.focus);
   $("tbas").textContent = o ? `Şu an izle: ${o.name}` : w.text;
   $("tbas2").textContent = w.ozet || (o ? `Şu an ${kucuk(o.now)}. Beklenen: ${kucuk(o.need)}.` : "");

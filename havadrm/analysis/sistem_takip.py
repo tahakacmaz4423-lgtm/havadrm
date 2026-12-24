@@ -13,7 +13,7 @@ from datetime import date, timedelta
 
 import numpy as np
 
-from . import hareket
+from . import hareket, mjo_uyari
 from .commentary import _aralik, _tarih
 
 ESIK = 4                           # aday olma puanı (16 üzerinden)
@@ -177,7 +177,7 @@ def _sirada(c: date, bugun: date) -> str:
 ASAMA = ((14, "yakın takip"), (21, "izleme"), (99, "tarama"))
 
 
-def belge(S: dict, ec: list[dict], bugun: date) -> dict:
+def belge(S: dict, ec: list[dict], bugun: date, mjo: dict | None = None) -> dict:
     """{kosu, acik: [...], biten: [...], ozet}. acik: önce yakın aşama, sonra puan."""
     acik, biten = [], []
     for o in S["olay"]:
@@ -189,7 +189,7 @@ def belge(S: dict, ec: list[dict], bugun: date) -> dict:
         if o["durum"] == "açık" and c > bugun:
             lead = (c - bugun).days
             x |= {"asama": next(a for n, a in ASAMA if lead <= n), "gidis": _gidis(o), "isaret": [hareket.AD[k][0] for k in sorted(o["p"], key=lambda k: -o["p"][k])],
-                  "avrupa": _avrupa(o, ec, lead), "risk": _risk(o["p"]), "sirada": _sirada(c, bugun), "zayif": o["kacan"] > 0}
+                  "avrupa": _avrupa(o, ec, lead), "risk": _risk(o["p"]), "sirada": _sirada(c, bugun), "mjo": mjo_uyari.kisa(mjo, c), "zayif": o["kacan"] > 0}
             acik.append(x)
         else:
             x["son"] = {"kapandı": f"Kapandı: iki koşuda da puanı 4'ün altında kaldı (en son {iz[-1][1]}).", "yaklaştı": "Yaklaştı: artık 15 günlük tahminin içinde."}.get(o["durum"], "Dönemi geçti.")
