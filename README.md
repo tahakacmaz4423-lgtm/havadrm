@@ -89,7 +89,17 @@ sıcaklığının 1991–2020 normalinden sapmasını 2,5° ızgarada (90° K �
 - **Tahmin:** kar raporunun zaten indirdiği ECMWF (50 üye, tam kapsadığı ilk haftalar) ve GEFS (31 üye, 35 gün) alanları; ek indirme yoktur. ECMWF üyeleri bitince yer basıncına ECMWF 46 günlük tahmini de yarı ağırlıkla katılır.
 - **Normal:** `havadrm/data/iklim.npz` (NCEP/NCAR günlük normalleri, 3 harmonik). Modellerin NCEP'ten kendi seviye farkı 2025–26 kışının analizlerinden ölçülüp çıkarılır. `python araclar/iklim_uret.py` yeniden üretir.
 - **Yorum:** her bölge göstergesinde, haftalık doğal oynamanın yarısını aşan üyelerin payı ölçülür (rastgele haftada yaklaşık %31). %45 ve üstü eğilim, %60 ve üstü belirgin sayılır. İstanbul satırı, üyelerin oluk/sırt ve soğuk/ılık durumunun 1991–2020'deki karlı hafta oranına dayanır.
-- **Uzak hafta:** ortası 11 günden uzak haftalarda (`KAR_VADESI`, `ANOMALI.erken`) dört harita da **aynı ölçütle** boyanır (`analysis/egilim.py`): bir yerde haftalık sapması doğal oynamanın 0,75 katını geçen üyelerin payı, modelin kendi eski tahminlerindeki olağan payının 1,3 katını aşıyor mu? En az 5 üye gerekir ve öteki yandan %15 çok olmalıdır; iki yan başa başsa boyanmaz. Payda, o alanı veren modellerindir; iki model eşit ağırlık alır. 30–80. enlemlerin dışı "hesap dışı" diye taralıdır. Bu yüzden *Normalden farkı*ndaki mavi ile *Soğuğun yönü*ndeki mavi aynı yerdir. Hüküm tektir: sırt/oluk ve basınç kartları, bizim bölgenin sıcaklık hükmüyle ters düşerse "Belirsiz" yazar; 24. günden sonra hepsi "Belirsiz"dir. Kart bölgenin bütününe, harita noktaya bakar; İstanbul'un boyası bölgeninkinden farklıysa kart "Sırtın kenarındayız" gibi bunu söyler. Hava yolu, basınç merkezi, derece ve −8° uzaklığı çizilmez. Boyalı yer ne kadar tuttu (`araclar/egilim_olcum.py`, 66 GEFS tahmini × 31 üye, ekrandaki kuralla, kış dışarıda; olağanın katı. Her haftadan dört gün örneklendi; altı kış var, 66 bağımsız olay yok):
+- **Uzak hafta:** ortası 11 günden uzak haftalarda (`KAR_VADESI`, `ANOMALI.erken`) dört harita da **aynı ölçütle** boyanır (`analysis/egilim.py`): bir yerde haftalık sapması doğal oynamanın 0,75 katını geçen üyelerin payı, modelin kendi eski tahminlerindeki olağan payının 1,3 katını aşıyor mu? En az 5 üye gerekir ve öteki yandan %15 çok olmalıdır; iki yan başa başsa boyanmaz. Payda, o alanı veren modellerindir; iki model eşit ağırlık alır. 30–80. enlemlerin dışı "hesap dışı" diye taralıdır. Hüküm tektir: sırt/oluk ve basınç kartları, bizim bölgenin sıcaklık hükmüyle ters düşerse "Belirsiz" yazar; 24. günden sonra hepsi "Belirsiz"dir. Kart bölgenin bütününe, harita noktaya bakar; İstanbul'un boyası bölgeninkinden farklıysa kart "Sırtın kenarındayız" gibi bunu söyler. Hava yolu, basınç merkezi, derece ve −8° uzaklığı çizilmez. Boyalı yer ne kadar tuttu (`araclar/egilim_olcum.py`, 66 GEFS tahmini × 31 üye, ekrandaki kuralla, kış dışarıda; olağanın katı. Her haftadan dört gün örneklendi; altı kış var, 66 bağımsız olay yok):
+
+  **Kar soğuğu haritası ayrıdır** (`anomali.kar_sogugu`): haftanın en soğuk gününde 1500 metrede −8° ve altını gören üyelerin payı boyanır; düz çizgi payın yarıyı geçtiği yer, kesikli çizgi aynı sınırın yılın o haftasındaki olağan yeridir. GEFS'in uzak vadedeki soğuk kayması (Avrupa'da ortalama −1,8°) çıkarılır. Ölçüm `araclar/eksi8_olcum.py`: 2020–2025'in 66 tahmini, 31 üye, gerçek ERA5, kayma o kış dışarıda bırakılarak:
+
+  | Gün | %10–25 denen yerde oldu | %25–50 | %50–75 | %75+ | Olağana göre Brier becerisi | Sınırın kaydığı yön |
+  |---|---|---|---|---|---|---|
+  | 11–17 | %14 | %35 | %66 | %93 | +0,08 | %70 |
+  | 18–24 | %15 | %35 | %65 | %90 | −0,04 | %59 |
+  | 25–31 | %15 | %37 | %64 | %88 | −0,04 | %54 |
+
+  Paylar güvenilir, ama 18. günden sonra sınırın yeri olağandan daha iyi bilinmiyor; kart bunu yazar.
 
   | Gün | Soğuk / ılık | Oluk / sırt | Alçak / yüksek |
   |---|---|---|---|
@@ -191,7 +201,7 @@ python -m pytest -q
 
 Ani stratosferik ısınma (SSW): 10 hPa'da 60°K kuşak ortalama batı rüzgarının kasım–martta ters dönmesi (Charlton ve Polvani 2007; olaylar arası en az 20 gün). `analysis/ssw.py` dört soruyu cevaplar:
 
-1. **Oldu mu?** GFS analizinin rüzgarı mevsim başından izlenir. Olaydan sonra rüzgar bir hafta boyunca normalin üstünde kaldıysa o olay kapanmış sayılır (bu bir karar kuralıdır, ayrıca sınanmadı).
+1. **Oldu mu?** GFS analizinin rüzgarı mevsim başından izlenir. Olaydan sonra rüzgar bir hafta boyunca normalin üstünde kaldıysa o olay kapanmış sayılır: 40 günde toparlanan 20 olayın 30–60. günleri olağandan ayırt edilmedi.
 2. **Olacak mı?** GEFS'in 31 üyesinin 35 günlük 10 hPa rüzgarı. Üye payı doğrudan yazılmaz; `araclar/ssw_tahmin.py` ile 2000–2019'un 370 eski tahmininden 312 uygun olanında o pay görüldüğünde kaç kez gerçekten döndüğü yazılır:
 
    | Pencere | Olağanı | Hiçbir üye | %20'den az | %20–80 | %80 ve üstü | Brier becerisi |
@@ -204,6 +214,7 @@ Ani stratosferik ısınma (SSW): 10 hPa'da 60°K kuşak ortalama batı rüzgarı
 3. **Aşağı iniyor mu?** 150 hPa'da 60°K kuzeyinin ortalama yüksekliği, olaydan sonraki 3–12. günlerde normalin en az 0,5 sd üstündeyse "indi" denir.
 4. **İstanbul için ne demek?** `araclar/ssw_olcum.py`: ERA5, 68 kış, 47 SSW. Rastlantı aralığı başka kışların aynı günleriyle kuruldu.
    - 10–29. günlerde İstanbul ortalama 0,9° daha ılık (p = 0,01; 1959–1990'da +0,5°, 1991–2026'da +1,3°). Karlı gün sayısında ayırt edilebilir bir değişiklik yok. Sonraki dönemlerin farkları rastlantıdan ayrılmıyor.
+   - Etki takvimi (`takvim`): belirgin soğuk günler 10–29. günlerde %18 (olağanı %24, p = 0,03; iki yarıda da az). 45–60. günlerde en az bir karlı gün %39 (olağanı %26, p = 0,05), ama artışın çoğu 1990 öncesinden: %56'ya karşı %31, sonrasında %25'e karşı %22. Uygulama bunu "zayıf işaret" diye yazar. Beklenen SSW'nin günü, dönüş gören üyelerin ilk ters döndüğü günlerin ortancasıdır.
    - Belirleyen yüksek basıncın yeri (olaydan sonraki 5–45. günler, 7 günlük ortalama): yalnız İskandinavya'da ise haftaların %59'u belirgin soğuk (iki yarıda %61 ve %59), yalnız Grönland'da ise %5'i (%4 ve %6).
 
 SSW kar yüzdesine katılmaz. Söylenen ihtimaller `history` belgesinde saklanır; kış sonunda ölçülebilir. Yenilemek: `python -m araclar.ssw_indir`, `python -m araclar.ssw_olcum`, `python -m araclar.ssw_tahmin indir`, `python -m araclar.ssw_tahmin`.

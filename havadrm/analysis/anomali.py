@@ -16,6 +16,7 @@ from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
+from scipy.special import ndtr
 
 from ..config import MAIN_POINT, T850_COLD, now_local
 from ..net import FetchError
@@ -23,6 +24,8 @@ from . import akis, egilim, soguk_yon
 
 DATA = Path(__file__).resolve().parents[1] / "data" / "iklim.npz"
 SOGUK_GUN = DATA.with_name("soguk_gun.npz")           # haftanın en soğuk gününün olağanı (araclar/soguk_gun_uret.py)
+EKSI8 = Path(__file__).resolve().parents[1] / "data" / "eksi8.npz"
+YUMUSAK = 1.5                                                  # °C: az sayıda üyenin basamaklı payını yumuşatır
 FIELDS = ("z500", "msl", "t850")
 LATS = np.arange(90, -60.1, -2.5)
 LONS = np.arange(0, 360, 2.5)
@@ -398,6 +401,35 @@ def soguk_gun(an: dict, i: int, tam: int) -> dict | None:
             "gun": [n, tam], "alan": _ortanca(U), "normal": nrm}
 
 
+@lru_cache
+def _kayma() -> tuple[np.ndarray, np.ndarray]:
+    """GEFS'in uzak vadede en soğuk günü ne kadar soğuk gösterdiği: (vadeler, kayma [vade, harita ızgarası]); araclar/eksi8_olcum.py."""
+    with np.load(EKSI8) as z:
+        v, a = z["vade"].astype(float), z["kayma"] / 10
+    a = np.concatenate([a, a[..., :1]], axis=-1)
+    y, x = np.clip((80 - LATS) / 5, 0, 12), np.arange(0, 360, 2.5) / 10
+    j, i = np.minimum(y.astype(int), 11), x.astype(int)
+    f, g = (y - j)[:, None], (x - i)[None, :]
+    al = lambda q, k: a[:, q][..., k]
+    return v, (1 - f) * ((1 - g) * al(j, i) + g * al(j, i + 1)) + f * ((1 - g) * al(j + 1, i) + g * al(j + 1, i + 1))
+
+
+def kar_sogugu(an: dict, i: int, vade: float, nrm: np.ndarray) -> dict | None:
+    """Uzak hafta: haftanın en soğuk gününde −8°C ve altını gören üyelerin payı, 80–20K. 2020–2025'te söylenen pay kadar gerçekleşti."""
+    U = (an.get("tmin") or {}) and an["tmin"][i]
+    if not U:
+        return None
+    v, K = _kayma()
+    k = np.array([np.interp(vade, v, K[:, a, b]) for a, b in np.ndindex(*SHAPE)]).reshape(SHAPE)
+    p = np.mean([ndtr((T850_COLD - (a - (k if m == "gfs05" else 0))) / YUMUSAK).mean(axis=0) for m, a in U.items()], axis=0)
+    q = (LATS <= 80) & (LATS >= 20)
+    # −8 sınırının (üyelerin yarısı) Doğu Avrupa'da, 15–45D, olağan yerinden ne kadar kuzeyde olduğu
+    la = np.arange(35, 75.1, .25)
+    ilk = lambda x, e: np.array([(lambda w: w[0] if len(w) else 75.)(la[np.interp(la, LATS[::-1], x[::-1, j]) >= e]) for j in np.where((LONS >= 15) & (LONS <= 45))[0]])
+    kuzey = float(np.mean(ilk(p, .5) - ilk(-nrm, -T850_COLD)))
+    return {"d": _b64(np.rint(100 * p[q]).astype("uint8")), "ist": round(float(akis.at(p, MAIN_POINT.lat, MAIN_POINT.lon)), 3), "kuzey": round(kuzey * 111)}
+
+
 def istanbul850(an: dict, i: int, n: dict) -> dict:
     """İstanbul'da haftanın ortalama 850 hPa sıcaklığı: ortalama, normali ve üyelerin %80'inin aralığı."""
     nk = float(akis.at(n["t850"], MAIN_POINT.lat, MAIN_POINT.lon))
@@ -448,6 +480,8 @@ def document(an: dict, wk: list[tuple[date, date]], ec46: dict[int, np.ndarray],
             rec["eg"] = egilim.hafta(an, i, vade)
         if sg:
             rec["soguk"] = {k: sg[k] for k in ("p", "olagan", "uye", "gun")}
+            if rec["erken"] and (k8 := kar_sogugu(an, i, vade, sg["normal"])):
+                rec["kar8"], rec["soguk"]["p"] = k8, k8["ist"]          # kart, çubuk ve harita aynı payı söyler
             if not rec["erken"]:
                 v = np.clip(np.rint((sg["alan"] - sg["normal"]) / SCALE["tmin"]), -127, 127).astype("int8")
                 v[_const()["dag"]] = YOK

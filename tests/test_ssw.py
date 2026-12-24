@@ -47,7 +47,7 @@ def test_asamalar():
     x = b(_ruzgar(g12=-6, g11=-14, g10=-9), _uye(0))
     assert x["asama"] == "oldu" and x["olay"]["d"] == "2027-01-08" and x["olay"]["enaz"] == -14
     assert not x["ihtimal"]                                                     # yeni dönmüş vorteks için sınanmış oran yok
-    assert [p["simdi"] for p in x["olay"]["pencere"]] == [False, True, False, False]
+    assert [p["simdi"] for p in x["takvim"]["satir"]] == [False, True, False, False] and x["takvim"]["satir"][0]["gecti"]
     assert b(_ruzgar(), None)["asama"] == "eksik"
 
 
@@ -90,3 +90,13 @@ def test_kaynak_eksikse_yorum_surer(monkeypatch):
     assert x["asama"] == "eksik" and len(e) == 2 and x["seri"]["u"]
     with pytest.raises(net.FetchError):
         ssw.topla(BUGUN, [], None, None, e)
+
+
+def test_etki_takvimi_tarih_soyler():
+    """SSW bekleniyorsa etkinin tarihleri yazılır; beklenmiyorsa gün sayısı kalır, tarih uydurulmaz."""
+    x = ssw.build(BUGUN, _ruzgar(), _uye(.5, a=27), st.GUNLER)["takvim"]
+    assert x["d"] == "2027-02-16" and not x["kesin"]
+    assert [r["ad"] for r in x["satir"]] == ["16–25 Şubat", "26 Şubat – 17 Mart", "18 Mart – 1 Nisan", "2–17 Nisan"]
+    assert "26 Şubat – 17 Mart" in x["ozet"] and "2–17 Nisan" in x["ozet"] and "zayıf" in x["ozet"]
+    y = ssw.build(BUGUN, _ruzgar(), _uye(0), st.GUNLER)["takvim"]
+    assert y["d"] is None and y["satir"][1]["ad"] == "10–29. gün"

@@ -534,6 +534,7 @@ def test_kar_sogugu_haftanin_en_soguk_gunune_bakar():
     belge = anomali.document(an, wk, {}, today)["normal"]          # her haftanın en soğuk gün normali kendi gün sayısıyla gelir
     k, h = belge["kod"]["tmin"], [np.frombuffer(base64.b64decode(x), "int8").reshape(19, 72) for x in belge["hafta"]["tmin"]]
     assert len(h) == len(d) and abs(k[0] + k[1] * h[1][10, 6] - anomali.en_soguk([wk[1][0] + timedelta(days=q) for q in range(7)])[0][20, 12]) <= 0.26
+    assert all(("kar8" in w) == (w["erken"] and "soguk" in w) for w in d)
     assert "eg" not in d[0] and all(set(w["eg"]["biz"]) == {"biz_t", "biz_z", "avrupa"} for w in d if w["erken"])
     v = np.frombuffer(base64.b64decode(d[0]["alan"]["tmin"]["d"]), "int8").reshape(37, 144)[20, 12] * anomali.SCALE["tmin"]
     assert abs(n[20, 12] + v + 10) < 0.2                    # ortanca üye −10°
@@ -1047,3 +1048,17 @@ def test_diyagram_kar_yuzdesi_uyelerden_sayilir():
     r = [{"ad": "GFS", "uye": 4, **o}, {"ad": "GEM", "uye": 2, "karg": {"2027-01-05": [], "2027-01-06": [1]}}]
     assert diyagram.kar_cumlesi(r, date(2027, 1, 5)).endswith("6 Ocak: GFS %50, GEM %50.")
     assert "üye yok" in diyagram.kar_cumlesi([{"ad": "GFS", "uye": 4, "karg": {"2027-01-05": []}}], date(2027, 1, 5))
+
+
+def test_uzak_haftanin_eksi8_siniri_kendi_tahminidir():
+    """Uzak haftada çizilen −8 sınırı üyelerden gelir: soğuk üyelerle güneye, ılık üyelerle kuzeye gider; yılın olağanı değildir."""
+    import base64
+    from havadrm.analysis import anomali
+    g = [date(2027, 1, 18) + timedelta(days=k) for k in range(7)]
+    nrm, _ = anomali.en_soguk(g)
+    kay = {v: k for v, k in zip(*anomali._kayma())}[28.0]
+    yap = lambda fark, i=0: anomali.kar_sogugu({"tmin": [{"gfs05": np.repeat((nrm + kay + fark)[None], 31, axis=0)}]}, 0, 28, nrm)
+    s, o, i = yap(-6), yap(0), yap(6)
+    assert s["kuzey"] < -300 < 300 < i["kuzey"] and abs(o["kuzey"]) < 60        # kayma çıkınca olağan üyeler olağan sınırı verir
+    assert s["ist"] > o["ist"] > i["ist"] and len(base64.b64decode(s["d"])) == 25 * 144
+    assert anomali.kar_sogugu({"tmin": [None]}, 0, 28, nrm) is None
