@@ -61,33 +61,36 @@ def _match(a: np.ndarray, b: np.ndarray, cy: int, cx: int, half: int, reach: int
     return k[0] - reach, k[1] - reach, float(c[k])
 
 
+PENCERE, ADIM = 60, 60             # eşleme penceresinin yarısı ve aralığı, piksel (≈ km)
+KOMSU, KOPUK = 150, 30             # bu yakınlıktaki ölçümlerin ortancasından bu kadar (km/sa) sapan eşleşme hatalı sayılır
+YAYILIM = 60.0                     # hareketin çevreye yayıldığı uzaklık, piksel
+
+
 def motion(stack: np.ndarray, steer: tuple[float, float] | None = None) -> dict:
-    """Hareket alanı: u (doğu +), v (kuzey +), km/saat. stack: [kare, y, x] dBZ, 6 dakika arayla."""
+    """Hareket alanı: u (doğu +), v (kuzey +), km/saat. stack: [kare, y, x] dBZ, 6 dakika arayla.
+
+    Hatalı eşleşme komşularına bakılarak ayıklanır. Bütün haritanın ortancasına bakmak, büyük ve yavaş bir kütlenin yanındaki
+    hızlı bandı hata sayıp atıyordu (24 Aralık 2026: bant 80 km/sa giderken 25 km/sa taşındı, ucu bir saatte 49 km geride kaldı)."""
     f = [ndi.gaussian_filter(np.where(IN_RANGE, z, 0), 2.0) for z in stack]
     lag = 2
     reach = int(140 * (lag * STEP_MIN / 60) / KM_PER_PX)     # en çok 140 km/sa
-    pts, vec, wgt = [], [], []
-    for i in range(max(lag, len(f) - 5), len(f)):
-        for cy in range(60, SIZE, 100):
-            for cx in range(60, SIZE, 100):
-                m = _match(f[i - lag], f[i], cy, cx, 90, reach)
-                if m and m[2] >= 0.45 and max(abs(m[0]), abs(m[1])) < reach:
-                    k = KM_PER_PX / (lag * STEP_MIN / 60)
-                    pts.append((cy, cx)); vec.append((m[1] * k, -m[0] * k)); wgt.append(m[2] ** 2)
-    if len(vec) >= 4:
-        P, V, W = np.array(pts, float), np.array(vec), np.array(wgt)
-        med = np.array([np.median(V[:, 0]), np.median(V[:, 1])])
-        ok = np.hypot(*(V - med).T) <= 30              # genel akıştan kopan eşleşmeleri at
+    k = KM_PER_PX / (lag * STEP_MIN / 60)
+    is_ = [(i, cy, cx) for i in range(max(lag, len(f) - 5), len(f)) for cy in range(60, SIZE, ADIM) for cx in range(60, SIZE, ADIM)]
+    with ThreadPoolExecutor(4) as ex:
+        M = list(ex.map(lambda a: _match(f[a[0] - lag], f[a[0]], a[1], a[2], PENCERE, reach), is_))
+    L = np.array([(cy, cx, m[1] * k, -m[0] * k, m[2]) for (_, cy, cx), m in zip(is_, M) if m and m[2] >= 0.6 and max(abs(m[0]), abs(m[1])) < reach])
+    if len(L) >= 4:
+        P, V, W = L[:, :2], L[:, 2:4], L[:, 4] ** 2
+        yakin = np.hypot(P[:, None, 0] - P[:, 0], P[:, None, 1] - P[:, 1]) <= KOMSU
+        ok = np.hypot(*(V - np.array([np.median(V[q], axis=0) for q in yakin])).T) <= KOPUK
         P, V, W = P[ok], V[ok], W[ok]
         if len(V) >= 3:
-            g = np.arange(0, SIZE + 1, 90, dtype=float)
+            g = np.arange(0, SIZE + 1, 45, dtype=float)
             gy, gx = np.meshgrid(g, g, indexing="ij")
             d2 = (gy[..., None] - P[:, 0]) ** 2 + (gx[..., None] - P[:, 1]) ** 2
-            w = W * np.exp(-d2 / (2 * 130.0 ** 2)) + 0.02 * W   # uzakta genel ortalamaya yaklaş
-            u = (w * V[:, 0]).sum(-1) / w.sum(-1)
-            v = (w * V[:, 1]).sum(-1) / w.sum(-1)
-            z = SIZE / u.shape[0]
-            co = [_YY / 90.0, _XX / 90.0]
+            w = W * np.exp(-d2 / (2 * YAYILIM ** 2)) + 0.002 * W   # yankıdan uzakta genel ortalamaya yaklaş
+            u, v = ((w * V[:, j]).sum(-1) / w.sum(-1) for j in (0, 1))
+            co = [_YY / 45.0, _XX / 45.0]
             return {"u": ndi.map_coordinates(u, co, order=1), "v": ndi.map_coordinates(v, co, order=1),
                     "source": "radar", "n": int(len(V))}
     if steer is not None:
@@ -275,7 +278,8 @@ def kareler(stack: np.ndarray, mv: dict, P: dict[int, np.ndarray], tohum: int = 
         yol = Y[m]
         T = [ndi.map_coordinates(a, yol, order=1, mode="nearest") for a in (alan, alan / np.sqrt(d2))]
         p = P[m]
-        puan = np.where((p > 0.02) & IN_RANGE, m / (m + 15) * ndtri(np.clip(p, 1e-4, 1 - 1e-4)) + T[1], -99.0)
+        gorulen = (yol[0] >= 0) & (yol[0] <= SIZE - 1) & (yol[1] >= 0) & (yol[1] <= SIZE - 1)   # haritanın dışından gelen havada ne var bilinmiyor
+        puan = np.where((p > 0.02) & IN_RANGE & gorulen, m / (m + 15) * ndtri(np.clip(p, 1e-4, 1 - 1e-4)) + T[1], -99.0)
         n = min(int(1.08 * _yagisli(ndi.map_coordinates(var.astype(np.float32), yol, order=1, mode="constant"))), int((puan > -99).sum()))      # %8: aşağıda atılan beneklerin karşılığı
         f = np.zeros_like(r)
         if n:
@@ -334,6 +338,29 @@ def hindcast(stack: np.ndarray, steer=None, hareket=motion) -> list[dict]:
     return out
 
 
+def kutleler(e: np.ndarray, dist: np.ndarray, mv: dict, cx: float, cy: float) -> list[str]:
+    """Belirgin biçimde farklı hareket eden iki büyük yağış kütlesi varsa her birinin yönü ve hızı; tek hız söylemek ikisi için de yanlış olurdu"""
+    q = e & (dist <= 300)
+    lab, _ = ndi.label(ndi.binary_dilation(q, iterations=4))
+    lab = np.where(q, lab, 0)
+    boy = np.bincount(lab.ravel())
+    boy[0] = 0
+    L = []
+    for b in np.argsort(-boy)[:3]:
+        if boy[b] >= 2500:
+            m = lab == b
+            k = np.unravel_index(np.argmin(np.where(m, dist, 1e9)), m.shape)
+            y, x = np.nonzero(m)
+            L.append((float(dist[k]), math.degrees(math.atan2(x.mean() - cx, cy - y.mean())) % 360, float(np.median(mv["u"][m])), float(np.median(mv["v"][m]))))
+    if len(L) < 2 or max(math.hypot(a[2] - b[2], a[3] - b[3]) for a in L for b in L) < 25:
+        return []
+    out = []
+    for _, brg, u, v in sorted(L):
+        h = math.hypot(u, v)
+        out.append(f"{compass_uzun(brg)} yönündeki " + (f"{compass_uzun(math.degrees(math.atan2(u, v)) % 360)} yönüne saatte yaklaşık {round(h / 5) * 5} km" if h >= 8 else "neredeyse yerinde duruyor"))
+    return out
+
+
 def interpret(frames: list[Frame], mv: dict, sim: dict[int, np.ndarray], checks: list[dict],
               centre: tuple[float, float], snow_now: bool = False) -> dict:
     """Radarın sözel yorumu: nerede yağış var, nereye gidiyor, İstanbul'a ne zaman ulaşır. sim: `simulate`nin olasılıktan gelen alanları;
@@ -345,8 +372,12 @@ def interpret(frames: list[Frame], mv: dict, sim: dict[int, np.ndarray], checks:
     near = e & (dist <= 40)
     a_now = float((e & (dist <= 150)).sum() * KM_PER_PX ** 2)
     a_old = float(((frames[-6].dbz > 0) & (dist <= 150)).sum() * KM_PER_PX ** 2)
-    iy, ix = int(round(cy)), int(round(cx))
-    u, v = float(mv["u"][iy, ix]), float(mv["v"][iy, ix])
+    if e.any():                                                # yağışın kendi hızı, İstanbul'a yakın olan ağır basar
+        w = np.exp(-(dist[e] - dist[e].min()) / 60)
+        u, v = (float((w * mv[c][e]).sum() / w.sum()) for c in "uv")
+    else:
+        iy, ix = int(round(cy)), int(round(cx))
+        u, v = float(mv["u"][iy, ix]), float(mv["v"][iy, ix])
     speed = math.hypot(u, v)
     toward = (math.degrees(math.atan2(u, v)) % 360) if speed > 3 else None
     lines = []
@@ -370,7 +401,10 @@ def interpret(frames: list[Frame], mv: dict, sim: dict[int, np.ndarray], checks:
                 lines.append(f"O küçük bir alan; asıl geniş yağış {compass_uzun(b2)} yönünde, {d2[q]:.0f} km uzakta.")
     else:
         lines.append("Radar menzilinde (370 km) yağış yok.")
-    if e.any() and toward is not None:
+    K = kutleler(e, dist, mv, cx, cy) if mv["source"] == "radar" else []
+    if K:
+        lines.append("Yağışlar farklı hızlarda ilerliyor: " + "; ".join(K) + ".")
+    elif e.any() and toward is not None:
         lines.append(f"Yağış sistemleri {compass_uzun(toward + 180)} yönünden {compass_uzun(toward)} yönüne "
                      f"saatte yaklaşık {speed:.0f} km hızla ilerliyor"
                      + (" (radar izinden)." if mv["source"] == "radar" else " (radar izi yetersiz, model rüzgarından)."))
@@ -393,8 +427,8 @@ def interpret(frames: list[Frame], mv: dict, sim: dict[int, np.ndarray], checks:
     if a_old > 300 or a_now > 300:
         ch = (a_now - a_old) / max(a_old, 100)
         if abs(ch) >= 0.25:
-            lines.append(f"150 km çevrede yağış alanı son yarım saatte %{abs(ch) * 100:.0f} "
-                         + ("genişledi: sistem güçleniyor." if ch > 0 else "daraldı: sistem zayıflıyor."))
+            lines.append("150 km çevrede yağış alanı son yarım saatte " + (f"yaklaşık {1 + ch:.0f} katına çıktı: sistem güçleniyor." if ch >= 1.5 else
+                         f"%{abs(ch) * 100:.0f} genişledi: sistem güçleniyor." if ch > 0 else f"%{abs(ch) * 100:.0f} daraldı: sistem zayıflıyor."))
     # Yağışın geleceği yön; uzaklık yalnız gerçekten gelecek bir yağış varsa söylenir
     up = None
     if toward is not None:

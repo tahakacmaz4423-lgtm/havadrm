@@ -247,3 +247,38 @@ def test_diyagramda_karla_karisik_ayri_sayilir():
     r = lambda ad, k, m: {"ad": ad, "uye": 10, "karg": {"2027-01-05": k}, "karmag": {"2027-01-05": m}}
     assert D.karma_cumlesi([r("GFS", [1], [1, 2, 3]), r("GEM", [], [4])]) == "Karla karışık yağmuru da sayınca öne çıkan gün 5 Ocak: GFS %30, GEM %10."
     assert D.karma_cumlesi([r("GFS", [1, 2], [1, 2])]) is None and D.karma_cumlesi([{"ad": "GFS", "uye": 5, "karg": {}}]) is None
+
+
+def test_hizli_bant_yavas_kutlenin_yaninda_kendi_hiziyla_gider():
+    """24 Aralık 2026: doğudaki bant 80 km/sa giderken batıdaki büyük, yavaş kütlenin hızıyla taşınmıştı."""
+    from datetime import datetime, timedelta, timezone
+    import numpy as np
+    from scipy import ndimage as ndi
+    from havadrm.analysis import nowcast as N
+    from havadrm.sources.mgm_radar import Frame
+    rng = np.random.default_rng(3)
+    doku = lambda: ndi.gaussian_filter(rng.standard_normal((N.SIZE, N.SIZE)), 6)
+    A, B = (np.where(d > 0, 15 + 200 * d, 0) for d in (doku(), doku()))
+    y, x = np.mgrid[:N.SIZE, :N.SIZE]
+    kutle, bant = (x > 60) & (x < 280) & (y > 120) & (y < 620), (x > 430) & (x < 520) & (y > 440) & (y < 640)
+    kare = lambda k: np.maximum(ndi.shift(np.where(kutle, A, 0), (-k, 0), order=0), ndi.shift(np.where(bant, B, 0), (-8 * k, 0), order=0)).astype(np.float32)
+    st = np.stack([kare(k) for k in range(8)])                                   # 6 dakikada 1 ve 8 piksel ≈ 10 ve 82 km/sa
+    mv = N.motion(st)
+    assert mv["v"][480, 475] > 70 and mv["v"][360, 160] < 20
+    F = [Frame(datetime(2026, 12, 24, 20, tzinfo=timezone.utc) + timedelta(minutes=6 * k), z) for k, z in enumerate(st)]
+    L = N.interpret(F, mv, {30: np.zeros((N.SIZE, N.SIZE))}, [], (41.05, 28.98))["lines"]
+    s = next(q for q in L if "farklı hızlarda" in q)
+    assert "saatte yaklaşık 80 km" in s and "saatte yaklaşık 10 km" in s
+
+
+def test_harita_disindan_gelen_havaya_yagis_cizilmez():
+    """Hızlı akışta alt kenardan radarın görmediği hava girer; kenar pikseli çoğaltılınca olmayan dikey yağış çizgileri çıkıyordu."""
+    import numpy as np
+    from havadrm.analysis import nowcast as N
+    z = np.zeros((N.SIZE, N.SIZE), np.float32)
+    z[560:, 330:430] = 28
+    st = np.stack([z] * 7)
+    mv = {"u": np.zeros_like(z), "v": np.full_like(z, 80.0), "source": "radar", "n": 9}
+    E, P = N.simulate(st, mv, [60, 120])
+    for m, f in N.kareler(st, mv, P, 0, E).items():
+        assert (f > 0).any() and not (f[N.SIZE - int(80 * m / 60 / N.KM_PER_PX) + 2:] > 0).any()
