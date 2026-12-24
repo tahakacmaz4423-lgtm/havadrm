@@ -78,6 +78,12 @@ def iklim(f):
     return ((h[7:] - h[:-7]) / 7)[[d.month in (12, 1, 2) for d in g[3:-3]]]
 
 
+def boyali(p, oteki, disi):
+    """Ekrandaki kural: olağanın 1,3 katı, öteki yandan %15 çok ve en az 5 üye. Olağan pay, sınanan kışın dışındaki kışlardandır."""
+    k, ko = p / np.maximum(disi(p), .08), oteki / np.maximum(disi(oteki), .08)
+    return (k >= eg.SIK) & (k > 1.15 * ko) & (p * 31 >= 4.5)
+
+
 def main(klasor: str):
     k = Path(klasor)
     F = dict(zip(ALAN, np.moveaxis(uyeler(k / "uye_zp.npy"), 3, 0)))
@@ -107,17 +113,18 @@ def main(klasor: str):
             tam = [[d + timedelta(days=q) for q in range(GUN[sl][0], GUN[sl][-1] + 1)] for d in KIS]
             Y = np.stack([np.mean(G[[sira[q.isoformat()] for q in L]] - normal(f, L), axis=0) - fark for L in tam])
             for s, ad in ((-1, "alt"), (1, "ust")):
-                P, y = (s * X >= eg.KES * sd).mean(1), (s * Y >= eg.KES * sd).astype(float)
+                P, y, oteki = (s * X >= eg.KES * sd).mean(1), (s * Y >= eg.KES * sd).astype(float), (-s * X >= eg.KES * sd).mean(1)
                 out.setdefault(f"gefs_{f}_{ad}", []).append(P.mean(0))
-                m = P / np.maximum(disi(P), .08) >= eg.SIK
+                m = boyali(P, oteki, disi)
                 o = disi(y)
                 print(f, vad, ad, f"boyalı yer %{100 * np.average(m, weights=w):.0f} | o yönde belirgin %{100 * np.average(y[m], weights=w[m]):.0f} (olağanı %{100 * np.average(o[m], weights=w[m]):.0f})"
                       f" = {np.average(y[m], weights=w[m]) / np.average(o[m], weights=w[m]):.2f} kat | işaret doğru %{100 * np.average((s * Y > 0)[m], weights=w[m]):.0f} (hep %{100 * np.average(s * Y > 0, weights=w):.0f})", end="")
                 for a, b in yer.items():
                     p, yb = (s * eg.ortalama(X, b) >= eg.KES * out[f"sd_{a}"]).mean(1), (s * eg.ortalama(Y, b) >= eg.KES * out[f"sd_{a}"]).astype(float)
+                    po = (-s * eg.ortalama(X, b) >= eg.KES * out[f"sd_{a}"]).mean(1)
                     out.setdefault(f"gefs_{a}_{ad}", []).append(p.mean())
-                    q = p / np.maximum(disi(p), .08) >= eg.SIK
-                    print(f" | {a}: n={q.sum()} %{100 * yb[q].mean():.0f} (olağanı %{100 * yb.mean():.0f})", end="")
+                    q, yo = boyali(p, po, disi), disi(yb)
+                    print(f" | {a}: n={q.sum()} %{100 * yb[q].mean():.0f} (olağanı %{100 * yo[q].mean():.0f})", end="")
                 print()
     np.savez_compressed(eg.DATA, **{a: np.asarray(b, "float32") for a, b in out.items()})
 

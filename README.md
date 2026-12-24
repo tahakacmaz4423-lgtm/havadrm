@@ -89,15 +89,15 @@ sıcaklığının 1991–2020 normalinden sapmasını 2,5° ızgarada (90° K �
 - **Tahmin:** kar raporunun zaten indirdiği ECMWF (50 üye, tam kapsadığı ilk haftalar) ve GEFS (31 üye, 35 gün) alanları; ek indirme yoktur. ECMWF üyeleri bitince yer basıncına ECMWF 46 günlük tahmini de yarı ağırlıkla katılır.
 - **Normal:** `havadrm/data/iklim.npz` (NCEP/NCAR günlük normalleri, 3 harmonik). Modellerin NCEP'ten kendi seviye farkı 2025–26 kışının analizlerinden ölçülüp çıkarılır. `python araclar/iklim_uret.py` yeniden üretir.
 - **Yorum:** her bölge göstergesinde, haftalık doğal oynamanın yarısını aşan üyelerin payı ölçülür (rastgele haftada yaklaşık %31). %45 ve üstü eğilim, %60 ve üstü belirgin sayılır. İstanbul satırı, üyelerin oluk/sırt ve soğuk/ılık durumunun 1991–2020'deki karlı hafta oranına dayanır.
-- **Uzak hafta:** ortası 11 günden uzak haftalarda (`KAR_VADESI`, `ANOMALI.erken`) dört harita da **aynı ölçütle** boyanır (`analysis/egilim.py`): bir yerde haftalık sapması doğal oynamanın 0,75 katını geçen üyelerin payı, modelin kendi eski tahminlerindeki olağan payının 1,3 katını aşıyor mu? Bu yüzden *Normalden farkı*ndaki mavi ile *Soğuğun yönü*ndeki mavi aynı yerdir. Hüküm tektir: sırt/oluk ve basınç kartları, bizim bölgenin sıcaklık hükmüyle ters düşerse "Belirsiz" yazar; 24. günden sonra hepsi "Belirsiz"dir. Kart bölgenin bütününe, harita noktaya bakar; İstanbul'un boyası bölgeninkinden farklıysa kart "Sırtın kenarındayız" gibi bunu söyler. Hava yolu, basınç merkezi, derece ve −8° uzaklığı çizilmez. Boyalı yer ne kadar tuttu (`araclar/egilim_olcum.py`, 66 GEFS tahmini × 31 üye, kış dışarıda; olağanın katı):
+- **Uzak hafta:** ortası 11 günden uzak haftalarda (`KAR_VADESI`, `ANOMALI.erken`) dört harita da **aynı ölçütle** boyanır (`analysis/egilim.py`): bir yerde haftalık sapması doğal oynamanın 0,75 katını geçen üyelerin payı, modelin kendi eski tahminlerindeki olağan payının 1,3 katını aşıyor mu? En az 5 üye gerekir ve öteki yandan %15 çok olmalıdır; iki yan başa başsa boyanmaz. Payda, o alanı veren modellerindir; iki model eşit ağırlık alır. 30–80. enlemlerin dışı "hesap dışı" diye taralıdır. Bu yüzden *Normalden farkı*ndaki mavi ile *Soğuğun yönü*ndeki mavi aynı yerdir. Hüküm tektir: sırt/oluk ve basınç kartları, bizim bölgenin sıcaklık hükmüyle ters düşerse "Belirsiz" yazar; 24. günden sonra hepsi "Belirsiz"dir. Kart bölgenin bütününe, harita noktaya bakar; İstanbul'un boyası bölgeninkinden farklıysa kart "Sırtın kenarındayız" gibi bunu söyler. Hava yolu, basınç merkezi, derece ve −8° uzaklığı çizilmez. Boyalı yer ne kadar tuttu (`araclar/egilim_olcum.py`, 66 GEFS tahmini × 31 üye, ekrandaki kuralla, kış dışarıda; olağanın katı. Her haftadan dört gün örneklendi; altı kış var, 66 bağımsız olay yok):
 
   | Gün | Soğuk / ılık | Oluk / sırt | Alçak / yüksek |
   |---|---|---|---|
-  | 11–17 | 2,0 / 1,7 | 2,1 / 1,9 | 2,1 / 2,0 |
-  | 18–24 | 1,4 / 1,4 | 1,6 / 1,4 | 1,5 / 1,5 |
+  | 11–17 | 2,0 / 1,7 | 2,1 / 1,9 | 2,1 / 2,1 |
+  | 18–24 | 1,4 / 1,4 | 1,6 / 1,5 | 1,5 / 1,5 |
   | 25–31 | 1,2 / 1,2 | 1,4 / 1,3 | 1,5 / 1,3 |
 
-  18. günden sonra boyalı yerin yarısından azı tuttu (%23–42). Üye ortalamasının deseniyle ölçüm (`araclar/harita_olcum.py`, 2020–2025, Avrupa–Atlantik):
+  18. günden sonra boyalı yerin yarısından azı tuttu (%24–42). Model düzeltmesi (`fark_gfs05`) son kıştan geldiği için sızıntı olabilir diye ayrıca kış dışarıda düzeltmeyle ölçüldü: başarı düşmedi (soğuk 2,0 / 1,6 / 1,4). Üye ortalamasının deseniyle ölçüm (`araclar/harita_olcum.py`, 2020–2025, Avrupa–Atlantik):
 
   | Gün | Desen uyumu (z500 / t850 / basınç) | Ters çıkan | Güçlü sinyalde yön tutan |
   |---|---|---|---|

@@ -531,6 +531,9 @@ def test_kar_sogugu_haftanin_en_soguk_gunune_bakar():
     d = anomali.document(an, wk, {}, today)["weeks"]
     assert d[0]["soguk"] == {"p": 0.7, "olagan": round(olagan, 3), "uye": 20, "gun": [7, 7]} and d[1]["soguk"]["p"] == 0
     assert "tmin" in d[0]["alan"] and [w["erken"] for w in d] == [False, False, True, True, True][:len(d)] and "tmin" not in d[-1]["alan"]
+    belge = anomali.document(an, wk, {}, today)["normal"]          # her haftanın en soğuk gün normali kendi gün sayısıyla gelir
+    k, h = belge["kod"]["tmin"], [np.frombuffer(base64.b64decode(x), "int8").reshape(19, 72) for x in belge["hafta"]["tmin"]]
+    assert len(h) == len(d) and abs(k[0] + k[1] * h[1][10, 6] - anomali.en_soguk([wk[1][0] + timedelta(days=q) for q in range(7)])[0][20, 12]) <= 0.26
     assert "eg" not in d[0] and all(set(w["eg"]["biz"]) == {"biz_t", "biz_z", "kuzeyli"} for w in d if w["erken"])
     v = np.frombuffer(base64.b64decode(d[0]["alan"]["tmin"]["d"]), "int8").reshape(37, 144)[20, 12] * anomali.SCALE["tmin"]
     assert abs(n[20, 12] + v + 10) < 0.2                    # ortanca üye −10°
@@ -550,6 +553,36 @@ def test_uzak_haftanin_dort_haritasi_tek_olcutle_boyanir():
         assert r["biz"][k][:2] == [0, 0.0] and r["biz"][k][2] == 15 and r["biz"][k][3] >= eg.SIK
     u = np.frombuffer(base64.b64decode(r["t850"]["ust"]), "uint8").reshape(13, 72) / 50
     assert u[8, 6] >= eg.SIK and u[4, 40] == 0                      # 40K 30D boyanır, uzak yer boyanmaz
+
+
+def test_yuvarlama_boyama_kararini_degistirmez():
+    from havadrm.analysis import soguk_yon as sy
+    assert sy.yuvarla(np.array([1.292, 1.30, 0.604, 0.60, 1.695]), 50).tolist() == [64, 65, 31, 30, 84]
+    assert float(sy.yuvarla(1.296)) == 129 and float(sy.yuvarla(1.3)) == 130
+
+
+def test_uzak_haftada_payda_alanin_kendi_modellerindendir():
+    from havadrm.analysis import anomali as an, egilim as eg
+    sifir = lambda n: np.zeros((n, *an.SHAPE))
+    z = sifir(31)
+    z[:9] += 200                                                     # sırt yalnız GEFS'te var; 850 hPa'yı iki model de veriyor
+    tek = {"t850": [{"gfs05": sifir(31)}], "z500": [{"gfs05": z}], "msl": [{"gfs05": sifir(31)}]}
+    cift = {**tek, "t850": [{"gfs05": sifir(31), "ecmwf_ifs025": sifir(50)}]}
+    assert eg.hafta(tek, 0, 14)["z500"] == eg.hafta(cift, 0, 14)["z500"]
+    assert eg.hafta(tek, 0, 14)["biz"]["biz_z"] == eg.hafta(cift, 0, 14)["biz"]["biz_z"]
+
+
+def test_ayrisan_modellerin_araligi_uyeleri_kapsar():
+    from havadrm.analysis import anomali
+    alt, ust = anomali._yuzdelik({"a": np.full(31, -4.0), "b": np.full(50, 4.0)}, (10, 90))
+    assert alt == -4 and ust == 4
+
+
+def test_en_soguk_uc_gun_eksik_gunu_atlamaz():
+    from havadrm.analysis import diyagram
+    gun = lambda k: {"date": f"2027-01-{k:02d}", "lead": k, "p5": 0.4, "n5": 0.1, "pk": 0.0, "m": {}}
+    assert diyagram.coldest([gun(4), gun(6), gun(8)], 1, 15) is None
+    assert diyagram.coldest([gun(4), gun(6), gun(7), gun(8)], 1, 15)["start"] == "2027-01-06"
 
 
 def test_anomali_yorumu_esiklere_dayanir():
