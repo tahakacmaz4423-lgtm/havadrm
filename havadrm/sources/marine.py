@@ -5,7 +5,7 @@ from datetime import date
 
 import numpy as np
 
-from ..config import SEA_POINT, TZ, today_local
+from ..config import SEA_POINT, TZ, now_local, today_local
 from ..net import FetchError, fetch_json
 
 MARINE_URL = "https://marine-api.open-meteo.com/v1/marine"
@@ -36,11 +36,12 @@ def load() -> dict:
         data = fetch_json(MARINE_URL, params={
             "latitude": SEA_POINT[0], "longitude": SEA_POINT[1],
             "hourly": "sea_surface_temperature", "timezone": TZ,
-            "past_days": 3, "forecast_days": 7,
+            "past_days": 3, "forecast_days": 1,
         }, ttl=6 * 3600)
-        vals = np.array([np.nan if v is None else v for v in data["hourly"]["sea_surface_temperature"]], dtype=float)
+        simdi = now_local().strftime("%Y-%m-%dT%H:%M")            # yalnız geçmiş 3 gün: gelecek günlerin soğuması `outlook`ta ayrıca hesaplanır
+        vals = np.array([np.nan if v is None else v for t, v in zip(data["hourly"]["time"], data["hourly"]["sea_surface_temperature"]) if t <= simdi], dtype=float)
         if np.isfinite(vals).any():
-            return {"sst": float(np.nanmean(vals)), "source": "Open-Meteo Marine (SST analiz/tahmin)"}
+            return {"sst": float(np.nanmean(vals)), "source": "Open-Meteo Marine (son 3 gün)"}
     except (FetchError, KeyError, ValueError, TypeError):
         pass
     return {"sst": climatology(today_local()), "source": "Klimatoloji (yaklaşık)"}

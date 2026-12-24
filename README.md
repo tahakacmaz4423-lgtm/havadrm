@@ -203,6 +203,31 @@ Her kaynak ve her belge `net.guvenli` içinde çalışır: beklenmedik bir hata 
 Atmosfer modelleri alınamazsa saatlik tahminin üzerine 3 saatlik radar satırları yazılmaz; önceki tahmin yaşıyla birlikte durur.
 Kaynağa ulaşılamayıp önbellekten okunan veri ayrıca bildirilir. Sınamaları `tests/test_dayaniklilik.py` içindedir.
 
+## Sistem takibi (`forecast/snow` → `takip`, `history` → `takip`)
+
+`havadrm/analysis/sistem_takip.py` uzaktaki hareketli döneme kalıcı kimlik verir. Her koşu 7 günlük kayan pencerelerle taranır; puanı 4 ve üstü olan dönem aday
+olur. Sonraki koşuda ortası en çok 3 gün (ilk tarihe göre 5 gün) kaymış ve işaret deseni benzeyen aday aynı kayıtta kalır; iki ayrı koşuda 4'ün altında kalan kapanır,
+silinmez. Aynı koşu iki kez işlenmez. Takip sayfası ilk işareti, kaymayı, aradaki düşüşü, Avrupa modeliyle kaç işaretin karşılaştırılabildiğini ve sonucu gösterir.
+Bu bir hafıza aracıdır; ayrı telefon bildirimi göndermez.
+
+Sınav (`araclar/takip_sinav.py`): 2000–2019'un 257 haftalık tahmini ve ayara girmeyen 2020–2026'nın 78 tahmini. Her yöntem haftaların %20'sini seçti; tablo seçilen haftalarda kar
+yağma sıklığıdır (normali %25–27):
+
+| Yöntem | 8–14. gün (5 / 11 üye) | 15–21. gün | 22–28. gün | Sınav, 8–14 / 15–21. gün |
+|---|---|---|---|---|
+| Bugünkü hareket puanı | %45 / %47 | %35 / %35 | %25 / %27 | %25 / %25 |
+| Puan + önceki koşuda da görünmesi (±3 gün) | %36 / %38 | %23 / %28 | %30 / %28 | %36 / %21 |
+| Benzer geçmiş kışlar (8 göstergeden) | %35 / %39 | %25 / %39 | %20 / %24 | %31 / %12 |
+| Benzer geçmiş kışlar (haritadan) | %29 / %29 | %20 / %27 | %20 / %22 | – |
+
+- Süreklilik ve benzer kışlar puanı geçmedi, eklenmedi. 22. günden sonra hiçbiri takvim normalini güvenilir biçimde aşmadı.
+- 5 yerine 11 üye yakın haftayı yalnız biraz iyileştirdi (%45 → %47); eşikler değişmedi.
+- Sınav kışlarında bugünkü puan da normalin üstüne çıkmadı (78 tahmin, %90 aralığı −16…+11 puan): üstünlük bağımsız olarak kanıtlanmış değildir.
+- Haber kuralını sıkılaştırmak işe yaramadı: iki koşuda da 6 istemek isabeti artırmadan yakalanan karlı hafta payını düşürdü (yalnız ≥6: %27; önceki ≥4: %10; önceki ≥6: %7).
+  Arşiv haftalık olduğundan bu, 7 gün arayla süreklilik demektir; uygulamadaki 1–3 günlük aralık sınanamadı.
+- 15–21 gün kala görünen işaretlerin yaklaşık yarısı bir hafta sonra kaybolmuştu (5 üye %54, 11 üye %51, sınavda %56).
+- Arşiv yalnız aralık–şubat çıkışlarını içerir; sınama haftada 3 gün, uygulama 7 gün örnekler; kar ERA5'ten türetilmiş vekil ölçümdür.
+
 ## Gözüm bu haftada (`forecast/snow` → `gozum`)
 
 `havadrm/analysis/gozum.py` Tahmin sayfasının başında tek bir uzak haftayı nedenleri, eksikleri, bakılacak tarihleri ve gidişiyle anlatır. Hareket puanı "hareketli" olan

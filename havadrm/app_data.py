@@ -11,14 +11,14 @@ import base64
 import io
 import json
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
 
 from . import net, nobet, radar_arsiv
-from .analysis import anomali, bant, diyagram, gozum, hareket, hourly, karne, nowcast, uzman, watch, yaklasan
+from .analysis import anomali, bant, diyagram, gozum, hareket, hourly, karne, nowcast, sistem_takip, uzman, watch, yaklasan
 from .config import simdi, today_local
 from .net import FetchError
 from .report import _nan_to_none, build_report
@@ -192,8 +192,23 @@ def kar_belgesi(rep: dict) -> dict[str, dict]:
     H = (rep.get("hareket") or {}).get("haftalar") or []
     hist["iddia"] += [{"u": True, "start": w["start"], "end": w["end"], "pay": None, "isabet": w["kar"]["p"]} for w in H if w["duzey"] == "hareketli"]
     hist["hareket"] = {w["start"]: [w["puan"]] for w in H}
+    hist["kosu"] = (rep.get("hareket") or {}).get("kosu")
+    hist["ec46"] = {w["start"]: {k: round(v, 2) for k, v in w["z"].items() if v is not None} for w in rep["weeks"] if w.get("z")}      # Avrupa modelinin geçmişi başka yerde saklanmıyor
     hist["hafta"] = {w["start"]: [round(w["p"], 3), round(w["base"], 3)] for w in rep["weeks"]}
     return {"snow": doc, "history": hist}
+
+
+def takip(har: dict | None, weeks: list[dict], gecmis: list[dict], kar: dict | None, bugun: date) -> tuple[dict, dict] | None:
+    """(kayıt, belge): son kayıt yeni koşularla ilerletilir. Kayıt yoksa elde olan üç koşuyla baştan kurulur."""
+    pen = (har or {}).pop("pen", None)
+    eski = next((h["takip"] for h in sorted(gecmis, key=lambda h: h.get("generated") or h.get("date", ""), reverse=True) if h.get("takip")), None)
+    if not pen:                                                # koşu alınamadı: kayıt olduğu gibi kalır
+        return (eski, None) if eski else None
+    S = eski
+    for x in pen:
+        S = sistem_takip.guncelle(S, date.fromisoformat(x["kosu"]), [w | {"c": date.fromisoformat(w["c"])} for w in x["P"]])
+    S = sistem_takip.sonucla(S, kar or {})
+    return S, sistem_takip.belge(S, weeks, bugun)
 
 
 def snow_docs(errors: list[str], gecmis: list[dict] = ()) -> dict[str, dict]:
@@ -225,6 +240,8 @@ def snow_docs(errors: list[str], gecmis: list[dict] = ()) -> dict[str, dict]:
     if a := net.guvenli("Haftalık anomali haritası", errors, lambda: anomali.build(today_local())):
         out["anomali"] = a
     net.guvenli("Diyagram", errors, diy)
+    if t := net.guvenli("Sistem takibi", errors, lambda: takip(out["snow"]["hareket"], rep["weeks"], gecmis, (out.get("gozlem") or {}).get("days"), today_local())):
+        hist["takip"], out["snow"]["takip"] = t
     out["snow"]["gozum"] = z = net.guvenli("Gözüm bu haftada", errors, lambda: gozum.build(out["snow"], gecmis), None)
     if z:
         hist["gozum"] = [z["start"], z["duzey"]]
