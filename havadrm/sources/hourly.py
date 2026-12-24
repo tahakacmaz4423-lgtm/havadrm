@@ -30,6 +30,8 @@ _KEYS = {"precipitation": "mm", "temperature_2m": "t", "dew_point_2m": "td", "te
          "wind_speed_10m": "ws", "wind_direction_10m": "wd", "wind_speed_700hPa": "ws700", "wind_direction_700hPa": "wd700",
          "wind_speed_850hPa": "ws850", "wind_direction_850hPa": "wd850", "cloud_cover": "cc"}
 DAYS = 5
+GECMIS = 2                    # gün; başlamış bir yağışın toplamı eksik kalmasın (kar haritası)
+YUKSEK: dict[str, float | dict[str, float]] = {}      # nokta → sıcaklığın ait olduğu yükseklik (m); arşivde model model
 
 
 # açık arşivde model → (yer değişkenlerinin ızgarası, üst düzeylerin ızgarası); ICON-EU arşivde bu biçimde yok
@@ -49,9 +51,13 @@ def open_meteo(points: list[Point]) -> dict[str, dict[str, dict[datetime, dict]]
 def _archive(points: list[Point]) -> dict[str, dict[str, dict[datetime, dict]]]:
     """API kotası doluyken aynı modeller açık arşivden; ara saatler doğrusal, yağış döneme eşit dağıtılır."""
     t0 = datetime.combine(simdi().date(), datetime.min.time(), timezone.utc)
-    hrs = t0.timestamp() / 3600 + np.arange(24 * DAYS)
+    hrs = t0.timestamp() / 3600 + np.arange(-24 * GECMIS, 24 * DAYS)
     raw = om.series([(s, v) for s, _ in OM_ARCHIVE.values() for v in _SURF] + [(u, v) for _, u in OM_ARCHIVE.values() for v in _UP],
-                    points, t0, t0 + timedelta(days=DAYS))
+                    points, t0 - timedelta(days=GECMIS), t0 + timedelta(days=DAYS))
+    YUKSEK.update({p.key: {} for p in points})
+    for name, (s, _) in OM_ARCHIVE.items():
+        for p, h in zip(points, om.yuzey(s, points)):
+            YUKSEK[p.key][name] = h
 
     def at(m, v, i):
         t, a = raw[(m, v)]
@@ -88,12 +94,13 @@ def _api(points: list[Point]) -> dict[str, dict[str, dict[datetime, dict]]]:
     """{ilçe: {model: {UTC saat: {mm, t, td, t850, ws, wd}}}}"""
     data = fetch_json(OM_URL, params={
         "latitude": ",".join(str(p.lat) for p in points), "longitude": ",".join(str(p.lon) for p in points),
-        "hourly": ",".join(OM_VARS), "models": ",".join(OM_MODELS), "timezone": "UTC", "forecast_days": DAYS,
+        "hourly": ",".join(OM_VARS), "models": ",".join(OM_MODELS), "timezone": "UTC", "forecast_days": DAYS, "past_days": GECMIS,
         "wind_speed_unit": "ms"}, ttl=3000, max_stale=6 * 3600)
     data = [data] if isinstance(data, dict) else data
     out = {}
     for p, loc in zip(points, data):
         h = loc["hourly"]
+        YUKSEK[p.key] = loc.get("elevation")
         # Open-Meteo yağışı "önceki saatin toplamı"dır: [t−1, t] → saat başı t−1'e yaz
         times = [datetime.fromisoformat(t).replace(tzinfo=timezone.utc) for t in h["time"]]
         out[p.key] = {}

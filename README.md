@@ -355,6 +355,22 @@ Yeniden eğitim: `araclar/model_indir.py`, `araclar/era5_indir.py`, sonra `aracl
 ECMWF'nin kar isabeti (`araclar/ecmwf_kar_olcum.py`, 2016–2024 kışları, havalimanı gözlemine göre beceri): 1. gün 0,62; 5. gün 0,58; 7. gün 0,33;
 9. gün 0,34; 12. gün 0,13; 14. gün 0,03. GEFS ile aynı 67 başlangıçta karşılaştırma ağırlığı değiştirmeye yetecek fark göstermedi.
 
+## Kar haritası (`forecast/karharita`, `kar_guncel`)
+
+Saatlik tahminde kar ihtimali belirince (ilçe noktalarından birinde saatlik olasılık %10'u geçince) uygulamanın ilk sekmesinde açılır; kar yokken yalnız bir
+satır ve Şubat 2025 fırtınasının örneği durur. Üç katman vardır: yerdeki kar, yağan kar (hiç erimese) ve tutma (yerdeki / yağan).
+
+- **Hesap** (`havadrm/analysis/kar_harita.py`): modellerin ham alanları 31 noktadan 2 km'lik 1607 hücreye taşınır, sıcaklık hücrenin yüksekliğine göre
+  düzeltilir, yağış türü ve kar suyu saatlik tahminin modeliyle hücre hücre yeniden hesaplanır. Yağış miktarı yükseklikle artırılmaz.
+- **Erime** (`araclar/erime_olcum.py`): kar bitince saatte %1 oturma, °C başına saatte 0,04 cm erime, 1 mm yağmura 0,2 cm. 42 olayda günlük kalınlık
+  hatası 6,7–7,6 cm'den yaklaşık 4,5 cm'ye iner. Tutma eğrisini yeniden ayarlamak sonucu iyileştirmedi, eski eğri kaldı (`araclar/tutma_olcum.py`).
+- **Aralık** (`araclar/tutma_firtina.py`): `0,6h−2 … 6+1,5h` cm. Yağan karı en az 1 cm hesaplanan 53 olayın %81'i, 5 cm ve üstü 25 olayın %84'ü bu aralıkta;
+  dışarıda kalanların hepsinde ölçülen daha çoktu. Aralık aynı olaylara bakılarak seçildi, yeni kışta sınanmalı. Merkez değer çarpanla büyütülmedi: hata azalmadı.
+- **Örnek** (`uygulama/ornek_kar.js`): o fırtınada ölçülen en yüksek kalınlık / harita, cm: Atatürk 8 / 5, Sabiha Gökçen 13 / 9,5, Sarıyer 11 / 10, Kartal 6 / 7.
+- **Güncellemeler**: her çalıştırmada ilçe değerleri `kar_guncel` koleksiyonuna yazılır; uygulama aynı kar olayının önceki değerlerini gösterir.
+- **Sınırlar**: açık, düz zemin içindir; yol, çatı ve gölge ayrımı yok. Modellerin göremediği dar Karadeniz bantları haritada da yoktur.
+- **Zemin** (`araclar/kar_zemin.py`): ilçe sınırları © OpenStreetMap katkıcıları (ODbL), yükseklik AWS Terrain Tiles.
+
 ## Radar simülasyonu (0–3 saat)
 
 Ardışık karelerden hareket bulunur, son görüntü ileri taşınır; taşınan yağış, yerinde kalan yağış ve son yarım saatteki büyüme/sönme

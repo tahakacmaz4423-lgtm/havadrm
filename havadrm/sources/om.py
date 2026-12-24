@@ -86,6 +86,19 @@ def series(jobs: list[tuple[str, str]], points: list[Point], start: datetime, en
     return out
 
 
+def yuzey(model: str, points: list[Point]) -> list[float]:
+    """Modelin o noktalardaki zemin yüksekliği (m); deniz ya da okunamayan hücre 0."""
+    la0, lo0, da, do, *_ = GRID[model]
+
+    def go():
+        r = _open(f"data/{model}/static/HSURF.om")
+        return [float(np.array(r[round((q.lat - la0) / da), round((q.lon - lo0) / do)]).ravel()[0]) for q in points]
+    try:
+        return [h if np.isfinite(h) and h > 0 else 0.0 for h in _guard(go)]
+    except FetchError:
+        return [0.0] * len(points)
+
+
 # --- 46 günlük tahmin (ECMWF EC46), haftalık; O320 indirgenmiş Gauss ızgarası -----------------
 
 @lru_cache

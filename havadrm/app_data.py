@@ -18,7 +18,7 @@ import numpy as np
 from PIL import Image
 
 from . import net, nobet, radar_arsiv
-from .analysis import anomali, bant, diyagram, gozum, hareket, hourly, karne, nowcast, sistem_takip, uzman, watch, yaklasan
+from .analysis import anomali, bant, diyagram, gozum, hareket, hourly, kar_harita, karne, nowcast, sistem_takip, uzman, watch, yaklasan
 from .config import simdi, today_local
 from .net import FetchError
 from .report import _nan_to_none, build_report
@@ -137,7 +137,23 @@ def _radar_docs(errors: list[str]) -> dict[str, dict]:
                               "sources": sorted({m for v in models.values() for m in v}), "districts": out}
             kucult(docs["hourly"])
             docs["hourly"]["yaklasan"] = yaklasan.build(out, main, sst, now)          # özet, gösterilen saatlerle aynı süreyi anlatsın
+            if x := net.guvenli("Kar haritası", errors, lambda: _kar_harita(models, out, sst, now)):
+                docs |= x
+                if x["karharita"]["var"]:
+                    docs["hourly"]["yaklasan"]["baslik"] = x["karharita"]["baslik"]      # iki yerde iki ayrı sayı söylenmesin
     return docs
+
+
+def _kar_harita(models: dict, ilceler: dict, sst: float, now: datetime) -> dict[str, dict]:
+    """Kar ihtimali varsa harita ve güncelleme kaydı; yoksa yalnız "kar yok" belgesi (ek noktalar indirilmez)."""
+    k = {"var": False}
+    if kar_harita.gerekli(ilceler):
+        ek = src.open_meteo(kar_harita.EK)
+        k = kar_harita.build(models | ek, src.YUKSEK, sst, now)
+    out = {"karharita": {"generated": _iso(now), **k}}
+    if k["var"]:
+        out["kar_guncel"] = kar_harita.ozet(k, _iso(now))
+    return out
 
 
 def kucult(h: dict) -> None:
@@ -259,7 +275,7 @@ def snow_docs(errors: list[str], gecmis: list[dict] = ()) -> dict[str, dict]:
 
 PATHS = {"radar_info": "radar/info", "radar_past": "radar/past", "radar_sim": "radar/sim", "hourly": "forecast/hourly",
          "snow": "forecast/snow", "gozlem": "forecast/gozlem", "florya": "forecast/florya",
-         "anomali": "forecast/anomali", "diyagram": "forecast/diyagram"}
+         "anomali": "forecast/anomali", "diyagram": "forecast/diyagram", "karharita": "forecast/karharita"}
 
 
 def kar_payi(docs: dict) -> float | None:
@@ -291,7 +307,7 @@ def build(part: str, out: str, history: str | None = None, arsivle: bool = True)
             continue
         errors: list[str] = []
         for k, d in net.guvenli("Radar bölümü" if name == "radar" else "Kar raporu", errors, lambda: fn(errors), {}).items():
-            docs[k] = (PATHS.get(k) or ("radar_karne/" + d["t"][:16].replace(":", "") if k == "radar_karne" else "history/" + d["date"]), d)
+            docs[k] = (PATHS.get(k) or ("radar_karne/" + d["t"][:16].replace(":", "") if k == "radar_karne" else "kar_guncel/" + d["t"][:16].replace(":", "") if k == "kar_guncel" else "history/" + d["date"]), d)
         if name == "kar":
             partial = sum(e.startswith(("Ensemble", "Bloklama", "Vorteks", "Soğuk hava", "Sistem deseni")) for e in errors) >= 3 or ("snow" in docs and not docs["snow"][1].get("karar"))
             if "snow" in docs:

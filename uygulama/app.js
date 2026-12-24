@@ -47,7 +47,7 @@ $("sozluk").onclick = (e) => { if (e.target === $("sozluk") || e.target.id === "
 
 // Uygulamadaki güncelleme görevlerinin kimlikleri meta/ayar belgesinden okunur
 let SDB = null;
-const D = { info: null, past: null, sim: null, hourly: null, snow: null, gozlem: null, anomali: null, diyagram: null, florya: null, hist: [], rk: [], ayar: null, sessiz: [], mr: null, mk: null };
+const D = { info: null, past: null, sim: null, hourly: null, snow: null, gozlem: null, anomali: null, diyagram: null, florya: null, kh: null, kg: [], hist: [], rk: [], ayar: null, sessiz: [], mr: null, mk: null };
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* yok say */ } } };
 let ilce = store.get("ilce") || "florya", frames = [], fi = 0, timer = null, secili = null, hata = "";
 const acilis = Date.now();
@@ -552,14 +552,17 @@ function havaKarne() {
     + (T ? `<p class="soft" style="margin-top:10px">${esc(T)}</p>` : "");
 }
 function yaklasan(y) {
-  if (!y || yas(D.hourly.generated) > 24 * 60) { $("yaklasan").innerHTML = ""; return; }
+  $("yaklasan").innerHTML = $("karnot").innerHTML = "";
+  if (!y || yas(D.hourly.generated) > 24 * 60) return;
   const an = (t) => { const d = new Date(t); return `${fmt({ weekday: "short" }).format(d)} ${saat(d)}`; };
   const sat = (r) => `<div class="ilkar num">${HAVA.svg(r.sf, 38, false)}<span><b>${esc(r.name)}</b><small>${an(r.bas)} – ${an(r.son)}, ${r.saat} saat${r.gec ? `; ${an(r.gec)} sonrası tam kar` : ""}</small></span><span class="m">${r.cm < 0.5 ? "tutmaz" : `${r.cm < 1 ? "1" : Math.round(r.cm)} cm`}${r.ar && r.cm >= 0.5 ? `<small>${r.ar[0]}–${r.ar[1]}</small>` : ""}</span></div>`;
   // hafiften kuvvetliye dönme: seçili ilçe ve en yükseği tek cümlede
   const V = y.ilce.filter((r) => r.kuv >= 0.1).sort((a, b) => b.kuv - a.kuv), sec = V.find((r) => r.k === ilce), yz = (r) => `${esc(r.name.split(" / ")[0])} ${pct(Math.min(r.kuv, 0.95))}`;
   const kuv = !V.length ? "" : `<p class="soft" style="margin-top:6px">Karın en az bir saat orta ya da yoğun yağma olasılığı: ${sec ? yz(sec) : ""}${sec && V[0].kuv - sec.kuv >= 0.05 ? ", en yüksek " : ""}${!sec || V[0].kuv - sec.kuv >= 0.05 ? yz(V[0]) : ""}. Az sayıda fırtınayla sınandı; saati kestirilemez.</p>`;
-  $("yaklasan").innerHTML = `<h2>${Math.max(...Object.values(D.hourly.districts).map((q) => q.rows.length))} saatte kar</h2><p>${esc(y.baslik)}</p>` + kuv + (y.ilce.length ? `<div style="margin-top:10px">${y.ilce.slice(0, 5).map(sat).join("")}${y.ilce.length > 5 ? `<details class="cok"><summary><span>Diğer ilçeler (${y.ilce.length - 5})</span></summary>${y.ilce.slice(5).map(sat).join("")}</details>` : ""}</div>${y.ilce.some((r) => r.ar && r.cm >= 0.5) ? `<p class="soft small" style="margin-top:10px">Yerde tutması beklenen kar kalınlığı. Alttaki aralık: geçmişte 24 saatte ölçülen artış, 10 günün yaklaşık 8'inde bu sınırlarda kaldı; bir günden uzun yağışta ve ara erimede şaşabilir.</p>` : ""}` : "") + (y.deniz.metin ? `<p class="soft" style="margin-top:10px">${esc(y.deniz.metin)}</p>` : "")
+  const son = (y.deniz.metin ? `<p class="soft" style="margin-top:10px">${esc(y.deniz.metin)}</p>` : "")
     + (nobetAra() && +new Date(nobetAra().son) > Date.now() ? `<p class="soft" style="margin-top:10px">Kar nöbeti: ${an(nobetAra().bas)} – ${an(nobetAra().son)} arasında radar kendiliğinden yenilenir; kar yaklaşınca telefonuna haber gelir.</p>` : "");
+  if (KARHARITA.acik()) { $("karnot").innerHTML = `<h2>Karın gücü ve Karadeniz</h2>` + kuv + son; return; }      // ilçe listesi haritada
+  $("yaklasan").innerHTML = `<h2>${Math.max(...Object.values(D.hourly.districts).map((q) => q.rows.length))} saatte kar</h2><p>${esc(y.baslik)}</p>` + kuv + (y.ilce.length ? `<div style="margin-top:10px">${y.ilce.slice(0, 5).map(sat).join("")}${y.ilce.length > 5 ? `<details class="cok"><summary><span>Diğer ilçeler (${y.ilce.length - 5})</span></summary>${y.ilce.slice(5).map(sat).join("")}</details>` : ""}</div>${y.ilce.some((r) => r.ar && r.cm >= 0.5) ? `<p class="soft small" style="margin-top:10px">Yerde tutması beklenen kar kalınlığı. Alttaki aralık: geçmişte 24 saatte ölçülen artış, 10 günün yaklaşık 8'inde bu sınırlarda kaldı; bir günden uzun yağışta ve ara erimede şaşabilir.</p>` : ""}` : "") + son;
 }
 function karne() {
   const g = D.gozlem && D.gozlem.days, C = [];
@@ -775,6 +778,7 @@ function yeni(k, v) {
   if (k === "info" || k === "hourly") setTimeout(nobet, 5000);
   if (k === "past" || k === "sim" || k === "info") kareler();
   if (k === "snow" || k === "hist") kar();
+  if (k === "kh" || k === "kg") { KARHARITA.ver(D.kh, D.kg); if (D.hourly) yaklasan(D.hourly.yaklasan); }
   if (k === "anomali") anomali();
   if (k === "diyagram") diyagramGeldi();
   if (k === "gozlem") karne();
@@ -803,17 +807,19 @@ function nobet() {
 }
 setInterval(nobet, 60000); addEventListener("visibilitychange", () => setTimeout(nobet, 3000));
 $("yenile").onclick = $("rapor").onclick = guncelle;
+KARHARITA.kurulum({ $, esc, fmt, saat, pct, yas, buyuk, IKON, ilk: () => ilce });
 dugme("oynat"); bolumSec("ozet"); goster(); simdi(); radar(); kar();
 (async () => {
   const db = typeof claude === "undefined" ? null : await claude.use("db");
   const kapali = "Veri açılamadı. Uygulamayı Claude içinde, kendi hesabınla aç.";
   if (!db) { hata = kapali; durum(); return; }
-  const M = { info: "radar/info", past: "radar/past", sim: "radar/sim", hourly: "forecast/hourly", snow: "forecast/snow", gozlem: "forecast/gozlem", anomali: "forecast/anomali", diyagram: "forecast/diyagram", florya: "forecast/florya", ayar: "meta/ayar", mr: "meta/radar", mk: "meta/kar" };
+  const M = { info: "radar/info", past: "radar/past", sim: "radar/sim", hourly: "forecast/hourly", snow: "forecast/snow", gozlem: "forecast/gozlem", anomali: "forecast/anomali", diyagram: "forecast/diyagram", florya: "forecast/florya", kh: "forecast/karharita", ayar: "meta/ayar", mr: "meta/radar", mk: "meta/kar" };
   const err = () => { hata = kapali; durum(); };
   SDB = db.doc("history/sessiz");
   SDB.onSnapshot((s) => { const v = s.exists ? s.data() : null; D.sessiz = v && Array.isArray(v.L) ? v.L.filter((x) => x && x.s && x.e) : []; if (D.snow) sistemler(); }, () => {});
   for (const [k, p] of Object.entries(M)) db.doc(p).onSnapshot((s) => { if (s.exists) yeni(k, s.data()); }, err);
   db.collection("radar_karne").orderBy("t", "desc").limit(300).onSnapshot((q) => yeni("rk", q.docs.map((x) => x.data())), () => { /* karne yoksa sekme yine çalışır */ });
+  db.collection("kar_guncel").orderBy("t", "desc").limit(60).onSnapshot((q) => yeni("kg", q.docs.map((x) => x.data())), () => { /* güncelleme kaydı yoksa harita yine çalışır */ });
   db.collection("history").orderBy("date", "desc").limit(120).onSnapshot((q) => yeni("hist", q.docs.map((x) => x.data())), err);
 })();
 }

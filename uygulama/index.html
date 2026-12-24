@@ -48,6 +48,21 @@ button,select{font:inherit;color:inherit}button{cursor:pointer}
 .karust #raporalt{font-size:14px;margin-top:8px}
 section[data-bos]>*{display:none}
 
+/* kar haritası */
+:root{--kc1:light-dark(#c6d9f7,#38557f);--kc2:light-dark(#9abcf0,#416fb4);--kc3:light-dark(#6a97e6,#5e93e2);--kc4:light-dark(#3f70d3,#8fb7f4);--kc5:light-dark(#2149ad,#c2d9fc);--kc6:light-dark(#122a70,#f3f8ff);
+--kt0:light-dark(#d3cfc6,#565b64);--kt1:light-dark(#cdb5ea,#6f4aa0);--kt2:light-dark(#9a70d0,#a77fdc);--kt3:light-dark(#5d2f9c,#dcc8f8)}
+.kmap{aspect-ratio:4/3;margin:12px -18px 0;max-width:none;touch-action:manipulation}
+.kmap text{font-weight:700}
+.kdamga{position:absolute;left:14px;top:10px;border-radius:12px;padding:5px 12px 6px;line-height:1.2;font-size:14px;font-weight:600;background:var(--bg)}.kdamga b{display:block;font-size:23px;font-weight:800}
+.kyakin{position:absolute;right:14px;top:10px;min-height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--bg);color:var(--mavi);font-weight:700;font-size:15px}
+.ktur{margin-top:12px}#karharita input{--s:100%}.kornekac{border:0;width:100%;min-height:48px;border-radius:14px;margin-top:12px;background:var(--surf);color:var(--mavi);font-weight:700}
+.kornek{background:var(--surf);border-radius:14px;padding:12px 14px;margin-top:8px}.kkapat{border:0;background:none;color:var(--mavi);font-weight:700;min-height:44px;padding:0;display:block}
+.kkart,.kgun{border-top:1px solid var(--rule);padding-top:14px;margin-top:16px}.kbas{display:flex;justify-content:space-between;align-items:center;gap:12px}.kbas h3{font-size:20px;font-weight:700}.kbas>b{font-size:34px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
+.kkart dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:12px 0 0;font-size:15px;line-height:1.4}.kkart dt{color:var(--soft)}.kkart dd{margin:0}
+.kgun h3,.kliste h3{font-size:17px;font-weight:700}.kliste{margin-top:20px}
+.ksat{display:grid;grid-template-columns:112px 1fr 56px 44px;gap:10px;align-items:center;min-height:44px;width:100%;font-size:15px;border:0;background:none;padding:0;text-align:left}.ksat .cz{height:9px;border-radius:5px;background:var(--surf);overflow:hidden}.ksat .cz i{display:block;height:100%;border-radius:5px;background:var(--dolgu)}.ksat b,.ksat small{text-align:right;white-space:nowrap}.ksat small{font-size:14px;color:var(--soft)}
+.kgun .ksat{min-height:34px}.kliste button[aria-pressed=true] span{font-weight:800;color:var(--mavi)}
+
 /* şimdi */
 .sahne{height:364px;position:relative}
 #cizim{position:absolute;inset:auto 0 -26px;width:100%;height:460px;overflow:visible;pointer-events:none}
@@ -96,8 +111,8 @@ svg.i{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke
 #yakin{position:absolute;right:14px;top:10px;min-height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--bg);color:var(--mavi);font-weight:700;font-size:15px}
 #stamp.sim{background:var(--kdolgu);color:#fff}
 .play{display:grid;grid-template-columns:52px 1fr;gap:14px;align-items:center;padding-top:14px}
-#oynat{width:52px;height:52px;border-radius:50%;border:0;background:var(--dolgu);color:#fff;display:grid;place-items:center}
-#oynat svg{width:24px;height:24px;fill:currentColor}
+#oynat,.koynat{width:52px;height:52px;border-radius:50%;border:0;background:var(--dolgu);color:#fff;display:grid;place-items:center}
+#oynat svg,.koynat svg{width:24px;height:24px;fill:currentColor}
 input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:44px;margin:0;background:none;font-size:16px}
 input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:5px;background:linear-gradient(90deg,var(--dolgu) var(--s,40%),var(--kirmizi) var(--s,40%))}
 input[type=range]::-moz-range-track{height:10px;border-radius:5px;background:linear-gradient(90deg,var(--dolgu) var(--s,40%),var(--kirmizi) var(--s,40%))}
@@ -248,6 +263,8 @@ nav a[aria-current]{color:var(--ink)}nav a[aria-current] span{background:var(--d
   <div class="scroll serit num" id="saatler" tabindex="0" aria-label="72 saatlik tahmin, yana kaydır"></div>
   <div id="d3"><h2>Önümüzdeki 3 saat, radardan</h2><p class="soft small" id="d3t"></p><div class="dakika" id="dakika"></div><div class="eks num" id="deks"></div></div>
   <div id="yaklasan"></div>
+  <div id="karharita"></div>
+  <div id="karnot"></div>
   <div id="onbes"></div>
   <h2 style="margin-bottom:12px">Kar ne durumda?</h2>
   <a class="git" href="#kar"><span class="rozet num" id="gk"></span><span id="gkt"></span><svg class="i" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></a>
@@ -351,6 +368,7 @@ nav a[aria-current]{color:var(--ink)}nav a[aria-current] span{background:var(--d
 <script src="ikon.js"></script><script src="sahne.js"></script>
 <script src="anomali.js"></script>
 <script src="diyagram.js"></script>
+<script src="ilce.js"></script><script src="karharita.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
