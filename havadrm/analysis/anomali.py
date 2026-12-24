@@ -19,7 +19,7 @@ import numpy as np
 
 from ..config import MAIN_POINT, T850_COLD, now_local
 from ..net import FetchError
-from . import akis, soguk_yon
+from . import akis, egilim, soguk_yon
 
 DATA = Path(__file__).resolve().parents[1] / "data" / "iklim.npz"
 SOGUK_GUN = DATA.with_name("soguk_gun.npz")           # haftanın en soğuk gününün olağanı (araclar/soguk_gun_uret.py)
@@ -436,6 +436,8 @@ def document(an: dict, wk: list[tuple[date, date]], ec46: dict[int, np.ndarray],
                "ec46": round(uyum, 2) if uyum is not None else None, "yorum": comment(an, i, az, uyum, vade),
                **katmanlar(an, i, nrm, mean),
                "yon": soguk_yon.hafta(an["t850"][i], an["msl"][i], nrm["t850"], nrm["msl"], vade)}
+        if rec["erken"]:                                   # uzak haftanın dört haritası aynı ölçütle boyanır
+            rec["eg"] = egilim.hafta(an, i, vade)
         if sg:
             rec["soguk"] = {k: sg[k] for k in ("p", "olagan", "uye", "gun")}
             if not rec["erken"]:
