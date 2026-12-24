@@ -865,6 +865,32 @@ function nobet() {
 }
 setInterval(nobet, 60000); addEventListener("visibilitychange", () => setTimeout(nobet, 3000));
 $("yenile").onclick = $("rapor").onclick = guncelle;
+// --- görsel indirme ----------------------------------------------------------------------
+const metni = (e) => (e ? e.innerText.replace(/\s+/g, " ").trim() : "");
+const hRenk = { iyi: "#14703a", kotu: "#b8261a", arada: "#555b66" }, hesap = (g) => `${tarih(g.slice(0, 10))} ${saat(new Date(g))} hesabı`;
+const aBaslik = (w, f, k) => ({ ust: `${tarih(w.start)} – ${tarih(w.end)}, ${AAD[f].toLocaleLowerCase("tr")}`, h: [HUK[k.h], hRenk[k.h]], bas: k.b, alt: hesap(D.anomali.generated) });
+async function dortKart() { // dört harita görünmeyen bir kutuda çizilir, ekrandaki harita değişmez
+  const w = anHafta()[AN.i], K = aKart(w), koyu = (document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme:dark)").matches ? "dark" : "light")) === "dark", eski = AN.f, L = [];
+  for (const f of Object.keys(AAD)) {
+    const g = ANOMALI.G[AGOR[f]], e = document.createElement("div"); e.style.cssText = "position:fixed;left:-2000px;top:0;width:390px"; e.innerHTML = `<div class="map amap" style="margin:0;aspect-ratio:${g.w}/${g.h}"><canvas></canvas><svg></svg></div><p>${K[f].h2 || esc(K[f].t)}</p>`;
+    AN.f = f; e.insertAdjacentHTML("beforeend", `<div class="alej small">${aLejant(koyu)}</div>`); AN.f = eski; document.body.append(e);
+    try { ANOMALI.ciz(e.querySelector("canvas"), e.querySelector("svg"), D.anomali, D.anomali.weeks.indexOf(w), f, AGOR[f], koyu); const nd = [...e.querySelectorAll(".nd")];
+      L.push(await INDIR.kart({ ...aBaslik(w, f, K[f]), metin: nd.length ? nd.map(metni) : [metni(e.querySelector("p"))], el: e.querySelector(".map"), lej: e.querySelector(".alej") })); } finally { e.remove(); }
+  }
+  return INDIR.birlestir(L);
+}
+const GORSEL = {
+  hafta: () => { const w = anHafta()[AN.i], k = aKart(w)[AN.f], nd = [...$("aalt").querySelectorAll(".nd")]; $("asvg").querySelector("#aim").innerHTML = ""; return [`kar-${AAD[AN.f]}-${w.start}`, () => INDIR.kart({ ...aBaslik(w, AN.f, k), metin: nd.length ? nd.map(metni) : [metni($("aalt"))], el: $("amap"), lej: $("alej") })]; },
+  dort: () => [`kar-haritalari-${anHafta()[AN.i].start}`, dortKart],
+  radar: () => { const s = metni($("stamp").querySelector("b")), t = metni($("stamp")).slice(s.length).trim(); return [`radar-${s}`, () => INDIR.kart({ ust: "Marmara radarı, mm/saat", bas: `${s} ${t}`, el: $("rmap"), lej: $("skala"), alt: `radar görüntüsü ${saat(new Date(D.info.radar_time))}` })]; },
+  kar: (b) => { const k = b.closest("#karharita"); return ["kar-haritasi", () => INDIR.kart({ ust: metni(k.querySelector("h2")), bas: metni(k.querySelector('.ktur [aria-pressed="true"]')), metin: [metni(k.querySelector(".kdamga"))], el: k.querySelector(".kmap"), lej: k.querySelector(".klej"), alt: metni(k.querySelector("h2")).startsWith("Örnek") ? "Tahmin değil: Şubat 2025 fırtınası" : D.hourly ? hesap(D.hourly.generated) : "" })]; },
+  takip: () => ["takip-haritasi", () => INDIR.kart({ ust: "Takip haritası", bas: metni($("tbas")), metin: [metni($("tbas2"))], el: $("tharita"), lej: document.querySelector(".tlej"), alt: hesap(D.snow.generated) })],
+  pay: () => ["soguk-uyeler", () => INDIR.kart({ ust: "İstanbul, 1500 metre", bas: "−8° altını gören üyelerin payı", metin: [metni($("dpoku"))], el: $("dpay"), kenar: 1, alt: hesap(D.diyagram.generated) })],
+  diyagram: () => { const m = metni($("dmod").querySelector('[aria-pressed="true"]')); return [`diyagram-${m}`, () => INDIR.kart({ ust: "İstanbul diyagramı", bas: m === "Hepsi" ? "Bütün modeller" : `${m} modeli`, el: $("dciz"), lej: $("dlej"), kenar: 1, alt: hesap(D.diyagram.generated) })]; },
+};
+document.addEventListener("click", (e) => { const b = e.target.closest(".ind button"); if (!b) return; e.stopPropagation(); const [ad, uret] = GORSEL[b.dataset.n](b); INDIR.kaydet(ad, uret, b); });
+$("gorsel").querySelector("button").onclick = () => $("gorsel").close();
+INDIR.basla();
 KARHARITA.kurulum({ $, esc, fmt, saat, pct, yas, buyuk, IKON, ilk: () => ilce });
 dugme("oynat"); bolumSec("ozet"); goster(); simdi(); radar(); kar();
 (async () => {

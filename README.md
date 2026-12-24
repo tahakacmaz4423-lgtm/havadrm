@@ -70,6 +70,12 @@ ERA5 1991–2026 kar günü listesi `havadrm/data/era5_istanbul_snow.json` dosya
 
 GRIB dosyalarından yalnız gereken alanlar indirilir; tam kar raporu 4 çekirdekte yaklaşık 5 dakika sürer.
 
+## Görsel indirme (`uygulama/indir.js`)
+
+Her harita ve diyagramın altındaki düğme, başlığı, hükmü, renk açıklaması ve tarihiyle 1080 piksel genişliğinde bir PNG hazırlar; haftalık haritalarda dördü tek görselde de iner.
+Kaydetme claude.ai'nin `downloads` yeteneğiyle olur (iPhone'da paylaşma ekranı); yetenek yoksa düğmeler görünmez, kaydetme kapalıysa görsel ekranda açılır.
+Görselin içindeki yazılar için Figtree gömülüdür (`figtree-*.woff2`, SIL Open Font License, `figtree-OFL.txt`).
+
 ## Haftalık anomali haritası (`forecast/anomali`)
 
 `analysis/anomali.py`, bugünden başlayan 5 haftanın (Pazartesi–Pazar) 500 hPa yüksekliği, deniz seviyesi basıncı ve 850 hPa
