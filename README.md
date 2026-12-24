@@ -75,7 +75,9 @@ GRIB dosyalarından yalnız gereken alanlar indirilir; tam kar raporu 4 çekirde
 `analysis/anomali.py`, bugünden başlayan 5 haftanın (Pazartesi–Pazar) 500 hPa yüksekliği, deniz seviyesi basıncı ve 850 hPa
 sıcaklığının 1991–2020 normalinden sapmasını 2,5° ızgarada (90° K – 30° G) ve normalin kendisini 5° ızgarada verir (yaklaşık 180 KB).
 
-- **Görünümler:** *Soğuk, ılık* (850 hPa sapması, sırt/oluk eksenleri, akış okları, −8° çizgisi), *850 hPa* (gerçek haftalık ortalama sıcaklık), *Sırt, oluk* (500 hPa sapması ve gerçek yükseklik çizgileri), *Basınç* (sapma, 5 hPa eş basınç çizgileri, adlandırılmış merkezler). Kırmızı–mavi yalnız sıcaklıktadır.
+- **Dört harita, her biri tek soru:** *Kar soğuğu* (850 hPa'nın gerçek sıcaklığı dört bölge; −8°'nin İstanbul'a en kısa uzaklığı, `ANOMALI.uzak`, ve olağanı), *Normalden farkı* (850 hPa sapması; soluk renk üyelerin uzlaşmadığını gösterir), *Sırt ve oluk* (500 hPa'da İstanbul'un olağan yüksekliğindeki çizginin bu haftaki ve olağan yeri; arası mavi oluk, turuncu sırt), *Basınç* (gerçek basınç, adlı merkezler).
+- **İyi, kötü:** hafta hükmü `yorum.yon`, sırt ve oluk "Türkiye ve Balkanlar" maddesi, basınç merkezlerin geçmiş kar çarpanlarının çarpımıdır (≥1,2 iyi, ≤0,8 kötü). Kar soğuğu uzaklığı olağanın 0,6 katına inince kötü olmaktan çıkar, İstanbul'a varınca iyidir; sıcaklık −2° iyi, +1° kötü. Bu iki kartın eşikleri okuma kolaylığı içindir, geçmişle ölçülmedi.
+- **Renk:** mavi soğuk, kırmızı ve turuncu ılık; yeşil ve kırmızı etiket kar için iyi ve kötü (yanında hep ✓ ya da ✕ ve yazı).
 - **Katmanlar** (`analysis/akis.py`): eksenler haftalık ortalama gerçek alanın her enlemdeki tepe ve çukurlarından bulunur; normalden en az 25 m sapmayan eksen çizilmez. Oklar 850 hPa jeostrofik ortalama akışı izler, bir hava parçasının gerçek yolu değildir.
 
 - **Tahmin:** kar raporunun zaten indirdiği ECMWF (50 üye, tam kapsadığı ilk haftalar) ve GEFS (31 üye, 35 gün) alanları; ek indirme yoktur. ECMWF üyeleri bitince yer basıncına ECMWF 46 günlük tahmini de yarı ağırlıkla katılır.
