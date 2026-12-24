@@ -139,26 +139,28 @@ const ANOMALI = (() => {
   // kar soğuğu haritasının alanı: haftanın en soğuk günü (kar 1–3 günlük soğukla gelir). Uzak haftada yalnız olağanı vardır
   const SF = (hafta) => (hafta.alan.tmin ? "tmin" : "t850"), SN = (D) => (D.normal && D.normal.kod.tmin ? "tmin" : "t850");
   function uzlasma(hafta, f) { if (!hafta.alan[f].uz) return () => 1; const ub = coz(hafta.alan[f].uz, Uint8Array), uy = ((alan(hafta, f).ny + 1) / 2) | 0, uz = new Float32Array(72 * uy); for (let n = 0; n < uz.length; n++) uz[n] = (ub[n >> 3] >> (7 - (n & 7))) & 1; return (lo, la) => iki(uz, 72, uy, 5, lo, la); }
-  // noktadaki eğilim: −1 normalin altı, 1 üstü, 0 belli değil
-  function egilim(D, i, f, lo, la) { const A = alan(D.weeks[i], f); return (f !== "z500" && iki(A.dag, NX, A.ny, 2.5, lo, la) > 0.5) || uzlasma(D.weeks[i], f)(lo, la) < 0.5 ? 0 : Math.sign(deger(A, lo, la)); }
+  // uzak haftada dört harita da aynı ölçütle boyanır: o hava senaryolarda olağanın kaç katı sıklıkta (analysis/egilim.py, soguk_yon.py; 80–20K, 5°)
+  const kat5 = (d) => { const a = coz(d, Uint8Array); return (lo, la) => (la < 30 || la > 80 ? 1 : iki(a, 72, 13, 5, lo, la + 10) / 50); };
+  function yonler(hafta, f) { const e = hafta.eg; if (!e || !hafta.yon) return null; const a = f === "t850" ? kat5(hafta.yon.d) : kat5(e[f].alt), u = kat5(e[f].ust); return [a, u, (lo, la) => { const x = a(lo, la), y = u(lo, la); return x >= 1.3 && x >= y ? -1 : y >= 1.3 ? 1 : 0; }]; }
+  // noktadaki eğilim: −1 alt yan (soğuk, oluk, alçak) olağandan sık, 1 üst yan, 0 belli değil
+  function egilim(D, i, f, lo, la) { const y = yonler(D.weeks[i], f); return y ? y[2](lo, la) : 0; }
   const EGAD = { t850: ["Soğuk", "Ilık"], z500: ["OLUK", "SIRT"], msl: ["Alçak", "Yüksek"] };
-  const EGRENK = { t850: (t) => [FARK[t][1], FARK[t][FARK[t].length - 2]], z500: (t) => YOL.dil[t], msl: (t) => [BASINC[t][0], BASINC[t][BASINC[t].length - 1]] };
+  const EGRENK = { t850: (t) => [YONRENK[t][1], FARK[t][FARK[t].length - 2]], z500: (t) => YOL.dil[t], msl: (t) => [BASINC[t][0], BASINC[t][BASINC[t].length - 1]] };
   // soğuğun yönü: üyelerde soğuğun olağanın kaç katı sıklıkta girdiği (analysis/soguk_yon.py; 80–20K, 5°)
   const YONRENK = { acik: ["#2f6fcf", "#8db9ee", "#f7dcc0"], koyu: ["#4d8fe8", "#2c5a94", "#4a3a2a"] };
   const koyuMavi = (hafta) => !(hafta.vade > 17); // daha uzakta koyu yer açık maviden sık soğumadı: tek ton
-  function yonAlan(hafta) { const a = coz(hafta.yon.d, Uint8Array); return (lo, la) => iki(a, 72, 13, 5, lo, la + 10) / 50; }
   const cizili = new Map();
   function ciz(tuval, svg, D, i, tur, g, koyu) {
     const hafta = D.weeks[i], f = tur === "g850" ? SF(hafta) : tur, { w, h, ileri, geri } = G[g], W = w * K, H = h * K, { P, T } = izgara(g), A = alan(hafta, f), tema = koyu ? "koyu" : "acik", C = CIZGI[tema], dunya = g === "dunya";
     const hex = (c) => [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16)), gri = hex(koyu ? "#45484e" : "#c9c8c4"), V = gercek(D, i, f), I = ileri(29, 41), NR = tur === "z500" ? normal(D, i, f) : null, zI = NR ? NR(29, 41) : V ? V(29, 41) : 0, dil = YOL.dil[tema].map((c) => [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16)));
     const Z = { g850: BOLGE, z500: YOL, msl: BASINC }[tur], rgb = (Z || { [tema]: FARK[tema] })[tema].map(hex), bos0 = hex(koyu ? "#2b2e34" : "#f2f1ed");
-    const uz = uzlasma(hafta, f), er = erken(hafta), er2 = er && tur !== "g850" ? EGRENK[f](tema).map(hex) : null, yn = er && tur === "g850" && hafta.yon ? yonAlan(hafta) : null, yr3 = YONRENK[tema].map(hex);
+    const uz = uzlasma(hafta, f), er = erken(hafta), er2 = er && tur !== "g850" ? EGRENK[f](tema).map(hex) : null, yy = er ? yonler(hafta, tur === "g850" ? "t850" : f) : null, yr3 = YONRENK[tema].map(hex);
     tuval.width = W; tuval.height = H;
     const cx = tuval.getContext("2d"), im = cx.createImageData(W, H), px = im.data;
     const anh = [D.generated, i, tur, g, tema].join("|"), sakli = cizili.get(anh); // çizilmiş zemin saklanır: haftalar ve düğmeler arasında gidip gelirken yeniden hesaplanmaz
     if (!sakli) for (let n = 0; n < T.length; n++) {
       const lo = P[2 * n], la = P[2 * n + 1], m = 4 * n, dag = (f === "t850" || f === "tmin") && iki(A.dag, NX, A.ny, 2.5, lo, la) > 0.5; let c, s = 0;
-      if (yn) { const v = la < 30 || la > 80 ? 1 : yn(lo, la); c = v >= 1.7 && koyuMavi(hafta) ? yr3[0] : v >= 1.3 ? yr3[1] : v <= 0.6 ? yr3[2] : bos0; } else if (dag) c = gri; else if (er) c = er2 && !(la < 1 && dunya) && uz(lo, la) >= 0.5 ? er2[deger(A, lo, la) < 0 ? 0 : 1] : bos0; else if (Z) if (la < 1 && dunya) c = bos0; else { const v = V(lo, la) - (NR ? zI : 0), n = NR ? NR(lo, la) - zI : v; c = v < 0 && n >= 0 && NR ? dil[0] : v >= 0 && n < 0 && NR ? dil[1] : rgb[kat(v, Z.e)]; }
+      if (er) { const q = yy ? yy[2](lo, la) : 0; if (er2) c = q ? er2[q < 0 ? 0 : 1] : bos0; else { const v = yy ? yy[0](lo, la) : 1; c = q < 0 ? yr3[v >= 1.7 && koyuMavi(hafta) ? 0 : 1] : v <= 0.6 ? yr3[2] : bos0; } } else if (dag) c = gri; else if (Z) if (la < 1 && dunya) c = bos0; else { const v = V(lo, la) - (NR ? zI : 0), n = NR ? NR(lo, la) - zI : v; c = v < 0 && n >= 0 && NR ? dil[0] : v >= 0 && n < 0 && NR ? dil[1] : rgb[kat(v, Z.e)]; }
       else { c = rgb[basamak(deger(A, lo, la) * D.olcek[f])]; s = 0.62 * (1 - Math.min(1, Math.max(0, uz(lo, la) * 1.6 - 0.3))); } // soluk: üyeler uzlaşmıyor
       const t = T[n] / 255, k = koyu ? 0.78 + 0.22 * t : 1 - 0.08 * t; // kara denizden ayrılır
       for (let q = 0; q < 3; q++) px[m + q] = (c[q] + (bos0[q] - c[q]) * s) * k; px[m + 3] = 255;
@@ -205,7 +207,7 @@ const ANOMALI = (() => {
         istYaz(); for (const [x, y, t] of ad) hap(x, y, t, C.soguk, C.kasa, 54, 12.5);
         if (!dunya && L.length) { const p = L.sort((a, b) => b.length - a.length)[0], q = p[Math.floor(p.length * 0.75)]; for (const [x, y] of p) al(x, y, 2, 2); hap(q[0], q[1] - 16, "Olağan sınır, −8°", C.kasa, C.ink, 70, 11.5); }
       } else { istYaz();
-        const a = 4, nx = Math.floor(w / a) + 1, ny = Math.floor(h / a) + 1, tip = new Int8Array(nx * ny), gor = new Uint8Array(nx * ny), B2 = []; for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { const [lo, la] = geri(x * a, y * a); if (la >= 1 && uz(lo, la) >= 0.5) tip[y * nx + x] = deger(A, lo, la) < 0 ? -1 : 1; }
+        const a = 4, nx = Math.floor(w / a) + 1, ny = Math.floor(h / a) + 1, tip = new Int8Array(nx * ny), gor = new Uint8Array(nx * ny), B2 = []; for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { const [lo, la] = geri(x * a, y * a); if (yy) tip[y * nx + x] = yy[2](lo, la); }
         for (let n = 0; n < tip.length; n++) { if (!tip[n] || gor[n]) continue; const L = [n], B = []; gor[n] = 1; while (L.length) { const k = L.pop(), x = k % nx, y = (k / nx) | 0; B.push([x * a, y * a]); for (const [i2, j2] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + i2, Y = y + j2, m = Y * nx + X; if (X < 0 || Y < 0 || X >= nx || Y >= ny || gor[m] || tip[m] !== tip[n]) continue; gor[m] = 1; L.push(m); } } if (B.length > (dunya ? 50 : 110)) B2.push([B, tip[n]]); }
         for (const [B, t] of B2.sort((p, q) => q[0].length - p[0].length).slice(0, 7)) { const ox = B.reduce((s, q) => s + q[0], 0) / B.length, oy = B.reduce((s, q) => s + q[1], 0) / B.length, dis = (q) => [[-28, 0], [28, 0], [-16, 0], [16, 0], [0, -10], [0, 10]].filter(([i2, j2]) => { const X = Math.round((q[0] + i2) / a), Y = Math.round((q[1] + j2) / a); return X >= 0 && Y >= 0 && X < nx && Y < ny && tip[Y * nx + X] !== t; }).length, pu = (q) => Math.hypot(q[0] - ox, q[1] - oy) + 25 * dis(q) + (ic(q[0], q[1], 26) ? 0 : 60) + (bos(q[0], q[1], 28, 12) ? 0 : 250); let en = null; for (const q of B) { const s = pu(q); if (!en || s < en[1]) en = [q, s]; } const [x, y] = en[0]; // ad kendi renginin içinde durur
           hap(x, y, EGAD[f][t < 0 ? 0 : 1], f === "z500" ? (t < 0 ? C.soguk : C.sirt) : f === "msl" ? (t < 0 ? C.alcak : C.sirt) : t < 0 ? C.soguk : C.ilik, C.kasa, 36, dunya ? 11 : 13.5); }

@@ -64,6 +64,11 @@ def _boylam(a: np.ndarray) -> np.ndarray:
     return b
 
 
+def b64(kat: np.ndarray) -> str:
+    """Olağanın katı → uint8, 1/50 adım"""
+    return base64.b64encode(np.clip(np.rint(kat * 50), 0, 255).astype("uint8").tobytes()).decode()
+
+
 def hafta(t850: dict[str, np.ndarray], msl: dict[str, np.ndarray], n_t: np.ndarray, n_msl: np.ndarray, vade: float) -> dict:
     """t850, msl: {model: üyelerin haftalık sapması [üye, enlem, boylam]}; n_*: haftanın normali; vade: hafta ortasına kalan gün."""
     c, w = _sabit(), agirlik()
@@ -90,4 +95,4 @@ def hafta(t850: dict[str, np.ndarray], msl: dict[str, np.ndarray], n_t: np.ndarr
         p = akis.iz(*akis.ruzgar(P, T), *b[4], 1800, -1)
         soguktan = len(p) >= 6 and float(akis.at(T, *p[-1]) - akis.at(T, *p[0])) <= -1.5     # yol daha soğuk yerden gelmiyorsa ok çizilmez, yalnız ad yazılır
         ok.append([r, akis._nokta(p[::-1]) if soguktan else []])
-    return {"n": N, "b": bolge, "ok": ok, "d": base64.b64encode(np.clip(np.rint(alan * 50), 0, 255).astype("uint8").tobytes()).decode()}
+    return {"n": N, "b": bolge, "ok": ok, "d": b64(alan)}

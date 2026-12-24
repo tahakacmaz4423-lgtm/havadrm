@@ -531,8 +531,25 @@ def test_kar_sogugu_haftanin_en_soguk_gunune_bakar():
     d = anomali.document(an, wk, {}, today)["weeks"]
     assert d[0]["soguk"] == {"p": 0.7, "olagan": round(olagan, 3), "uye": 20, "gun": [7, 7]} and d[1]["soguk"]["p"] == 0
     assert "tmin" in d[0]["alan"] and [w["erken"] for w in d] == [False, False, True, True, True][:len(d)] and "tmin" not in d[-1]["alan"]
+    assert "eg" not in d[0] and all(set(w["eg"]["biz"]) == {"biz_t", "biz_z", "kuzeyli"} for w in d if w["erken"])
     v = np.frombuffer(base64.b64decode(d[0]["alan"]["tmin"]["d"]), "int8").reshape(37, 144)[20, 12] * anomali.SCALE["tmin"]
     assert abs(n[20, 12] + v + 10) < 0.2                    # ortanca üye −10°
+
+
+def test_uzak_haftanin_dort_haritasi_tek_olcutle_boyanir():
+    import base64
+    from havadrm.analysis import anomali as an, egilim as eg
+    la, lo = an.LATS[:, None], (an.LONS[None, :] + 180) % 360 - 180
+    kutu = lambda g, k, b, d: ((la >= g) & (la <= k) & (lo >= b) & (lo <= d)) * 1.0
+    A = {f: [{"gfs05": np.zeros((20, *an.SHAPE))}] for f in an.FIELDS}
+    A["t850"][0]["gfs05"][:15] += 9 * kutu(35, 50, 10, 40)          # 15 üyede ılık, sırt ve kuzeyden akış
+    A["z500"][0]["gfs05"][:15] += 200 * kutu(30, 50, 10, 40)
+    A["msl"][0]["gfs05"][:15] += 15 * kutu(35, 55, 5, 25) - 15 * kutu(35, 55, 35, 55)
+    r = eg.hafta(A, 0, 21)
+    for k in ("biz_t", "biz_z", "kuzeyli"):
+        assert r["biz"][k][:2] == [0, 0.0] and r["biz"][k][2] == 15 and r["biz"][k][3] >= eg.SIK
+    u = np.frombuffer(base64.b64decode(r["t850"]["ust"]), "uint8").reshape(13, 72) / 50
+    assert u[8, 6] >= eg.SIK and u[4, 40] == 0                      # 40K 30D boyanır, uzak yer boyanmaz
 
 
 def test_anomali_yorumu_esiklere_dayanir():
