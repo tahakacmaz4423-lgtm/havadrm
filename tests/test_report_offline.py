@@ -86,7 +86,9 @@ def test_build_report_offline(monkeypatch):
 
     monkeypatch.setattr(teleconnections, "load_all", lambda: tele)
     monkeypatch.setattr(mjo, "load", lambda: rmm)
-    monkeypatch.setattr(stratosphere, "load", lambda: strat)
+    monkeypatch.setattr(stratosphere, "load", lambda *_: strat)
+    monkeypatch.setattr(stratosphere, "uyeler", lambda once=0: (today, np.full((31, len(stratosphere.GUNLER)), 30.0)))
+    monkeypatch.setattr(stratosphere, "kutup", lambda *_: {150: {}})
     monkeypatch.setattr(marine, "load", lambda: {"sst": 10.5, "source": "test"})
     monkeypatch.setattr(report, "load_era5_snow", lambda: clim.snow)
     monkeypatch.setattr(ensemble, "load", _fake_ensemble)
@@ -98,6 +100,7 @@ def test_build_report_offline(monkeypatch):
     rep = report.build_report_json()
     json.dumps(rep)  # serileştirilebilir olmalı
     assert len(rep["days"]) == 36
+    assert rep["ssw"]["seri"]["u"] and rep["ssw"]["adim"]
     assert rep["potential_days"], "soğuk hava girişi günleri potansiyel olarak işaretlenmeli"
     cold_day = (today + timedelta(days=6)).isoformat()
     assert cold_day in rep["potential_days"]

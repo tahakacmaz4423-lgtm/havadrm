@@ -23,6 +23,7 @@ const SOZ = {
   ao: ["AO", "Arktik Salınım. Artı ise soğuk kutupta kalır, eksi ise güneye sarkar. Eksi olması tek başına Türkiye'ye kar getirmez."],
   nao: ["NAO", "Kuzey Atlantik Salınımı: İzlanda ile Azor Adaları arasındaki basınç farkı. Avrupa'ya ılık mı soğuk mu hava geleceğini etkiler."],
   vorteks: ["Kutup vorteksi", "Kışın kutbun üzerinde dönen çok soğuk rüzgar halkası. Zayıflayınca soğuk güneye kaçabilir; geçmişte bu soğuk önce Batı Avrupa'ya indi."],
+  ssw: ["SSW (ani stratosferik ısınma)", "Yaklaşık 30 kilometre yükseklikte kutbun birkaç günde hızla ısınması. Kutup vorteksinin batı rüzgarı ters döner. Havayı haftalarca etkileyebilir, ama soğuğun nereye ineceğini tek başına söylemez."],
   uye: ["Model üyesi", "Tahmin tek seferde değil, küçük farklarla onlarca kez çalıştırılır. Her çalıştırma bir üyedir. Üyelerin %30'u kar veriyorsa ham olasılık %30'dur."],
   gefs: ["GEFS", "Amerikan hava tahmin modeli. Burada 35 güne kadar 31 üyesiyle kullanılıyor."],
   ecmwf: ["ECMWF", "Avrupa hava tahmin modeli. İlk 15 günde günlük, 46 güne kadar haftalık tahmini kullanılıyor."],
@@ -31,7 +32,7 @@ const SOZ = {
   gem: ["GEM", "Kanada hava tahmin modeli. 21 üye, 16 gün. Kar yüzdesine 4. günden 15. güne kadar dörtte bir ağırlıkla giriyor."],
   dbz: ["dBZ", "Radarın yağıştan aldığı yankının gücü. 20 civarı hafif, 40 ve üstü kuvvetli yağıştır."],
 };
-const SOZ_RE = [["h850", /850 hPa/], ["h500", /500 hPa/], ["h10", /(?<!\d)10 hPa/], ["oluk", /(?<!\p{L})olu[kğ]\p{L}*/u], ["blok", /(?<!\p{L})[Bb]lo[kğ]\p{L}*/u], ["mjo", /MJO/], ["nao", /NAO/], ["ao", /(?<!\p{L})AO/u], ["vorteks", /(?<!\p{L})[Vv]orteks\p{L}*/u], ["uye", /(?<!\p{L})(?:model )?üye\p{L}*/u], ["gefs", /GEFS/], ["aifs", /AIFS/], ["ecmwf", /ECMWF/], ["gfs", /GFS/], ["gem", /GEM/], ["dbz", /dBZ/]];
+const SOZ_RE = [["ssw", /SSW/], ["h850", /850 hPa/], ["h500", /500 hPa/], ["h10", /(?<!\d)10 hPa/], ["oluk", /(?<!\p{L})olu[kğ]\p{L}*/u], ["blok", /(?<!\p{L})[Bb]lo[kğ]\p{L}*/u], ["mjo", /MJO/], ["nao", /NAO/], ["ao", /(?<!\p{L})AO/u], ["vorteks", /(?<!\p{L})[Vv]orteks\p{L}*/u], ["uye", /(?<!\p{L})(?:model )?üye\p{L}*/u], ["gefs", /GEFS/], ["aifs", /AIFS/], ["ecmwf", /ECMWF/], ["gfs", /GFS/], ["gem", /GEM/], ["dbz", /dBZ/]];
 // Girdi kaçışlanmış metindir; yer tutucu kullanılır ki bir terim başka terimin düğmesine denk gelmesin
 function terim(h) {
   const b = [];
@@ -863,8 +864,9 @@ function mjo() {
     + m.donem.map((x) => `<div class="et" style="margin-top:12px"><i class="${x.d === "+" ? "a" : "e"}">${x.d}</i><span><b>${esc(x.ad)}</b><br>${metin(x.t)}</span></div>`).join("")
     + `<p class="soft small" style="margin-top:10px">${metin(m.simdi)} 36 kışta ölçüldü. Yağışlı sistemi anlatır, karı değil; kar yüzdesine ve hareket puanına katılmaz.</p>`;
 }
+const sswCiz = SSW({ esc, metin, virgul, pct, tarih });
 function takip() {
-  sistemler(); mjo(); yollar();
+  sistemler(); sswCiz(D.snow.ssw, $("ssw")); mjo(); yollar();
   const w = D.snow.watch, o = w.steps.find((x) => x.key === w.focus);
   $("tbas").textContent = o ? `Şu an izle: ${o.name}` : w.text;
   $("tbas2").textContent = w.ozet || (o ? `Şu an ${kucuk(o.now)}. Beklenen: ${kucuk(o.need)}.` : "");

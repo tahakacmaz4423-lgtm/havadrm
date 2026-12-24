@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 
 import numpy as np
@@ -9,7 +10,7 @@ import numpy as np
 from ..analysis.thermo import zonal_wind
 from ..config import Point, simdi, today_local
 from ..net import FetchError, fetch_json
-from . import om
+from . import arsiv, om
 
 GFS_URL = "https://api.open-meteo.com/v1/gfs"
 LONS = list(range(-180, 180, 15))  # 24 boylam → zonal ortalama (Open-Meteo −180…180 ister)
@@ -103,3 +104,80 @@ def load(past_days: int = 45) -> list[dict]:
         m, sd = climatology(d)
         out.append({"date": d, "u": u, "clim": m, "clim_sd": sd, "forecast": d > today})
     return out
+
+
+KUTUP_LAT = (62.5, 67.5, 72.5, 77.5, 82.5, 87.5)
+KUTUP_SEV = (150,)
+
+
+def kutup(past_days: int = 60) -> dict[int, dict[date, float]]:
+    """{seviye: {gün: 60K kuzeyinin ortalama yüksekliği (m)}}; GFS analizi ve 15 günlük tahmini. Vorteksteki zayıflama aşağı iniyor mu?"""
+    P = [Point(f"{la}_{lo}", "", la, float(lo)) for la in KUTUP_LAT for lo in range(-180, 180, 45)]
+    w = np.repeat(np.cos(np.radians(KUTUP_LAT)), 8)
+    t0 = datetime.combine(simdi().date(), datetime.min.time(), timezone.utc)
+    ad = lambda s: f"geopotential_height_{s}hPa"
+    D = om.series([("ncep_gfs025", ad(s)) for s in KUTUP_SEV], P, t0 - timedelta(days=past_days), t0 + timedelta(days=16))
+    out: dict[int, dict[date, float]] = {}
+    for s in KUTUP_SEV:
+        t, a = D[("ncep_gfs025", ad(s))]
+        z = (a * w[:, None]).sum(0) / w.sum()                                   # tek nokta eksikse o saat sayılmaz
+        for k in np.unique(t // 24):
+            q = z[t // 24 == k]
+            if np.isfinite(q).sum() >= 4:
+                out.setdefault(s, {})[date(1970, 1, 1) + timedelta(days=int(k))] = float(np.nanmean(q))
+    if not out or max(max(v) for v in out.values()) < today_local():
+        raise FetchError("GFS alt stratosfer arşivi eksik")
+    return out
+
+
+UYE = 31
+GUNLER = tuple(range(1, 36, 2))        # araclar/ssw_tahmin.py ile aynı günler: üye payı oradaki sınavla okunur
+
+
+def _uye(is_: tuple) -> float:
+    """Bir üyenin bir gündeki 10 hPa, 60K kuşak ortalama batı rüzgarı (m/s)."""
+    import eccodes as ec
+    run, g, m = is_
+    url = arsiv._ge_url(run, 24 * g, m)
+    r = arsiv._get(url + ".idx")
+    L = r.text.splitlines() if r is not None else []
+    i = next((i for i, x in enumerate(L) if ":UGRD:10 mb:" in x), None)
+    if i is None:
+        return np.nan
+    b = arsiv._get(url, (int(L[i].split(":")[1]), int(L[i + 1].split(":")[1])))
+    if b is None:
+        return np.nan
+    h = ec.codes_new_from_message(b.content)
+    try:
+        nj, ni = ec.codes_get(h, "Nj"), ec.codes_get(h, "Ni")
+        return float(ec.codes_get_values(h).reshape(nj, ni)[round(30 / (180 / (nj - 1)))].mean())
+    finally:
+        ec.codes_release(h)
+
+
+def uyeler(once: int = 0) -> tuple[date, np.ndarray]:
+    """(koşunun günü, u[üye, GUNLER]): GEFS'in 35 günlük son koşusu; once: ondan bu kadar gün önceki."""
+    t0 = datetime.combine(simdi().date(), datetime.min.time(), timezone.utc) - timedelta(days=once)
+    run = next((r for r in (t0 - timedelta(days=k) for k in range(4))
+                if all(arsiv._get(arsiv._ge_url(r, 840, m) + ".idx", head=True) is not None for m in (0, 15, 30))), None)
+    if run is None:
+        raise FetchError("GEFS 10 hPa: 35 günlük koşu yok")
+    with ThreadPoolExecutor(arsiv.THREADS) as ex:
+        u = np.array(list(ex.map(_uye, [(run, g, m) for m in range(UYE) for g in GUNLER]))).reshape(UYE, -1)
+    u = u[np.isfinite(u).all(1)]
+    if len(u) < 20:
+        raise FetchError(f"GEFS 10 hPa: yalnız {len(u)} tam üye")
+    return run.date(), u
+
+
+def bicim(gun: date, yari: int = 10) -> dict | None:
+    """Olayın iki yanındaki 10'ar günde vorteks moment dizileri (tür ve kaydığı yön için); GFS analizi."""
+    from ..analysis import polar
+    a = datetime.combine(gun - timedelta(days=yari), datetime.min.time(), timezone.utc)
+    b = min(a + timedelta(days=2 * yari + 1), datetime.combine(simdi().date(), datetime.min.time(), timezone.utc))
+    ad = "geopotential_height_10hPa"
+    t, z = om.series([("ncep_gfs025", ad)], polar.GRID, a, b)[("ncep_gfs025", ad)]
+    z = z[:, (t % 24 == 12) & np.isfinite(z).all(0)].T
+    if len(z) < 5:
+        raise FetchError("GFS 10 hPa yükseklik arşivi eksik")
+    return polar.moments(z.reshape(len(z), len(polar.LATS), len(polar.LONS)))
