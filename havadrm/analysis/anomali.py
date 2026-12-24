@@ -375,6 +375,14 @@ def _ortanca(models: dict[str, np.ndarray]) -> np.ndarray:
     return np.take_along_axis(np.take_along_axis(a, s, 0), k[None], 0)[0]
 
 
+def _yuzdelik(models: dict[str, np.ndarray], q: tuple[float, ...]) -> np.ndarray:
+    """Üyelerin birleşik dağılımının yüzdelikleri; modeller eşit ağırlıklı. Modellerin yüzdeliklerini ortalamak, ayrıştıklarında hiçbir üyenin olmadığı bir aralık verir."""
+    a = np.concatenate(list(models.values()))
+    w = np.concatenate([np.full(len(x), 1 / len(x)) for x in models.values()])
+    s = np.argsort(a)
+    return np.interp(np.asarray(q) / 100, (np.cumsum(w[s]) - w[s] / 2) / w.sum(), a[s])
+
+
 def soguk_gun(an: dict, i: int, tam: int) -> dict | None:
     """Haftanın en soğuk günü: İstanbul'da ≤ −8°C gören üyelerin payı, olağanı ve ortancanın olağandan farkı (haritada çizilen)."""
     U = (an.get("tmin") or {}) and an["tmin"][i]
@@ -393,9 +401,9 @@ def soguk_gun(an: dict, i: int, tam: int) -> dict | None:
 def istanbul850(an: dict, i: int, n: dict) -> dict:
     """İstanbul'da haftanın ortalama 850 hPa sıcaklığı: ortalama, normali ve üyelerin %80'inin aralığı."""
     nk = float(akis.at(n["t850"], MAIN_POINT.lat, MAIN_POINT.lon))
-    U = [nk + akis.at(a, MAIN_POINT.lat, MAIN_POINT.lon) for a in an["t850"][i].values()]
-    q = np.mean([np.percentile(u, (10, 90)) for u in U], axis=0)
-    return {"ort": round(float(np.mean([u.mean() for u in U])), 1), "normal": round(nk, 1), "alt": round(float(q[0]), 1), "ust": round(float(q[1]), 1)}
+    U = {m: nk + akis.at(a, MAIN_POINT.lat, MAIN_POINT.lon) for m, a in an["t850"][i].items()}
+    q, ort = _yuzdelik(U, (10, 90)), float(np.mean([u.mean() for u in U.values()]))
+    return {"ort": round(ort, 1), "fark": round(ort - nk, 1), "normal": round(nk, 1), "alt": round(float(q[0]), 1), "ust": round(float(q[1]), 1)}
 
 
 def katmanlar(an: dict, i: int, n: dict, mean: dict) -> dict:
@@ -444,7 +452,7 @@ def document(an: dict, wk: list[tuple[date, date]], ec46: dict[int, np.ndarray],
                 v = np.clip(np.rint((sg["alan"] - sg["normal"]) / SCALE["tmin"]), -127, 127).astype("int8")
                 v[_const()["dag"]] = YOK
                 rec["alan"]["tmin"] = {"d": _b64(v[LATS >= 0])}
-        for f in FIELDS:
+        for f in FIELDS if not rec["erken"] else ("t850",):       # uzak hafta "eg" ve "yon"dan çizilir; 850 hPa yalnız dağ maskesi için gider
             m = _mean(an[f][i])
             agree = np.mean([np.mean(np.sign(x) == np.sign(m), axis=0) for x in an[f][i].values()], axis=0)
             if f == "msl" and i in ec46 and len(an["msl"][i]) == 1:                      # çizilen alan iki kaynağın karışımı: yönde ayrışıyorlarsa zayıf sayılır
@@ -459,7 +467,9 @@ def document(an: dict, wk: list[tuple[date, date]], ec46: dict[int, np.ndarray],
         raise FetchError("haftalık anomali: tam kapsanan hafta yok")
     return {"generated": now_local().isoformat(timespec="minutes"), "grid": {"lat0": 90, "lon0": 0, "d": 2.5, "ny": int(kuzey.sum()), "nx": SHAPE[1]},
             "olcek": SCALE, "yon_bolge": [[b[0], b[1], *b[4]] for b in soguk_yon.BOLGE], "weeks": out,
-            "normal": {"kod": {f: list(k) for f, k in NORMAL_KOD.items()}, "ilk": normaller[0], "son": normaller[-1]}}
+            "normal": {"kod": {f: list(k) for f, k in NORMAL_KOD.items()}, "ilk": normaller[0], "son": normaller[-1],
+                       # en soğuk günün normali haftanın gün sayısına bağlıdır: ilk hafta kısaysa ara değer alınamaz
+                       "hafta": {"tmin": [n["tmin"] for n in normaller]}}}
 
 
 def build(today: date) -> dict:

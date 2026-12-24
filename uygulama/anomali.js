@@ -32,10 +32,11 @@ const ANOMALI = (() => {
   const coz = (b, T = Int8Array) => new T(Uint8Array.from(atob(b), (c) => c.charCodeAt(0)).buffer);
   const basamak = (v) => { const a = Math.abs(v); let n = 0; while (n < 3 && a >= ESIK[n]) n++; return v < 0 ? 3 - n : 3 + n; };
   const kat = (v, e) => { let n = 0; while (n < e.length && v > e[n]) n++; return n; };
-  // sapma alanı: dağ delikleri komşudan doldurulur (çizimde ayrıca gri kalır), sonra Catmull–Rom ile inceltilir
-  const bellek = new Map();
+  // sapma alanı: dağ delikleri komşudan doldurulur (çizimde ayrıca gri kalır), sonra kübik ara değerle inceltilir
+  const bellek = new WeakMap(), kimlikler = new WeakMap(); let sira = 0; // her yeni belge kendi hesabını yapar: eski raporun rengi kalmaz
+  const kimlik = (D) => kimlikler.get(D) || kimlikler.set(D, ++sira).get(D);
   function alan(hafta, f) {
-    const a = `${hafta.start}${f}${hafta.alan[f].d.length}${hafta.alan[f].d.slice(4000, 4040)}`; if (bellek.has(a)) return bellek.get(a);
+    const B = bellek.get(hafta) || bellek.set(hafta, {}).get(hafta); if (B[f]) return B[f];
     const d = coz(hafta.alan[f].d), ny = d.length / NX, v = Float32Array.from(d), dag = Uint8Array.from(d, (x) => +(x === YOK));
     for (let tur = 0, kalan = true; kalan && tur < 40; tur++) { kalan = false; const y = [];
       for (let n = 0; n < v.length; n++) if (v[n] === YOK) { let s = 0, w = 0; const j = (n / NX) | 0, i = n % NX;
@@ -43,11 +44,13 @@ const ANOMALI = (() => {
         if (w) y.push([n, s / w]); else kalan = true; }
       for (const [n, x] of y) v[n] = x; }
     const N = NX * INCE, M = (ny - 1) * INCE + 1, o = new Float32Array(N * M), ara = new Float32Array(NX * M);
-    const cr = (p, q, r, s, t) => q + 0.5 * t * (r - p + t * (2 * p - 5 * q + 4 * r - s + t * (3 * (q - r) + s - p)));
+    // tekdüze kübik ara değer (Fritsch–Carlson sınırı): sonuç iki komşunun arasında kalır, veride olmayan soğuk ada doğmaz
+    const egim = (a, b) => (a * b <= 0 ? 0 : Math.sign(a) * Math.min(Math.abs(a + b) / 2, 3 * Math.abs(a), 3 * Math.abs(b)));
+    const cr = (p, q, r, s, t) => { const d = r - q, a = egim(q - p, d), b = egim(d, s - r); return q + t * (a + t * (3 * d - 2 * a - b + t * (a + b - 2 * d))); };
     for (let j = 0; j < M; j++) { const y = Math.min((j / INCE) | 0, ny - 2), t = j / INCE - y, s = [y - 1, y, y + 1, y + 2].map((k) => Math.min(Math.max(k, 0), ny - 1) * NX);
       for (let i = 0; i < NX; i++) ara[j * NX + i] = cr(v[s[0] + i], v[s[1] + i], v[s[2] + i], v[s[3] + i], t); }
     for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) { const x = (i / INCE) | 0, t = i / INCE - x, b = j * NX; o[j * N + i] = cr(ara[b + ((x + NX - 1) % NX)], ara[b + x], ara[b + ((x + 1) % NX)], ara[b + ((x + 2) % NX)], t); }
-    const r = { o, N, M, dag, ny }; if (bellek.size > 8) bellek.clear(); bellek.set(a, r); return r;
+    return (B[f] = { o, N, M, dag, ny });
   }
   const iki = (o, N, M, adim, lo, la) => { // iki doğrusal ara değer
     const y = Math.min(Math.max((90 - la) / adim, 0), M - 1.001), x = (((lo % 360) + 360) % 360) / adim, j = y | 0, i = (x | 0) % N, t = y - j, u = x - (x | 0), k = (i + 1) % N, p = j * N, q = p + N;
@@ -56,7 +59,9 @@ const ANOMALI = (() => {
   const deger = (A, lo, la) => iki(A.o, A.N, A.M, 2.5 / INCE, lo, la);
   // haftanın normali: belgede ilk ve son hafta 5° ızgarada; aradakiler arasına oturur. Yoksa null (eski belge)
   function normal(D, i, f) {
-    if (!D.normal) return null; const [z, a] = D.normal.kod[f], p = coz(D.normal.ilk[f]), q = coz(D.normal.son[f]), t = D.weeks.length > 1 ? i / (D.weeks.length - 1) : 0;
+    if (!D.normal) return null; const [z, a] = D.normal.kod[f], H = D.normal.hafta && D.normal.hafta[f];
+    if (H && H[i]) { const o = Float32Array.from(coz(H[i]), (x) => z + a * x); return (lo, la) => iki(o, 72, 19, 5, lo, la); } // en soğuk günün normali haftanın gün sayısına bağlı: her haftanınki ayrı gelir
+    const p = coz(D.normal.ilk[f]), q = coz(D.normal.son[f]), t = D.weeks.length > 1 ? i / (D.weeks.length - 1) : 0;
     const o = Float32Array.from(p, (x, n) => z + a * (x * (1 - t) + q[n] * t)); return (lo, la) => iki(o, 72, 19, 5, lo, la);
   }
   // --- zemin: kara maskesi ve piksel → enlem/boylam bir kez hesaplanır
@@ -115,7 +120,7 @@ const ANOMALI = (() => {
   // −8° ve altındaki havanın İstanbul'a en kısa uzaklığı. Çevresi de soğuk olmayan tek nokta sayılmaz; yüksek dağ ve etekleri de sayılmaz, orada 1500 metre yerin altındadır
   const uzakSakli = new Map();
   function uzak(D, i, olagan) {
-    const a = [D.generated, i, !!olagan].join("|"); if (uzakSakli.has(a)) return uzakSakli.get(a);
+    const a = [kimlik(D), i, !!olagan].join("|"); if (uzakSakli.has(a)) return uzakSakli.get(a);
     const V = olagan ? normal(D, i, SN(D)) : gercek(D, i, SF(D.weeks[i])); if (!V) return null;
     const A = alan(D.weeks[i], "t850"), dag = (lo, la) => { for (let a = -5; a <= 5; a += 2.5) for (let b = -5; b <= 5; b += 2.5) if (iki(A.dag, NX, A.ny, 2.5, lo + b, la + a) > 0.3) return true; return false; }, soguk = (lo, la) => V(lo, la) <= -8; let en = null;
     if (soguk(29, 41)) en = { km: 0, la: 41, lo: 29, yer: "İstanbul" };
@@ -141,7 +146,8 @@ const ANOMALI = (() => {
   function uzlasma(hafta, f) { if (!hafta.alan[f].uz) return () => 1; const ub = coz(hafta.alan[f].uz, Uint8Array), uy = ((alan(hafta, f).ny + 1) / 2) | 0, uz = new Float32Array(72 * uy); for (let n = 0; n < uz.length; n++) uz[n] = (ub[n >> 3] >> (7 - (n & 7))) & 1; return (lo, la) => iki(uz, 72, uy, 5, lo, la); }
   // uzak haftada dört harita da aynı ölçütle boyanır: o hava senaryolarda olağanın kaç katı sıklıkta (analysis/egilim.py, soguk_yon.py; 80–20K, 5°)
   const kat5 = (d) => { const a = coz(d, Uint8Array); return (lo, la) => (la < 30 || la > 80 ? 1 : iki(a, 72, 13, 5, lo, la + 10) / 50); };
-  function yonler(hafta, f) { const e = hafta.eg; if (!e || !hafta.yon) return null; const a = f === "t850" ? kat5(hafta.yon.d) : kat5(e[f].alt), u = kat5(e[f].ust); return [a, u, (lo, la) => { const x = a(lo, la), y = u(lo, la); return x >= 1.3 && x >= y ? -1 : y >= 1.3 ? 1 : 0; }]; }
+  function yonler(hafta, f) { const e = hafta.eg; if (!e || !hafta.yon) return null; const a = f === "t850" ? kat5(hafta.yon.d) : kat5(e[f].alt), u = kat5(e[f].ust); return [a, u, (lo, la) => { const x = a(lo, la), y = u(lo, la); return x >= 1.3 && x > 1.15 * y ? -1 : y >= 1.3 && y > 1.15 * x ? 1 : 0; }]; } // iki yan başa başsa boyanmaz; kartların kuralı da budur (app.js yanBul)
+  const DIS = (la) => la < 30 || la > 80; // eğilim hesabının dışı
   // noktadaki eğilim: −1 alt yan (soğuk, oluk, alçak) olağandan sık, 1 üst yan, 0 belli değil
   function egilim(D, i, f, lo, la) { const y = yonler(D.weeks[i], f); return y ? y[2](lo, la) : 0; }
   const EGAD = { t850: ["Soğuk", "Ilık"], z500: ["OLUK", "SIRT"], msl: ["Alçak", "Yüksek"] };
@@ -151,16 +157,16 @@ const ANOMALI = (() => {
   const koyuMavi = (hafta) => !(hafta.vade > 17); // daha uzakta koyu yer açık maviden sık soğumadı: tek ton
   const cizili = new Map();
   function ciz(tuval, svg, D, i, tur, g, koyu) {
-    const hafta = D.weeks[i], f = tur === "g850" ? SF(hafta) : tur, { w, h, ileri, geri } = G[g], W = w * K, H = h * K, { P, T } = izgara(g), A = alan(hafta, f), tema = koyu ? "koyu" : "acik", C = CIZGI[tema], dunya = g === "dunya";
-    const hex = (c) => [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16)), gri = hex(koyu ? "#45484e" : "#c9c8c4"), V = gercek(D, i, f), I = ileri(29, 41), NR = tur === "z500" ? normal(D, i, f) : null, zI = NR ? NR(29, 41) : V ? V(29, 41) : 0, dil = YOL.dil[tema].map((c) => [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16)));
+    const hafta = D.weeks[i], f = tur === "g850" ? SF(hafta) : tur, { w, h, ileri, geri } = G[g], W = w * K, H = h * K, { P, T } = izgara(g), er = erken(hafta), A = alan(hafta, er ? "t850" : f), tema = koyu ? "koyu" : "acik", C = CIZGI[tema], dunya = g === "dunya";
+    const hex = (c) => [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16)), gri = hex(koyu ? "#45484e" : "#c9c8c4"), V = er ? null : gercek(D, i, f), I = ileri(29, 41), NR = tur === "z500" ? normal(D, i, f) : null, zI = NR ? NR(29, 41) : V ? V(29, 41) : 0, dil = YOL.dil[tema].map((c) => [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16)));
     const Z = { g850: BOLGE, z500: YOL, msl: BASINC }[tur], rgb = (Z || { [tema]: FARK[tema] })[tema].map(hex), bos0 = hex(koyu ? "#2b2e34" : "#f2f1ed");
-    const uz = uzlasma(hafta, f), er = erken(hafta), er2 = er && tur !== "g850" ? EGRENK[f](tema).map(hex) : null, yy = er ? yonler(hafta, tur === "g850" ? "t850" : f) : null, yr3 = YONRENK[tema].map(hex);
+    const uz = er ? null : uzlasma(hafta, f), er2 = er && tur !== "g850" ? EGRENK[f](tema).map(hex) : null, yy = er ? yonler(hafta, tur === "g850" ? "t850" : f) : null, yr3 = YONRENK[tema].map(hex), tara = hex(koyu ? "#3d4148" : "#dcdbd6");
     tuval.width = W; tuval.height = H;
     const cx = tuval.getContext("2d"), im = cx.createImageData(W, H), px = im.data;
-    const anh = [D.generated, i, tur, g, tema].join("|"), sakli = cizili.get(anh); // çizilmiş zemin saklanır: haftalar ve düğmeler arasında gidip gelirken yeniden hesaplanmaz
+    const anh = [kimlik(D), i, tur, g, tema].join("|"), sakli = cizili.get(anh); // çizilmiş zemin saklanır: haftalar ve düğmeler arasında gidip gelirken yeniden hesaplanmaz
     if (!sakli) for (let n = 0; n < T.length; n++) {
       const lo = P[2 * n], la = P[2 * n + 1], m = 4 * n, dag = (f === "t850" || f === "tmin") && iki(A.dag, NX, A.ny, 2.5, lo, la) > 0.5; let c, s = 0;
-      if (er) { const q = yy ? yy[2](lo, la) : 0; if (er2) c = q ? er2[q < 0 ? 0 : 1] : bos0; else { const v = yy ? yy[0](lo, la) : 1; c = q < 0 ? yr3[v >= 1.7 && koyuMavi(hafta) ? 0 : 1] : v <= 0.6 ? yr3[2] : bos0; } } else if (dag) c = gri; else if (Z) if (la < 1 && dunya) c = bos0; else { const v = V(lo, la) - (NR ? zI : 0), n = NR ? NR(lo, la) - zI : v; c = v < 0 && n >= 0 && NR ? dil[0] : v >= 0 && n < 0 && NR ? dil[1] : rgb[kat(v, Z.e)]; }
+      if (er) { const q = yy ? yy[2](lo, la) : 0, X = n % W, Y = (n / W) | 0; if (dag) c = gri; else if (DIS(la)) c = (X + Y) % (5 * K) < K ? tara : bos0; else if (er2) c = q ? er2[q < 0 ? 0 : 1] : bos0; else { const v = yy ? yy[0](lo, la) : 1; c = q < 0 ? yr3[v >= 1.7 && koyuMavi(hafta) ? 0 : 1] : v <= 0.6 ? yr3[2] : bos0; } } else if (dag) c = gri; else if (Z) if (la < 1 && dunya) c = bos0; else { const v = V(lo, la) - (NR ? zI : 0), n = NR ? NR(lo, la) - zI : v; c = v < 0 && n >= 0 && NR ? dil[0] : v >= 0 && n < 0 && NR ? dil[1] : rgb[kat(v, Z.e)]; }
       else { c = rgb[basamak(deger(A, lo, la) * D.olcek[f])]; s = 0.62 * (1 - Math.min(1, Math.max(0, uz(lo, la) * 1.6 - 0.3))); } // soluk: üyeler uzlaşmıyor
       const t = T[n] / 255, k = koyu ? 0.78 + 0.22 * t : 1 - 0.08 * t; // kara denizden ayrılır
       for (let q = 0; q < 3; q++) px[m + q] = (c[q] + (bos0[q] - c[q]) * s) * k; px[m + 3] = 255;
@@ -187,9 +193,12 @@ const ANOMALI = (() => {
       for (let t = 0; t <= 1; t += 0.2) al(q0[0] + t * (q1[0] - q0[0]), q0[1] + t * (q1[1] - q0[1]), kal * 0.7, kal * 0.7);
       ust += kasali(`M${q0[0].toFixed(1)} ${q0[1].toFixed(1)}L${X.toFixed(1)} ${Y.toFixed(1)}`, renk, kal, "", "butt") + `<path d="${M([q1, [X + B * 0.62 * Math.cos(e + 1.57), Y + B * 0.62 * Math.sin(e + 1.57)], [X + B * 0.62 * Math.cos(e - 1.57), Y + B * 0.62 * Math.sin(e - 1.57)]])}Z" fill="${renk}" stroke="${C.kasa}" stroke-width="1.3" stroke-linejoin="round" paint-order="stroke"/>`; };
     // Türkiye'ye gelen hava: tek ok
+    const dagsiz = (L) => L.flatMap((p) => { const o = []; let k = []; for (const q of p) { const [a, b] = geri(q[0], q[1]); if (iki(A.dag, NX, A.ny, 2.5, a, b) > 0.5) { if (k.length > 4) o.push(k); k = []; } else k.push(q); } if (k.length > 4) o.push(k); return o; }); // yüksek dağda 850 hPa yerin altındadır
+    const kirp = (q, d) => { const p = q.map((x) => [...x]); while (p.length > 1) { const a = p[p.length - 2], b = p[p.length - 1], u = Math.hypot(b[0] - a[0], b[1] - a[1]); if (u > d + 0.5) { p[p.length - 1] = [a[0] + (b[0] - a[0]) * (1 - d / u), a[1] + (b[1] - a[1]) * (1 - d / u)]; return p; } d -= u; p.pop(); } return p; }; // yolu sonundan d kadar kısaltır
     const okCiz = () => { const gl = hafta.gelen; if (dunya || !gl || !gl.ad || gl.pay < 0.6) return istYaz();
-      const [a, b] = gl.p.slice(-2), q = [...gl.p.slice(0, -1), [a[0] + 0.45 * (b[0] - a[0]), a[1] + 0.45 * (b[1] - a[1])]].map(([la, lo]) => ileri(lo, la)); if (q.some((x) => !x)) return istYaz();
-      const kal = 7, n = q.length, u = Math.atan2(q[n - 1][1] - q[n - 2][1], q[n - 1][0] - q[n - 2][0]), [x1, y1] = q[n - 1], r = gl.c < 0 ? C.soguk : gl.c > 0 ? C.ilik : C.ink, B = 2.2 * kal;
+      const kal = 7, q0 = gl.p.map(([la, lo]) => ileri(lo, la)); if (q0.some((x) => !x)) return istYaz();
+      const q = kirp(q0, 8 + 2.2 * kal), n = q.length; if (n < 2) return istYaz(); // ucu İstanbul işaretinin hemen önünde biter
+      const u = Math.atan2(q[n - 1][1] - q[n - 2][1], q[n - 1][0] - q[n - 2][0]), [x1, y1] = q[n - 1], r = gl.c < 0 ? C.soguk : gl.c > 0 ? C.ilik : C.ink, B = 2.2 * kal;
       for (const [x, y] of q) al(x, y, 8, 8);
       ust += kasali(yumusak(q), r, kal, "", "butt") + `<path d="${M([[x1 + B * Math.cos(u), y1 + B * Math.sin(u)], [x1 + B * 0.95 * Math.cos(u + 2), y1 + B * 0.95 * Math.sin(u + 2)], [x1 + B * 0.95 * Math.cos(u - 2), y1 + B * 0.95 * Math.sin(u - 2)]])}Z" fill="${r}" stroke="${C.kasa}" stroke-width="1.3" stroke-linejoin="round" paint-order="stroke"/>`;
       for (let t = 0.25; t <= 1; t += 0.25) al(q[n - 2][0] + t * (x1 - q[n - 2][0]), q[n - 2][1] + t * (y1 - q[n - 2][1]), 9, 9);
@@ -198,9 +207,9 @@ const ANOMALI = (() => {
     if (er) {
       if (tur === "g850") { // yalnız yılın bu haftasındaki olağan yer
         const N = normal(D, i, SN(D)), nx = w / 4 + 1, ny = Math.floor(h / 4) + 1, z = new Float32Array(nx * ny); for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { const [lo, la] = geri(x * 4, y * 4); z[y * nx + x] = N(lo, la); }
-        const L = esdeger(z, nx, ny, 4, -8 + 1e-3).filter((p) => p.length > 9); alt += kasali(L.map((p) => yumusak(p.filter((_, k) => k % 3 === 0 || k === p.length - 1))).join(""), C.ink, dunya ? 1.4 : 2.4, 'stroke-dasharray="6 5"', "butt");
+        const L = dagsiz(esdeger(z, nx, ny, 4, -8 + 1e-3)).filter((p) => p.length > 9); alt += kasali(L.map((p) => yumusak(p.filter((_, k) => k % 3 === 0 || k === p.length - 1))).join(""), C.ink, dunya ? 1.4 : 2.4, 'stroke-dasharray="6 5"', "butt");
         const Y = hafta.yon, ad = [], kisaAd = (r) => D.yon_bolge[r][0].replace(/ ve Marmara| çevresi/, ''); // en çok üç yer: önce bizimki, sonra en belirginler
-        if (Y && !dunya) for (const [r, yol] of [...Y.ok].sort((a, b) => !b[0] - !a[0] || Y.b[b[0]][2] - Y.b[a[0]][2]).slice(0, 3)) { const [n, , k] = Y.b[r], q = yol.map(([la, lo]) => ileri(lo, la)).filter(Boolean); if (q.length < 3) { const [a, b] = ileri(D.yon_bolge[r][3], D.yon_bolge[r][2]); ad.push([a, b, `${kisaAd(r)} ${n}/${Y.n}`]); continue; } const kal = k >= 1.3 ? 9 : 5, m = q.length, u = Math.atan2(q[m - 1][1] - q[m - 2][1], q[m - 1][0] - q[m - 2][0]), [x1, y1] = q[m - 1], B = 2.1 * kal;
+        if (Y && !dunya) for (const [r, yol] of [...Y.ok].sort((a, b) => !b[0] - !a[0] || Y.b[b[0]][2] - Y.b[a[0]][2]).slice(0, 3)) { const [n, , k] = Y.b[r], q = kirp(yol.map(([la, lo]) => ileri(lo, la)).filter(Boolean), 2.1 * 9); if (q.length < 3) { const [a, b] = ileri(D.yon_bolge[r][3], D.yon_bolge[r][2]); ad.push([a, b, `${kisaAd(r)} ${n}/${Y.n}`]); continue; } const kal = 9, m = q.length, u = Math.atan2(q[m - 1][1] - q[m - 2][1], q[m - 1][0] - q[m - 2][0]), [x1, y1] = q[m - 1], B = 2.1 * kal;
           for (let j = 1; j < m; j++) for (let t = 0; t <= 1; t += 0.25) al(q[j - 1][0] + t * (q[j][0] - q[j - 1][0]), q[j - 1][1] + t * (q[j][1] - q[j - 1][1]), 7, 7);
           ust += kasali(yumusak(q), C.soguk, kal, "", "butt") + `<path d="${M([[x1 + B * Math.cos(u), y1 + B * Math.sin(u)], [x1 + B * 0.95 * Math.cos(u + 2), y1 + B * 0.95 * Math.sin(u + 2)], [x1 + B * 0.95 * Math.cos(u - 2), y1 + B * 0.95 * Math.sin(u - 2)]])}Z" fill="${C.soguk}" stroke="${C.kasa}" stroke-width="1.3" stroke-linejoin="round" paint-order="stroke"/>`;
           al(x1 + 0.4 * B * Math.cos(u), y1 + 0.4 * B * Math.sin(u), 1.1 * B, 1.1 * B); ad.push([x1 + 30 * Math.cos(u), y1 + 30 * Math.sin(u), `${kisaAd(r)} ${n}/${Y.n}`]); }
@@ -213,7 +222,7 @@ const ANOMALI = (() => {
           hap(x, y, EGAD[f][t < 0 ? 0 : 1], f === "z500" ? (t < 0 ? C.soguk : C.sirt) : f === "msl" ? (t < 0 ? C.alcak : C.sirt) : t < 0 ? C.soguk : C.ilik, C.kasa, 36, dunya ? 11 : 13.5); }
       }
     } else if (tur === "g850" && V) {
-      const [z, nx, ny] = agi(4), L = esdeger(z, nx, ny, 4, -8 + 1e-3).filter((p) => p.length > 9);
+      const [z, nx, ny] = agi(4), L = dagsiz(esdeger(z, nx, ny, 4, -8 + 1e-3)).filter((p) => p.length > 9);
       alt += kasali(L.map(M).join(""), C.ink, dunya ? 1.2 : 2);
       const u = uzak(D, i);
       if (u && u.km && !dunya) {
@@ -271,15 +280,19 @@ const ANOMALI = (() => {
       if (!dunya) for (let v = Math.ceil(lo / 5) * 5; v < hi; v += 5) alt += `<path d="${esdeger(z, nx, ny, 4, v + 1e-3).map(M).join("")}" fill="none" stroke="${C.ink}" stroke-opacity=".28" stroke-width=".9"/>`;
       const H = Object.fromEntries(((hafta.yorum || {}).maddeler || []).map((m) => [m.ad, m.d])), rk = (d) => (d === "+" ? C.iyi : d === "−" ? C.kotu : C.ink), im2 = (d) => (d === "+" ? "✓ " : d === "−" ? "✕ " : "");
       const UZ = Object.fromEntries(((hafta.yorum || {}).maddeler || []).map((m) => [m.ad, /uzanıyor/.test(m.t)])), BM = [...(hafta.basinc || [])].sort((a, b) => !!b[4] - !!a[4]), adli = [];
+      const Y0 = [], kollar = []; // önce bütün merkezler kendi yerine konur; ok ve adlar sonra gelir
       for (const [la, lo2, v, t, ad] of BM) {
-        const p = ileri(lo2, la), uza = !dunya && t === "Y" && UZ[ad]; if (p && uza && p[0] > -90 && p[1] > 10 && p[1] < h - 30) p[0] = Math.min(Math.max(p[0], 24), w - 24); // görüntünün hemen dışındaki merkez kenara alınır
-        if (!p || !ic(p[0], p[1], 18) || !bos(p[0], p[1], 16, 16) || (dunya && !ad)) continue; const [x, y] = p, q = dunya ? 10 : 13; al(x, y, q + 2, q + 2);
-        yz += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${q}" fill="${t === "Y" ? C.sirt : C.alcak}" stroke-width="2"/>` + yazi(x, y + (dunya ? 5 : 6), dunya ? 14 : 17, t, C.kasa, 'stroke="none"');
-        if (ad && !dunya) adli.push([x, y + 27, ad]);
-        if (uza) { const y2 = kol(V, la, lo2, v), q2 = y2 && ileri(y2[1], y2[0]); if (q2 && Math.hypot(q2[0] - x, q2[1] - y) > 45) { const e = Math.atan2(q2[1] - y, q2[0] - x); uzanti([x + 16 * Math.cos(e), y + 16 * Math.sin(e)], q2, C.sirt, 7); } }
+        const p = ileri(lo2, la), uza = !dunya && t === "Y" && UZ[ad]; if (!p || (dunya && !ad)) continue; const [x, y] = p, q = dunya ? 10 : 13, gorunur = ic(x, y, 12);
+        if (gorunur && bos(x, y, 12, 12)) { al(x, y, q + 2, q + 2); Y0.push([x, y]); if (ad && !dunya) adli.push([x, y + 27, ad]);
+          yz += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${q}" fill="${t === "Y" ? C.sirt : C.alcak}" stroke-width="2"/>` + yazi(x, y + (dunya ? 5 : 6), dunya ? 14 : 17, t, C.kasa, 'stroke="none"'); }
+        if (uza) kollar.push([la, lo2, v, x, y, ad, gorunur]);
       }
-      const az = hafta.azor || {}; for (const [ad, la, lo2] of [...(az.kenar ? [] : [["Azor yükseği", az.lat ?? 38, az.lon ?? -14]]), ["İzlanda alçağı", 64, -22], ["Sibirya yükseği", 50, 52]]) if (!dunya && H[ad] && H[ad] !== "·" && !adli.some((q) => q[2] === ad)) { const p = ileri(lo2, la); if (p && (ad[0] === "A" || ic(p[0], p[1], 5))) adli.push([p[0], p[1], ad, p[0] < 0 ? "← " : ""]); }
-      for (const [x, y, ad, yn2 = ""] of adli) hap(x, y, yn2 + im2(H[ad]) + ad, rk(H[ad]), C.kasa, 40, 12.5);
+      for (const [la, lo2, v, x, y, ad, gorunur] of kollar) { const y2 = kol(V, la, lo2, v); let q2 = y2 && ileri(y2[1], y2[0]); if (!q2) continue;
+        const e = Math.atan2(q2[1] - y, q2[0] - x); let b = [x + 16 * Math.cos(e), y + 16 * Math.sin(e)]; const en = Y0.find((c) => Math.hypot(c[0] - q2[0], c[1] - q2[1]) < 22); if (en) q2 = [en[0] - 17 * Math.cos(e), en[1] - 17 * Math.sin(e)]; // ucu başka bir merkezin üstüne gelmez
+        if (!gorunur) { if (!ic(q2[0], q2[1], 8)) continue; let t = 0; while (t < 1 && !ic(b[0] + t * (q2[0] - b[0]), b[1] + t * (q2[1] - b[1]), 3)) t += 0.01; b = [b[0] + t * (q2[0] - b[0]), b[1] + t * (q2[1] - b[1])]; adli.push([b[0], b[1] + 24, ad, "", x > w ? " →" : x < 0 ? " ←" : ""]); } // merkez görüntünün dışında: işareti taşınmaz, ok kenardan girer
+        if (Math.hypot(q2[0] - b[0], q2[1] - b[1]) > 30) uzanti(b, q2, C.sirt, 7); }
+      const az = hafta.azor || {}; for (const [ad, la, lo2] of [...(az.kenar ? [] : [["Azor yükseği", az.lat ?? 38, az.lon ?? -14]]), ["İzlanda alçağı", 64, -22], ["Sibirya yükseği", 50, 52]]) if (!dunya && H[ad] && H[ad] !== "·" && !adli.some((q) => q[2] === ad)) { const p = ileri(lo2, la); if (p && (ad[0] === "A" || ic(p[0], p[1], 5))) adli.push([p[0], p[1], ad, p[0] < 12 ? "← " : ""]); }
+      for (const [x, y, ad, yn2 = "", yn3 = ""] of adli) hap(x, y, yn2 + im2(H[ad]) + ad + yn3, rk(H[ad]), C.kasa, 40, 12.5);
       okCiz();
     }
     svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
@@ -288,9 +301,9 @@ const ANOMALI = (() => {
   // haritadaki noktanın (0–1 oranı) enlemi, boylamı, sapması ve gerçek değeri; imleç oraya konur
   function oku(svg, D, i, tur, g, fx, fy) {
     const f = tur === "g850" ? SF(D.weeks[i]) : tur;
-    const { w, h, geri } = G[g], x = fx * w, y = fy * h, [lo, la] = geri(x, y), A = alan(D.weeks[i], f), dag = f !== "z500" && iki(A.dag, NX, A.ny, 2.5, lo, la) > 0.5, v = dag ? NaN : deger(A, lo, la) * D.olcek[f], N = normal(D, i, f), im = svg.querySelector("#aim");
+    const { w, h, geri } = G[g], x = fx * w, y = fy * h, [lo, la] = geri(x, y), er = erken(D.weeks[i]), A = alan(D.weeks[i], er ? "t850" : f), dag = (f === "t850" || f === "tmin") && iki(A.dag, NX, A.ny, 2.5, lo, la) > 0.5, v = dag ? NaN : er ? 0 : deger(A, lo, la) * D.olcek[f], N = er ? null : normal(D, i, f), yy = er ? yonler(D.weeks[i], f) : null, im = svg.querySelector("#aim");
     if (im) im.innerHTML = `<circle cx="${x}" cy="${y}" r="7" fill="none" stroke="var(--bg)" stroke-width="5"/><circle cx="${x}" cy="${y}" r="7" fill="none" stroke="var(--ink)" stroke-width="2.2"/>`;
-    return { lo: ((((lo + 180) % 360) + 360) % 360) - 180, la, v, eg: erken(D.weeks[i]) ? egilim(D, i, f, lo, la) : null, top: N && la >= 2 ? N(lo, la) + v : null };
+    return { lo: ((((lo + 180) % 360) + 360) % 360) - 180, la, v, eg: yy ? yy[2](lo, la) : er ? 0 : null, dis: er && DIS(la), kat: yy ? [yy[0](lo, la), yy[1](lo, la)] : null, top: N && la >= 2 ? N(lo, la) + v : null };
   }
   return { ciz, oku, erken, egilim, EGRENK, YONRENK, uzak, yan, gercek, fmtKm, G, ESIK, FARK, BOLGE, YOL, BASINC, CIZGI, YERLER };
 })();

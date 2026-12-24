@@ -48,15 +48,18 @@ def six_hourly(rec: dict, toplam: np.ndarray | None = None) -> tuple[list[dateti
     return [ts[i] for i in ix], t[:, ix], pr
 
 
-def daily(ts: list[datetime], t: np.ndarray, p: np.ndarray, today: date) -> dict[date, dict]:
-    """{gün: {t: [üye] ortalama, kar: [üye] kar yağdırabilecek soğuk ve yağış birlikte mi}}; en az 3 anı olan günler."""
+def daily(ts: list[datetime], t: np.ndarray, p: np.ndarray, today: date, k: np.ndarray | None = None) -> dict[date, dict]:
+    """{gün: {t: [üye] ortalama, kar: [üye] kar yağdırabilecek soğuk ve yağış birlikte mi}}; en az 3 anı olan günler.
+
+    k: kar_yagisi'nin aynı dilimlerdeki toplamı; verilirse yüzeye yakın hava da sayılır, böylece bütün diyagramda tek kar ölçütü olur."""
+    k = np.where(t <= T850_COLD, p, 0.0) if k is None else k
     out = {}
     for d in sorted({x.date() for x in ts}):
         ix = [i for i, x in enumerate(ts) if x.date() == d]
         a = t[:, ix]
         if d < today or len(ix) < 3 or not np.isfinite(a).all():
             continue
-        out[d] = {"t": a.mean(axis=1), "mm": np.nan_to_num(p[:, ix]).sum(axis=1), "kar": ((a <= T850_COLD) & (np.nan_to_num(p[:, ix]) >= WET)).any(axis=1)}
+        out[d] = {"t": a.mean(axis=1), "mm": np.nan_to_num(p[:, ix]).sum(axis=1), "kar": (np.nan_to_num(k[:, ix]) >= WET).any(axis=1)}
     return out
 
 
@@ -116,10 +119,14 @@ def coldest(rows: list[dict], lo: int, hi: int) -> dict | None:
     best = None
     for i in range(len(rs) - 2):
         w = rs[i:i + 3]
+        if w[2]["lead"] - w[0]["lead"] != 2:                    # arada eksik gün var: üç günlük dönem değildir
+            continue
         p, n = (sum(x[k] for x in w) / 3 for k in ("p5", "n5"))
         s = p * math.sqrt(p / n) if n else p
         if best is None or s > best[0]:
             best = (s, w, p, n)
+    if best is None:
+        return None
     _, w, p, n = best
     ms = {k: float(np.mean([x["m"][k] for x in w if k in x["m"]])) for k in AD if sum(k in x["m"] for x in w) >= 2}
     return {"start": w[0]["date"], "end": w[-1]["date"], "p": p, "n": n, "m": ms, "kar": max(x["pk"] for x in w),
@@ -253,7 +260,7 @@ def build(today: date) -> dict:
         ok = np.isfinite(t[:, keep]).all(axis=1)
         ts, t, p = [ts[i] for i in keep], t[ok][:, keep], np.nan_to_num(p[ok][:, keep])
         k = np.nan_to_num(k[ok][:, keep])
-        days[key] = daily(ts, t, p, today)
+        days[key] = daily(ts, t, p, today, k)
         recs.append({"key": key, "ad": ad, "uye": len(t), "t0": ts[0].isoformat(timespec="hours"), "t": _ints(t, 10), "p": _ints(p, 10), **kar_ozeti(ts, k, (rec["times"], kh[ok])),
                      "ana": main_run(op, ts), "anaad": "ana koşu" if op else None})
         if key == "gem":                                 # GEM'de üye 0, bozulmamış kontrol koşusudur
