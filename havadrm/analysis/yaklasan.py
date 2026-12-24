@@ -95,8 +95,8 @@ def build(ilceler: dict[str, dict], merkez: dict, sst: float, now: datetime) -> 
         b = f"Kar {_an(datetime.fromisoformat(a['bas']))} civarı {a['name']} tarafından başlıyor"
         b += f"; yerde en çok {L[0]['name']} tutar, {L[0]['cm']:.0f} cm civarı." if L[0]["cm"] >= 1 else "; tutacak miktar görünmüyor."
     elif not any(x["rows"] for x in ilceler.values()):
-        b = "72 saatin tahmini alınamadı; kar var ya da yok diyemiyorum."
+        b = "Saatlik tahmin alınamadı; kar var ya da yok diyemiyorum."
     else:
         n = max(len(x["rows"][:72]) for x in ilceler.values())
-        b = f"{'72' if n >= 70 else n} saat içinde hiçbir ilçede kar beklemiyorum." + (f" En yüksek saatlik kar olasılığı %{round(100 * pk)}." if pk >= .05 else "")
+        b = f"{n} saat içinde hiçbir ilçede kar beklemiyorum." + (f" En yüksek saatlik kar olasılığı %{round(100 * pk)}." if pk >= .05 else "")
     return {"var": bool(L), "baslik": b, "pk": round(pk, 2), "ilce": L, "deniz": deniz_etkisi(merkez, sst, now)}

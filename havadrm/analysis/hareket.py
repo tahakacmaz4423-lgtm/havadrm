@@ -69,7 +69,7 @@ def kosu(run: datetime, adimlar: list[int], ex: ProcessPoolExecutor | None = Non
     A = {f: np.full((UYE, len(adimlar), len(P)), np.nan) for f in ("z500", "t850")}
     for (f, m, s), v in R:
         A[f][m, adimlar.index(s)] = v - (273.15 if f == "t850" else 0)
-    if np.isnan(A["z500"]).mean() > .1:
+    if max(np.isnan(x).mean() for x in A.values()) > .1:          # sıcaklık da sayılır: eksik alan "işaret yok" diye okunmasın
         raise FetchError(f"GEFS {run:%Y-%m-%d} 35 günlük koşusu eksik")
     return {k: sum(w * np.mean([A["z500" if s["alan"] == "z" else "t850"][:, :, P.index((float(a), float(b)))] for a, b in p], axis=0) for w, p in s["terim"])
             for k, s in tablo()["isaret"].items()}
@@ -131,6 +131,8 @@ def hafta_puani(ham: dict, run: date, gunler: list[date], a: date, b: date) -> d
         return None
     lead = (a - run).days + 3
     z = sapma({k: v[:, ix] for k, v in ham.items()}, [gunler[i] for i in ix], lead)
+    if not np.isfinite(list(z.values())).all():               # hesaplanamayan işaret 0 puan değildir
+        return None
     return {"lead": lead, "z": z, "p": puanla(z, lead)}
 
 
@@ -155,7 +157,7 @@ def _kar(t: int, lead: float) -> dict:
     s = f"Geçmişte bu mesafeden böyle görünen {x['n']} haftanın {pct(x['kar'])} kadarında İstanbul'a kar yağdı, takvim normali {pct(x['nrm'])}."
     if lead <= YAKIN:
         o = x["kar"] / x["nrm"]
-        s += " Yani işaret karı gerçekten artırıyor." if o >= 1.4 else " Yani kar için kötü bir görüntü." if o <= .6 else " Yani tek başına kar demek değil."
+        s += " Bu bir geçmiş sıklığı; ayrı sınavda işaretler karı takvimden iyi seçemedi." if o >= 1.4 else " Yani kar için kötü bir görüntü." if o <= .6 else " Yani tek başına kar demek değil."
     elif lead <= ORTA:
         s += " Bu mesafede düzenin hareketleneceği biraz görülebiliyor, karın gelip gelmeyeceği görülmüyor."
     else:
@@ -182,7 +184,7 @@ def yaz(kosular: list[tuple[date, dict, list[date]]], ec: list[dict]) -> dict:
         E = [i["ec"] for i in isaret if i["ec"]]
         out.append({"start": str(a), "end": str(b), "ad": _aralik(str(a), str(b)), "lead": lead, "duzey": d, "puan": t, "iz": izi, "yon": _yon([p for _, p in izi]),
                     "isaret": isaret, "avrupa": None if not E else "destekliyor" if E.count("+") > E.count("−") else "karşı" if E.count("−") > E.count("+") else "kararsız",
-                    "guven": "işe yarıyor" if lead <= YAKIN else "zayıf" if lead <= ORTA else "yalnız izleme", "kar": _kar(t, lead)})
+                    "guven": "aday" if lead <= YAKIN else "zayıf" if lead <= ORTA else "yalnız izleme", "kar": _kar(t, lead)})
     return {"kosu": str(bas), "haftalar": out, "ozet": ozet(out), "sinama": T.get("sinama", "")}
 
 
@@ -253,17 +255,23 @@ def basliga(karar: dict | None, h: dict | None) -> None:
         karar["alt"] = f"{o['b']}. {o['t']}" if karar["baslik"] != o["b"] else o["t"]
 
 
-def haber(yeni: dict | None, gecmis: list[dict], sessiz: list[dict] = ()) -> str | None:
+def haber(yeni: dict | None, gecmis: list[dict], sessiz: list[dict] = (), takip: dict | None = None) -> str | None:
     """Telefon haberi: iki ayrı koşuda hareketlenen, Avrupa modelinin karşı çıkmadığı yakın hafta; hafta başına bir kez.
 
     Önceki raporun koşusu bugünküyle aynıysa o rapor ikinci kanıt sayılmaz, daha eskisine bakılır.
+    takip: sistem takibi kaydı. Aynı sistem hafta sınırını aşıp öteki haftaya kaydıysa önceki puanı ondan okunur, haberi ikinci kez verilmez;
+    haber verilince kayda işlenir.
     sessiz: [{s, e}] kullanıcının Takip sayfasında susturduğu dönemler; en az 4 günü bunlardan birine düşen haftanın haberi verilmez."""
     G = sorted(gecmis, key=lambda h: h.get("date", ""))
     once = [h.get("hareket") or {} for h in G]
     ayri = [h.get("hareket") or {} for h in G if not h.get("kosu") or h["kosu"] < (yeni or {}).get("kosu", "9")]
     for w in (yeni or {}).get("haftalar", []):
         kar = sum(i["g"] for i in w["isaret"] if i["kar"] >= 1.5)
-        if w["duzey"] != "hareketli" or kar < 3 or w["avrupa"] == "karşı" or not ayri or ayri[-1].get(w["start"], [0])[0] < 4:
+        c = date.fromisoformat(w["start"]) + timedelta(3)
+        o = min((o for o in (takip or {}).get("olay", []) if o["durum"] != "kapandı" and abs((date.fromisoformat(o["orta"]) - c).days) <= 3),
+                key=lambda o: abs((date.fromisoformat(o["orta"]) - c).days), default=None)
+        onceki = max(ayri[-1].get(w["start"], [0])[0] if ayri else 0, o["iz"][-2][1] if o and len(o["iz"]) > 1 else 0)
+        if w["duzey"] != "hareketli" or kar < 3 or w["avrupa"] == "karşı" or onceki < 4 or (o and o.get("haber")):
             continue
         if any(len(o.get(w["start"], [])) > 1 and o[w["start"]][1] for o in once):
             continue
@@ -271,5 +279,7 @@ def haber(yeni: dict | None, gecmis: list[dict], sessiz: list[dict] = ()) -> str
         if any(ortak(x) >= 4 for x in sessiz):
             continue
         w["haber"] = True
+        if o:
+            o["haber"] = (yeni or {}).get("kosu") or str(simdi().date())
         return f"Uzakta hareket var: {w['ad']} haftası. {_say([i['ad'] for i in w['isaret'][:3]])}. Böyle haftaların {pct(w['kar']['p'])} kadarında kar yağdı (normali {pct(w['kar']['n'])}).{'' if w['avrupa'] else ' Avrupa modeliyle karşılaştıramadım.'}{ {'+': ' MJO da biraz lehte.', '−': ' MJO ise aleyhte.'}.get(w.get('mjo'), '')}"
     return None

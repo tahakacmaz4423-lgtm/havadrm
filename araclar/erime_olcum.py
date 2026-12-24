@@ -65,7 +65,7 @@ if __name__ == "__main__":
         for sab in np.arange(0, .11, .01):                    # saatte oransal oturma
             for m1 in np.arange(0, .31, .01):                 # cm / artı derece-saat
                 for m2 in (0, .1, .2, .4):                    # cm / mm yağmur
-                    p = np.clip(b * (1 - sab) ** 24 - m1 * D - m2 * yag, 0, None) if False else np.clip(b * np.exp(-24 * sab) - m1 * D - m2 * yag, 0, None)
+                    p = np.clip(b * np.exp(-24 * sab) - m1 * D - m2 * yag, 0, None)
                     best.append((np.abs(p - son)[q].mean(), sab, m1, m2))
         best.sort()
         print("  en iyi (ort. hata, oturma/saat, cm/°C·saat, cm/mm yağmur)", [tuple(round(float(v), 3) for v in x) for x in best[:4]], "| hiç erimez dese", round(np.abs(b - son)[q].mean(), 2), "| hepsi gider dese", round(son[q].mean(), 2))
@@ -78,26 +78,23 @@ if __name__ == "__main__":
             H[kis == y] = np.clip(b * np.exp(-24 * z[1]) - z[2] * D - z[3] * yag, 0, None)[kis == y]
         print("  kış dışarıda ort. hata", round(np.abs(H - son)[q].mean(), 2))
 
-    # --- bütün kış boyunca yürüyen örtü: 06 UTC'de yerde ne kadar var?
-    def ortu(w, mm, T, otur, m1, m2):
-        d, o = 0.0, np.zeros(len(w))
-        ek = w * 1.18 / (1 + np.exp((np.nan_to_num(T, nan=9) - 1.02) / .44))
-        for i in range(len(w)):
-            if w[i] >= .02 and ek[i] > 0:
-                d += ek[i]
-            else:
-                d = max(0.0, d * (1 - otur) - m1 * max(0.0, T[i] if T[i] == T[i] else 9) - m2 * mm[i])
-            o[i] = d
-        return o
-    print("\nYürüyen örtü (ölçülen kalınlığın iki gün içinde 4 cm'yi bulduğu dönemler; daha küçük kayıtlar güvenilmez: istasyonlar mayısta bile 1–2 cm yazmış)")
-    for ad, par in (("erime yok", (0, 0, 0)), ("0,08", (.01, .08, .4)), ("0,05", (.01, .05, .2)), ("0,12", (.01, .12, .4)), ("0,03", (.01, .03, .2)), ("0,04", (.01, .04, .2)), ("0,02", (.01, .02, .2)), ("0,04/oturma 0", (0, .04, .2)), ("0,04/oturma 0,02", (.02, .04, .2))):
-        O, S_, Y = [], [], []
-        for y, k, h, mm, w, T, kal, var in SERI:
-            o = ortu(w, mm, T, *par)
-            for i, t in enumerate(h + 1):
-                if t % 24 == 6 and t in var and (t in kal or not o[i] >= .5) and kal.get(t, 0) < 90:
-                    if max(kal.get(t + d, 0) for d in (-48, -24, 0, 24)) >= 4 and np.isfinite(T[max(0, i - 48):i + 1]).all() and T[max(0, i - 24):i + 1].min() < 4:
-                        O.append(kal.get(t, 0)); S_.append(o[i]); Y.append(y)
-        O, S_ = np.array(O, float), np.array(S_)
-        v, w_ = O >= 1, S_ >= 1
-        print(f"  {ad:10s} gün {len(O)}, ölçülen ort {O.mean():.1f}, hesaplanan {S_.mean():.1f}, ort. hata {np.abs(O - S_).mean():.2f} cm, ilişki {np.corrcoef(O, S_)[0, 1]:.2f}; yerde kar var dedi {w_.sum()}, tuttu {(v & w_).sum()}, vardı {v.sum()}")
+    # --- bütün kış boyunca yürüyen örtü: 06 UTC'de yerde ne kadar var? Gözlem listesi hesaba bakılmadan, bir kez seçilir; bütün seçenekler aynı satırlarda
+    from havadrm.analysis import kar_harita as kh
+    PAR = {"uygulama": (kh.OTURMA, kh.ERIME, kh.YAGMUR), "erime yok": (0, 0, 0), "0,04/oturma 0": (0, .04, .2), "0,02": (.01, .02, .2), "0,02/oturma 0": (0, .02, .2), "0,03/oturma 0,005": (.005, .03, .2), "0,08": (.01, .08, .4)}
+    C = {ad: [kh.ortu(w[None], np.clip(mm - w, 0, None)[None], np.nan_to_num(T, nan=9.0)[None], *par)[0] for y, k, h, mm, w, T, kal, var in SERI] for ad, par in PAR.items()}
+    print("\nYürüyen örtü (iki gün içinde 4 cm ölçülen dönemler; küçük kayıtlar güvenilmez: istasyonlar mayısta bile 1–2 cm yazmış)")
+    for ad0, eksik in (("yalnız bildirilen", False), ("yazılmayan = 0", True)):
+        I = []
+        for n, (y, k, h, mm, w, T, kal, var) in enumerate(SERI):
+            for i, t in enumerate(int(x) + 1 for x in h):
+                o = kal.get(t, 0 if eksik and t in var else 99)
+                if t % 24 == 6 and o < 90 and max(v if (v := kal.get(t + d, 0)) < 90 else 0 for d in (-48, -24, 0, 24, 48)) >= 4 and np.isfinite(T[max(0, i - 48):i + 1]).all():
+                    I.append((n, i, o, y))
+        o, Y = np.array([x[2] for x in I], float), np.array([x[3] for x in I])
+        P = {ad: np.array([c[n][i] for n, i, *_ in I]) for ad, c in C.items()}
+        U, rng = np.unique(Y), np.random.default_rng(0)
+        print(f"  {ad0}: gün {len(o)}, ölçülen ort. {o.mean():.1f} cm")
+        for ad, p in P.items():
+            e = abs(p - o) - abs(P["uygulama"] - o)
+            B = [np.concatenate([e[Y == u] for u in rng.choice(U, len(U))]).mean() for _ in range(1000)]
+            print(f"    {ad:18s} hata {abs(p - o).mean():.2f}, yanlılık {(p - o).mean():+.2f}, ilişki {np.corrcoef(p, o)[0, 1]:.2f}; uygulamaya göre hata farkı %90 [{np.quantile(B, .05):+.2f}, {np.quantile(B, .95):+.2f}]")

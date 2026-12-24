@@ -15,7 +15,7 @@ YAGMUR = {"mm": 2.0, "t": 8.0, "td": 7.0, "t850": 3.0, "wd850": 200.0, "ws850": 
 
 def hava(kar, modeller=("ecmwf", "gfs"), son=72, aksi=KURU, nokta=None):
     """Bütün noktalarda aynı hava; `kar`: karlı saatlerin kümesi"""
-    r = {NOW + timedelta(hours=i): dict(KAR if i in kar else aksi) for i in range(-48, son)}
+    r = {NOW + timedelta(hours=i): dict(KAR if i in kar else aksi) for i in range(-119, son)}
     N = nokta or kh.NOKTA
     return {p.key: {m: r for m in modeller} for p in N}, {p.key: 0.0 for p in N}
 
@@ -42,7 +42,7 @@ def test_birikir_sonra_erir():
     assert 5 < x["mx"] <= x["f"] and x["y"][-1] < x["mx"]
     assert x["t"] == sorted(x["t"]) and x["t"][-1] == x["f"]
     assert all(b <= a + .11 for a, b in zip(x["t"], x["y"]))                            # yerdeki kar yağandan çok olamaz
-    assert x["mod"][0] <= x["mx"] <= x["mod"][1] and x["ar"][0] <= x["mx"] <= x["ar"][1]
+    assert set(x["mod"]) == {"ecmwf", "gfs"} and min(x["mod"].values()) - .11 <= x["mx"] <= max(x["mod"].values()) + .11 and x["ar"][0] <= x["mx"] <= x["ar"][1]
     assert not d["acik"] and not d["once"] and d["sonra"] is None
 
 
@@ -71,7 +71,8 @@ def test_bitmis_kar_varken_gelen_kar_gosterilir():
     assert not d["once"] and datetime.fromisoformat(d["sonra"]) == NOW + timedelta(hours=40)
     d = yap(range(-12, -4))
     assert d["var"] and "bitti" in d["baslik"]
-    assert yap(range(-46, -36)) == {"var": False}
+    assert yap(range(-46, -43)) == {"var": False}                                      # bitti ve eridi
+    assert yap(range(-46, -36), aksi=KURU | {"t": -3.0})["var"]                          # bitti ama hâlâ yerde
 
 
 def test_sonu_gorunmeyen_kar_acik_birakilir():
@@ -118,14 +119,97 @@ def test_aralik_olculenle_uyumlu():
 
 def test_belge_ve_guncelleme_kaydi(monkeypatch):
     m, y = hava(range(10, 20))
+    bos, _ = hava(set(), aksi=YAGMUR)
     il = {p.key for p in kh.DISTRICTS}
     istek = []
     monkeypatch.setattr(app_data.src, "open_meteo", lambda N: istek.append(N) or {p.key: m[p.key] for p in N})
     monkeypatch.setattr(app_data.src, "YUKSEK", y)
-    ilceler = {"fatih": {"rows": [{"sf": "yok", "pk": 0.0}]}}
-    X = app_data._kar_harita({k: v for k, v in m.items() if k in il}, ilceler, 9.0, NOW)
-    assert X["karharita"]["var"] is False and "kar_guncel" not in X and not istek      # kar yokken ek nokta indirilmez
-    ilceler["fatih"]["rows"][0]["pk"] = .4
-    X = app_data._kar_harita({k: v for k, v in m.items() if k in il}, ilceler, 9.0, NOW)
-    assert X["karharita"]["var"] and len(X["kar_guncel"]["i"]) == 39 and len(istek) == 1
-    assert X["kar_guncel"]["i"]["Fatih"][0] == X["karharita"]["ilce"]["Fatih"]["mx"]
+    k = app_data._kar_harita({k: v for k, v in bos.items() if k in il}, 9.0, NOW, [])
+    assert k == {"var": False} and not istek                                            # kar yokken ek nokta indirilmez
+    assert kh.ozet(k, "t") == {"t": "t", "durum": "yok"} and kh.ozet(None, "t")["durum"] == "hata"
+    k = app_data._kar_harita({k: v for k, v in m.items() if k in il}, 9.0, NOW, [])
+    o = kh.ozet(k, "t")
+    assert k["var"] and len(istek) == 1 and o["durum"] == "kar" and len(o["i"]) == 39 and o["model"] == ["ecmwf", "gfs"]
+    assert o["i"]["Fatih"][0] == k["ilce"]["Fatih"]["mx"]
+
+
+def test_ek_nokta_inmezse_harita_yine_cizilir(monkeypatch):
+    m, y = hava(range(10, 20), nokta=kh.DISTRICTS)
+    monkeypatch.setattr(app_data.src, "open_meteo", lambda N: 1 / 0)
+    monkeypatch.setattr(app_data.src, "YUKSEK", y)
+    hata = []
+    assert app_data._kar_harita(m, 9.0, NOW, hata)["var"] and hata
+
+
+# --- dış denetimin örnekleri
+def test_baska_ilcede_suren_kar_erimeyi_durdurmaz():
+    w = np.zeros((2, 60))
+    w[0, :5], w[1] = 1.0, 1.0
+    y = kh.ortu(w, np.zeros((2, 60)), np.where(w >= kh.ESIK, -1.0, 3.0))
+    assert y[0, -1] < y[0, 4] - 3 and y[1, -1] > 50
+
+
+@pytest.mark.parametrize("ara", (11, 12, 13))
+def test_iki_yagis_arasindaki_bosluk_eski_kari_silmez(ara):
+    soguk = KURU | {"t": -2.0, "td": -6.0}
+    d = yap([*range(-20, -10), *range(-10 + ara, ara)], aksi=soguk)
+    tek = yap(range(-10 + ara, ara), aksi=soguk)
+    x, t = d["ilce"]["Fatih"], tek["ilce"]["Fatih"]
+    assert x["mx"] > 1.6 * t["mx"]
+    assert d["once"] == (ara >= kh.ARA) and (x["f"] == pytest.approx(t["f"], abs=.2) if d["once"] else x["f"] > 1.9 * t["f"])      # "yağan" yalnız seçilen olay
+    if d["once"]:
+        assert x["eski"] > 5 and x["k"][-1] <= x["t"][-1] + .11 and x["y"][-1] > x["k"][-1] and len(d["kal"]) == len(d["an"])
+
+
+def test_uzun_firtinanin_ilk_gunleri_kaybolmaz():
+    d = yap(range(-90, 5))
+    assert datetime.fromisoformat(d["bas"]) == NOW - timedelta(hours=90) and d["ilce"]["Fatih"]["f"] > 100
+
+
+def test_tek_noktanin_eksigi_haritayi_silmez():
+    m, y = hava(range(10, 20))
+    tam = kh.build(m, y, 9.0, NOW)["ilce"]
+    m["fatih"] = {k: {t: h | {"mm": None, "t": None} for t, h in r.items()} for k, r in m["fatih"].items()}
+    d = kh.build(m, y, 9.0, NOW)
+    assert d["var"] and all(abs(d["ilce"][k]["mx"] - tam[k]["mx"]) < 1 for k in tam)
+
+
+def test_eksik_saat_kar_yok_sayilmaz():
+    m, y = hava(range(10, 20))
+    for v in m.values():
+        for r in v.values():
+            for i in range(40, 72):
+                r[NOW + timedelta(hours=i)] = {k: None for k in KAR}
+    d = kh.build(m, y, 9.0, NOW)
+    assert d["var"] and datetime.fromisoformat(d["an"][-1]) <= NOW + timedelta(hours=41)
+    for v in m.values():
+        for r in v.values():
+            for h in list(r):
+                r[h] = {k: None for k in KAR}
+    with pytest.raises(ValueError):
+        kh.build(m, y, 9.0, NOW)
+
+
+def test_bilinmeyen_yukseklik_deniz_seviyesi_degil():
+    m, y = hava(range(10, 20))
+    tam = kh.build(m, y, 9.0, NOW)["ilce"]["Çatalca"]["mx"]
+    d = kh.build(m, y | {"catalca": None}, 9.0, NOW)
+    assert d["ilce"]["Çatalca"]["mx"] == pytest.approx(tam, abs=1)
+    with pytest.raises(ValueError):
+        kh.build(m, {k: None for k in y}, 9.0, NOW)
+
+
+def test_yukseklik_satiri_gercek_yukseklikten():
+    a, h = np.ones(9), np.array([0, 10, 20, 100, 110, 120, 300, 310, 320.])
+    x = kh._yukseklik(np.array([9, 9, 9, 5, 5, 5, 1, 1, 1.]), a, h)
+    assert (x["alt"], x["ust"], x["mt"]) == (9, 1, [10, 310])                         # alçakta çoksa öyle yazar
+    assert kh._yukseklik(np.arange(9.), a, h / 10) == {}
+
+
+def test_modeller_adiyla_ve_yarim_model_ayri():
+    m, y = hava(range(10, 20))
+    assert set(yap(range(10, 20), ("gfs",))["ilce"]["Fatih"]["mod"]) == {"gfs"}
+    for v in m.values():
+        v["gfs"] = {t: h for t, h in v["gfs"].items() if t < NOW + timedelta(hours=12)}
+    d = kh.build(m, y, 9.0, NOW)
+    assert d["model"] == ["ecmwf"] and d["yarim"] == ["gfs"]

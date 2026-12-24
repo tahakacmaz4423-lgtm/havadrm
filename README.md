@@ -206,7 +206,7 @@ Kaynağa ulaşılamayıp önbellekten okunan veri ayrıca bildirilir. Sınamalar
 ## Sistem takibi (`forecast/snow` → `takip`, `history` → `takip`)
 
 `havadrm/analysis/sistem_takip.py` uzaktaki hareketli döneme kalıcı kimlik verir. Her koşu 7 günlük kayan pencerelerle taranır; puanı 4 ve üstü olan dönem aday
-olur. Sonraki koşuda ortası en çok 3 gün (ilk tarihe göre 5 gün) kaymış ve işaret deseni benzeyen aday aynı kayıtta kalır; iki ayrı koşuda 4'ün altında kalan kapanır,
+olur. Sonraki koşuda ortası en çok 3 gün (ilk tarihe göre 5 gün) kaymış ve işaret deseni benzeyen aday aynı kayıtta kalır; iki ayrı koşuda eşleşmeyen kapanır ve nedeni (puan / desen / tarih) yazılır,
 silinmez. Aynı koşu iki kez işlenmez. Takip sayfası ilk işareti, kaymayı, aradaki düşüşü, Avrupa modeliyle kaç işaretin karşılaştırılabildiğini ve sonucu gösterir.
 Bu bir hafıza aracıdır; ayrı telefon bildirimi göndermez.
 
@@ -357,17 +357,24 @@ ECMWF'nin kar isabeti (`araclar/ecmwf_kar_olcum.py`, 2016–2024 kışları, hav
 
 ## Kar haritası (`forecast/karharita`, `kar_guncel`)
 
-Saatlik tahminde kar ihtimali belirince (ilçe noktalarından birinde saatlik olasılık %10'u geçince) uygulamanın ilk sekmesinde açılır; kar yokken yalnız bir
-satır ve Şubat 2025 fırtınasının örneği durur. Üç katman vardır: yerdeki kar, yağan kar (hiç erimese) ve tutma (yerdeki / yağan).
+Yağan, gelen ya da yerde duran kar varsa (ilin yüzölçümünün en az %1'inde) uygulamanın ilk sekmesinde açılır; kar yokken yalnız bir satır ve Şubat 2025
+fırtınasının örneği durur. Üç katman vardır: yerdeki kar, yağan kar (hepsi tutsa) ve tutma (bu yağışın yerde kalan payı).
 
 - **Hesap** (`havadrm/analysis/kar_harita.py`): modellerin ham alanları 31 noktadan 2 km'lik 1607 hücreye taşınır, sıcaklık hücrenin yüksekliğine göre
   düzeltilir, yağış türü ve kar suyu saatlik tahminin modeliyle hücre hücre yeniden hesaplanır. Yağış miktarı yükseklikle artırılmaz.
-- **Erime** (`araclar/erime_olcum.py`): kar bitince saatte %1 oturma, °C başına saatte 0,04 cm erime, 1 mm yağmura 0,2 cm. 42 olayda günlük kalınlık
-  hatası 6,7–7,6 cm'den yaklaşık 4,5 cm'ye iner. Tutma eğrisini yeniden ayarlamak sonucu iyileştirmedi, eski eğri kaldı (`araclar/tutma_olcum.py`).
-- **Aralık** (`araclar/tutma_firtina.py`): `0,6h−2 … 6+1,5h` cm. Yağan karı en az 1 cm hesaplanan 53 olayın %81'i, 5 cm ve üstü 25 olayın %84'ü bu aralıkta;
-  dışarıda kalanların hepsinde ölçülen daha çoktu. Aralık aynı olaylara bakılarak seçildi, yeni kışta sınanmalı. Merkez değer çarpanla büyütülmedi: hata azalmadı.
-- **Örnek** (`uygulama/ornek_kar.js`): o fırtınada ölçülen en yüksek kalınlık / harita, cm: Atatürk 8 / 5, Sabiha Gökçen 13 / 9,5, Sarıyer 11 / 10, Kartal 6 / 7.
-- **Güncellemeler**: her çalıştırmada ilçe değerleri `kar_guncel` koleksiyonuna yazılır; uygulama aynı kar olayının önceki değerlerini gösterir.
+- **Eksik veri** sıfır kar sayılmaz: verisi olmayan noktanın payı en yakın noktalara geçer (en çok 40 km), saatin verisi hiç yoksa kar değişmemiş sayılır ve
+  belgeye yazılır (`bos`). Yüksekliği bilinmeyen nokta deniz seviyesi sayılmaz, sıcaklığı kullanılmaz. Olayın saatlerini kapsamayan model `yarim`da adıyla durur.
+- **Yerdeki kar** beş gün öncesinden başlayıp her hücrede kesintisiz yürür: hücreye kar yağmayan her saatte %1 oturma, °C başına 0,04 cm erime, 1 mm yağmura 0,2 cm.
+  12 saatten kısa aralar aynı olaydır. Seçilen olaydan önce yerde kar varsa kalınlığa dahildir (`eski`), "yağan" ve "tutma"ya değildir (`kal`).
+- **Erime sınavı** (`araclar/erime_olcum.py`; bütün seçenekler aynı gözlem günlerinde, uygulamanın kendi işleviyle): kalınlığı bildirilen 155 günde hata 5,0 cm
+  (hiç erimese 7,2), yazılmayan gün sıfır sayılırsa 260 günde 3,4 cm (8,3). Hesap ortalama 1,9–3,9 cm az söyler. Daha yavaş oturma bir listede biraz iyi,
+  ötekinde biraz kötü çıktı; sabitler değiştirilmedi.
+- **Aralık** (`araclar/tutma_firtina.py`): `0,6h−2 … 6+1,5h` cm. En az 1 cm hesaplanan 58 istasyon-olayın (22 ayrı fırtına, 9 kış, dört istasyon) %88'i bu
+  aralıkta; dışarıda kalanların hepsinde ölçülen daha çoktu. Bu aralık aynı olaylara bakılarak seçildi: kışı görmeden seçilen aralık %81 tuttu, asıl beklenti
+  budur. Ölçülen 4 cm ve üstü 49 olayın 8'inde hesap 1 cm'yi bulmadı. İlçe ilçe sınanmadı.
+- **Örnek** (`uygulama/ornek_kar.js`): o fırtınada ölçülen en yüksek kalınlık / harita, cm: Atatürk 8 / 4,5, Sabiha Gökçen 13 / 9,5, Sarıyer 11 / 9,5, Kartal 6 / 6,5.
+- **Güncellemeler**: her çalıştırmada `kar_guncel` koleksiyonuna kayıt düşer: `kar` (ilçe değerleri), `yok` (hesap çalıştı, kar yok) ya da `hata` (hesap yapılamadı).
+  Uygulama her kaydı bir öncekine bağlar; saatleri kayan yağışın geçmişi kopmaz.
 - **Sınırlar**: açık, düz zemin içindir; yol, çatı ve gölge ayrımı yok. Modellerin göremediği dar Karadeniz bantları haritada da yoktur.
 - **Zemin** (`araclar/kar_zemin.py`): ilçe sınırları © OpenStreetMap katkıcıları (ODbL), yükseklik AWS Terrain Tiles.
 

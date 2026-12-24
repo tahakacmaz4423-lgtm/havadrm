@@ -118,3 +118,44 @@ def test_haber_ayni_kosudan_iki_raporu_iki_kanit_saymaz():
     assert hareket.haber(yeni(), [dun, ayni])
     assert "karşılaştıramadım" in hareket.haber(yeni(avrupa=None), [dun])
     assert hareket.haber(yeni(), [dun, ayni | {"hareket": {"2027-01-04": [6, 1]}}]) is None
+
+
+def test_kapanisin_nedeni_dogru_yazilir():
+    def bitir(sonraki):
+        S = st.guncelle(None, R, pen(R, GUC))
+        for i in (1, 2):
+            S = st.guncelle(S, R + timedelta(i), sonraki(R + timedelta(i)))
+        return next(x["son"] for x in st.belge(S, [], R + timedelta(2))["biten"] if x["id"] == 1)
+    assert "4'ün altında" in bitir(lambda r: pen(r, {}))
+    assert "işaretleri başka" in bitir(lambda r: pen(r, {"blok": 2, "ural": 2}))
+    # ilk tarihten beş günden çok uzaklaşan benzer sistem
+    S = st.guncelle(None, R, pen(R, GUC))
+    S = st.guncelle(S, R + timedelta(1), pen(R + timedelta(1), GUC, HEDEF + timedelta(3)))
+    for i in (2, 3):
+        S = st.guncelle(S, R + timedelta(i), pen(R + timedelta(i), GUC, HEDEF + timedelta(6)))
+    assert S["olay"][0]["neden"] == "tarih" and "çok uzaklaştı" in st.belge(S, [], R + timedelta(3))["biten"][0]["son"]
+
+
+def test_tek_kar_iki_donemde_bir_kez_sayilir():
+    S = {"kosu": str(R), "sira": 2, "olay": [{"id": i, "durum": "yaklaştı", "ilk": str(c), "orta": str(c)} for i, c in ((1, HEDEF), (2, HEDEF + timedelta(5)))]}
+    kar = {str(HEDEF + timedelta(i)): 0.0 for i in range(-5, 12)} | {str(HEDEF + timedelta(2)): 6.0}
+    a, b = st.sonucla(S, kar)["olay"]
+    assert a["kar"] and b["kar"] and "ortak" not in a and b["ortak"]
+
+
+def test_eksik_sicaklik_puan_kaybi_sayilmaz():
+    G = [R + timedelta(i) for i in range(5, 36)]
+    ham = {k: np.zeros((3, len(G))) for k in hareket.tablo()["isaret"]}
+    ham["balkan"][:] = np.nan
+    assert st.pencereler(ham, R, G) == []
+
+
+def test_hafta_sinirini_asan_sistemin_haberi_bir_kez_verilir():
+    w = {"start": "2027-01-11", "ad": "11–17 Ocak", "duzey": "hareketli", "avrupa": "destekliyor", "kar": {"p": .5, "n": .25},
+         "isaret": [{"ad": "Balkanlarda soğuk", "g": 2, "kar": 2.0}, {"ad": "Kuzeyli akış", "g": 2, "kar": 1.9}]}
+    dun = {"date": "2026-12-23", "kosu": "2026-12-23", "hareket": {"2027-01-04": [5]}}                  # dün öteki haftadaydı
+    y = {"kosu": "2026-12-24", "haftalar": [w]}
+    assert hareket.haber(y, [dun]) is None
+    T = {"olay": [{"id": 1, "durum": "açık", "orta": "2027-01-12", "iz": [["2026-12-23", 5, "2027-01-10"], ["2026-12-24", 6, "2027-01-12"]]}]}
+    assert hareket.haber(y, [dun], takip=T) and T["olay"][0]["haber"] == "2026-12-24"
+    assert hareket.haber(y, [dun], takip=T) is None

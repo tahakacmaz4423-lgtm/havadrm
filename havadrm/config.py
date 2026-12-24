@@ -54,7 +54,7 @@ T850_SNOW = -3.0          # °C, bu değerin altında yağış kar olarak inmeye
 # Havalimanı gözlemleriyle ölçüldü (araclar/esik_olcum.py, 34 654 yağışlı saat): −9…−8'de yağışın %77'si kar, −8…−7'de %36'sı,
 # −6…−5'te %5'i (%84 yağmur). T850_SNOW ise tek başına kullanılmaz; ıslak termometre şartıyla birlikte faz tanısıdır
 # (o şart sağlanınca −6…−5'te bile gözlemin %92'si kar; eşiği −8'e çekmek hatayı büyütüyor).
-T850_COLD = -8.0          # °C, yağışın sahilde de kar olması için yeterli soğuk
+T850_COLD = -8.0          # °C, sahilde de kar için elverişli üst seviye soğuğu; tek başına garanti değildir (yağış ve yüzey koşulu da gerekir)
 T850_MIXED = -6.0         # °C, bunun üstünde yağış yağmurdur; −8 ile −6 arası çoğu zaman yağmur ya da karla karışık
 WETBULB_SNOW = 1.0        # °C, yüzey ıslak termometre eşiği
 T2M_ACCUM = 0.5           # °C, karın yerde tutması için yüzey sıcaklığı
