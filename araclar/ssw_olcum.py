@@ -123,6 +123,32 @@ def bilesim(S, gun, kis, I, ad=("ist", "tr", "avr", "isk", "kar"), n=3000):
     return out
 
 
+def takvim(S, gun, kis, E, n=600):
+    """Olaydan sonraki dönemlerde belirgin soğuk ve ılık gün payı, en az bir karlı gün; olağanı ve p: aynı takvim günleri, rastgele öteki kışlar."""
+    T, ay = S["ist"], np.array([d.month in (11, 12, 1, 2, 3) for d in gun])
+    sd, Y, r = np.nanstd(T[ay]), np.unique(kis), np.random.default_rng(1)
+    X = {"soguk": (T <= -.75 * sd).astype(float), "ilik": (T >= .75 * sd).astype(float), "kar": S["kar"]}
+    X["soguk"][~np.isfinite(T)] = X["ilik"][~np.isfinite(T)] = np.nan
+    yer = {d: j for j, d in enumerate(gun)}
+    kay = lambda i, y: yer.get(date(int(y) - (gun[i].month > 6), gun[i].month, min(gun[i].day, 28)))
+    out = []
+    for a, b in PEN:
+        z = {"gun": [a, b]}
+        for k, x in X.items():
+            f = lambda i: np.nan if i is None or i + b >= len(kis) or kis[i + b] != kis[i] or not np.isfinite(x[i + a:i + b + 1]).any() else \
+                float(np.nansum(x[i + a:i + b + 1]) > 0) if k == "kar" else float(np.nanmean(x[i + a:i + b + 1]))
+            tum = [[v for y in Y if y != kis[i] and np.isfinite(v := f(kay(i, y)))] for i in E]
+            g = np.array([f(i) for i in E])
+            ok = [j for j in range(len(E)) if np.isfinite(g[j])]
+            rs = np.mean([r.choice(tum[j], 5 * n) for j in ok], axis=0)
+            m, o = g[ok].mean(), np.mean([np.mean(tum[j]) for j in ok])
+            yari = [[round(float(np.mean([g[j] for j in q])), 2), round(float(np.mean([np.mean(tum[j]) for j in q])), 2)] for q in ([j for j in ok if kis[E[j]] <= 1990], [j for j in ok if kis[E[j]] > 1990])]
+            z[k] = {"v": round(float(m), 2), "o": round(float(o), 2), "p": round(float((np.abs(rs - o) >= abs(m - o)).mean()), 3), "yari": yari}
+        out.append(z | {"n": len(ok)})
+        print(z)
+    return out
+
+
 def bloklar(S, gun, kis, E, n=2000):
     """SSW'den sonraki 5–45. günlerde yedi günlük blok yerine göre İstanbul. Aralıklar kışları yeniden örnekleyerek (%80)."""
     h = lambda x: np.array([pencere(x, i, -3, 3, kis) for i in range(len(x))])
@@ -178,7 +204,7 @@ def main():
     B = {ad: bilesim(S, gun, kis, I) for ad, I in G.items()}
     for ad, x in B.items():
         yaz(ad, x)
-    BL = bloklar(S, gun, kis, E)
+    BL, TK = bloklar(S, gun, kis, E), takvim(S, gun, kis, E)
     # uygulamanın bugünkü değeri ölçeceği normaller: 1 Ekim'den gün sayısıyla, eğilim 2027'ye taşınmış
     _, e, c = sapma(D["u10"][:, None], gun, kis)
     _, ek, ck = sapma(D["kutup"], gun, kis)
@@ -192,7 +218,7 @@ def main():
     p = lambda ad, f: [[round(m_ / max(o, 1e-9) if f == "kar" else m_ - o, 2), round(q, 2)] for m_, o, q, _ in B[ad][f]]
     doc = {"kaynak": "ERA5, Ekim 1959 – Nisan 2026 (araclar/ssw_olcum.py)", "kis": int(len(np.unique(kis))),
            "normal": {"u10": [round(float(x), 1) for x in c[:, 0] + e[0] * t27], "z150": [round(float(x)) for x in ck[:, i150] + ek[i150] * t27], "z150sd": round(float(sd[i150]))},
-           "geo": round(float(m[al].mean()), 1), "baz": baz, "pencere": [list(x) for x in PEN], "blok": BL,
+           "geo": round(float(m[al].mean()), 1), "baz": baz, "pencere": [list(x) for x in PEN], "blok": BL, "takvim": TK,
            "sonra": {ad: {"n": len(G[ad]), **{f: p(ad, f) for f in ("ist", "tr", "kar")}} for ad in G},
            "olay": [{"d": gun[i].isoformat(), "tur": K[i]["tur"], "enaz": round(float(D["u10"][i:i + 20].min())), "indi": bool(K[i]["erken"] >= .5),
                      "t": [None if not np.isfinite(v := pencere(S["ist"], i, a_, b_, kis)) else round(float(v), 1) for a_, b_ in PEN],

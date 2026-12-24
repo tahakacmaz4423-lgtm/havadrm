@@ -102,8 +102,6 @@ def _olay(d: date, bugun: date, u: dict[date, float], kutup: dict[date, float]) 
     r["indi"] = None if r["inis"] is None else r["inis"] >= .5
     if r["inis"] is not None:
         r["inis"] = round(r["inis"], 1)
-    r["pencere"] = [{"ad": _aralik(str(d + timedelta(a)), str(d + timedelta(b))), "gecti": k > b, "simdi": a <= k <= b, "t": x[0], "saglam": x[1] <= .05}
-                    for (a, b), x in zip(T["pencere"], T["sonra"]["hepsi"]["ist"])]
     return r
 
 
@@ -115,6 +113,30 @@ def _bloklar(har: dict | None) -> list[dict]:
             if x["k"] in ("blok", "gronland") and x.get("g"):
                 out.append({"ad": w["ad"], "yer": "İskandinavya" if x["k"] == "blok" else "Grönland", "lead": w["lead"]})
     return out
+
+
+def takvim(d: date | None, bugun: date, kesin: bool = False) -> dict:
+    """Etkinin İstanbul'a geldiği dönemler (araclar/ssw_olcum.py: takvim). d: olayın ya da beklenen dönüşün günü; None: gün sayısıyla yazılır."""
+    T = {tuple(x["gun"]): x for x in tablo()["takvim"]}
+    ad = lambda a, b: _aralik(str(d + timedelta(a)), str(d + timedelta(b))) if d else f"{a}–{b}. gün"
+    ilik, kar = T[10, 29], T[45, 60]
+    S = [((0, 9), "Belirgin etki beklenmez", "Soğuk ve karlı günler olağandan ayırt edilemedi.", ""),
+         ((10, 29), "Önce ılıklık gelir", f"Geçmişte ılık günler {pct(ilik['ilik']['v'])} (olağanı {pct(ilik['ilik']['o'])}), belirgin soğuk günler {pct(ilik['soguk']['v'])} (olağanı {pct(ilik['soguk']['o'])}). En sağlam sonuç bu.", "−"),
+         ((30, 44), "Etki silikleşir", "Sıcaklık ve kar olağandan ayırt edilemedi.", ""),
+         ((45, 60), "Kar ihtimali biraz artabilir", f"Bu dönemde en az bir karlı gün geçmişte {pct(kar['kar']['v'])}, olağanı {pct(kar['kar']['o'])}. Zayıf işaret: 1990'dan sonra {pct(kar['kar']['yari'][1][0])}, olağanı {pct(kar['kar']['yari'][1][1])}.", "+")]
+    k = (bugun - d).days if d else None
+    R = [{"ad": ad(a, b), "b": b_, "t": t, "d": i, "simdi": kesin and a <= k <= b, "gecti": kesin and k > b} for (a, b), b_, t, i in S]
+    ne = "Etkisi" if kesin else "Olursa etkisi"
+    oz = (f"{ne} İstanbul'da önce ılıklık olarak görülür: {ad(10, 29)}. Kar ihtimali en erken {ad(45, 60)} arasında biraz artabilir, ama bu işaret zayıf." if d else
+          "SSW olursa İstanbul'da önce ılıklık görülür: 10–29. günler. Kar ihtimali 45–60. günlerde biraz artabilir, ama bu işaret zayıf.")
+    return {"d": str(d) if d else None, "kesin": kesin, "ozet": oz, "satir": R,
+            "istisna": f"Yüksek basınç SSW'den sonra İskandinavya'ya oturursa bu sıra bozulur: soğuk ve kar daha erken, {ad(5, 45) + ' arasında' if d else '5–45. günlerde'} gelebilir."}
+
+
+def beklenen_gun(run: date, u: np.ndarray, gunler: tuple[int, ...]) -> date | None:
+    """Dönüş gören üyelerin ilk ters döndüğü günlerin ortancası."""
+    g = [gunler[int(np.argmax(x < 0))] for x in u if (x < 0).any()]
+    return run + timedelta(int(np.median(g))) if g else None
 
 
 def istanbul() -> dict:
@@ -217,14 +239,14 @@ def build(bugun: date, ruzgar: list[tuple[date, float]], uye: tuple[date, np.nda
     A.append({"ad": "Yüksek basınç yerini bulur", "d": "simdi" if canli and BL else "bekle" if canli or bekle else "yok",
               "t": (f"35 günlük tahminde belirgin olduğu haftalar: {yaz}." if yaz else "35 günlük tahminde İskandinavya'da da Grönland'da da belirgin değil.") + (" Bunlar SSW'den bağımsız." if BL and not canli else "")})
     if canli:
-        ist = "İzlenecek dönem: " + _aralik(str(aktif + timedelta(10)), str(aktif + timedelta(ETKI))) + "."
+        ist = f"Dönemleri {_tarih(str(aktif))} gününden sayılıyor; takvim yukarıda."
     elif bekle:
-        a, z_ = date.fromisoformat(en["start"]) + timedelta(10), date.fromisoformat(en["end"]) + timedelta(29)
-        ist = f"Gerçekleşirse izlenecek dönem kabaca {_aralik(str(a), str(z_))}. O dönemin soğuk mu ılık mı olacağını yüksek basıncın yeri belirler."
+        ist = "Tarihleri yukarıdaki takvimde. Soğuk mu ılık mı olacağını yüksek basıncın yeri belirler."
     else:
         ist = "SSW olmadan bu yoldan bir etki beklenmez. Kar başka yollardan da gelebilir."
     A.append({"ad": "İstanbul'a yansır", "d": "simdi" if canli and o["k"] >= 10 else "bekle" if canli or bekle else "yok", "t": ist})
 
+    tk = takvim(aktif, bugun, True) if canli else takvim(beklenen_gun(*uye, gunler) if bekle else None, bugun)
     G = sorted(d for d in gecmis if d >= bugun - timedelta(75))
     seri = {"bas": str(G[0]), "gun": [(d - G[0]).days for d in G], "u": [round(gecmis[d], 1) for d in G]}
     if uye:
@@ -234,7 +256,7 @@ def build(bugun: date, ruzgar: list[tuple[date, float]], uye: tuple[date, np.nda
         seri |= {"tg": [(x[i] - G[0]).days for i in k], "q": [[float(v[i]) for i in k] for v in q]}
     n = seri["gun"][-1] if not uye else max(seri["gun"][-1], *seri["tg"])
     seri["n"] = [round(normal(G[0] + timedelta(i)), 1) for i in range(n + 1)]
-    return {"asama": asama, "b": b, "t": t, "adim": A, "ihtimal": I, "olay": o if canli else None, "bugun": str(bugun), "seri": seri, "ist": istanbul(), "ec": e15,
+    return {"asama": asama, "b": b, "t": t, "adim": A, "ihtimal": I, "olay": o if canli else None, "takvim": tk, "bugun": str(bugun), "seri": seri, "ist": istanbul(), "ec": e15,
             "kosu": str(uye[0]) if uye else None, "gecmis": [{"d": x["d"], "tur": x["tur"], "t": x["t"][1], "kar": x["kar"]} for x in T["olay"]][-12:]}
 
 
