@@ -466,6 +466,11 @@ Sınav (`araclar/radar_topla.py`, `araclar/radar_sinav.py`): 96 yağışlı baş
 | 90 | 0,40 | 0,30 | 0,14 |
 | 120 | 0,36 | 0,27 | 0,08 |
 
+**Hareket** (`nowcast.motion`): hatalı eşleşme, 150 km çevresindeki ölçümlere bakılarak ayıklanır. Önceki sürüm bütün haritanın ortancasına bakıyordu ve büyük, yavaş bir
+kütlenin yanındaki hızlı bandı atıyordu: 24 Aralık 2026 gecesi 80 km/sa giden bant 25 km/sa taşındı, ucu bir saatte 49 km geride kaldı (yeni hesapla 4 km). 183 yağışlı başlangıçta
+genel beceri değişmedi (30–60. dakikada aynı ya da +0,01). Farklı hızda iki büyük kütle varsa yorum ikisinin hızını ayrı söyler.
+Gözlem alçak taramadır (PPI). Bütün yükseklikleri toplayan haritalar (MAX) yere inmeyen yağışı da gösterir; aynı gece Yalova–Kocaeli'deki yankı böyleydi.
+
 **Haritadaki kareler** (`nowcast.kareler`): son görüntü boylarına göre altı banda ayrılıp taşınır; küçük parçalar dakikalar, büyük kütleler saatler içinde
 aynı dokuda yeni parçalara dönüşür. Alan taşınan yağışınki kadar kalır, yer olasılığın en yüksek olduğu yerdir. Önceden olasılığı %40'ı aşan yer boyanıyordu:
 süre uzadıkça olasılık düştüğü için yağış siliniyor, kalanı hiç değişmeyen düz bir leke oluyordu. Sınav (`araclar/radar_cizim.py`, 43 yağışlı başlangıç; 60. dakikada 20, 120. dakikada yalnız 5; tek gün):
