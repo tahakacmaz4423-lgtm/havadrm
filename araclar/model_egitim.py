@@ -295,4 +295,5 @@ if __name__ == "__main__":
     k = egit(A, HD, np.ones(tur.shape, bool), ESKI)
     k |= {"esik": esik, "sinama": sonuc}
     print({o: np.round(w, 2).tolist() for o, w in k["w"].items()}, k["ortak"])
+    k["vade"] = json.loads(kendi.YOL.read_text()).get("vade")       # onceki_olcum.py yeniden öğrenir; "sinama.vade" de onunla yenilenir
     kendi.YOL.write_text(json.dumps(k))

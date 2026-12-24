@@ -232,9 +232,24 @@ Sınav: her kış, o kış eğitimde yokken tahmin edildi.
 | 2005–2022 (ERA5 atmosferi), 18 kış: kar becerisi | 0,60 | 0,38 |
 | 5° altında yağarken yağmur/kar ayrımı | %91 | %80 |
 
-Eşikler de sınanan kış görülmeden seçildi. Kar dediği 500 saatin 372'sinde kar ya da sulu kar yağdı; kar yağan 533 saatin 331'ini yakaladı. Sınırlar: arşivdeki model
-tahminleri kısa vadelidir (kaç saat önceden oldukları kayıtlı değil), 2. ve 3. günün becerisi daha düşük olacaktır; kar şiddetinin saati zayıf tutar (aşağıda);
-ilçe farkları gözlemle doğrulanmamıştır.
+Eşikler de sınanan kış görülmeden seçildi. Kar dediği 500 saatin 372'sinde kar ya da sulu kar yağdı; kar yağan 533 saatin 331'ini yakaladı. Sınırlar: kar şiddetinin saati zayıf tutar
+(aşağıda); ilçe farkları gözlemle doğrulanmamıştır.
+
+Kaç gün önceden (`araclar/onceki_indir.py`, `araclar/onceki_olcum.py`; 2024 başından beri 29 026 ortak saat, 6 140'ı yağışlı, 517'si karlı; sınanan kış eğitimde yok):
+
+| | En yeni tahmin | 1 gün önce | 2 gün önce |
+|---|---|---|---|
+| Yağış becerisi | 0,57 | 0,50 → 0,51 | 0,45 → 0,46 |
+| Kar becerisi | 0,53 | 0,47 | 0,44 |
+| "Yağış" deyince tuttu | %77 | %75 | %72 |
+| "Kar" deyince kar ya da sulu kar yağdı | %74 | %67 | %68 |
+| Yağan kar saatinin yakalananı | %64 | %59 | %55 |
+
+Oklar vade düzeltmesidir (`kendi.vadele`): bir iki gün önceden %18 denen saatlerin %32'si yağışlı çıkıyordu. Kazancı küçük ama ölçülebilir (%90 aralığı 1 gün için
++0,003…+0,010, 2 gün için +0,007…+0,017). Kar türüne ayrıca düzeltme ayırt edilebilir kazanç vermedi, eklenmedi. "Tuttu" satırları düzeltmeyle birliktedir. Sınırlar: karlı gün yalnız 25;
+850 hPa alanlarının eski tahminleri arşivde olmadığı için taze alana varsayılan bir hata eklendi (1° ve 2 m/s, 1,5° ve 3 m/s).
+Kar kalınlığında vade farkı ölçülemedi: iki ucu bildirilmiş yalnız 18 istasyon günü (10 farklı gün) var. Bunlarda hata 2,1–2,2 cm, hep 0 demenin hatası 2,3 cm;
+5 cm ve üstü 3 artışın hiçbiri söylenemedi. Yani 2024'ten beri kalınlık tahmini hiçbir vadede kanıtlanmış değildir ve miktarı düşük söylemeye yatkındır.
 
 Şiddet (`araclar/siddet_olcum.py`): katsayılar ve eşikler sınanan kış görülmeden. "Kar yağışı ve üstü" 116 saat söylendi, 69 saat oldu; tam saatinde %17, ±3 saat içinde %72 tuttu
 (rastgele %48). "Şiddetli yağmur" 45 saat söylendi, 44 saat oldu (tam saatinde %16, ±3 saatte %51). Kar beklenen günde en az bir saatin orta ya da yoğun geçmesi daha iyi bilinir:
