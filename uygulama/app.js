@@ -14,7 +14,7 @@ const renk = (r) => COL[ESIK.filter((e) => r >= e).length - 1];
 const virgul = (t) => esc(t).replace(/(\d)\.(\d+)(?=\s?(?:°C|×|m\/s))/g, "$1,$2").replace(/\b(\d+)\.(\d)\b/g, "$1,$2").replace(/-(?=\d+(?:,\d+)?\s?°C)/g, "−");
 // --- terim sözlüğü: metindeki ilk geçişe dokununca açıklama açılır -------------------
 const SOZ = {
-  h850: ["850 hPa", "Yaklaşık 1500 metre yükseklik. Yağışın kar mı yağmur mu olacağını en iyi buradaki sıcaklık gösterir. İstanbul'da kar için −8°C ve altı gerekir; −8 ile −6 arasında çoğu zaman yağmur ya da karla karışık yağar, −6'nın üstünde yağmur."],
+  h850: ["850 hPa", "Yaklaşık 1500 metre yükseklik. Yağışın kar mı yağmur mu olacağını en iyi buradaki sıcaklık gösterir. İstanbul'da kar için genellikle −8°C ve altı gerekir; −8 ile −6 arasında çoğu zaman yağmur ya da karla karışık yağar, −6'nın üstünde yağmur."],
   h500: ["500 hPa", "Yaklaşık 5,5 kilometre yükseklik. Hava sistemlerini taşıyan büyük akım burada izlenir."],
   h10: ["10 hPa", "Yaklaşık 30 kilometre yükseklik, stratosfer. Kutup rüzgarının gücü burada ölçülür."],
   oluk: ["Oluk", "Yüksekte güneye sarkan soğuk hava dalgası. Üzerimize gelirse bulut ve yağış getirir."],
@@ -628,7 +628,7 @@ function diyagramCiz() {
   $("doku").textContent = "Bir ana dokun ya da parmağını kaydır, değerleri burada çıksın.";
   const c = (r, ad, k) => `<span><i${k ? ' class="k"' : ""} style="--c:${r}"></i>${ad}</span>`, M = d.modeller.find((m) => m.key === DY.m);
   $("dlej").innerHTML = (DY.m === "hepsi" ? d.modeller.map((m) => c(DIYAGRAM.RENK[m.key], `${m.ad} ortalaması`, DIYAGRAM.KES[m.key])).join("") : c("var(--dolgu)", `${M.uye} üyenin her biri`) + c("var(--ink)", "üyelerin ortalaması") + (M.ana ? c(DIYAGRAM.RENK.gfs, M.anaad) : "")) + c("var(--soft)", "1991–2020 normali", 1);
-  $("dnot").textContent = `${DY.m === "hepsi" ? "Renkli alan GFS, ECMWF ve GEM üyelerinin %80'ini kapsar. " : ""}İstanbul merkez noktası. ${d.modeller.map((m) => `${m.ad} ${m.uye} üye`).join(", ")}. ${d.modeller.some((m) => m.karg) ? "Kar satırı: 1500 metrede −8° ya da altı ve yere yakın hava da soğukken yağış gösteren üyelerin payı. Ilık havadaki sulu kar sayılmaz. Az kar da sayıldığı için takvimdeki olasılıktan (en az 1 cm) farklı olabilir. " : ""}GFS'in uzak günlerdeki ölçülmüş soğuk kayması çubuklardan düşülür, diyagramda ham değer çizilir.${d.eksik.length ? " Bu raporda alınamayan model var." : ""} ${saat(new Date(d.generated))}, ${tarih(d.generated.slice(0, 10))} hesabı.`;
+  $("dnot").textContent = `${DY.m === "hepsi" ? "Renkli alan GFS, ECMWF ve GEM üyelerinin %80'ini kapsar. " : ""}İstanbul merkez noktası. ${d.modeller.map((m) => `${m.ad} ${m.uye} üye`).join(", ")}. ${d.modeller.some((m) => m.karg) ? `Kar satırı: 1500 metrede −8° ya da altı ve yere yakın hava da soğukken yağış gösteren üyelerin payı. ${d.modeller.some((m) => m.karmag) ? "Altındaki satır karla karışık yağmuru da sayar; yalnız işe yaradığı ilk 11 gün için çizilir. " : "Ilık havadaki sulu kar sayılmaz. "}Az kar da sayıldığı için takvimdeki olasılıktan (en az 1 cm) farklı olabilir. ` : ""}GFS'in uzak günlerdeki ölçülmüş soğuk kayması çubuklardan düşülür, diyagramda ham değer çizilir.${d.eksik.length ? " Bu raporda alınamayan model var." : ""} ${saat(new Date(d.generated))}, ${tarih(d.generated.slice(0, 10))} hesabı.`;
   payCiz();
 }
 function payCiz() {
@@ -646,7 +646,7 @@ kaydir("dpay", (x) => { if (DY.pay) { DY.gun = DY.pay(x); payCiz(); } });
 kaydir("dciz", (x) => {
   if (!DY.o) return; const { an, L } = DIYAGRAM.oku($("dciz"), D.diyagram, DY.m, DY.o, x); if (an == null) return;
   const t = new Date(an).toISOString(), n = (v) => v.toFixed(1).replace("-", "−").replace(".", ",");
-  $("doku").innerHTML = `<b style="color:var(--ink)">${esc(tarih(t.slice(0, 10)))} ${t.slice(11, 16)}</b> ` + L.map((m) => `${esc(m.ad)}: ortalama ${n(m.ort)}°, en soğuk üye ${n(m.min)}°, en ılık ${n(m.max)}°; ${m.n} üyeden ${m.alt} tanesi −8° altında; yağış ${n(m.mm)} mm${m.kar != null ? `; kar yağdıran ${m.kar} üye (${pct(m.kar / m.uye)})${m.gun != null ? `, gün boyunca ${pct(m.gun)}` : ""}` : ""}.`).join(" ");
+  $("doku").innerHTML = `<b style="color:var(--ink)">${esc(tarih(t.slice(0, 10)))} ${t.slice(11, 16)}</b> ` + L.map((m) => `${esc(m.ad)}: ortalama ${n(m.ort)}°, en soğuk üye ${n(m.min)}°, en ılık ${n(m.max)}°; ${m.n} üyeden ${m.alt} tanesi −8° altında; yağış ${n(m.mm)} mm${m.kar != null ? `; kar yağdıran ${m.kar} üye (${pct(m.kar / m.uye)})${m.gun != null ? `, gün boyunca ${pct(m.gun)}` : ""}` : ""}${m.karma != null ? `; karla karışık da sayılınca gün boyunca ${pct(m.karma)}` : ""}.`).join(" ");
 });
 // --- haftalık anomali haritası -----------------------------------------------------------
 const AN = { i: 0, g: "yakin", f: "g850" }, BIRIM = { z500: "m", msl: "hPa", t850: "°C", g850: "°C" };
@@ -654,7 +654,7 @@ const agor = (w, f) => (ANOMALI.erken(w) ? "avrupa" : AGOR[f]);                 
 const AGOR = { g850: "yakin", t850: "yakin", z500: "yakin", msl: "avrupa" };   // her haritanın en iyi okunduğu görünüm
 const AAD = { g850: "Kar soğuğu", t850: "Normalden farkı", z500: "Sırt ve oluk", msl: "Basınç" }, HUK = { iyi: "✓ İyi", kotu: "✕ Kötü", arada: "Etkisiz" }, hukSoz = (k) => (k.soz ? k.soz : k.uz ? { iyi: "Belki iyi", kotu: "Belki kötü" }[k.h] : HUK[k.h]);
 const AKAT = {
-  g850: "Kar soğuğu haritası, yaklaşık 1500 metredeki (850 hPa) havanın haftanın en soğuk günündeki sıcaklığıdır; senaryoların ortancası çizilir. İstanbul'da yağışın kar olarak inmesi için burada −8° ya da altı gerekir. Kar bir iki günlük soğukla geldiği için haftanın ortalamasına bakılmaz.",
+  g850: "Kar soğuğu haritası, yaklaşık 1500 metredeki (850 hPa) havanın haftanın en soğuk günündeki sıcaklığıdır; senaryoların ortancası çizilir. İstanbul'da yağışın kar olarak inmesi için burada genellikle −8° ya da altı gerekir. Kar bir iki günlük soğukla geldiği için haftanın ortalamasına bakılmaz.",
   t850: "Normalden farkı haritası, 1500 metredeki havanın 1991–2020 ortalamasından ne kadar soğuk ya da ılık olduğunu gösterir. Renk soluksa model üyeleri uzlaşmıyor demektir.",
   z500: "Kalın çizgi, 5,5 kilometre yukarıda havanın bu haftaki yoludur; hava okların yönünde akar. Kesikli çizgi aynı yolun yılın bu haftasındaki olağan yeridir. Yol olağandan kuzeye çıktıysa araya ılık hava girmiştir (sırt), güneye indiyse soğuk hava sarkmıştır (oluk). Sırtın doğu yanında hava kuzeyden iner ve soğur.",
   msl: "Yer basıncı, çizgiler 5 hPa aralıklı. Y yüksek basınç: hava sakin, rüzgar çevresinde saat yönünde döner. A alçak basınç: yağışlı, rüzgar ters yönde döner. Turuncu ok, yüksek basıncın bize doğru nereye kadar uzandığını gösterir.",

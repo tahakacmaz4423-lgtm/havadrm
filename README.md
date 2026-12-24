@@ -491,8 +491,19 @@ Karadeniz bandının bulunması yalnız yapay bantlarla sınandı.
 `analysis/diyagram.py`: GFS (GEFS, 31 üye, 35 gün), ECMWF (50 üye, 15 gün) ve GEM (21 üye, 16 gün) üyelerinin İstanbul merkez noktasındaki
 850 hPa sıcaklığı ve 6 saatlik yağışı; `uygulama/diyagram.js` çizer. GFS ve ECMWF açık arşivden, GEM Open-Meteo topluluk API'sinden gelir.
 Kar satırı, 850 hPa ≤ −8°C ve yere yakın ıslak termometre ≤ 1,5°C iken yağış (≥ 0,1 mm) gösteren üyelerin payıdır (16 günde günlük, 35 günde üçer günlük).
-Modelin kendi kar işareti kullanılmaz: ılık havadaki sulu karı da kar sayıyordu. Havalimanı gözlemiyle GFS günlük isabeti (CSI) 0,50'den 0,61'e çıktı
-(22 kar günü, kısa vade); kural gerçek karın yaklaşık %10–25'ini kaçırır. Üstündeki satır günlük ortalama 850 hPa sıcaklığıdır.
+Modelin kendi kar işareti kullanılmaz: ılık havadaki sulu karı da kar sayıyordu.
+Altındaki satır **kar ya da karla karışığı** sayar: 850 hPa ≤ −3°C ve ıslak termometre ≤ 2°C, ilk 11 gün. İki sınır da `araclar/diyagram_kural.py` ile ölçüldü
+(havalimanı gözlemi, 2024–2026 kışları, 2 gün önceden, istasyon-gün):
+
+| kural | gerçek | yakaladı (GFS / ECMWF) | dediğinde yanıldı | isabet (CSI) |
+|---|---|---|---|---|
+| −8° ve 1,5° (kar satırı) | kar | %60 / %70 | %18 / %10 | 0,53 / 0,65 |
+| −6° ve 1,5° | kar | %66 / %74 | %32 / %27 | 0,50 / 0,58 |
+| −8° ve 1,5° | kar ya da karla karışık | %43 / %47 | %4 / %2 | 0,42 / 0,47 |
+| −3° ve 2° (ikinci satır) | kar ya da karla karışık | %70 / %78 | %16 / %15 | 0,61 / 0,68 |
+
+Yani −8'i gevşetmek karı daha iyi bildirmiyor; kaçan günler çoğunlukla karla karışık. 38 eski günün bütün üyelerinde ikinci satır 1–7. günlerde karla karışığı
+belirgin biçimde daha iyi bildi (GEFS Brier 1–3. gün 0,159 → 0,123, 4–7. gün 0,174 → 0,141), 8–11. günde fark belirsiz, 12–15. günde yok. Bu günler kar olaylarının çevresinden seçildi. Üstündeki satır günlük ortalama 850 hPa sıcaklığıdır.
 Soğuğu (günlük ortalama ≤ −8°C) gören üye payı, günün 1991–2020 olağanıyla (`data/t850_istanbul.json`, `araclar/diyagram_iklim.py`) kıyaslanır.
 
 GEM'in İstanbul isabeti ölçüldü: son 95 günün ana koşularında 850 hPa sıcaklığında GFS'ten iyi, ECMWF ile başa baş (`araclar/gem_olcum.py`);

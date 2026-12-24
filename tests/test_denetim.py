@@ -233,3 +233,17 @@ def test_pencere_avrupa_modelini_dusurmez():
     M = {"gfs": kar(31, 15), "ecmwf": {d: {"kar": np.zeros(51)} for d in (t + timedelta(k) for k in range(1, 15))}}
     w = senaryo.sec(M, t, lambda d: .1, 1, senaryo.GUN_VADESI, 3, 1.0)
     assert "ecmwf" in w["p"] and w["g"][-1] <= t + timedelta(14)
+
+
+def test_diyagramda_karla_karisik_ayri_sayilir():
+    """−8 kuralı kar satırında kalır; −3°/2° sınırı yalnız ikinci satırdadır ve kar satırını her zaman içerir."""
+    import numpy as np
+    from havadrm.analysis import diyagram as D
+    t = np.array([[-9.0, -5.0, -2.0, -9.0]])
+    d = {"temperature_850hPa": t, "temperature_2m": np.array([[0.0, 1.5, 1.0, 6.0]]), "precipitation": np.ones((1, 4))}
+    d["dew_point_2m"] = d["temperature_2m"] - .3
+    kar, karma = D.kar_yagisi(d), D.kar_yagisi(d, *D.KARMA)
+    assert kar.tolist() == [[1, 0, 0, 0]] and karma.tolist() == [[1, 1, 0, 0]]
+    r = lambda ad, k, m: {"ad": ad, "uye": 10, "karg": {"2027-01-05": k}, "karmag": {"2027-01-05": m}}
+    assert D.karma_cumlesi([r("GFS", [1], [1, 2, 3]), r("GEM", [], [4])]) == "Karla karışık yağmuru da sayınca öne çıkan gün 5 Ocak: GFS %30, GEM %10."
+    assert D.karma_cumlesi([r("GFS", [1, 2], [1, 2])]) is None and D.karma_cumlesi([{"ad": "GFS", "uye": 5, "karg": {}}]) is None
