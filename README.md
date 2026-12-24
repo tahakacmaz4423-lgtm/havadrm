@@ -89,8 +89,28 @@ sıcaklığının 1991–2020 normalinden sapmasını 2,5° ızgarada (90° K �
 - **Tahmin:** kar raporunun zaten indirdiği ECMWF (50 üye, tam kapsadığı ilk haftalar) ve GEFS (31 üye, 35 gün) alanları; ek indirme yoktur. ECMWF üyeleri bitince yer basıncına ECMWF 46 günlük tahmini de yarı ağırlıkla katılır.
 - **Normal:** `havadrm/data/iklim.npz` (NCEP/NCAR günlük normalleri, 3 harmonik). Modellerin NCEP'ten kendi seviye farkı 2025–26 kışının analizlerinden ölçülüp çıkarılır. `python araclar/iklim_uret.py` yeniden üretir.
 - **Yorum:** her bölge göstergesinde, haftalık doğal oynamanın yarısını aşan üyelerin payı ölçülür (rastgele haftada yaklaşık %31). %45 ve üstü eğilim, %60 ve üstü belirgin sayılır. İstanbul satırı, üyelerin oluk/sırt ve soğuk/ılık durumunun 1991–2020'deki karlı hafta oranına dayanır.
+- **Uzak hafta:** ortası 14 günden uzak haftalarda harita *eğilim haritasıdır* (`ANOMALI.erken`): yalnız üyelerin en az dörtte üçünün aynı yönü gösterdiği yerler boyanır; hava yolu, basınç merkezi, derece ve −8° uzaklığı çizilmez. Dayanağı `araclar/harita_olcum.py` (2020–2025, 66 GEFS tahmini, Avrupa–Atlantik):
+
+  | Gün | Desen uyumu (z500 / t850 / basınç) | Ters çıkan | Güçlü sinyalde yön tutan |
+  |---|---|---|---|
+  | 4–10 | 0,89 / 0,85 / 0,87 | %0 | %97–98 |
+  | 8–14 | 0,70 / 0,65 / 0,67 | %0–2 | %89–92 |
+  | 11–17 | 0,52 / 0,48 / 0,51 | %3–6 | %84–87 |
+  | 18–24 | 0,26 / 0,29 / 0,23 | %11–32 | %74–80 |
+  | 25–31 | 0,21 / 0,20 / 0,22 | %18–23 | %68–77 |
+
+  "Güçlü sinyal", üye ortalamasının doğal oynamanın 0,67 katını aşmasıdır; üyelerin dörtte üçünün uzlaşmasına yaklaşık denktir, üyelerle doğrudan sınanmadı. Vadeye bağlı kayma düzeltmesi de denendi, haritayı iyileştirmedi.
+- **Soğuğun yönü** (`analysis/soguk_yon.py`): her hafta, üyelerin kaçında dokuz bölgeden hangisinin belirgin soğuduğu (haftalık sapma ≤ −0,75 sd) ve bunun modelin kendi olağan payının kaç katı olduğu. Ok, soğuğun girdiği üyelerin ortak akışından geriye izlenir; yol daha soğuk yerden gelmiyorsa çizilmez. Uzak haftalarda *Kar soğuğu* haritasının yerini alır; bölge × hafta tablosu her hafta görünür. `araclar/soguk_yon_olcum.py`, 66 GEFS tahmini × 31 üye, kış dışarıda:
+
+  | Gün | "Olağandan sık" (≥1,3 kat) denen yer | "Uzak duruyor" (≤0,6 kat) denen yer |
+  |---|---|---|
+  | 11–17 | olağanın 2,0 katı sık soğudu | 0,5 katı |
+  | 18–24 | 1,35 katı (%80 aralık 1,0–1,7) | 0,6 katı |
+  | 25–31 | 1,3 katı (1,0–1,55) | 0,75 katı |
+
+  Üyelerin payı olasılık değildir: en yüksek paylar gerçekleşenin yaklaşık iki katıdır. 1–10. günler ayrıca sınanmadı.
 - **Güven:** Avrupa–Atlantik'te üyelerin işarette uzlaşma oranı (%85 yüksek, %70 orta, altı düşük). Haritada üyelerin %75'ten azının uzlaştığı yer soluktur.
-- **Sınırlar:** modelin ileri haftalardaki sistematik kayması ayrıca düzeltilmez. Isınma nedeniyle sapmalar hafifçe artıya kayıktır. Yüksek dağlarda (yer basıncı 850 hPa altı) basınç ve sıcaklık gösterilmez.
+- **Sınırlar:** Isınma nedeniyle sapmalar hafifçe artıya kayıktır. Yüksek dağlarda (yer basıncı 850 hPa altı) basınç ve sıcaklık gösterilmez.
 
 ## Karne ve bildirim
 

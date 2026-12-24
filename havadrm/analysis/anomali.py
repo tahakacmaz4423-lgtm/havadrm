@@ -19,7 +19,7 @@ import numpy as np
 
 from ..config import MAIN_POINT, T850_COLD, now_local
 from ..net import FetchError
-from . import akis
+from . import akis, soguk_yon
 
 DATA = Path(__file__).resolve().parents[1] / "data" / "iklim.npz"
 FIELDS = ("z500", "msl", "t850")
@@ -377,7 +377,8 @@ def document(an: dict, wk: list[tuple[date, date]], ec46: dict[int, np.ndarray],
         az = azores(nrm["msl"] + mean["msl"], nrm["msl"])
         rec = {"start": a.isoformat(), "end": b.isoformat(), "kapsam": [len(var), len(tam)], "modeller": sorted(an["z500"][i]), "azor": az, "alan": {},
                "ec46": round(uyum, 2) if uyum is not None else None, "yorum": comment(an, i, az, uyum, ((a - today).days + (b - today).days) / 2),
-               **katmanlar(an, i, nrm, mean)}
+               **katmanlar(an, i, nrm, mean),
+               "yon": soguk_yon.hafta(an["t850"][i], an["msl"][i], nrm["t850"], nrm["msl"], ((a - today).days + (b - today).days) / 2)}
         for f in FIELDS:
             m = _mean(an[f][i])
             agree = np.mean([np.mean(np.sign(x) == np.sign(m), axis=0) for x in an[f][i].values()], axis=0)
@@ -392,7 +393,7 @@ def document(an: dict, wk: list[tuple[date, date]], ec46: dict[int, np.ndarray],
     if not out:
         raise FetchError("haftalık anomali: tam kapsanan hafta yok")
     return {"generated": now_local().isoformat(timespec="minutes"), "grid": {"lat0": 90, "lon0": 0, "d": 2.5, "ny": int(kuzey.sum()), "nx": SHAPE[1]},
-            "olcek": SCALE, "weeks": out,
+            "olcek": SCALE, "yon_bolge": [[b[0], b[1], *b[4]] for b in soguk_yon.BOLGE], "weeks": out,
             "normal": {"kod": {f: list(k) for f, k in NORMAL_KOD.items()}, "ilk": normaller[0], "son": normaller[-1]}}
 
 

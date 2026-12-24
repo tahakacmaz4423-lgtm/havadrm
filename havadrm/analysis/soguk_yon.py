@@ -1,0 +1,89 @@
+"""Soğuk hava nereye sokuluyor? Haftalık üyelerin kaçında hangi bölge belirgin soğuk ve hava oraya hangi yoldan geliyor.
+
+Bir üyede bölge, haftalık 850 hPa sapması doğal oynamanın 0,75 katından soğuksa "soğuk giriyor" sayılır. Pay, modelin kendi
+olağan payına bölünür: GEFS uzak vadede bazı bölgeleri hep fazla soğuk gösterir. Sabitler ve geçmiş sınaması araclar/soguk_yon_olcum.py.
+"""
+from __future__ import annotations
+
+import base64
+from functools import lru_cache
+from pathlib import Path
+
+import numpy as np
+
+from . import akis
+
+DATA = Path(__file__).resolve().parents[1] / "data" / "soguk_yon.npz"
+LA, LO = np.arange(80, 19, -5), np.arange(0, 360, 10)            # sabitlerin ızgarası
+IZ_LO = np.arange(0, 360, 5)                                     # uygulamaya giden alan 5° × 5°
+KES = 0.75
+YONELIYOR, UZAK = 1.3, 0.6                                       # olağanın katı
+AZ_UYE = 5
+# ad, yönelme hali, enlemler, boylamlar, etiketin yeri
+BOLGE = (("Balkanlar ve Marmara", "Balkanlar ve Marmara'ya", (40, 45), (20, 30), (42.5, 24)),
+         ("Ukrayna", "Ukrayna'ya", (50, 55), (30, 40), (51, 34)),
+         ("Hazar çevresi", "Hazar çevresine", (40, 45, 50), (50,), (46, 50)),
+         ("Doğu Akdeniz", "Doğu Akdeniz'e", (30, 35), (30, 40), (34, 34)),
+         ("Orta Avrupa", "Orta Avrupa'ya", (45, 50, 55), (10, 20), (50, 15)),
+         ("İtalya", "İtalya'ya", (35, 40), (10,), (39, 11)),
+         ("Batı Avrupa", "Batı Avrupa'ya", (45, 50, 55), (350, 0), (49, 0)),
+         ("İspanya", "İspanya'ya", (35, 40), (350, 0), (39, -5)),
+         ("İskandinavya", "İskandinavya'ya", (60, 65, 70), (10, 20, 30), (64, 18)))
+
+
+def agirlik() -> np.ndarray:
+    w = np.zeros((len(BOLGE), len(LA), len(LO)))
+    for r, (_, _, a, o, _) in enumerate(BOLGE):
+        w[r] = np.isin(LA, a)[:, None] * np.isin(LO, o)[None, :] * np.cos(np.radians(LA))[:, None]
+        w[r] /= w[r].sum()
+    return w
+
+
+@lru_cache
+def _sabit() -> dict:
+    with np.load(DATA) as z:
+        return {k: z[k].astype(float) for k in z.files}
+
+
+def _olagan(ad: str, model: str, vade: float) -> np.ndarray:
+    """Olağan pay: yakında 1991–2020 iklimi, GEFS'te vadeyle kendi eski tahminlerindeki paya geçer."""
+    c = _sabit()
+    if model != "gfs05":
+        return c[f"iklim_{ad}"]
+    v, t = np.concatenate([[7], c["vade"]]), np.concatenate([c[f"iklim_{ad}"][None], c[f"gefs_{ad}"]])
+    k = int(np.clip(np.searchsorted(v, vade) - 1, 0, len(v) - 2))
+    u = float(np.clip((vade - v[k]) / (v[k + 1] - v[k]), 0, 1))
+    return (1 - u) * t[k] + u * t[k + 1]
+
+
+def _boylam(a: np.ndarray) -> np.ndarray:
+    """10° boylam ızgarası → 5°"""
+    b = np.empty((a.shape[0], len(IZ_LO)))
+    b[:, ::2], b[:, 1::2] = a, (a + np.roll(a, -1, axis=1)) / 2
+    return b
+
+
+def hafta(t850: dict[str, np.ndarray], msl: dict[str, np.ndarray], n_t: np.ndarray, n_msl: np.ndarray, vade: float) -> dict:
+    """t850, msl: {model: üyelerin haftalık sapması [üye, enlem, boylam]}; n_*: haftanın normali; vade: hafta ortasına kalan gün."""
+    c, w = _sabit(), agirlik()
+    j, i, i5 = ((90 - LA) / 2.5).astype(int), (LO / 2.5).astype(int), (IZ_LO / 2.5).astype(int)
+    soguk = {m: np.einsum("mij,rij->mr", a[:, j][:, :, i], w) <= -KES * c["sd_bolge"] for m, a in t850.items()}
+    pay = np.mean([s.mean(axis=0) for s in soguk.values()], axis=0)
+    kat = pay / np.maximum(np.mean([_olagan("bolge", m, vade) for m in t850], axis=0), 0.08)
+    sd = _boylam(c["sd_alan"])
+    alan = np.mean([(a[:, j][:, :, i5] <= -KES * sd).mean(axis=0) for a in t850.values()], axis=0)
+    alan = alan / np.maximum(_boylam(np.mean([_olagan("alan", m, vade) for m in t850], axis=0)), 0.08)
+    N, bolge, ok = sum(len(s) for s in soguk.values()), [], []
+    ilk = set(np.argsort(-kat, kind="stable")[:2].tolist())       # olağandan seyrek de olsa soğuğun en çok gittiği iki yer gösterilir
+    for r, b in enumerate(BOLGE):
+        n = int(sum(s[:, r].sum() for s in soguk.values()))
+        bolge.append([n, round(float(pay[r]), 2), round(float(kat[r]), 1)])
+        if (kat[r] < YONELIYOR and r not in ilk) or n < AZ_UYE:
+            continue
+        # soğuğun girdiği üyelerin ortak havası: yol, onların ortalama akışından geriye izlenir
+        T = n_t + np.concatenate([t850[m][s[:, r]] for m, s in soguk.items()]).mean(axis=0)
+        P = n_msl + np.concatenate([msl[m][s[:, r]] for m, s in soguk.items()]).mean(axis=0)
+        p = akis.iz(*akis.ruzgar(P, T), *b[4], 1800, -1)
+        soguktan = len(p) >= 6 and float(akis.at(T, *p[-1]) - akis.at(T, *p[0])) <= -1.5     # yol daha soğuk yerden gelmiyorsa ok çizilmez, yalnız ad yazılır
+        ok.append([r, akis._nokta(p[::-1]) if soguktan else []])
+    return {"n": N, "b": bolge, "ok": ok, "d": base64.b64encode(np.clip(np.rint(alan * 50), 0, 255).astype("uint8").tobytes()).decode()}

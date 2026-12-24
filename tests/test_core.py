@@ -480,6 +480,22 @@ def _anomali_alan(anomali, **bump):
     return an
 
 
+def test_soguk_yon_bolgeyi_ve_yolu_bulur():
+    from havadrm.analysis import anomali as an, soguk_yon as sy
+    g = [date(2027, 1, 11) + timedelta(days=i) for i in range(7)]
+    n = {f: an.normal(f, g).mean(axis=0) for f in an.FIELDS}
+    la, lo = an.LATS[:, None], (an.LONS[None, :] + 180) % 360 - 180
+    tepe = lambda a, b, s: np.exp(-(((la - a) / s) ** 2 + ((lo - b) * np.cos(np.radians(a)) / s) ** 2))
+    t, p = np.zeros((2, 20, *an.SHAPE))
+    t[:12] -= 9 * tepe(46, 27, 11)                          # 12 üyede Balkanlar soğuk, Rusya'nın batısında yüksek, Ege'de alçak basınç
+    p[:12] += 24 * tepe(58, 22, 11) - 24 * tepe(36, 30, 9)
+    r = sy.hafta({"gfs05": t}, {"gfs05": p}, n["t850"], n["msl"], 21)
+    assert r["n"] == 20 and r["b"][0][0] == 12 and r["b"][0][2] >= sy.YONELIYOR and r["b"][7][0] == 0
+    assert 0 in [k for k, _ in r["ok"]] and 7 not in [k for k, _ in r["ok"]]
+    bos = sy.hafta({"gfs05": t * 0}, {"gfs05": p * 0}, n["t850"], n["msl"], 21)
+    assert not bos["ok"] and all(b[0] == 0 for b in bos["b"])
+
+
 def test_anomali_haftalari_pazartesi_baslar():
     from havadrm.analysis import anomali
     w = anomali.weeks(date(2026, 12, 23))                  # Çarşamba: kalan 5 gün + 4 tam hafta
