@@ -30,7 +30,7 @@ from .commentary import _aralik, pct
 UYE = 31
 ONCEKI = (3, 7)                    # karşılaştırılan eski koşular (gün)
 YAKIN, ORTA = 14.5, 21.5           # haftanın ortasına kalan gün: işe yarar | zayıf | yalnız izleme
-AD = {"balkan": ("Balkanlarda soğuk", "İstanbul'un soğuğu buradan girer"), "oluk": ("Türkiye üzerinde oluk", "yağışlı sistem gelişi"),
+AD = {"balkan": ("Balkanlarda soğuk", "İstanbul'un soğuğu buradan girer"), "oluk": ("Türkiye üzerinde oluk", "500 hPa seviyesinde bölgesel alçak yükseklik"),
       "ncp": ("Kuzeyli akış", "havayı kuzeyden Türkiye'ye taşır"), "rusya": ("Batı Rusya'da soğuk", "Karadeniz'in kuzeyinde soğuk deposu"),
       "blok": ("İskandinavya bloğu", "batılı ılık akışı keser"), "ural": ("Ural bloğu", "Sibirya soğuğunu batıya iter"),
       "sirt": ("Britanya sırtı", "doğusundan soğuğu güneye indirir"), "gronland": ("Grönland bloğu", "Atlantik akışını bozar, soğuk önce Avrupa'ya iner")}
@@ -178,6 +178,8 @@ def yaz(kosular: list[tuple[date, dict, list[date]]], ec: list[dict]) -> dict:
         it = lambda k, ad: float(np.interp(lead, T["hafta"], T["isaret"][k][ad]))
         isaret = [{"k": k, "ad": AD[k][0], "ne": AD[k][1], "g": v, "p": round(it(k, "p90" if v == 2 else "p80"), 2), "hep": round(it(k, "hep"), 2),
                    "kar": T["isaret"][k]["kar"], "ec": _avrupa(k, w, it(k, "e80"))} for k, v in x["p"].items() if v]
+        for i in isaret:
+            i["tekrar"] = len(R)>1 and R[1][0] < R[0][0] and bool(R[1][1]["p"].get(i["k"]))
         isaret.sort(key=lambda i: (-i["g"], -i["kar"]))
         t, d = sum(x["p"].values()), duzey(x["p"], lead)
         izi = [[str(r), sum(y["p"].values())] for r, y in reversed(R)]

@@ -53,9 +53,9 @@ def _describe(lo: int, hi: int, peak: int, days: list[dict], comp: list[dict], w
 
     if any(d.get("system") for d in ds):
         for k, key, good, bad in (
-            ("p_trough", "oluk", "Türkiye üzerine yağışlı sistem (500 hPa oluğu) gelme olasılığı {p}; olağanı {f}. "
+            ("p_trough", "oluk", "Türkiye üzerindeki 500 hPa oluk sinyali {p}; olağanı {f}. "
                                  "Bu desende geçmişte kar günü normalin {r} katıydı.",
-             "Türkiye'ye yağışlı sistem gelme olasılığı {p}; olağanı {f}."),
+             "Türkiye üzerinde belirgin 500 hPa oluğu gösteren üye payı {p}; olağanı {f}."),
             ("p_cold", "balkan", "Balkanlarda belirgin soğuk hava olasılığı {p}; olağanı {f}. Bu desende geçmişte kar günü normalin {r} katıydı.",
              "Balkanlarda belirgin soğuk hava olasılığı {p}; olağanı {f}."),
         ):
@@ -204,7 +204,7 @@ def _pattern(ix: list[int], days: list[dict]) -> list[dict]:
     ds = [days[i] for i in ix]
     out = []
     idx = systems.coefficients()["daily"]["index"]
-    for part, k, key, ad, t in (("system", "p_trough", "oluk", "Türkiye üzerinde oluk", "yağışlı sistem"),
+    for part, k, key, ad, t in (("system", "p_trough", "oluk", "Türkiye üzerinde oluk", "500 hPa düzeni"),
                                 ("system", "p_cold", "balkan", "Balkanlarda belirgin soğuk", "İstanbul'a gelen soğuğun kapısı")):
         v = [d[part][k] for d in ds if d.get(part)]
         if v:
@@ -260,7 +260,5 @@ def day_reason(d: dict) -> list[dict]:
         return []
     f = systems.coefficients()["daily"]["index"]["oluk"]["freq"]
     k = "+" if s["p_trough"] >= 1.2 * f else "−" if s["p_trough"] < 0.8 * f else "~"
-    return [{"k": k, "t": f"Türkiye'ye yağışlı sistem gelme olasılığı {pct(s['p_trough'])} (olağanı {pct(f)}); "
-                          f"basınç desenine göre kar olasılığı {pct(s['p_pattern'])}."}]
-
-
+    return [{"k": k, "t": f"Türkiye üzerinde belirgin 500 hPa oluğu gösteren üye payı {pct(s['p_trough'])} (olağanı {pct(f)}); "
+                          "bu oran İstanbul’daki yerel yağış olasılığını ölçmez."}]

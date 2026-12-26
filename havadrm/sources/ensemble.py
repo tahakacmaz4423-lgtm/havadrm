@@ -46,8 +46,31 @@ def parse_members(hourly: dict) -> tuple[list[datetime], dict[str, np.ndarray]]:
 ZORUNLU = ("temperature_2m", "precipitation", "temperature_850hPa")
 
 
+YAGIS_GURULTU = -0.1   # mm: AIFS (yapay zekâ) kuru saatlerde −0,05'e varan eksi yağış üretir; bu sıfırdır. Daha büyük eksi değer bozuk veridir, dokunulmaz.
+
+
+def _kuru(out: dict[str, dict]) -> dict[str, dict]:
+    """Yağıştaki sayısal gürültüyü sıfırlar: yoksa kuru üyeler "bozuk veri" diye ayıklanır ve kalanlar olduğundan yağışlı görünür."""
+    for r in out.values():
+        mm = r["data"].get("precipitation")
+        if mm is not None:
+            r["data"]["precipitation"] = np.where((mm < 0) & (mm >= YAGIS_GURULTU), 0.0, mm)
+    return out
+
+
 def tam_uyeler(out: dict[str, dict]) -> dict[str, dict]:
     """Zorunlu alanlarından biri, en dolu üyenin %80'inden azını taşıyan üye bütün noktalardan çıkarılır: yarım üye "kar yok" oyu vermesin."""
+    ids = [r.get("member_ids") for r in out.values()]
+    if ids and all(x is not None for x in ids):
+        ortak = sorted(set.intersection(*(set(x) for x in ids)))
+        if not ortak:
+            raise FetchError("Noktalar arasında ortak üye yok")
+        for r in out.values():
+            if r["member_ids"] == ortak:
+                continue
+            ix = [r["member_ids"].index(x) for x in ortak]
+            r["data"] = {v: a[ix] for v, a in r["data"].items()}
+            r["member_ids"] = ortak
     kal = None
     for r in out.values():
         for v in ZORUNLU:
@@ -60,6 +83,11 @@ def tam_uyeler(out: dict[str, dict]) -> dict[str, dict]:
                     kal = kal & q
     if kal is None or kal.all():
         return out
+    if not kal.any():
+        raise FetchError("Geçerli üye kalmadı")
+    for r in out.values():
+        if "member_ids" in r:
+            r["member_ids"] = np.asarray(r["member_ids"])[kal].tolist()
     return {k: {**r, "data": {v: a[kal] for v, a in r["data"].items()}} for k, r in out.items()}
 
 
@@ -72,13 +100,13 @@ def load(model: str, points: list[Point] = POINTS, forecast_days: int = 16,
     """Her nokta için {times, data{var: [üye, saat]}} döner. Çok noktalı istekler parçalara bölünür."""
     if model in arsiv.MODELS:
         try:
-            return tam_uyeler(arsiv.load(model, points, forecast_days, variables, six_hourly, tz))
+            return tam_uyeler(_kuru(arsiv.load(model, points, forecast_days, variables, six_hourly, tz)))
         except FetchError as e:
             ARSIV_HATA.add(str(e))
     out: dict[str, dict] = {}
     for i in range(0, len(points), CHUNK):
         out.update(_load_chunk(model, points[i:i + CHUNK], forecast_days, variables, six_hourly, tz))
-    return tam_uyeler(out)
+    return tam_uyeler(_kuru(out))
 
 
 def _load_chunk(model: str, points: list[Point], forecast_days: int, variables: list[str],
@@ -98,7 +126,11 @@ def _load_chunk(model: str, points: list[Point], forecast_days: int, variables: 
     if isinstance(data, dict):
         data = [data]
     out = {}
+    if len(data) != len(points):
+        raise FetchError("Ensemble nokta sayısı eksik")
     for p, loc in zip(points, data):
         times, arrs = parse_members(loc["hourly"])
-        out[p.key] = {"times": times, "data": arrs}
+        ids = sorted({int(m.group("n") or 0) for key in loc["hourly"]
+                      if key != "time" and (m := _MEMBER_RE.match(key))})
+        out[p.key] = {"times": times, "data": arrs, "member_ids": ids}
     return out

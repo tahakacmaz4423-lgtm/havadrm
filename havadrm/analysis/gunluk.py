@@ -5,6 +5,7 @@ from datetime import date
 
 import numpy as np
 
+from ..config import MAIN_POINT
 from . import kendi
 from .hourly import tutma
 from .snow import _day_slices, agirlik
@@ -20,13 +21,16 @@ _yagan = lambda t: 0.7 + 0.4 * np.clip(-t / 5, 0, 1)            # 1 mm suyun ka�
 def uyeler(pts: dict[str, dict], sst) -> dict[date, dict[str, np.ndarray]]:
     """Bir modelin noktaları → {gün: {mm, mmh, cm (yağan), tut (yerde kalan), tmin, tmax: dizi[üye]}}. Kar ve mmh dört noktanın en çoğu, ötekiler merkez."""
     out: dict[date, dict] = {}
-    for sira, (k, v) in enumerate(pts.items()):
+    for k, v in pts.items():
         T, d = v["times"], v["data"]
         t, mm = d["temperature_2m"], d["precipitation"]
         a = {"mm": np.nan_to_num(mm), "t": t, "rh": rh_from_dewpoint(t, d["dew_point_2m"]), "t850": d["temperature_850hPa"],
              "wd850": d.get("wind_direction_850hPa", np.full_like(t, np.nan)), "ws850": d.get("wind_speed_850hPa", np.full_like(t, np.nan)),
              "sst": np.broadcast_to(np.array([sst(x.date()) for x in T]), t.shape)}
-        a["once"] = a["sonra"] = a["mm"]
+        a["once"] = np.column_stack((mm[:, 0], mm[:, :-1]))
+        a["sonra"] = np.column_stack((mm[:, 1:], mm[:, -1]))
+        for key in ("once", "sonra"):
+            a[key] = np.where(np.isfinite(a[key]), a[key], a["mm"])
         P = kendi.birlestir([kendi.puan(a)])
         su = np.nan_to_num(a["mm"] * P["kar"] * (P["kar"] >= .5))
         cm, tut = su * _yagan(np.nan_to_num(t)), su * _tutan(np.nan_to_num(t))
@@ -40,7 +44,7 @@ def uyeler(pts: dict[str, dict], sst) -> dict[date, dict[str, np.ndarray]]:
             r["cm"] = np.maximum(r.get("cm", 0.0), cm[:, y].sum(1))
             r["tut"] = np.maximum(r.get("tut", 0.0), tut[:, y].sum(1))
             r["mmh"] = np.maximum(r.get("mmh", 0.0), a["mm"][:, y].sum(1))
-            if sira == 0:
+            if k == MAIN_POINT.key:
                 r |= {"mm": a["mm"][:, y].sum(1), "sulu": sulu[:, y].sum(1), "tmin": np.nanmin(t[:, q], 1), "tmax": np.nanmax(t[:, q], 1)}
     return {g: r for g, r in out.items() if "mm" in r}
 
@@ -76,9 +80,9 @@ def build(modeller: dict[str, dict[date, dict]], today: date, p_kar: dict[date, 
             return float(v[m][o][min(np.searchsorted(c, q * c[-1]), m.sum() - 1)])
         kar, yag = x["cm"] >= 1, x["mmh"] >= 1               # ikisi de "dört noktanın en az birinde": yüzdeler aynı yeri anlatsın
         p, pk = float(w[yag].sum()), float(p_kar[g])
-        cm, mm = orta(x["tut"], .5, kar), orta(x["mm"], .5, x["mm"] >= 1) if (x["mm"] >= 1).any() else orta(x["mmh"], .5, yag)
-        sf = kod(pk, cm, max(p, pk), mm, float(w[x["sulu"] >= .5].sum()))
-        out.append({"d": g.isoformat(), "sf": sf, "p": round(max(p, pk), 2), "pk": round(pk, 2), "mm": round(mm, 1), "cm": round(cm, 1),
+        cm, mm = orta(x["tut"], .5, kar), orta(x["mmh"], .5, yag)
+        sf = kod(pk, cm, p, mm, float(w[x["sulu"] >= .5].sum()))
+        out.append({"d": g.isoformat(), "sf": sf, "p": round(p, 2), "pk": round(pk, 2), "mm": round(mm, 1), "cm": round(cm, 1),
                     "cmu": round(orta(x["tut"], .9, kar), 1), "ks": f"k{1 + sum(cm >= q for q in KAR_CM)}" if kar.any() else None,
                     "lo": round(orta(x["tmin"])), "hi": round(orta(x["tmax"]))})
     return out

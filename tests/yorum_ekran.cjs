@@ -1,0 +1,30 @@
+// Node 18+ ile proje kökünde çalıştırılır.
+const vm=require('node:vm'), fs=require('node:fs'), assert=require('node:assert/strict');
+const js=fs.readFileSync('uygulama/app.js','utf8');
+const take=(a,b)=>js.slice(js.indexOf(a),js.indexOf(b,js.indexOf(a)));
+const ctx=vm.createContext({});
+vm.runInContext(take('const GUN =','function degisim')+take('const isoGun =','\n')+take('function yorumSkor','function yorumKarne')+take('function haftaYon','function haftaYaz'),ctx);
+const d='2026-12-28';
+const h={date:'2026-12-27',generated:'2026-12-27T11:00+03:00',yorum1:{week:{[d]:.7},day:{[d]:.1}},hafta:{[d]:[.5,.2]},base:{[d]:.2}};
+const data=Object.fromEntries(Array.from({length:7},(_,i)=>[new Date(Date.parse(d)+i*86400000).toISOString().slice(0,10),i===6?1:0]));
+const out=ctx.yorumSkor([h,h],data,true,1);
+assert.equal(out.n,1);
+assert.equal(out.events,1);
+assert(Math.abs(out.bs-.09)<1e-10);
+assert(Math.abs(ctx.yorumSkor([h],data,false,1).bs-.01)<1e-10);
+assert.equal(ctx.yorumSkor([h],data,false,7).n,0);
+delete data['2026-12-31'];
+assert.equal(ctx.yorumSkor([h],data,true,1).n,0);
+const f={weeks:[{start:d,end:'2027-01-03',p:.5,base:.25}]};
+assert.equal(ctx.haftaYon(f,d),ctx.haftaYon(f,'2027-01-03'));
+assert.equal(ctx.haftaYon(f,'2027-01-04'),null);
+const d2="2027-01-04",o2=Object.fromEntries(Array.from({length:7},(_,i)=>[new Date(Date.parse(d2)+i*86400000).toISOString().slice(0,10),0]));
+const q={...h,hafta:{[d2]:[.5,.2]},yorum1:{ec:{[d2]:.3}}};
+assert(Math.abs(ctx.yorumSkor([q],o2,true,8,true).bs-.09)<1e-10);
+assert.equal(ctx.yorumSkor([q],o2,true,1,true).n,0);
+const svg=ctx.profilSvg([[1005,0,-1],[925,3,0],[300,-50,-55]]);
+assert.equal((svg.match(/<polyline/g)||[]).length,2);
+assert(!svg.includes("NaN"));
+assert(svg.includes("height:auto"));   // uygulamanın genel svg yüksekliği çizimi simge boyuna ezmesin
+assert.equal(ctx.profilSvg([[1000,0,2],[300,0,1],[0,1,2]]),"");
+console.log("14 karne, takvim ve Skew-T kontrolü geçti.");

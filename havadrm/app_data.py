@@ -18,7 +18,7 @@ import numpy as np
 from PIL import Image
 
 from . import net, nobet, radar_arsiv
-from .analysis import anomali, bant, diyagram, gozum, hareket, hourly, kar_harita, karne, nowcast, sistem_takip, uzman, watch, yaklasan
+from .analysis import jet, profil, anomali, bant, diyagram, gozum, hareket, hourly, kar_harita, karne, nowcast, sistem_takip, uzman, watch, yaklasan
 from .config import simdi, today_local
 from .net import FetchError
 from .report import _nan_to_none, build_report
@@ -243,12 +243,19 @@ def kar_belgesi(rep: dict) -> dict[str, dict]:
     doc = {"generated": rep["generated"], "days": days, "commentary": com, "watch": watch.build(rep),
            "signals": [{k: s.get(k) for k in ("key", "title", "value", "status", "text")} for s in rep["signals"]],
            "events": rep["outbreak"]["events"], "sst": rep["sst"], "errors": rep["errors"], "method": rep["method"],
-           "points": rep["points"], "karar": rep.get("karar"), "gunluk": rep.get("gunluk") or [], "weeks": rep["weeks"], "lagged": rep["lagged"],
+           "points": rep["points"], "yorum": rep.get("yorum", {}), "erken": rep.get("erken", {}), "karar": rep.get("karar"), "gunluk": rep.get("gunluk") or [], "weeks": rep["weeks"], "lagged": rep["lagged"],
            "hareket": rep.get("hareket"), "yollar": rep.get("yollar"), "mjo": rep.get("mjo"), "ssw": rep.get("ssw")}
     today = today_local().isoformat()
     hist = {"date": today, "generated": rep["generated"], "verdict": com.get("verdict"),
             "aday": {k: (com.get("aday") or {}).get(k) for k in ("start", "end", "peak", "p", "base", "hafta", "hp", "hbase")},
             "p": {d["date"]: d["p"] for d in days if d["source"] != "rejim"}, "base": {d["date"]: d["base"] for d in days}}
+    # Yeni yöntem kendi sürümünde değerlendirilir. Kısmi günler dışarıda.
+    analysis = rep.get("yorum") or {}
+    hist["yorum1"] = {
+        "day": {a["date"]: a["city"] for a in analysis.get("days", []) if a.get("hours")==24},
+        "ec": {w["start"]: round(w["p"],3) for w in rep["weeks"] if w.get("p") is not None and w.get("base") is not None},
+        "week": {a["start"]: a["any"] for a in analysis.get("weeks", []) if "any" in a},
+    }
     hist["mod"] = {}                                           # model model kar payı: hangisinin daha iyi bildiği kış sonunda ölçülebilsin
     for d in days:
         for m, p in d["models"].items():
@@ -301,6 +308,7 @@ def snow_docs(errors: list[str], gecmis: list[dict] = ()) -> dict[str, dict]:
         return {}
     out = kar_belgesi(rep)
     hist = out["history"]
+    out["snow"]["profil"] = net.guvenli("GFS dikey profil",errors,profil.load,[])
 
     def saat():                                                # saatlik modelin karnesi: havalimanlarında ne dediğimiz saklanır
         now, yer = simdi(), list(metar.HAVALIMANI.values())
@@ -331,6 +339,9 @@ def snow_docs(errors: list[str], gecmis: list[dict] = ()) -> dict[str, dict]:
     if z:
         hist["gozum"] = [z["start"], z["duzey"]]
     out["snow"]["uzman"] = net.guvenli("Uzman tahmini", errors, lambda: uzman.build(rep, out.get("anomali"), gecmis), {})
+    out["snow"]["jet_ok"] = net.guvenli("GEFS jet ve Ege",errors,lambda: jet.attach(out["snow"],today_local()),False)
+    if not out["snow"]["jet_ok"] and out["snow"].get("erken"):
+        out["snow"]["erken"]["now"].append("Jet ve Ege verileri eksik. Bu iki gösterge değerlendirmeye alınmadı.")
     errors.extend(e for e in net.bayat() if e.split(":")[0] not in {x.split(":")[0] for x in errors})
     return out
 

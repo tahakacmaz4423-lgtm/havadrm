@@ -1,4 +1,4 @@
-"""MJO'nun önden haberi: 2–3 hafta sonra Türkiye üzerine yağışlı sistem (oluk) gelmesi kolaylaşıyor mu, zorlaşıyor mu?
+"""MJO'nun önden haberi: 2–3 hafta sonra Türkiye üzerinde üst seviye oluğu oluşması kolaylaşıyor mu, zorlaşıyor mu?
 
 Kar gününü söylemez; o ayrıca sınandı ve MJO takvimi geçemedi. Büyük düzene ise izi var (`araclar/mjo_olcum.py`, 1990–2025'in 36 kışı):
 bir haftanın ortasından 14 ve 21 gün önce MJO 1–4. fazda ve güçlüyken (genlik ≥ 1) o hafta oluk normalin 0,51 katı sıklıkta kuruldu
@@ -32,10 +32,10 @@ def gun(M: dict[date, dict], c: date) -> tuple[str, bool] | None:
 
 def _metin(d: str, tam: bool) -> str:
     if d == "−":
-        return ("MJO fren yapıyor: geçmişte böyle dönemlerde Türkiye üzerine yağışlı sistem, normalin " + ("yarısı" if tam else "üçte ikisi")
+        return ("MJO fren yapıyor: geçmişte böyle dönemlerde Türkiye üzerinde üst seviye oluğu, normalin " + ("yarısı" if tam else "üçte ikisi")
                 + " kadar sık geldi. Balkanlar'a soğuk inmesi de seyrekti.")
     if d == "+":
-        return "MJO biraz lehte: geçmişte böyle dönemlerde Türkiye üzerine yağışlı sistem normalden biraz sık geldi (yaklaşık 1,2 kat). Etki küçük ve kesin değil; tek başına kar demek değil."
+        return "MJO biraz lehte: geçmişte böyle dönemlerde Türkiye üzerinde üst seviye oluğu normalden biraz sık geldi (yaklaşık 1,2 kat). Etki küçük ve kesin değil; tek başına kar demek değil."
     return "MJO bu dönem için yön göstermiyor."
 
 
@@ -80,5 +80,5 @@ def kisa(m: dict | None, c: date) -> str | None:
     d = m["gun"].get(str(c))
     if d is None:
         return f"Henüz söyleyemez; {_tarih(str(c - timedelta(21)))} gününün ölçümü gelince belli olur."
-    return {"−": "Aleyhte: böyle dönemlerde Türkiye'ye yağışlı sistem normalden seyrek geldi.", "+": "Biraz lehte: böyle dönemlerde yağışlı sistem normalden biraz sık geldi.",
+    return {"−": "Aleyhte: böyle dönemlerde Türkiye üzerinde üst seviye oluğu normalden seyrek geldi.", "+": "Biraz lehte: böyle dönemlerde üst seviye oluğu normalden biraz sık geldi.",
             "·": "Yön göstermiyor."}[d]

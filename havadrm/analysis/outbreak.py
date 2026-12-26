@@ -116,7 +116,12 @@ def analyse(pts: dict) -> dict[date, dict]:
 
 def load(model: str, days: int) -> dict[date, dict]:
     pts = ensemble.load(model, points=PTS, forecast_days=days, variables=VARS, six_hourly=True)
-    return analyse(pts)
+    out = analyse(pts)
+    from .tasinim import scan
+    for d,r in scan(pts).items():
+        if d in out:
+            out[d]["passage"] = r
+    return out
 
 
 def combine(models: dict[str, dict[date, dict]]) -> dict[date, dict]:
@@ -132,6 +137,7 @@ def combine(models: dict[str, dict[date, dict]]) -> dict[date, dict]:
         rec["source_t850"] = {s: float(np.mean([r["source_t850"][s] for r in recs.values()])) for s in srcs}
         rec["coldest_source"] = min(rec["source_t850"], key=rec["source_t850"].get)
         rec["models"] = {k: r["p_gate"] for k, r in recs.items()}
+        rec["passage"] = {k:r["passage"] for k,r in recs.items() if "passage" in r}
         out[d] = rec
     return out
 

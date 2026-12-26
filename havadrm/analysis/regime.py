@@ -42,6 +42,8 @@ def index_value(idx: dict, d: date) -> tuple[float, str] | None:
     if d < obs[0][0]:
         return None
     lead = (d - last_d).days
+    if lead < 0:
+        return None
     return last_v * math.exp(-lead / PERSIST_EFOLD), "sönümlenen persistans"
 
 
