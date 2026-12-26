@@ -60,7 +60,8 @@ def malzeme(days: list[dict], lo: int, hi: int, sst: float | None) -> list[dict]
             ekle("Soğukla aynı anda yağış", _durum(y, .30, .50), _en(y, gun), "Üyelerin en az %50'si",
                  "Aynı üyede, aynı saatlerde hem −8° hem en az 1 mm yağış olmalı. Yağmurdan sonra gelen soğuk kar getirmez.")
         s, sd = _ust(ens, "ens", "p_sea_effect")
-        ekle("Karadeniz bandı", _durum(s, .20, .40), _en(s, sd),
+        if sd:
+            ekle("Karadeniz bandı", _durum(s, .20, .40), _en(s, sd),
              f"1500 metrede {_d(sea_effect_t850(sst))} altı ve kuzeydoğu rüzgarı" if sst is not None else "Soğuk hava ve kuzeydoğu rüzgarı",
              "Sıcak denizden beslenen bantlar İstanbul'un en bol karını getirir. Şart değildir, miktarı büyütür.")
         z = min(ens, key=lambda d: _g(d["ens"], "t2_min_mean", 99))
@@ -110,14 +111,13 @@ def _neden(rep: dict, anomali: dict | None, ufuk: int) -> list[str]:
         elif yon == "kuzey" and tm > T850_COLD:
             sebep.append("Rüzgar çoğu gün kuzeyden, ama getirdiği hava yeterince soğuk değil.")
         sebep.append(f"Sonuç: 1500 metrede en soğuk gün {_tarih(t['date'])}, ortalama {_d(tm)}; kar için genellikle −8° gerekir." if tm > T850_COLD else
-                     f"Sonuç: 1500 metrede ortalama {_d(tm)} ({_tarih(t['date'])}); kar için gereken −8°'nin altına iniyor.")
+                     f"Sonuç: 1500 metrede ortalama {_d(tm)} ({_tarih(t['date'])}); güçlü soğuk eşiği −8°'nin altına iniyor.")
         out.append(" ".join(sebep))
     S = {s["key"]: s for s in rep.get("signals") or []}
     u = []
     if "ao" in S and S["ao"].get("value") is not None:
-        a, f = S["ao"]["value"], S["ao"].get("forecast_mean")
-        u.append(f"Kutup salınımı (AO) {a:+.1f}".replace("-", "−").replace(".", ",") + (": kutup soğuğu yerinde duruyor" if a > .5 else ": soğuk kuzeyden taşabiliyor" if a < -.5 else ": nötr")
-                 + (f"; 2. haftada {f:+.1f} bekleniyor, yani soğuk güneye inmeye daha yatkın olacak".replace("-", "−").replace(f"{abs(f):.1f}", f"{abs(f):.1f}".replace(".", ",")) if f is not None and f <= -.5 < a else "") + ".")
+        a = S["ao"]["value"]
+        u.append(f"Kutup salınımı (AO) {a:+.1f}".replace("-", "−").replace(".", ",") + ". Soğuğun yönünü bölgesel akıştan izliyorum.")
     v = S.get("vortex") or S.get("polar")
     if v and v.get("value") is not None:
         hal, sw = _vorteks(rep, v["value"]), rep.get("ssw") or {}
@@ -154,7 +154,7 @@ def _kisa(rep: dict, ufuk: int) -> list[dict]:
                    {"d": "+", "t": f"Kutup rüzgarı zayıf (10 hPa, {v:.0f} m/s): etkisi haftalar sonra görülebilir."})
     elif ao is not None:
         a = f"{ao:+.1f}".replace("-", "−").replace(".", ",")
-        out.append({"d": "−" if ao > .5 else "+" if ao < -.5 else "·", "t": f"Kutup salınımı (AO) {a}: " + ("kutup soğuğu yerinde duruyor." if ao > .5 else "soğuk kuzeyden taşabiliyor." if ao < -.5 else "belirgin bir yönü yok.")})
+        out.append({"d": "·", "t": f"Kutup salınımı (AO) {a}. İstanbul’a taşınım için tek başına yeterli bilgi vermiyor."})
     return out
 
 
@@ -178,9 +178,11 @@ def _donem(ad: str, ds: list[dict], gunluk: dict[str, dict], uzak: bool) -> dict
     else:
         w = [d for d in ens if _g(d["ens"], "p_precip") >= .5]
         c.append(f"Yağış ihtimali en çok {_tarih(max(ens, key=lambda d: _g(d['ens'], 'p_precip'))['date'])} civarında." if w else "Yağış için öne çıkan bir gün yok.")
-    tz = min(_g(d["ens"], "t2_min_mean", 99) for d in ens)
-    c.append(f"1500 metrede en düşük ortalama {_d(tm)}" + (": kar için ılık." if tm > T850_MIXED else (": sınırda; karı yere yakın soğuk belirler." if p >= .3 else ": sınırda, yağış olursa yağmur ya da karla karışık.") if tm > T850_COLD else ": kar için yeterli." if p >= .15 else
-                                                          ": yukarısı soğuk ama yer ılık kalıyor." if tz > 2 else ": soğuk yeterli ama yağışla aynı güne gelmiyor."))
+    c.append(f"850 hPa günlük minimumlarının en düşük üye ortalaması {_d(tm)} ({_tarih(t['date'])}).")
+    ortak = [d for d in ens if d["ens"].get("p_soguk_yagis") is not None]
+    if ortak:
+        g = max(ortak, key=lambda d: d["ens"]["p_soguk_yagis"])
+        c.append(f"Merkezde −8 °C ve altında en az 1 mm yağış gösteren en yüksek günlük pay {pct(g['ens']['p_soguk_yagis'])}.")
     c.append(f"En yüksek kar olasılığı {pct(p)} ({_tarih(en['date'])}), o günün normali {pct(_g(en, 'base'))}.")
     return {"ad": ad, "gun": _aralik(ds[0]["date"], ds[-1]["date"]), "t": " ".join(c), "p": round(p, 3), "uzak": uzak}
 

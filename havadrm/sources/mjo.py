@@ -19,9 +19,9 @@ def parse_rmm(text: str) -> list[dict]:
             d = date(int(p[0]), int(p[1]), int(p[2]))
             r1, r2 = float(p[3]), float(p[4])
             phase, amp = int(float(p[5])), float(p[6])
-        except ValueError:
+        except (ValueError, OverflowError):
             continue
-        if abs(r1) > 50 or abs(r2) > 50 or not 1 <= phase <= 8:
+        if not all(map(math.isfinite, (r1,r2,amp))) or not 0 <= amp <= 50 or abs(r1) > 50 or abs(r2) > 50 or not 1 <= phase <= 8:
             continue
         out.append({"date": d, "rmm1": r1, "rmm2": r2, "phase": phase, "amp": amp})
     return out

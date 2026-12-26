@@ -5,7 +5,7 @@ import logging
 import math
 from datetime import date, timedelta
 
-from .analysis import blocking, candidate, commentary, explain, gunluk, hareket, lagged, mjo_uyari, outbreak, polar, senaryo, snow, ssw, systems, yollar
+from .analysis import erken, yorum, blocking, candidate, commentary, explain, gunluk, hareket, lagged, mjo_uyari, outbreak, polar, senaryo, snow, ssw, systems, yollar
 from .analysis.climatology import Climatology, load_era5_snow
 from .analysis.regime import RegimeModel
 from . import net
@@ -60,8 +60,9 @@ def build_report() -> dict:
     for kod, ad, n in (AIFS, GEM):
         try:
             pts = ensemble.load(kod, forecast_days=n)
-            gun, uye = snow.model_daily(pts, deniz), gunluk.uyeler(pts, deniz)
-            bas = today + timedelta(days=AIFS_FROM if ad == AIFS[1] else 0)
+            gun = snow.model_daily(pts, deniz)
+            uye = _safe(lambda: gunluk.uyeler(pts, deniz), f"Gün gün tahmin {ad}", errors) or {}
+            bas = today + timedelta(days=AIFS_FROM if ad == AIFS[1] else senaryo.GEM_FROM)
             models_daily[ad], uye_gun[ad] = gun, {d: r for d, r in uye.items() if d >= bas}
         except Exception as e:  # noqa: BLE001 — ek modelin hatası raporu düşürmesin
             log.warning("%s alınamadı, kalan modellerle sürülüyor: %s", ad, e)
@@ -225,13 +226,25 @@ def build_report() -> dict:
     rep["hareket"] = _safe(lambda: hareket.build(weeks), "Uzak hafta hareketi", errors)
     hareket.basliga(rep["karar"], rep["hareket"])
     rep["ssw"] = _safe(lambda: ssw.topla(today, [(s["date"], s["u"]) for s in kis or strat], vortex_ens.get("ecmwf_ifs025"), rep["hareket"], errors), "SSW yorumu", errors)
-    rep["gunluk"] = _safe(lambda: gunluk.build(uye_gun, today, {date.fromisoformat(d["date"]): d["p"] for d in rep["days"]}, AVRUPA),
+    # İkon, miktar ve takvim aynı gün için aynı üye kimliklerini kullansın.
+    def gunler():
+        secim = {}
+        for d, r in core.items():
+            for name in r["models"]:
+                if d not in uye_gun.get(name, {}):
+                    continue
+                ids = models_daily[name][d]["_rows"][0]
+                secim.setdefault(name, {})[d] = {k: v[ids] for k, v in uye_gun[name][d].items()}
+        return gunluk.build(secim, today, {date.fromisoformat(d["date"]): d["p"] for d in days}, AVRUPA)
+    rep["gunluk"] = _safe(gunler,
                           "Gün gün tahmin", errors, [])
     rep["mjo"] = _safe(lambda: mjo_uyari.build(rmm, today), "MJO uyarısı", errors)
     for w in (rep["hareket"] or {}).get("haftalar", []):
         w["mjo"] = ((rep["mjo"] or {}).get("gun") or {}).get((date.fromisoformat(w["start"]) + timedelta(days=3)).isoformat())
     rep["yollar"] = _safe(lambda: yollar.build([ECMWF, AIFS, GEFS]), "Soğuğun yolu", errors)
     rep["commentary"] = commentary.build(rep)
+    rep["yorum"] = _safe(lambda: yorum.build(rep, models_daily), "Gün ve hafta analizi", errors, {})
+    rep["erken"] = _safe(lambda: erken.build(rep, today, ob), "Erken takip", errors, {})
     return rep
 
 
@@ -324,11 +337,11 @@ METHOD_NOTES = [
     "Olay tanımı: İstanbul'daki 4 noktadan (merkez, Çatalca/Arnavutköy, Şile, Sancaktepe/Çekmeköy) herhangi birinde günlük kar ≥ 1 cm.",
     "Ensemble olasılığı: ECMWF IFS ENS 0.25° (50 üye, 15 gün) ve NCEP GEFS 0.5° (31 üye) eşit ağırlıkla. 3–14. günlerde ECMWF'nin payını yapay zekâ topluluğu AIFS ENS (51 üye) ile yarı yarıya paylaşır: Aralık 2025–Şubat 2026'da sıcaklıkta eşit, 5–7. gün yağışında daha iyiydi. 4. günden sonra GEFS payını Kanada GEM GEPS (21 üye) ile paylaşır: 2001–2016 kışlarında kar tahminine katkısı 4–9 gün önceden ölçüldü. 16–35. günler yalnız GEFS (uzatılmış).",
     "Her üye için kar miktarı = model kar yağışı ile fiziksel faz tanısının (850 hPa ≤ −3°C ve yüzey ıslak termometre ≤ 1°C iken düşen yağış) ortalaması.",
-    "Kar için yeterli soğuk = 850 hPa ≤ −8°C. 2005–2022'nin 34 654 yağışlı havalimanı saatinde −9…−8'de yağışın %77'si, −8…−7'de %36'sı, −6…−5'te %5'i kardı. Üyelerin kar hesabı buna yere yakın ıslak termometreyi de katar; o soğuksa −6'da da kar yağabilir.",
+    "Üst seviye soğuk takip eşiği = 850 hPa ≤ −8°C. 2005–2022'nin 34 654 yağışlı havalimanı saatinde −9…−8'de yağışın %77'si, −8…−7'de %36'sı, −6…−5'te %5'i kardı. Üyelerin kar hesabı buna yere yakın ıslak termometreyi de katar; o soğuksa −6'da da kar yağabilir.",
     "Normal değer = son 30 kışın ERA5 kar günü oranı (kış başına yaklaşık 8 gün; karneyle aynı kayıt). 1981–2026 kışlarında yalnız geçmişe bakılarak sınandı: son 5–15 kışa bakmak ya da düşüşü uzatmak sonraki kışı daha kötü bildi. AO/NAO/MJO çarpanları gösterilir ama olasılığı değiştirmez: 29 kışlık doğrulamada taban orana göre beceri katmadılar.",
     "Basınç deseni: Türkiye–Balkan oluğu, Britanya–Norveç sırtı, Kuzey Denizi–Hazar farkı, Balkan ve Rusya soğuğu ile Ukrayna–Türkiye basınç farkından kar olasılığı (1991–2020, NCEP/NCAR + ERA5). Her kış dışarıda bırakılarak sınandı: desen doğru bilindiğinde beceri haftalıkta +0.31, günlükte +0.35; uzun vadede desen tahmininin hatası buna eklenir.",
     "46 günlük tahmin: ECMWF EC46 haftalık basınç ve sıcaklık sapmaları aynı yöntemle haftalık kar olasılığına çevrilir; normal değeri olasılık oranının karekökü kadar (en çok 2 kat) değiştirir. Haftalara göre güveni GEFS'in 2000–2019 eski tahminlerinden alındı (gerçekle ilişkisi 2. haftada 0.62, 3. haftada 0.28, 4. haftada 0.20); EC46'nın kendisi sınanmadı.",
-    "Gecikmeli etkiler: 1979–2025'te olay bileşimiyle ölçüldü. Yalnız İskandinavya bloğu (11–20 gün sonra ×1.18) ve MJO 7–8 (20–40 gün sonra ×1.10) normal değeri değiştirir; kutup rüzgarının etkisi gösterilir ama kar olasılığını değiştirmez, çünkü sınamada isabeti artırmadı.",
+    "Gecikmeli etkiler: 1979–2025'te olay bileşimiyle ölçüldü. Yalnız İskandinavya bloğu (11–20 gün sonra ×1.18) normal değeri değiştirir. MJO yalnız izlenir; kutup rüzgarının etkisi gösterilir ama kar olasılığını değiştirmez, çünkü sınamada isabeti artırmadı.",
     "Uzak haftalarda hareket: sekiz büyük ölçekli düzenin haftalık sapması GEFS'in 35 günlük 31 üyesinden; eski tahminlerin üst %20'sine giren 1, üst %10'una giren 2 puan. 2000–2019'da ayarlandı, 2020–2026 kışlarında sınandı: 8–14. günde düzenler olağanının 2–3 katı sıklıkta kuruldu, 15–21. günde yaklaşık 1,5 katı; 22. günden sonra işaretler tutmadığı için hüküm verilmez.",
     "Nihai olasılık = w·ensemble + (1−w)·normal değer; w 1. günde 0.97, 13. günde 0.67, 15. günde 0.30, 16. günden sonra 0.10'dur; 2000–2019 kışlarının 257 eski GEFS tahmininde ölçüldü. GEFS'in uzak vadede Balkanları olduğundan soğuk gösteren kayması desenden çıkarılır.",
     "Deniz etkili kar kriteri: SST − T850 ≥ 13°C ve T850 ≤ −8°C (daha ılıkta bant yağmur getirir), 850 hPa rüzgarı KKB–DKD sektöründe ve ≥ 5 m/s, günde ≥ 6 saat.",

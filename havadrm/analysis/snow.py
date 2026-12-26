@@ -16,6 +16,8 @@ HEAVY_SNOW_CM = 5.0
 
 def _day_slices(times: list[datetime], birikim: bool = False) -> "OrderedDict[date, slice]":
     """{gün: dizideki yeri}. birikim: yağış ve kar, damgadan ÖNCEKİ saatin toplamıdır; gece yarısı damgası biten güne yazılır."""
+    if any(b - a != timedelta(hours=1) for a, b in zip(times, times[1:])):
+        raise ValueError("Saatlik seri düzensiz veya tekrarlı")
     out: OrderedDict[date, list[int]] = OrderedDict()
     for i, t in enumerate(times):
         out.setdefault((t - timedelta(hours=1) if birikim else t).date(), []).append(i)
@@ -56,14 +58,24 @@ def member_day_stats(times: list[datetime], data: dict[str, np.ndarray], sst) ->
         if ws850 is not None:
             sea &= ws850 >= 5.0
     soguk = np.where(t850 <= T850_COLD, pr, 0.0)
+    # Aynı üye, nokta ve yağış saati. Birimler mm su eşdeğeri.
+    faz = (t850 <= T850_SNOW) & (tw <= WETBULB_SNOW)
+    sinir = (t850 <= T850_SNOW) & (tw <= 2.0) & ~faz
+    uygun = np.isfinite(pr_raw) & (pr_raw >= 0) & np.isfinite(t850) & np.isfinite(tw)
+    miktar = np.where(uygun, pr, 0.0)
 
     out = {}
     yagis = _day_slices(times, True)
     for d, sl in _day_slices(times).items():
         y = yagis.get(d)
-        if y is None or np.isnan(pr_raw[:, y]).mean() > 0.2 or np.isnan(t2[:, sl]).mean() > 0.2:
+        if y is None or not uygun[:, y].any() or np.isnan(pr_raw[:, y]).mean() > .2 or np.isnan(t2[:, sl]).mean() > .2:
             continue  # model ufkunun sonundaki eksik gün
         rec = {
+            "gecerli": uygun[:, y].all(1) & np.isfinite(t2[:, sl]).all(1) & np.isfinite(t850[:, sl]).all(1),
+            "saat": np.full(t2.shape[0], min(y.stop-y.start, sl.stop-sl.start)),
+            "faz_mm": np.where(faz[:, y], miktar[:, y], 0).sum(1),
+            "sinir_mm": np.where(sinir[:, y], miktar[:, y], 0).sum(1),
+            "ilik_mm": np.where(~(faz[:, y] | sinir[:, y]), miktar[:, y], 0).sum(1),
             "snow_cm": snow[:, y].sum(axis=1),
             "accum_cm": accum[:, y].sum(axis=1),
             "precip_mm": pr[:, y].sum(axis=1),
@@ -84,18 +96,32 @@ def member_day_stats(times: list[datetime], data: dict[str, np.ndarray], sst) ->
 
 def model_daily(points_data: dict[str, dict], sst) -> dict[date, dict]:
     """Bir modelin tüm noktaları → günlük olasılıklar."""
+    ref = points_data[MAIN_POINT.key]
+    for r in points_data.values():
+        if r["times"] != ref["times"] or r["data"]["precipitation"].shape != ref["data"]["precipitation"].shape:
+            raise ValueError("İstanbul noktalarında saat veya üye boyutu uyuşmuyor")
     per_point = {k: member_day_stats(v["times"], v["data"], sst) for k, v in points_data.items()}
     main = per_point[MAIN_POINT.key]
     out = {}
     for d in main:
         if not all(d in pp for pp in per_point.values()):
             continue
+        valid = np.logical_and.reduce([pp[d]["gecerli"] for pp in per_point.values()])
+        if not valid.any() or valid.mean() < .8:
+            continue
+        for pp in per_point.values():
+            pp[d] = {k: v[valid] for k, v in pp[d].items()}
         n = len(main[d]["snow_cm"])
         snow_any = np.max([pp[d]["snow_cm"] for pp in per_point.values()], axis=0)
         accum_any = np.max([pp[d]["accum_cm"] for pp in per_point.values()], axis=0)
         m = main[d]
         rec = {
             "members": n,
+            "_rows": (np.flatnonzero(valid), snow_any >= SNOW_EVENT_CM, m["precip_mm"] >= 1),
+            "saat": int(m["saat"][0]), "tum": int(len(valid)),
+            "faz": float(np.mean(m["faz_mm"] >= 1)),
+            "sinir": float(np.mean(m["sinir_mm"] >= 1)),
+            "ilik": float(np.mean(m["ilik_mm"] >= 1)),
             "p_snow": float(np.mean(snow_any >= SNOW_EVENT_CM)),
             "p_heavy": float(np.mean(snow_any >= HEAVY_SNOW_CM)),
             "p_accum": float(np.mean(accum_any >= SNOW_EVENT_CM)),
@@ -112,7 +138,7 @@ def model_daily(points_data: dict[str, dict], sst) -> dict[date, dict]:
             "tw_min_mean": float(np.nanmean(m["tw_min"])),
             "precip_mean": float(np.mean(m["precip_mm"])),
         }
-        if "wdir850" in m:
+        if "wdir850" in m and np.isfinite(m["wdir850"]).all():
             rec["wdir850"] = float(vector_mean_direction(m["wdir850"]))
             rec["p_ne_flow"] = float(np.mean(in_sector(m["wdir850"], SEA_EFFECT_DIR)))
         if "sea_hours" in m:

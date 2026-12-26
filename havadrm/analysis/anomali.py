@@ -236,7 +236,9 @@ def comment(an: dict, i: int, az: dict, ec_uyum: float | None, vade: float = 0) 
 
     def level(k):
         """(yön, güç): yön +1/−1/0; güç 'belirgin' | 'eğilim' | ''"""
-        s = 1 if up[k] >= dn[k] else -1
+        if abs(up[k] - dn[k]) < 1e-10:
+            return (0, "", max(up[k], dn[k]))
+        s = 1 if up[k] > dn[k] else -1
         p = max(up[k], dn[k])
         return (s, "belirgin" if p >= BELIRGIN else "eğilim", p) if p >= EGILIM else (0, "", p)
 
@@ -281,8 +283,9 @@ def comment(an: dict, i: int, az: dict, ec_uyum: float | None, vade: float = 0) 
     if level("sibirya_bati")[0] > 0:
         rows[-1]["t"] = rows[-1]["t"].rstrip(".") + "; batı ucu Karadeniz'in kuzeydoğusuna uzanıyor."
     st, sc = level("turkiye")[0], level("soguk")[0]
-    rows.append(item("Türkiye ve Balkanlar", "turkiye", "Üzerimizde sırt var, hava sakin ve kuru olur", "Üzerimize oluk yerleşiyor, yağış ve soğuk hava için uygun",
+    rows.append(item("Türkiye ve Balkanlar", "turkiye", "Bölgesel 500 hPa yüksekliği normalin üzerinde", "Bölgesel 500 hPa yüksekliği normalin altında",
                      "Oluk ya da sırt belirgin değil."))
+    rows[-1].update(z500_yon=int(st), t850_yon=int(sc), guc=level("turkiye")[1])
     rows[-1]["t"] += {1: " Balkanlar ve Marmara'nın ortalaması normalden ılık.", -1: " Balkanlar ve Marmara'nın ortalaması normalden soğuk.", 0: " Balkanlar ve Marmara'nın ortalama sıcaklığı normale yakın."}[sc]
 
     # İstanbul: her üyenin (oluk/sırt × soğuk/ılık) durumunun geçmişteki karlı hafta çarpanı, üyeler üzerinden ortalama

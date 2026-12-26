@@ -21,7 +21,7 @@ EFFECTS = {
          "text": "Türkiye geçmişte bu dönemde ortalama 1°C daha ılık geçti; İstanbul'da kar günü normalin 0,93 katıydı. "
                  "Soğuk batıya inerken Türkiye lodos tarafında kalıyor."},
     ],
-    "mjo78": [{"lo": 20, "hi": 40, "dir": "+", "factor": 1.10,
+    "mjo78": [{"lo": 20, "hi": 40, "dir": "~", "factor": 1.0,
                "text": "Geçmişte bu dönemde İstanbul'da kar günü normalin 1,19 katıydı."}],
     "mjo56": [{"lo": 20, "hi": 40, "dir": "−", "factor": 1.0,
                "text": "Geçmişte Türkiye bu dönemde 0,3°C daha ılıktı; İstanbul'da kar günü normalin 0,91 katıydı."}],

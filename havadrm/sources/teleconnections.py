@@ -4,6 +4,7 @@ from __future__ import annotations
 import csv
 import io
 import math
+import logging
 from datetime import date
 
 from ..net import FetchError, fetch_text
@@ -59,16 +60,16 @@ def _parse_gefs_long(text: str) -> dict:
     if not rows:
         return {"dates": [], "mean": [], "members": [], "init": None}
     init = max(r[0] for r in rows)
-    by_valid: dict[str, list[float]] = {}
+    by_valid: dict[str, dict[int,float]] = {}
     for t, lead, _m, v, vt in rows:
-        if t == init and lead > 0 and not math.isnan(v):
-            by_valid.setdefault(vt, []).append(v)
+        if t == init and lead > 0 and abs(v)<50:
+            by_valid.setdefault(vt[:10], {})[_m] = v
     dates = sorted(by_valid)
     return {
         "dates": [date.fromisoformat(d) for d in dates],
-        "mean": [sum(by_valid[d]) / len(by_valid[d]) for d in dates],
-        "members": [by_valid[d] for d in dates],
-        "init": date.fromisoformat(init),
+        "mean": [sum(by_valid[d].values()) / len(by_valid[d]) for d in dates],
+        "members": [list(by_valid[d].values()) for d in dates],
+        "init": date.fromisoformat(init[:10]),
     }
 
 
@@ -116,6 +117,15 @@ def _parse_gefs_wide(text: str) -> dict:
                 means.append(sum(nums) / len(nums))
         else:
             means.append(sum(nums) / len(nums))
+        if mean_idx is not None:
+            vals = []
+            for j, cell in enumerate(cells):
+                try:
+                    if j!=mean_idx and abs(float(cell))<50:
+                        vals.append(float(cell))
+                except ValueError:
+                    pass
+            nums = vals
         members.append(nums)
     return {"dates": dates, "mean": means, "members": members}
 
@@ -152,6 +162,16 @@ def load_forecast(idx: str) -> dict | None:
 def load_all() -> dict:
     out = {}
     for idx in INDICES:
-        obs = load_observed(idx)
-        out[idx] = {"observed": obs, "forecast": load_forecast(idx)}
+        try:
+            obs = load_observed(idx)
+        except (FetchError,ValueError) as e:
+            logging.warning("CPC %s ölçümü eksik: %s",idx,e)
+            obs = []
+        try:
+            fc = load_forecast(idx)
+        except (FetchError,ValueError) as e:
+            logging.warning("CPC %s tahmini eksik: %s",idx,e)
+            fc = None
+        if obs or fc:
+            out[idx] = {"observed": obs, "forecast": fc}
     return out

@@ -109,7 +109,7 @@ def test_build_report_offline(monkeypatch):
     assert {c["key"] for c in rep["signals"]} >= {"ao", "nao", "mjo", "vortex", "sst"}
     a = rep["commentary"]["aday"]
     assert a["start"] <= (today + timedelta(days=7)).isoformat() and a["end"] >= (today + timedelta(days=4)).isoformat()
-    assert any("yağışlı sistem" in x for x in a["why"]) and len(rep["weeks"]) == 6
+    assert any("500 hPa oluk" in x for x in a["why"]) and len(rep["weeks"]) == 6
     assert not rep["errors"]
     blk_day = next(d for d in rep["days"] if d["date"] == (today + timedelta(days=5)).isoformat())
     assert blk_day["block"]["p_block"] == 1.0

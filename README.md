@@ -67,6 +67,8 @@ ERA5 1991–2026 kar günü listesi `havadrm/data/era5_istanbul_snow.json` dosya
 | GEFS 31 üye, 35 gün | NOAA açık verisi, AWS (`sources/arsiv.py`) | Open-Meteo Ensemble API |
 | ECMWF 46 gün, 10 hPa rüzgarı, ERA5 karı | Open-Meteo açık arşivi, AWS (`sources/om.py`) | Open-Meteo API |
 | Saatlik modelin girdisi | Open-Meteo API (az kota) | Open-Meteo açık arşivi |
+| GFS dikey profili (Skew-T) | Open-Meteo açık arşivi (`analysis/profil.py`) | Open-Meteo API |
+| GEFS 300 hPa rüzgarı ve Ege basıncı | Open-Meteo Ensemble API (`analysis/jet.py`) | yok; eksikse rapor bunu yazar |
 
 GRIB dosyalarından yalnız gereken alanlar indirilir; tam kar raporu 4 çekirdekte yaklaşık 5 dakika sürer.
 
@@ -179,7 +181,7 @@ Uygulama her zaman bir **potansiyel tarih** verir (`analysis/candidate.py`): en 
 3. **Normal değer:** son 30 kışın ERA5 kar günü oranı, kış başına yaklaşık 8 gün. 1981–2026 kışlarında yalnız geçmişe bakılarak
    sınandı (`araclar/kar_kaydi.py sina`): son 5–15 kışa bakmak ya da düşüş eğilimini uzatmak sonraki kışı daha kötü bildi.
    Önceki sürümün kaydı (1991–2020) karnenin kullandığı kayıttan %12 fazla kar günü sayıyordu. AO/NAO/MJO'nun aynı günlere ait çarpanları gösterilir ama olasılığı
-   değiştirmez (gecikmeli etkilerden yalnız İskandinavya bloğu ×1,18 ve MJO 7–8 ×1,10 değiştirir): 29 kışlık (3516 gün) kış-dışarıda-bırak doğrulamada taban orana göre beceri katmadılar
+   değiştirmez (gecikmeli etkilerden yalnız İskandinavya bloğu ×1,18 değiştirir; MJO yalnız izlenir): 29 kışlık (3516 gün) kış-dışarıda-bırak doğrulamada taban orana göre beceri katmadılar
    (Brier beceri skoru −0.002, %95 GA −0.006…+0.003).
 4. **Birleştirme:** `p = w·ensemble + (1−w)·normal`.
    - `w`, 1. günde 0.97, 13. günde 0.67, 14. günde 0.45, 15. günde 0.30, 16. günden sonra 0.10'dur (`report.py`); basınç deseni yarım ağırlıkla katılır. ECMWF +14. günde biter, +15. gün GEFS ve GEM'indir.
@@ -195,6 +197,7 @@ Uygulama her zaman bir **potansiyel tarih** verir (`analysis/candidate.py`): en 
 
 ```bash
 python -m pytest -q
+node tests/yorum_ekran.cjs
 ```
 
 ## SSW yorumu (`forecast/snow` → `ssw`)
@@ -224,6 +227,17 @@ SSW kar yüzdesine katılmaz. Söylenen ihtimaller `history` belgesinde saklanı
 `analysis/uzman.py` yeni bir olasılık hesaplamaz; raporun ölçülmüş sayılarını bir tahmincinin sırasıyla okur: hüküm → büyük resim ve soğuğun
 yolu → altı koşul (blok, soğuğun Karadeniz'in kuzeyine inmesi, İstanbul üzerinde soğuk, soğukla aynı üyede ve aynı saatlerde yağış, Karadeniz bandı, yerde tutacak
 soğuk) → dönem dönem beklenti → güven → nerede yanılabileceği → fikrini neyin değiştireceği. Koşullar kar bekleniyorsa o döneme, beklenmiyorsa ilk 10 güne bakar.
+
+## Gün ve hafta yorumu, erken takip (`forecast/snow` → `yorum`, `erken`, `profil`)
+
+Metinler kurallarla, raporu üreten koşunun sayılarından yazılır; kar yüzdesini değiştirmez. Eşikler (%30, %50, 30 m/s, 2 hPa) deneyseldir.
+
+- `yorum.py`: 16 günün her biri ve 6 hafta. Merkezde yağış (≥ 1 mm), kar koşulu (850 hPa ≤ −3°, ıslak termometre ≤ 1°) ve il genelinde kar (dört noktadan biri ≥ 1 cm) ayrı sayılır.
+  Haftalık pay aynı üyeyi yedi gün izler ve ham üye payıdır; takvimdeki yüzde ayrıca mevsim normalini ve vadeyi hesaba katar, bu yüzden ikisi aynı çıkmaz.
+- `erken.py`: 7–21 gün ötede aynı işaret iki GEFS koşusunda sürüyor mu, EC46 destekliyor mu. AO/NAO/MJO yalnız bağlamdır.
+- `tasinim.py` geçitteki soğuğun 6–48 saatte İstanbul'a varışına, `jet.py` 25° D boyunca 300 hPa rüzgarı ile Ege alçağına, `profil.py` üç günün en yağışlı saatinin dikey kesitine bakar.
+- AIFS'in kuru saatlerdeki −0,05 mm'ye varan yağış gürültüsü sıfır sayılır (`sources/ensemble.py`); yoksa kuru üyeler bozuk veri diye elenir ve model yağışlı tarafa kayar.
+- `history` → `yorum1`: Karne'de Brier puanıyla sınanacak günlük, haftalık ve EC46 olasılıkları.
 
 ## Uzak haftalarda hareket (`havadrm/analysis/hareket.py`)
 

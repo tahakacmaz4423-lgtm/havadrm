@@ -396,7 +396,7 @@ def test_vortex_slowdown_starts_calendar():
     assert lagged.factor(s, start + timedelta(days=25)) == 1.0
     rmm = [{"date": t - timedelta(days=k), "phase": 7, "amp": 1.5} for k in range(8, 3, -1)]
     m = lagged.detect(t, [], rmm, {})
-    assert m[0]["key"] == "mjo78" and lagged.factor(m, t + timedelta(days=20)) == 1.10
+    assert m[0]["key"] == "mjo78" and lagged.factor(m, t + timedelta(days=20)) == 1.0
 
 
 # --- karne ve bildirim ------------------------------------------------------------
@@ -592,7 +592,7 @@ def test_anomali_yorumu_esiklere_dayanir():
     az = {"lat": 40.0, "lon": -15.0, "hpa": 1030, "nlat": 35.0, "nlon": -17.5, "nhpa": 1023}
     kar = anomali.comment(_anomali_alan(anomali, turkiye=-2, soguk=-2, avrupa=2), 0, az, None)
     assert kar["yon"] == "lehine" and "uzanıyor" in kar["maddeler"][0]["t"] and kar["maddeler"][0]["p"] == 1
-    assert "oluk" in kar["maddeler"][-1]["t"]
+    assert "normalin altında" in kar["maddeler"][-1]["t"] and kar["maddeler"][-1]["z500_yon"] == kar["maddeler"][-1]["t850_yon"] == -1
     ilik = anomali.comment(_anomali_alan(anomali, turkiye=2, soguk=2, avrupa=-2), 0, az, None)
     assert ilik["yon"] == "aleyhine" and "uzanamıyor" in ilik["maddeler"][0]["t"]
     uzak = anomali.comment(_anomali_alan(anomali, turkiye=2, soguk=2, avrupa=-2), 0, az, None, vade=20)
@@ -1029,7 +1029,7 @@ def test_normal_son_30_kis_ve_soguk_esigi():
     assert .15 < systems.week_base(date(2027, 1, 11)) < .33
     assert config.T850_COLD == -8
     metin = lambda t, p: " ".join(x["t"] for x in explain.ensemble_reasons({"p_cold": p, "t850_min_mean": t, "p_precip": .5}, 10))
-    assert "yağmur olarak düşer" in metin(-5, 0) and "karla karışık" in metin(-7, .1) and "yeterli soğuk" in metin(-10, .9)
+    assert "güçlü soğuk sinyali yok" in metin(-5, 0) and "karla karışık" in metin(-7, .1) and "aynı saate denk gelmesi" in metin(-10, .9)
 
 
 def test_diyagram_kar_yuzdesi_uyelerden_sayilir():
