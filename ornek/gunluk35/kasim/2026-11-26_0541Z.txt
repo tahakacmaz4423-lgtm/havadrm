@@ -165,30 +165,47 @@ Kayıt 1, 2–8 Aralık:
 • ECMWF IFS: 19 / 9 / 0 / 20 / 2 / 0; 50 üye, 25.11 12.00 UTC koşusu [K181].
 • Ham toplam: 21 / 20 / 0 / 38 / 2 / 0; 81 üye.
    GEFS, üye numarasıyla eşleşen 31/31 [K182], 25.11 18.00 UTC koşusu: geçişten 6–48 saat sonra bu dönemde İstanbul'da −8 °C var 14; geçiş var, −8 °C yalnız dönemin dışındaki bir günde 2; geçiş var, 48 saat içinde İstanbul'da −8 °C yok 8; iki kapıda da geçiş yok 7.
-   Bağlanan 14 üye: kar soğumayla aynı gün 9, yalnız sonraki gün 1, yalnız önceki gün 0, kar yok ya da belirsiz 4. Aynı gün aynı saat demek değildir; −8 °C'nin görüldüğü saatte yağış 9 üyede ≥ 1 mm. Kapı: yalnız Balkan 5, yalnız Kırım 2, ikisi 7.
+   Bağlanan 14 üye: kar soğumayla aynı gün 9, aynı gün olmayıp daha sonraki bir gün 1, yalnız daha önceki günlerde 0, kar yok ya da belirsiz 4. Aynı gün aynı saat demek değildir; O gün 850 hPa sıcaklığının −8 °C veya altında olduğu saatlerde toplam yağış 9 üyede ≥ 1 mm. Kapı: yalnız Balkan 5, yalnız Kırım 2, ikisi 7.
+     Balkan bağlantısı olan 5 üye içinde soğuma gününde kar eşiğine ulaşan 3, altında kalan 2, belirsiz 0.
+     Kırım bağlantısı olan 2 üye içinde soğuma gününde kar eşiğine ulaşan 0, altında kalan 2, belirsiz 0.
+     Her iki kapı bağlantısı olan 7 üye içinde soğuma gününde kar eşiğine ulaşan 6, altında kalan 1, belirsiz 0.
    ECMWF IFS, üye numarasıyla eşleşen 50/50 [K183], 25.11 12.00 UTC koşusu: geçişten 6–48 saat sonra bu dönemde İstanbul'da −8 °C var 14; geçiş var, sonraki 48 saatin verisi eksik; bağlantı bilinmiyor 2; geçiş var, −8 °C yalnız dönemin dışındaki bir günde 1; geçiş var, 48 saat içinde İstanbul'da −8 °C yok 21; iki kapıda da geçiş yok 12.
-   Bağlanan 14 üye: kar soğumayla aynı gün 11, yalnız sonraki gün 0, yalnız önceki gün 1, kar yok ya da belirsiz 2. Aynı gün aynı saat demek değildir; −8 °C'nin görüldüğü saatte yağış 7 üyede ≥ 1 mm. Kapı: yalnız Balkan 2, yalnız Kırım 1, ikisi 11.
+   Bağlanan 14 üye: kar soğumayla aynı gün 11, aynı gün olmayıp daha sonraki bir gün 0, yalnız daha önceki günlerde 1, kar yok ya da belirsiz 2. Aynı gün aynı saat demek değildir; O gün 850 hPa sıcaklığının −8 °C veya altında olduğu saatlerde toplam yağış 7 üyede ≥ 1 mm. Kapı: yalnız Balkan 2, yalnız Kırım 1, ikisi 11.
+     Balkan bağlantısı olan 2 üye içinde soğuma gününde kar eşiğine ulaşan 1, altında kalan 1, belirsiz 0.
+     Kırım bağlantısı olan 1 üye içinde soğuma gününde kar eşiğine ulaşan 0, altında kalan 1, belirsiz 0.
+     Her iki kapı bağlantısı olan 11 üye içinde soğuma gününde kar eşiğine ulaşan 10, altında kalan 1, belirsiz 0.
 Kayıt 2, 8–14 Aralık:
 • GEFS: 5 / 7 / 0 / 19 / 0 / 0; 31 üye, 25.11 00.00 UTC koşusu [K184].
 • ECMWF IFS: grup kurulamadı, dönemin 7 gününden 2 günü ölçüldü; ölçülen günlerde en az 10/50 üyede kar göstergesi var.
    GEFS, üye numarasıyla eşleşen 31/31 [K185], 25.11 00.00 UTC koşusu: geçişten 6–48 saat sonra bu dönemde İstanbul'da −8 °C var 10; geçiş var, −8 °C yalnız dönemin dışındaki bir günde 2; geçiş var, 48 saat içinde İstanbul'da −8 °C yok 6; iki kapıda da geçiş yok 13.
-   Bağlanan 10 üye: kar soğumayla aynı gün 8, yalnız sonraki gün 0, yalnız önceki gün 0, kar yok ya da belirsiz 2. Aynı gün aynı saat demek değildir; −8 °C'nin görüldüğü saatte yağış 7 üyede ≥ 1 mm. Kapı: yalnız Balkan 5, yalnız Kırım 1, ikisi 4.
+   Bağlanan 10 üye: kar soğumayla aynı gün 8, aynı gün olmayıp daha sonraki bir gün 0, yalnız daha önceki günlerde 0, kar yok ya da belirsiz 2. Aynı gün aynı saat demek değildir; O gün 850 hPa sıcaklığının −8 °C veya altında olduğu saatlerde toplam yağış 7 üyede ≥ 1 mm. Kapı: yalnız Balkan 5, yalnız Kırım 1, ikisi 4.
+     Balkan bağlantısı olan 5 üye içinde soğuma gününde kar eşiğine ulaşan 4, altında kalan 1, belirsiz 0.
+     Kırım bağlantısı olan 1 üye içinde soğuma gününde kar eşiğine ulaşan 0, altında kalan 1, belirsiz 0.
+     Her iki kapı bağlantısı olan 4 üye içinde soğuma gününde kar eşiğine ulaşan 4, altında kalan 0, belirsiz 0.
 Kayıt 4, 30 Kasım – 6 Aralık:
 • GEFS: 1 / 10 / 0 / 20 / 0 / 0; 31 üye, 25.11 18.00 UTC koşusu [K186].
 • ECMWF IFS: 17 / 11 / 0 / 22 / 0 / 0; 50 üye, 25.11 12.00 UTC koşusu [K187].
 • Ham toplam: 18 / 21 / 0 / 42 / 0 / 0; 81 üye.
    GEFS, üye numarasıyla eşleşen 31/31 [K188], 25.11 18.00 UTC koşusu: geçişten 6–48 saat sonra bu dönemde İstanbul'da −8 °C var 12; geçiş var, −8 °C yalnız dönemin dışındaki bir günde 1; geçiş var, 48 saat içinde İstanbul'da −8 °C yok 9; iki kapıda da geçiş yok 9.
-   Bağlanan 12 üye: kar soğumayla aynı gün 7, yalnız sonraki gün 1, yalnız önceki gün 0, kar yok ya da belirsiz 4. Aynı gün aynı saat demek değildir; −8 °C'nin görüldüğü saatte yağış 8 üyede ≥ 1 mm. Kapı: yalnız Balkan 4, yalnız Kırım 2, ikisi 6.
+   Bağlanan 12 üye: kar soğumayla aynı gün 7, aynı gün olmayıp daha sonraki bir gün 1, yalnız daha önceki günlerde 0, kar yok ya da belirsiz 4. Aynı gün aynı saat demek değildir; O gün 850 hPa sıcaklığının −8 °C veya altında olduğu saatlerde toplam yağış 8 üyede ≥ 1 mm. Kapı: yalnız Balkan 4, yalnız Kırım 2, ikisi 6.
+     Balkan bağlantısı olan 4 üye içinde soğuma gününde kar eşiğine ulaşan 2, altında kalan 2, belirsiz 0.
+     Kırım bağlantısı olan 2 üye içinde soğuma gününde kar eşiğine ulaşan 0, altında kalan 2, belirsiz 0.
+     Her iki kapı bağlantısı olan 6 üye içinde soğuma gününde kar eşiğine ulaşan 5, altında kalan 1, belirsiz 0.
    ECMWF IFS, üye numarasıyla eşleşen 50/50 [K189], 25.11 12.00 UTC koşusu: geçişten 6–48 saat sonra bu dönemde İstanbul'da −8 °C var 10; geçiş var, −8 °C yalnız dönemin dışındaki bir günde 1; geçiş var, 48 saat içinde İstanbul'da −8 °C yok 26; iki kapıda da geçiş yok 13.
-   Bağlanan 10 üye: kar soğumayla aynı gün 9, yalnız sonraki gün 0, yalnız önceki gün 1, kar yok ya da belirsiz 0. Aynı gün aynı saat demek değildir; −8 °C'nin görüldüğü saatte yağış 4 üyede ≥ 1 mm. Kapı: yalnız Balkan 2, yalnız Kırım 0, ikisi 8.
+   Bağlanan 10 üye: kar soğumayla aynı gün 9, aynı gün olmayıp daha sonraki bir gün 0, yalnız daha önceki günlerde 1, kar yok ya da belirsiz 0. Aynı gün aynı saat demek değildir; O gün 850 hPa sıcaklığının −8 °C veya altında olduğu saatlerde toplam yağış 4 üyede ≥ 1 mm. Kapı: yalnız Balkan 2, yalnız Kırım 0, ikisi 8.
+     Balkan bağlantısı olan 2 üye içinde soğuma gününde kar eşiğine ulaşan 1, altında kalan 1, belirsiz 0.
+     Her iki kapı bağlantısı olan 8 üye içinde soğuma gününde kar eşiğine ulaşan 8, altında kalan 0, belirsiz 0.
 Kayıt 3, 9–15 Aralık:
 • GEFS: 6 / 7 / 0 / 17 / 1 / 0; 31 üye, 25.11 00.00 UTC koşusu [K190].
 • ECMWF IFS: grup kurulamadı, dönemin 7 gününden 1 günü ölçüldü; ölçülen günlerde en az 8/50 üyede kar göstergesi var.
    GEFS, üye numarasıyla eşleşen 31/31 [K191], 25.11 00.00 UTC koşusu: geçişten 6–48 saat sonra bu dönemde İstanbul'da −8 °C var 12; geçiş var, −8 °C yalnız dönemin dışındaki bir günde 1; geçiş var, 48 saat içinde İstanbul'da −8 °C yok 6; iki kapıda da geçiş yok 12.
-   Bağlanan 12 üye: kar soğumayla aynı gün 9, yalnız sonraki gün 0, yalnız önceki gün 0, kar yok ya da belirsiz 3. Aynı gün aynı saat demek değildir; −8 °C'nin görüldüğü saatte yağış 7 üyede ≥ 1 mm. Kapı: yalnız Balkan 5, yalnız Kırım 1, ikisi 6.
+   Bağlanan 12 üye: kar soğumayla aynı gün 9, aynı gün olmayıp daha sonraki bir gün 0, yalnız daha önceki günlerde 0, kar yok ya da belirsiz 3. Aynı gün aynı saat demek değildir; O gün 850 hPa sıcaklığının −8 °C veya altında olduğu saatlerde toplam yağış 7 üyede ≥ 1 mm. Kapı: yalnız Balkan 5, yalnız Kırım 1, ikisi 6.
+     Balkan bağlantısı olan 5 üye içinde soğuma gününde kar eşiğine ulaşan 4, altında kalan 1, belirsiz 0.
+     Kırım bağlantısı olan 1 üye içinde soğuma gününde kar eşiğine ulaşan 0, altında kalan 1, belirsiz 0.
+     Her iki kapı bağlantısı olan 6 üye içinde soğuma gününde kar eşiğine ulaşan 5, altında kalan 1, belirsiz 0.
 
 SENARYOLAR · 2–8 Aralık
-İşaretin yanındaki sayı, o gruptaki üyelerin kaçında bulunduğudur; yarıdan çoksa destekleyen, değilse ters düşen tarafta yazılır. Bağ bir zaman sırasıdır, hava kütlesinin rotası izlenmedi.
+İşaretin yanındaki sayı, o gruptaki üyelerin kaçında bulunduğudur; bir yönde çoğunluk yoksa işaret belirsiz kalır. Bağ bir zaman sırasıdır, hava kütlesinin rotası izlenmedi.
 1. Kar ve model birikimi eşikleri karşılandı: GEFS 2/31, ECMWF IFS 19/50.
    Gelişim: GEFS 2 üyenin 2 tanesinde geçişe bağlanan soğuma, 0 tanesinde bağlanmayan geçiş, 0 tanesinde geçiş yok; ECMWF IFS 19 üyenin 9 tanesinde geçişe bağlanan soğuma, 10 tanesinde bağlanmayan geçiş, 0 tanesinde geçiş yok.
    Destekleyen: merkezde yağış ≥ 1 mm GEFS 2/2, ECMWF IFS 19/19; kar koşullarında yağış ≥ 1 mm GEFS 2/2, ECMWF IFS 12/19; İstanbul'da −8 °C GEFS 2/2, ECMWF IFS 10/19; geçişe bağlanan soğuma GEFS 2/2.
@@ -203,7 +220,7 @@ SENARYOLAR · 2–8 Aralık
    Yorumu değiştirecek ölçüm: birikim eşiğini geçen üye; şimdi GEFS 2/31, ECMWF IFS 19/50.
 3. Kar eşiği görülmedi, merkezde yağış eşiği görüldü: GEFS 18/31, ECMWF IFS 20/50.
    Gelişim: GEFS 18 üyenin 4 tanesinde geçişe bağlanan soğuma, 7 tanesinde bağlanmayan geçiş, 7 tanesinde geçiş yok; ECMWF IFS 20 üyenin 2 tanesinde geçişe bağlanan soğuma, 6 tanesinde bağlanmayan geçiş, 2 tanesinde bilinmeyen bağlantı, 10 tanesinde geçiş yok.
-   Destekleyen: kar koşullarında yağış ≥ 1 mm görülmeyen GEFS 18/18, ECMWF IFS 20/20; İstanbul'da −8 °C görülmeyen GEFS 14/18, ECMWF IFS 18/20; geçişe bağlanan soğuma görülmeyen GEFS 14/18, ECMWF IFS 18/20.
+   Destekleyen: kar koşullarında yağış ≥ 1 mm görülmeyen GEFS 18/18, ECMWF IFS 20/20; İstanbul'da −8 °C görülmeyen GEFS 14/18, ECMWF IFS 18/20; geçişe bağlanan soğuma görülmeyen GEFS 14/18, ECMWF IFS 16/20 (2 belirsiz).
    Ters düşen: yok.
    Belirsizlik: kar hesabı yağış saatinde 850 hPa ≤ −3 °C ve ıslak termometre ≤ 1 °C arar; üyelerin bu sınırlara ne kadar yakın olduğu bu kayıtta yok, yağış türü buradan söylenemez.
    Yorumu değiştirecek ölçüm: yağışı kar koşullarında gösteren üye; şimdi GEFS 5/31, ECMWF IFS 13/50.

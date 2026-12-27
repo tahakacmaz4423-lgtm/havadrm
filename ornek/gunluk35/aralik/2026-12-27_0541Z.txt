@@ -111,12 +111,15 @@ Grup sırası: kar ve birikim / kar, birikim eşiğinin altında / kar, birikim 
 • ECMWF IFS: 1 / 3 / 0 / 38 / 8 / 0; 50 üye, 26.12 12.00 UTC koşusu [K46].
 • Ham toplam: 2 / 12 / 0 / 57 / 10 / 0; 81 üye.
    GEFS, üye numarasıyla eşleşen 31/31 [K47], 26.12 00.00 UTC koşusu; yerel gruplar ayrı koşudan: geçişten 6–48 saat sonra bu dönemde İstanbul'da −8 °C var 6; geçiş var, 48 saat içinde İstanbul'da −8 °C yok 1; iki kapıda da geçiş yok 24.
-   Bağlanan 6 üye: kar soğumayla aynı gün 4, yalnız sonraki gün 1, yalnız önceki gün 0, kar yok ya da belirsiz 1. Aynı gün aynı saat demek değildir; −8 °C'nin görüldüğü saatte yağış 4 üyede ≥ 1 mm. Kapı: yalnız Balkan 5, yalnız Kırım 0, ikisi 1.
+   Bağlanan 6 üye: kar soğumayla aynı gün 4, aynı gün olmayıp daha sonraki bir gün 1, yalnız daha önceki günlerde 0, kar yok ya da belirsiz 1. Aynı gün aynı saat demek değildir; O gün 850 hPa sıcaklığının −8 °C veya altında olduğu saatlerde toplam yağış 4 üyede ≥ 1 mm. Kapı: yalnız Balkan 5, yalnız Kırım 0, ikisi 1.
+     Balkan bağlantısı olan 5 üye içinde soğuma gününde kar eşiğine ulaşan 3, altında kalan 2, belirsiz 0.
+     Her iki kapı bağlantısı olan 1 üye içinde soğuma gününde kar eşiğine ulaşan 1, altında kalan 0, belirsiz 0.
    ECMWF IFS, üye numarasıyla eşleşen 50/50 [K48], 26.12 12.00 UTC koşusu: geçişten 6–48 saat sonra bu dönemde İstanbul'da −8 °C var 1; geçiş var, sonraki 48 saatin verisi eksik; bağlantı bilinmiyor 1; geçiş var, 48 saat içinde İstanbul'da −8 °C yok 2; iki kapıda da geçiş yok 46.
-   Bağlanan 1 üye: kar soğumayla aynı gün 1, yalnız sonraki gün 0, yalnız önceki gün 0, kar yok ya da belirsiz 0. Aynı gün aynı saat demek değildir; −8 °C'nin görüldüğü saatte yağış 1 üyede ≥ 1 mm. Kapı: yalnız Balkan 1, yalnız Kırım 0, ikisi 0.
+   Bağlanan 1 üye: kar soğumayla aynı gün 1, aynı gün olmayıp daha sonraki bir gün 0, yalnız daha önceki günlerde 0, kar yok ya da belirsiz 0. Aynı gün aynı saat demek değildir; O gün 850 hPa sıcaklığının −8 °C veya altında olduğu saatlerde toplam yağış 1 üyede ≥ 1 mm. Kapı: yalnız Balkan 1, yalnız Kırım 0, ikisi 0.
+     Balkan bağlantısı olan 1 üye içinde soğuma gününde kar eşiğine ulaşan 1, altında kalan 0, belirsiz 0.
 
 SENARYOLAR · 7–9 Ocak
-İşaretin yanındaki sayı, o gruptaki üyelerin kaçında bulunduğudur; yarıdan çoksa destekleyen, değilse ters düşen tarafta yazılır. Bağ bir zaman sırasıdır, hava kütlesinin rotası izlenmedi.
+İşaretin yanındaki sayı, o gruptaki üyelerin kaçında bulunduğudur; bir yönde çoğunluk yoksa işaret belirsiz kalır. Bağ bir zaman sırasıdır, hava kütlesinin rotası izlenmedi.
 1. Kar ve model birikimi eşikleri karşılandı: GEFS 1/31, ECMWF IFS 1/50.
    Gelişim: ECMWF IFS 1 üyenin 0 tanesinde geçişe bağlanan soğuma, 0 tanesinde bağlanmayan geçiş, 1 tanesinde geçiş yok. GEFS geçişi başka koşudan okunduğu için bu üyelere yazılmadı.
    Destekleyen: merkezde yağış ≥ 1 mm GEFS 1/1, ECMWF IFS 1/1; kar koşullarında yağış ≥ 1 mm GEFS 1/1; İstanbul'da −8 °C GEFS 1/1.
@@ -131,7 +134,7 @@ SENARYOLAR · 7–9 Ocak
    Yorumu değiştirecek ölçüm: birikim eşiğini geçen üye; şimdi GEFS 1/31, ECMWF IFS 1/50.
 3. Kar eşiği görülmedi, merkezde yağış eşiği görüldü: GEFS 19/31, ECMWF IFS 38/50.
    Gelişim: ECMWF IFS 38 üyenin 0 tanesinde geçişe bağlanan soğuma, 2 tanesinde bağlanmayan geçiş, 1 tanesinde bilinmeyen bağlantı, 35 tanesinde geçiş yok. GEFS geçişi başka koşudan okunduğu için bu üyelere yazılmadı.
-   Destekleyen: kar koşullarında yağış ≥ 1 mm görülmeyen GEFS 19/19, ECMWF IFS 38/38; İstanbul'da −8 °C görülmeyen GEFS 18/19, ECMWF IFS 38/38; geçişe bağlanan soğuma görülmeyen ECMWF IFS 38/38.
+   Destekleyen: kar koşullarında yağış ≥ 1 mm görülmeyen GEFS 19/19, ECMWF IFS 38/38; İstanbul'da −8 °C görülmeyen GEFS 18/19, ECMWF IFS 38/38; geçişe bağlanan soğuma görülmeyen ECMWF IFS 37/38 (1 belirsiz).
    Ters düşen: yok.
    Belirsizlik: kar hesabı yağış saatinde 850 hPa ≤ −3 °C ve ıslak termometre ≤ 1 °C arar; üyelerin bu sınırlara ne kadar yakın olduğu bu kayıtta yok, yağış türü buradan söylenemez.
    Yorumu değiştirecek ölçüm: yağışı kar koşullarında gösteren üye; şimdi GEFS 5/31, ECMWF IFS 1/50.

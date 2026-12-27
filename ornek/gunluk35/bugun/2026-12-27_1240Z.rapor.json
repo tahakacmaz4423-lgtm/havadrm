@@ -6664,6 +6664,42 @@
        "yalniz_kirim": 0,
        "ikisi": 2
       },
+      "gecis_yollari": {
+       "balkan": {
+        "n": 3,
+        "ayni_gun_kar": 2,
+        "ayni_gun_birikim": 1,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 1,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {
+         "2027-01-08": 2,
+         "2027-01-09": 2,
+         "2027-01-10": 1
+        }
+       },
+       "kirim": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       },
+       "iki_kapi": {
+        "n": 2,
+        "ayni_gun_kar": 2,
+        "ayni_gun_birikim": 1,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {
+         "2027-01-09": 2,
+         "2027-01-10": 2
+        }
+       }
+      },
       "capraz": {
        "bagli": {
         "kar_ve_birikim": 2,
@@ -6797,6 +6833,40 @@
        "yalniz_balkan": 1,
        "yalniz_kirim": 1,
        "ikisi": 0
+      },
+      "gecis_yollari": {
+       "balkan": {
+        "n": 1,
+        "ayni_gun_kar": 1,
+        "ayni_gun_birikim": 1,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {
+         "2027-01-08": 1,
+         "2027-01-09": 1
+        }
+       },
+       "kirim": {
+        "n": 1,
+        "ayni_gun_kar": 1,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {
+         "2027-01-10": 1
+        }
+       },
+       "iki_kapi": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       }
       },
       "capraz": {
        "bagli": {
@@ -7009,6 +7079,35 @@
        "yalniz_kirim": 0,
        "ikisi": 0
       },
+      "gecis_yollari": {
+       "balkan": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       },
+       "kirim": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       },
+       "iki_kapi": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       }
+      },
       "capraz": {
        "bagli": {
         "kar_ve_birikim": 0,
@@ -7141,6 +7240,35 @@
        "yalniz_balkan": 0,
        "yalniz_kirim": 0,
        "ikisi": 0
+      },
+      "gecis_yollari": {
+       "balkan": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       },
+       "kirim": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       },
+       "iki_kapi": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       }
       },
       "capraz": {
        "bagli": {
@@ -7537,6 +7665,35 @@
        "yalniz_kirim": 0,
        "ikisi": 0
       },
+      "gecis_yollari": {
+       "balkan": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       },
+       "kirim": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       },
+       "iki_kapi": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       }
+      },
       "capraz": {
        "bagli": {
         "kar_ve_birikim": 0,
@@ -7669,6 +7826,35 @@
        "yalniz_balkan": 0,
        "yalniz_kirim": 0,
        "ikisi": 0
+      },
+      "gecis_yollari": {
+       "balkan": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       },
+       "kirim": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       },
+       "iki_kapi": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       }
       },
       "capraz": {
        "bagli": {
@@ -7886,6 +8072,35 @@
        "yalniz_kirim": 0,
        "ikisi": 0
       },
+      "gecis_yollari": {
+       "balkan": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       },
+       "kirim": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       },
+       "iki_kapi": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       }
+      },
       "capraz": {
        "bagli": {
         "kar_ve_birikim": 0,
@@ -8018,6 +8233,35 @@
        "yalniz_balkan": 0,
        "yalniz_kirim": 0,
        "ikisi": 0
+      },
+      "gecis_yollari": {
+       "balkan": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       },
+       "kirim": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       },
+       "iki_kapi": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       }
       },
       "capraz": {
        "bagli": {
@@ -8235,6 +8479,35 @@
        "yalniz_kirim": 0,
        "ikisi": 0
       },
+      "gecis_yollari": {
+       "balkan": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       },
+       "kirim": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       },
+       "iki_kapi": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       }
+      },
       "capraz": {
        "bagli": {
         "kar_ve_birikim": 0,
@@ -8367,6 +8640,35 @@
        "yalniz_balkan": 0,
        "yalniz_kirim": 0,
        "ikisi": 0
+      },
+      "gecis_yollari": {
+       "balkan": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       },
+       "kirim": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       },
+       "iki_kapi": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       }
       },
       "capraz": {
        "bagli": {
@@ -8584,6 +8886,35 @@
        "yalniz_kirim": 0,
        "ikisi": 0
       },
+      "gecis_yollari": {
+       "balkan": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       },
+       "kirim": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       },
+       "iki_kapi": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       }
+      },
       "capraz": {
        "bagli": {
         "kar_ve_birikim": 0,
@@ -8716,6 +9047,35 @@
        "yalniz_balkan": 0,
        "yalniz_kirim": 0,
        "ikisi": 0
+      },
+      "gecis_yollari": {
+       "balkan": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       },
+       "kirim": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       },
+       "iki_kapi": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       }
       },
       "capraz": {
        "bagli": {
@@ -8933,6 +9293,35 @@
        "yalniz_kirim": 0,
        "ikisi": 0
       },
+      "gecis_yollari": {
+       "balkan": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       },
+       "kirim": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       },
+       "iki_kapi": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       }
+      },
       "capraz": {
        "bagli": {
         "kar_ve_birikim": 0,
@@ -9065,6 +9454,35 @@
        "yalniz_balkan": 0,
        "yalniz_kirim": 0,
        "ikisi": 0
+      },
+      "gecis_yollari": {
+       "balkan": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       },
+       "kirim": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       },
+       "iki_kapi": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       }
       },
       "capraz": {
        "bagli": {
@@ -9282,6 +9700,35 @@
        "yalniz_kirim": 0,
        "ikisi": 0
       },
+      "gecis_yollari": {
+       "balkan": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       },
+       "kirim": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       },
+       "iki_kapi": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       }
+      },
       "capraz": {
        "bagli": {
         "kar_ve_birikim": 0,
@@ -9414,6 +9861,35 @@
        "yalniz_balkan": 0,
        "yalniz_kirim": 0,
        "ikisi": 0
+      },
+      "gecis_yollari": {
+       "balkan": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       },
+       "kirim": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       },
+       "iki_kapi": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       }
       },
       "capraz": {
        "bagli": {
@@ -9631,6 +10107,37 @@
        "yalniz_kirim": 0,
        "ikisi": 0
       },
+      "gecis_yollari": {
+       "balkan": {
+        "n": 1,
+        "ayni_gun_kar": 1,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {
+         "2027-01-05": 1
+        }
+       },
+       "kirim": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       },
+       "iki_kapi": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       }
+      },
       "capraz": {
        "bagli": {
         "kar_ve_birikim": 0,
@@ -9763,6 +10270,35 @@
        "yalniz_balkan": 0,
        "yalniz_kirim": 0,
        "ikisi": 0
+      },
+      "gecis_yollari": {
+       "balkan": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       },
+       "kirim": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       },
+       "iki_kapi": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       }
       },
       "capraz": {
        "bagli": {
@@ -9980,6 +10516,37 @@
        "yalniz_kirim": 0,
        "ikisi": 0
       },
+      "gecis_yollari": {
+       "balkan": {
+        "n": 2,
+        "ayni_gun_kar": 1,
+        "ayni_gun_birikim": 1,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 1,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {
+         "2027-01-06": 2
+        }
+       },
+       "kirim": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       },
+       "iki_kapi": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       }
+      },
       "capraz": {
        "bagli": {
         "kar_ve_birikim": 1,
@@ -10112,6 +10679,35 @@
        "yalniz_balkan": 0,
        "yalniz_kirim": 0,
        "ikisi": 0
+      },
+      "gecis_yollari": {
+       "balkan": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       },
+       "kirim": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       },
+       "iki_kapi": {
+        "n": 0,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {}
+       }
       },
       "capraz": {
        "bagli": {
@@ -10329,6 +10925,51 @@
        "yalniz_kirim": 1,
        "ikisi": 2
       },
+      "gecis_yollari": {
+       "balkan": {
+        "n": 5,
+        "ayni_gun_kar": 3,
+        "ayni_gun_birikim": 2,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 2,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {
+         "2027-01-07": 2,
+         "2027-01-08": 2,
+         "2027-01-09": 2,
+         "2027-01-10": 1,
+         "2027-01-11": 2,
+         "2027-01-12": 2,
+         "2027-01-13": 1
+        }
+       },
+       "kirim": {
+        "n": 1,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 1,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {
+         "2027-01-11": 1,
+         "2027-01-12": 1
+        }
+       },
+       "iki_kapi": {
+        "n": 2,
+        "ayni_gun_kar": 2,
+        "ayni_gun_birikim": 1,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {
+         "2027-01-09": 2,
+         "2027-01-10": 2,
+         "2027-01-11": 1,
+         "2027-01-12": 1
+        }
+       }
+      },
       "capraz": {
        "bagli": {
         "kar_ve_birikim": 3,
@@ -10528,6 +11169,49 @@
        "yalniz_kirim": 1,
        "ikisi": 3
       },
+      "gecis_yollari": {
+       "balkan": {
+        "n": 2,
+        "ayni_gun_kar": 2,
+        "ayni_gun_birikim": 1,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {
+         "2027-01-15": 1,
+         "2027-01-16": 1,
+         "2027-01-17": 1,
+         "2027-01-18": 1,
+         "2027-01-19": 1
+        }
+       },
+       "kirim": {
+        "n": 1,
+        "ayni_gun_kar": 0,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 1,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {
+         "2027-01-15": 1
+        }
+       },
+       "iki_kapi": {
+        "n": 3,
+        "ayni_gun_kar": 3,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 0,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {
+         "2027-01-16": 1,
+         "2027-01-17": 1,
+         "2027-01-18": 2,
+         "2027-01-19": 2,
+         "2027-01-20": 3
+        }
+       }
+      },
       "capraz": {
        "bagli": {
         "kar_ve_birikim": 1,
@@ -10726,6 +11410,55 @@
        "yalniz_balkan": 5,
        "yalniz_kirim": 3,
        "ikisi": 5
+      },
+      "gecis_yollari": {
+       "balkan": {
+        "n": 5,
+        "ayni_gun_kar": 3,
+        "ayni_gun_birikim": 1,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 2,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {
+         "2027-01-21": 2,
+         "2027-01-22": 1,
+         "2027-01-23": 1,
+         "2027-01-24": 2,
+         "2027-01-25": 2,
+         "2027-01-26": 1,
+         "2027-01-27": 1
+        }
+       },
+       "kirim": {
+        "n": 3,
+        "ayni_gun_kar": 1,
+        "ayni_gun_birikim": 0,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 2,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {
+         "2027-01-21": 1,
+         "2027-01-22": 1,
+         "2027-01-23": 1,
+         "2027-01-27": 1
+        }
+       },
+       "iki_kapi": {
+        "n": 5,
+        "ayni_gun_kar": 3,
+        "ayni_gun_birikim": 2,
+        "kar_belirsiz": 0,
+        "kar_esigi_alti": 2,
+        "birikim_belirsiz": 0,
+        "hedef_gunleri": {
+         "2027-01-21": 2,
+         "2027-01-22": 1,
+         "2027-01-23": 2,
+         "2027-01-24": 2,
+         "2027-01-26": 2,
+         "2027-01-27": 2
+        }
+       }
       },
       "capraz": {
        "bagli": {
@@ -10943,63 +11676,72 @@
       "isaret": "yagis",
       "var": 2,
       "n": 2,
-      "beklenen": true
+      "beklenen": true,
+      "bilinmiyor": 0
      },
      {
       "urun": "gefs16",
       "isaret": "faz",
       "var": 2,
       "n": 2,
-      "beklenen": true
+      "beklenen": true,
+      "bilinmiyor": 0
      },
      {
       "urun": "gefs16",
       "isaret": "soguma",
       "var": 2,
       "n": 2,
-      "beklenen": true
+      "beklenen": true,
+      "bilinmiyor": 0
      },
      {
       "urun": "ifs_ens",
       "isaret": "yagis",
       "var": 1,
       "n": 1,
-      "beklenen": true
+      "beklenen": true,
+      "bilinmiyor": 0
      },
      {
       "urun": "ifs_ens",
       "isaret": "faz",
       "var": 1,
       "n": 1,
-      "beklenen": true
+      "beklenen": true,
+      "bilinmiyor": 0
      },
      {
       "urun": "ifs_ens",
       "isaret": "soguma",
       "var": 1,
       "n": 1,
-      "beklenen": true
+      "beklenen": true,
+      "bilinmiyor": 0
      },
      {
       "urun": "ifs_ens",
       "isaret": "bagli",
       "var": 1,
       "n": 1,
-      "beklenen": true
+      "beklenen": true,
+      "bilinmiyor": 0
      },
      {
       "urun": "gem",
       "isaret": "yagis",
       "var": 1,
       "n": 1,
-      "beklenen": true
+      "beklenen": true,
+      "bilinmiyor": 0
      },
      {
       "urun": "gem",
       "isaret": "soguma",
       "var": 1,
       "n": 1,
-      "beklenen": true
+      "beklenen": true,
+      "bilinmiyor": 0
      }
     ],
     "ters": [
@@ -11008,13 +11750,21 @@
       "isaret": "faz",
       "var": 0,
       "n": 1,
-      "beklenen": true
+      "beklenen": true,
+      "bilinmiyor": 0
      }
     ],
+    "kararsiz": [],
     "belirsizlik": "birikim yalnız model hesabıdır; zemin sıcaklığı ve yerdeki kar ölçülmüyor",
     "sonraki_olcum": {
      "olcum": "birikme",
      "ad": "birikim eşiğini geçen üye",
+     "bilinmiyor": {
+      "gefs16": 0,
+      "ifs_ens": 0,
+      "aifs": 51,
+      "gem": 0
+     },
      "simdi": {
       "gefs16": [
        2,
@@ -11060,28 +11810,32 @@
       "isaret": "yagis",
       "var": 12,
       "n": 12,
-      "beklenen": true
+      "beklenen": true,
+      "bilinmiyor": 0
      },
      {
       "urun": "ifs_ens",
       "isaret": "yagis",
       "var": 4,
       "n": 5,
-      "beklenen": true
+      "beklenen": true,
+      "bilinmiyor": 0
      },
      {
       "urun": "gem",
       "isaret": "yagis",
       "var": 4,
       "n": 4,
-      "beklenen": true
+      "beklenen": true,
+      "bilinmiyor": 0
      },
      {
       "urun": "gem",
       "isaret": "soguma",
       "var": 3,
       "n": 4,
-      "beklenen": true
+      "beklenen": true,
+      "bilinmiyor": 0
      }
     ],
     "ters": [
@@ -11090,48 +11844,62 @@
       "isaret": "faz",
       "var": 3,
       "n": 12,
-      "beklenen": true
-     },
-     {
-      "urun": "gefs16",
-      "isaret": "soguma",
-      "var": 6,
-      "n": 12,
-      "beklenen": true
+      "beklenen": true,
+      "bilinmiyor": 0
      },
      {
       "urun": "ifs_ens",
       "isaret": "faz",
       "var": 1,
       "n": 5,
-      "beklenen": true
+      "beklenen": true,
+      "bilinmiyor": 0
      },
      {
       "urun": "ifs_ens",
       "isaret": "soguma",
       "var": 1,
       "n": 5,
-      "beklenen": true
-     },
-     {
-      "urun": "ifs_ens",
-      "isaret": "bagli",
-      "var": 1,
-      "n": 5,
-      "beklenen": true
+      "beklenen": true,
+      "bilinmiyor": 0
      },
      {
       "urun": "gem",
       "isaret": "faz",
       "var": 1,
       "n": 4,
-      "beklenen": true
+      "beklenen": true,
+      "bilinmiyor": 0
+     }
+    ],
+    "kararsiz": [
+     {
+      "urun": "gefs16",
+      "isaret": "soguma",
+      "var": 6,
+      "n": 12,
+      "beklenen": true,
+      "bilinmiyor": 0
+     },
+     {
+      "urun": "ifs_ens",
+      "isaret": "bagli",
+      "var": 1,
+      "n": 5,
+      "beklenen": true,
+      "bilinmiyor": 2
      }
     ],
     "belirsizlik": "birikim hesabı 2 m sıcaklığında 0,5 °C'yi arar; üyelerin bu sınıra ne kadar yakın olduğu bu kayıtta yok",
     "sonraki_olcum": {
      "olcum": "birikme",
      "ad": "birikim eşiğini geçen üye",
+     "bilinmiyor": {
+      "gefs16": 0,
+      "ifs_ens": 0,
+      "aifs": 51,
+      "gem": 0
+     },
      "simdi": {
       "gefs16": [
        2,
@@ -11177,56 +11945,70 @@
       "isaret": "faz",
       "var": 0,
       "n": 14,
-      "beklenen": false
+      "beklenen": false,
+      "bilinmiyor": 0
      },
      {
       "urun": "gefs16",
       "isaret": "soguma",
       "var": 2,
       "n": 14,
-      "beklenen": false
+      "beklenen": false,
+      "bilinmiyor": 0
      },
      {
       "urun": "ifs_ens",
       "isaret": "faz",
       "var": 0,
       "n": 34,
-      "beklenen": false
+      "beklenen": false,
+      "bilinmiyor": 0
      },
      {
       "urun": "ifs_ens",
       "isaret": "soguma",
       "var": 0,
       "n": 34,
-      "beklenen": false
+      "beklenen": false,
+      "bilinmiyor": 0
      },
      {
       "urun": "ifs_ens",
       "isaret": "bagli",
       "var": 0,
       "n": 34,
-      "beklenen": false
+      "beklenen": false,
+      "bilinmiyor": 5
      },
      {
       "urun": "gem",
       "isaret": "faz",
       "var": 0,
       "n": 13,
-      "beklenen": false
+      "beklenen": false,
+      "bilinmiyor": 0
      },
      {
       "urun": "gem",
       "isaret": "soguma",
       "var": 1,
       "n": 13,
-      "beklenen": false
+      "beklenen": false,
+      "bilinmiyor": 0
      }
     ],
     "ters": [],
+    "kararsiz": [],
     "belirsizlik": "kar hesabı yağış saatinde 850 hPa ≤ −3 °C ve ıslak termometre ≤ 1 °C arar; üyelerin bu sınırlara ne kadar yakın olduğu bu kayıtta yok, yağış türü buradan söylenemez",
     "sonraki_olcum": {
      "olcum": "faz",
      "ad": "yağışı kar koşullarında gösteren üye",
+     "bilinmiyor": {
+      "gefs16": 0,
+      "ifs_ens": 0,
+      "aifs": 50,
+      "gem": 0
+     },
      "simdi": {
       "gefs16": [
        5,
@@ -11272,21 +12054,24 @@
       "isaret": "soguma",
       "var": 1,
       "n": 3,
-      "beklenen": false
+      "beklenen": false,
+      "bilinmiyor": 0
      },
      {
       "urun": "ifs_ens",
       "isaret": "soguma",
       "var": 0,
       "n": 10,
-      "beklenen": false
+      "beklenen": false,
+      "bilinmiyor": 0
      },
      {
       "urun": "ifs_ens",
       "isaret": "bagli",
       "var": 0,
       "n": 10,
-      "beklenen": false
+      "beklenen": false,
+      "bilinmiyor": 0
      }
     ],
     "ters": [
@@ -11295,13 +12080,21 @@
       "isaret": "soguma",
       "var": 2,
       "n": 3,
-      "beklenen": false
+      "beklenen": false,
+      "bilinmiyor": 0
      }
     ],
+    "kararsiz": [],
     "belirsizlik": "yağış yalnız merkezden sayılır; öteki üç noktada ya da 1 mm'nin altında yağış olabilir",
     "sonraki_olcum": {
      "olcum": "yagis",
      "ad": "merkezde yağış eşiğini geçen üye",
+     "bilinmiyor": {
+      "gefs16": 0,
+      "ifs_ens": 0,
+      "aifs": 6,
+      "gem": 0
+     },
      "simdi": {
       "gefs16": [
        28,
@@ -11497,7 +12290,7 @@
    "GEFS'te gelişim (26.12 00.00 UTC koşusunda; yukarıdaki sayılar 27.12 06.00 koşusundan): 5/31 üyede Balkan ya da Kırım geçişinden 6–48 saat sonra İstanbul −8 °C'ye iniyor; bunların 4 tanesinde soğumanın olduğu gün kar göstergesi de var. Geçiş olup bağlanmayan 3. Kar gösteren 9 üyenin 3 tanesinde bu iki kapıdan geçiş yok.",
    "ECMWF IFS'te gelişim: 2/50 üyede Balkan ya da Kırım geçişinden 6–48 saat sonra İstanbul −8 °C'ye iniyor; bunların 2 tanesinde soğumanın olduğu gün kar göstergesi de var. Geçiş olup bağlanmayan 2, bağlantısı bilinmeyen 7. Kar gösteren 6 üyenin 2 tanesinde bu iki kapıdan geçiş yok.",
    "En önemli belirsizlik: eksik veri; ECMWF AIFS'te 44 üyenin kar sonucu bilinmiyor.",
-   "Sonraki raporda bakılacak: birikim eşiğini geçen üye (şimdi GEFS 2/31, ECMWF IFS 1/50, ECMWF AIFS 0/51, GEM 1/21)."
+   "Sonraki raporda bakılacak: birikim eşiğini geçen üye (şimdi GEFS 2/31, ECMWF IFS 1/50, ECMWF AIFS tüm üyeler belirsiz (51), GEM 1/21)."
   ]
  },
  "satir": {

@@ -114,22 +114,23 @@ Grup sırası: kar ve birikim / kar, birikim eşiğinin altında / kar, birikim 
    ECMWF IFS, üye numarasıyla eşleşen 50/50 [K48], 25.12 12.00 UTC koşusu: geçiş var, sonraki 48 saatin verisi eksik; bağlantı bilinmiyor 4; geçiş var, 48 saat içinde İstanbul'da −8 °C yok 1; iki kapıda da geçiş yok 45.
 
 SENARYOLAR · 6–8 Ocak
-İşaretin yanındaki sayı, o gruptaki üyelerin kaçında bulunduğudur; yarıdan çoksa destekleyen, değilse ters düşen tarafta yazılır. Bağ bir zaman sırasıdır, hava kütlesinin rotası izlenmedi.
+İşaretin yanındaki sayı, o gruptaki üyelerin kaçında bulunduğudur; bir yönde çoğunluk yoksa işaret belirsiz kalır. Bağ bir zaman sırasıdır, hava kütlesinin rotası izlenmedi.
 1. Kar ve model birikimi eşikleri karşılandı: GEFS 0/31, ECMWF IFS 1/50.
    Gelişim: ECMWF IFS 1 üyenin 0 tanesinde geçişe bağlanan soğuma, 0 tanesinde bağlanmayan geçiş, 1 tanesinde bilinmeyen bağlantı, 0 tanesinde geçiş yok.
    Destekleyen: merkezde yağış ≥ 1 mm ECMWF IFS 1/1; kar koşullarında yağış ≥ 1 mm ECMWF IFS 1/1.
-   Ters düşen: İstanbul'da −8 °C ECMWF IFS 0/1; geçişe bağlanan soğuma ECMWF IFS 0/1.
+   Ters düşen: İstanbul'da −8 °C ECMWF IFS 0/1.
+   Yön belirsiz: geçişe bağlanan soğuma ECMWF IFS 0/1 (1 belirsiz).
    Belirsizlik: birikim yalnız model hesabıdır; zemin sıcaklığı ve yerdeki kar ölçülmüyor.
    Yorumu değiştirecek ölçüm: birikim eşiğini geçen üye; şimdi GEFS 0/31, ECMWF IFS 1/50.
 2. Kar eşiği görüldü, tam veride birikim eşiği görülmedi: GEFS 2/31, ECMWF IFS 5/50.
    Gelişim: ECMWF IFS 5 üyenin 0 tanesinde geçişe bağlanan soğuma, 0 tanesinde bağlanmayan geçiş, 1 tanesinde bilinmeyen bağlantı, 4 tanesinde geçiş yok. GEFS geçişi başka koşudan okunduğu için bu üyelere yazılmadı.
    Destekleyen: merkezde yağış ≥ 1 mm GEFS 2/2, ECMWF IFS 5/5.
-   Ters düşen: kar koşullarında yağış ≥ 1 mm GEFS 0/2, ECMWF IFS 0/5; İstanbul'da −8 °C GEFS 0/2, ECMWF IFS 0/5; geçişe bağlanan soğuma ECMWF IFS 0/5.
+   Ters düşen: kar koşullarında yağış ≥ 1 mm GEFS 0/2, ECMWF IFS 0/5; İstanbul'da −8 °C GEFS 0/2, ECMWF IFS 0/5; geçişe bağlanan soğuma ECMWF IFS 0/5 (1 belirsiz).
    Belirsizlik: birikim hesabı 2 m sıcaklığında 0,5 °C'yi arar; üyelerin bu sınıra ne kadar yakın olduğu bu kayıtta yok.
    Yorumu değiştirecek ölçüm: birikim eşiğini geçen üye; şimdi GEFS 0/31, ECMWF IFS 1/50.
 3. Kar eşiği görülmedi, merkezde yağış eşiği görüldü: GEFS 23/31, ECMWF IFS 42/50.
    Gelişim: ECMWF IFS 42 üyenin 0 tanesinde geçişe bağlanan soğuma, 1 tanesinde bağlanmayan geçiş, 2 tanesinde bilinmeyen bağlantı, 39 tanesinde geçiş yok. GEFS geçişi başka koşudan okunduğu için bu üyelere yazılmadı.
-   Destekleyen: kar koşullarında yağış ≥ 1 mm görülmeyen GEFS 23/23, ECMWF IFS 42/42; İstanbul'da −8 °C görülmeyen GEFS 23/23, ECMWF IFS 42/42; geçişe bağlanan soğuma görülmeyen ECMWF IFS 42/42.
+   Destekleyen: kar koşullarında yağış ≥ 1 mm görülmeyen GEFS 23/23, ECMWF IFS 42/42; İstanbul'da −8 °C görülmeyen GEFS 23/23, ECMWF IFS 42/42; geçişe bağlanan soğuma görülmeyen ECMWF IFS 40/42 (2 belirsiz).
    Ters düşen: yok.
    Belirsizlik: kar hesabı yağış saatinde 850 hPa ≤ −3 °C ve ıslak termometre ≤ 1 °C arar; üyelerin bu sınırlara ne kadar yakın olduğu bu kayıtta yok, yağış türü buradan söylenemez.
    Yorumu değiştirecek ölçüm: yağışı kar koşullarında gösteren üye; şimdi GEFS 0/31, ECMWF IFS 1/50.

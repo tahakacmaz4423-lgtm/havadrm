@@ -129,6 +129,27 @@ def _gecis_durumu(K: dict, GN: list[str], a: str, b: str) -> tuple[dict[str, fro
     return D | {"gecis_olculemedi": evren - gecen - olculen}, ici, kapida
 
 
+def _yollar(kapi, ici, M, ortak):
+    """Aynı üyede geçişten sonra soğuma görülen günleri yerel sonuçlarla çaprazla.
+    İki kapı aynı dönemde farklı günlerde de görülebilir. Yörünge veya nedensellik çıkarılmaz."""
+    b, k = kapi["balkan"], kapi["kirim"]
+    gruplar = {"balkan": b-k, "kirim": k-b, "iki_kapi": b&k}
+    out = {}
+    for ad, uyeler in gruplar.items():
+        hedef = {d: (r["nw"] | r["ne"]) & uyeler & ortak for d, r in ici.items()}
+        kar, bir, eksik = set(), set(), set()
+        for d, no in hedef.items():
+            kar.update(no & M["gun"][d]["kar"])
+            bir.update(no & M["gun"][d]["birikme"])
+            eksik.update(no - M["gun"][d]["tam_hedef"])
+        out[ad] = {"n": len(uyeler), "ayni_gun_kar": len(kar),
+                   "ayni_gun_birikim": len(bir), "kar_belirsiz": len(eksik - kar),
+                   "kar_esigi_alti": len(uyeler - kar - eksik),
+                   "birikim_belirsiz": len(eksik - bir),
+                   "hedef_gunleri": {d: len(v) for d,v in sorted(hedef.items()) if v}}
+    return out
+
+
 def bag(G: dict, kod: str, a: str, b: str) -> dict:
     """Aynı üyenin geçişi, 6–48 saat sonraki soğuması ve yerel sonucu.
 
@@ -157,6 +178,8 @@ def bag(G: dict, kod: str, a: str, b: str) -> dict:
     Y = _gruplar(M)
     if isinstance(Y, str):
         return {"neden": f"birlikte ölçülemedi: {Y}", "eslesen": 0}
+    for d, r in I.items():
+        M["gun"][d]["tam_hedef"] = a35._cevir(r)[1](r["gecerli"]) if r["saat"] >= 24 else frozenset()
     D, ici, kapida = _gecis_durumu(K, ON + GN, a, b)
     ortak = M["evren"] & frozenset().union(*D.values())
     if not ortak:
@@ -174,6 +197,7 @@ def bag(G: dict, kod: str, a: str, b: str) -> dict:
     return {"neden": "", "kosu": kosu, "ayri_kosu": IL[0][1] != kosu, "eslesen": len(ortak), "yerel_n": len(M["evren"]), "gecis_n": next(iter(K.values()))["n"],
             "oncu_gun": {d: len(kapida[d] & ortak) if d in kapida else None for d in ON},
             "gecis": {k: len(v) for k, v in D.items()}, "kapi": {"yalniz_balkan": len(kapi["balkan"] - kapi["kirim"]), "yalniz_kirim": len(kapi["kirim"] - kapi["balkan"]), "ikisi": len(kapi["balkan"] & kapi["kirim"])},
+            "gecis_yollari": _yollar(kapi, ici, M, ortak),
             "capraz": {k: {g: len(v & Y[g]) for g in GRUP} for k, v in D.items()},
             "bagli_kar": {"ayni_gun": len(ayni), "sonraki_gun": len(sonra), "onceki_gun": len(kar & D["bagli"] - ayni - sonra), "yok_ya_da_belirsiz": len(D["bagli"] - kar)},
             "bagli_ayni_saatte_yagis": len(saatli), "kar": len(kar), "kar_gecissiz": len(kar & D["gecis_yok"]),
@@ -204,16 +228,26 @@ def incele(G: dict, K, a: str, b: str) -> dict:
             "hafta": [{"start": w["start"], "end": w["end"], "ortak_gun": n, "t_anom": w.get("t_anom")} for w in G.get("ec46") or [] if K.kullanilir("ec46") and (n := a35.ortak(w["start"], w["end"], a, b))] if not var else []}
 
 
+def _bilinmeyen(G, kod, a, b):
+    GN = a35.gunler(a, b)
+    M = a35.uye_gunleri(a35._seri(G, kod, "ist", GN)[0], GN)
+    Y = _gruplar(M)
+    eksik = M["evren"] - M["tam"]
+    T = _isaret_kumeleri(M) | {"birikme": Y["kar_ve_birikim"]}
+    return {g: {k: len((eksik - v) & Y[g]) for k,v in T.items()} for g in GRUP}
+
+
 def senaryolar(G: dict, D: dict) -> list[dict]:
     """Ana dönemin dört yerel senaryosu; her biri kendi üyelerinden: gelişim, aynı yöndeki ve ters işaretler, belirsizlik, sonraki raporda bakılacak sayı.
 
-    Bir işaret, o modelin gruptaki üyelerinin yarısından çoğunda beklenen yöndeyse "destekleyen", değilse "ters düşen" tarafta yazılır; sayı hep verilir."""
+    Her iki yönde de mutlak çoğunluk aranır; sayı hep verilir."""
     a, b, M = D["start"], D["end"], {k: r for k, r in D["modeller"].items() if "eksik" not in r}
     IS = {k: isaretler(G, k, a, b) for k in M}
+    E = {k: _bilinmeyen(G, k, a, b) for k in M}
     out = []
     for g in SENARYO:
         U = {k: r[g] for k, r in M.items()}
-        lehte, aleyhte, gelis = [], [], {}
+        lehte, aleyhte, gelis, kararsiz = [], [], {}, []
         for k, n in U.items():
             if not n:
                 continue
@@ -224,11 +258,15 @@ def senaryolar(G: dict, D: dict) -> list[dict]:
             X = IS[k][g] | ({"bagli": gelis[k]["bagli"]} if ayni_kosu else {})
             for q, yon in YONU[g].items():
                 if q in X:
-                    v = X[q] if yon else n - X[q]
-                    (lehte if 2 * v > n else aleyhte).append({"urun": k, "isaret": q, "var": X[q], "n": n, "beklenen": yon})
+                    eksik = (gelis[k]["baglanti_bilinmiyor"] + gelis[k]["gecis_olculemedi"]
+                             if q == "bagli" else E[k][g][q])
+                    v = X[q] if yon else n - eksik - X[q]
+                    taraf = lehte if 2*v > n else aleyhte if 2*(n-eksik-v) > n else kararsiz
+                    taraf.append({"urun": k, "isaret": q, "var": X[q], "n": n, "beklenen": yon, "bilinmiyor": eksik})
         q = OLCUM[g]
-        out.append({"k": g, "ad": GRUP[g][1], "uye": U, "gelisim": gelis, "destekleyen": lehte, "ters": aleyhte, "belirsizlik": BELIRSIZ[g],
-                    "sonraki_olcum": {"olcum": q, "ad": OLCUM_AD[q], "simdi": {k: [sum(IS[k][x][q] for x in GRUP), M[k]["n"]] for k in M if q in IS[k][g]}}})
+        out.append({"k": g, "ad": GRUP[g][1], "uye": U, "gelisim": gelis, "destekleyen": lehte, "ters": aleyhte, "kararsiz": kararsiz, "belirsizlik": BELIRSIZ[g],
+                    "sonraki_olcum": {"olcum": q, "ad": OLCUM_AD[q], "bilinmiyor": {k: sum(E[k][x][q] for x in GRUP) for k in M if q in IS[k][g]},
+                                          "simdi": {k: [sum(IS[k][x][q] for x in GRUP), M[k]["n"]] for k in M if q in IS[k][g]}}})
     return out
 
 
@@ -346,7 +384,7 @@ def ozet(A: dict) -> list[str]:
     out.append("En önemli belirsizlik: " + _belirsiz(A, X))
     s = next((s for s in A["senaryolar"] if s["k"] == ("kar_ve_birikim" if t and t["kar"] else "iki_esik_de_alti")), None)
     if s and s["sonraki_olcum"]["simdi"]:
-        out.append(f"Sonraki raporda bakılacak: {s['sonraki_olcum']['ad']} (şimdi {_oran(s['sonraki_olcum']['simdi'])}).")
+        out.append(f"Sonraki raporda bakılacak: {s['sonraki_olcum']['ad']} (şimdi {_olcum(s)}).")
     return out
 
 
@@ -361,7 +399,25 @@ def _nokta_sozu(f: dict) -> str:
     return f" {('GEFS', 'ECMWF IFS')[i]}'te en çok {YER[q]} noktasında ({N[q][0]}/{N[q][1]})" + (f"; merkezde {m[0]}/{m[1]}." if q != POINTS[0].key else ".")
 
 
-_oran = lambda S: ", ".join(f"{kisa(k)} {x}/{n}" for k, (x, n) in S.items())
+def _oran(S, eksik=None):
+    def say(k,x,n):
+        e = (eksik or {}).get(k, 0)
+        if e == n:
+            return f"{kisa(k)} tüm üyeler belirsiz ({n})"
+        return f"{kisa(k)} {x}/{n-e}" + (f" bilinen, {e} belirsiz" if e else "")
+    return ", ".join(say(k,x,n) for k,(x,n) in S.items()) or "ölçülemedi"
+
+
+def _olcum(s):
+    r = s["sonraki_olcum"]
+    return _oran(r["simdi"], r.get("bilinmiyor"))
+
+
+def _grup_eksik(k, r):
+    e = r["kar_belirsiz"]
+    if k in KARLI:
+        e += r["kar_birikim_belirsiz"]
+    return e
 
 
 def _gelisim_sozu(X: dict) -> list[str]:
@@ -400,7 +456,7 @@ def _isaret_sozu(L: list[dict]) -> str:
     G: dict[str, list] = {}
     for x in L:
         G.setdefault(x["isaret"], []).append(x)
-    return "; ".join(f"{ISARET[q]} " + ("" if X[0]["beklenen"] else "görülmeyen ") + ", ".join(f"{kisa(x['urun'])} {x['var'] if x['beklenen'] else x['n'] - x['var']}/{x['n']}" for x in X) for q, X in G.items()) or "yok"
+    return "; ".join(f"{ISARET[q]} " + ("" if X[0]["beklenen"] else "görülmeyen ") + ", ".join(f"{kisa(x['urun'])} {x['var'] if x['beklenen'] else x['n'] - x.get('bilinmiyor',0) - x['var']}/{x['n']}" + (f" ({x['bilinmiyor']} belirsiz)" if x.get("bilinmiyor") else "") for x in X) for q, X in G.items()) or "yok"
 
 
 def _satir(r: dict) -> str:
@@ -425,13 +481,18 @@ def teknik(A: dict) -> list[str]:
                      "; ".join(f"{GECIS[q]} {n}" for q, n in r["gecis"].items() if n) + ".")
             y = r["bagli_kar"]
             if r["gecis"]["bagli"]:
-                L.append(f"   Bağlanan {r['gecis']['bagli']} üye: kar soğumayla aynı gün {y['ayni_gun']}, yalnız sonraki gün {y['sonraki_gun']}, yalnız önceki gün {y['onceki_gun']}, kar yok ya da belirsiz {y['yok_ya_da_belirsiz']}. " +
-                         f"Aynı gün aynı saat demek değildir; −8 °C'nin görüldüğü saatte yağış {r['bagli_ayni_saatte_yagis']} üyede ≥ 1 mm. Kapı: yalnız Balkan {r['kapi']['yalniz_balkan']}, yalnız Kırım {r['kapi']['yalniz_kirim']}, ikisi {r['kapi']['ikisi']}.")
+                L.append(f"   Bağlanan {r['gecis']['bagli']} üye: kar soğumayla aynı gün {y['ayni_gun']}, aynı gün olmayıp daha sonraki bir gün {y['sonraki_gun']}, yalnız daha önceki günlerde {y['onceki_gun']}, kar yok ya da belirsiz {y['yok_ya_da_belirsiz']}. " +
+                         f"Aynı gün aynı saat demek değildir; O gün 850 hPa sıcaklığının −8 °C veya altında olduğu saatlerde toplam yağış {r['bagli_ayni_saatte_yagis']} üyede ≥ 1 mm. Kapı: yalnız Balkan {r['kapi']['yalniz_balkan']}, yalnız Kırım {r['kapi']['yalniz_kirim']}, ikisi {r['kapi']['ikisi']}.")
+                for ad, y in r.get("gecis_yollari", {}).items():
+                    if not y["n"]:
+                        continue
+                    isim = {"balkan":"Balkan", "kirim":"Kırım", "iki_kapi":"Her iki kapı"}[ad]
+                    L.append(f"     {isim} bağlantısı olan {y['n']} üye içinde soğuma gününde kar eşiğine ulaşan {y['ayni_gun_kar']}, altında kalan {y['kar_esigi_alti']}, belirsiz {y['kar_belirsiz']}.")
     if A["ana"]:
         X = A["ana"][0]
-        L += ["", f"SENARYOLAR · {X['ad']}", "İşaretin yanındaki sayı, o gruptaki üyelerin kaçında bulunduğudur; yarıdan çoksa destekleyen, değilse ters düşen tarafta yazılır. Bağ bir zaman sırasıdır, hava kütlesinin rotası izlenmedi."]
+        L += ["", f"SENARYOLAR · {X['ad']}", "İşaretin yanındaki sayı, o gruptaki üyelerin kaçında bulunduğudur; bir yönde çoğunluk yoksa işaret belirsiz kalır. Bağ bir zaman sırasıdır, hava kütlesinin rotası izlenmedi."]
         for i, s in enumerate(A["senaryolar"], 1):
-            L.append(f"{i}. {s['ad']}: " + _oran({k: (n, X["modeller"][k]["n"]) for k, n in s["uye"].items()}) + ".")
+            L.append(f"{i}. {s['ad']}: " + _oran({k: (n, X["modeller"][k]["n"]) for k, n in s["uye"].items()}, {k: _grup_eksik(s["k"], X["modeller"][k]) for k in s["uye"]}) + ".")
             if not any(s["uye"].values()):
                 continue
             ge = "; ".join(f"{kisa(k)} {sum(x.values())} üyenin {x['bagli']} tanesinde geçişe bağlanan soğuma, {x['baglanmadi'] + x['donem_disina']} tanesinde bağlanmayan geçiş" + (f", {x['baglanti_bilinmiyor']} tanesinde bilinmeyen bağlantı" if x["baglanti_bilinmiyor"] else "") +
@@ -440,8 +501,10 @@ def teknik(A: dict) -> list[str]:
             L.append("   Gelişim: " + (ge + "." if ge else "geçiş bu üyelerle eşleştirilemedi.") + (f" {', '.join(ayri)} geçişi başka koşudan okunduğu için bu üyelere yazılmadı." if ayri else ""))
             L.append(f"   Destekleyen: {_isaret_sozu(s['destekleyen'])}.")
             L.append(f"   Ters düşen: {_isaret_sozu(s['ters'])}.")
+            if s.get("kararsiz"):
+                L.append("   Yön belirsiz: " + _isaret_sozu(s["kararsiz"]) + ".")
             L.append(f"   Belirsizlik: {s['belirsizlik']}.")
-            L.append(f"   Yorumu değiştirecek ölçüm: {s['sonraki_olcum']['ad']}; şimdi {_oran(s['sonraki_olcum']['simdi'])}.")
+            L.append(f"   Yorumu değiştirecek ölçüm: {s['sonraki_olcum']['ad']}; şimdi {_olcum(s)}.")
         h = {k: r["kar_gecissiz"] for k, r in X["bag"].items() if not r["neden"] and r["kar_gecissiz"]}
         if h:
             L.append("Hipotez, kanıtlanmadı: " + ", ".join(f"{de(k)} {n}" for k, n in h.items()) + " karlı üyede iki kapıdan da geçiş ölçülmedi. Soğuk başka yoldan ya da dönemden daha önce gelmiş olabilir; bu kayıt bunu ayırt etmiyor.")
