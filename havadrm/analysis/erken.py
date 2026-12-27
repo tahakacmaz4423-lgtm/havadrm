@@ -1,6 +1,10 @@
 """Aynı hedef haftanın bölgesel örüntülerini izler. Endeksler kar yüzdesine eklenmez."""
 from datetime import date, timedelta
 from math import isfinite
+from ..sources.marine import ek
+from ..sources.teleconnections import OLCUM_GUN
+from . import uyari
+from .aile import ESIK, YAS
 from .yorum import label, num
 from .mjo_uyari import gun, KIS
 
@@ -26,6 +30,19 @@ def index_week(s, start, today):
             "mixed":sum(r["lo"]<0<r["hi"] for r in spread),"count":len(spread)}
 
 
+def tahmin_notu(s):
+    """AO/NAO tahmininin başlangıcı; güncel değilse kullanılmadığı."""
+    init, hal = s.get("init"), s.get("tahmin")
+    gun = label(date.fromisoformat(init)) if init else ""
+    if hal=="güncel" and gun:
+        return f" GEFS tahmini {gun} başlangıçlı."
+    if hal=="eski" and gun:
+        return f" GEFS tahmini eski ({gun} başlangıçlı), kullanmadım."
+    if hal=="başlangıcı bilinmiyor":
+        return " Tahminin başlangıcı bilinmiyor, kullanmadım."
+    return " Tahmin alınamadı." if hal=="yok" else ""
+
+
 def describe_index(name,x):
     d = x["delta"]
     trend = "yükseliyor" if d>=.5 else "geriliyor" if d<=-.5 else "az değişiyor"
@@ -47,23 +64,62 @@ def regional(report, start, ob):
         if v:
             lines.append(f"{name} için en yüksek günlük üye payı {label(date.fromisoformat(v[1]))} günü {pct(v[0])}." if v[0] > 0
                          else f"{name}: model verisi olan günlerde hiçbir üyede yok.")
-    pool = [(d,r["passage"]) for d,r in ob.items() if start<=d<=end and r.get("passage")]
-    if pool and days and len(days)==7 and days[-1]["lead"]<=13:
-        def avg(m,k):
-            return sum(t[k] for t in m.values())/len(m)
-        d,m=max(pool,key=lambda x:(avg(x[1],"both"),avg(x[1],"gate")))
-        if avg(m,"gate")<=0:
-            lines.append(f"Balkanlar ve Kırım geçitlerinde soğuk ve uygun rüzgâr {len(pool)} günde hiçbir üyede birlikte görünmüyor.")
+    # Geçiş sayıları günlük kayıttakilerin aynısıdır (tasinim.py); burada yalnız haftanın en yüksek günleri seçilir.
+    week = [(r["p_gate"],d,r) for d,r in ob.items() if start<=d<=end]
+    if week and days and len(days)==7 and days[-1]["lead"]<=13:
+        p,d,r = max(week,key=lambda x:(x[0],-x[1].toordinal()))
+        if p<=0:
+            lines.append(f"Balkanlar ve Kırım geçitlerinde soğuk ve uygun rüzgâr {len(week)} günde hiçbir üyede aynı saatte görünmüyor.")
         else:
-            lines.append(f"{len(pool)} gün içinde geçiş sinyalinin en yüksek olduğu gün {label(d)}. "
-                         f"{len(m)} modelde geçit koşullarını gösteren ortalama üye payı {pct(avg(m,'gate'))}. "
-                         f"Hem geçidi hem sonraki 6–48 saatte İstanbul’da 850 hPa düzeyinde −8 °C veya altını gösterenler {pct(avg(m,'both'))} "
-                         f"(Balkanlar {pct(avg(m,'nw'))}, Kırım {pct(avg(m,'ne'))}). Aynı üye iki yolda da görülebilir.")
+            lines.append(f"Soğuk geçişi için en güçlü gün {label(d)}: üyelerin {pct(p)} kadarında geçitte aynı saatte hem yeterli soğuk hem kuzeyli rüzgâr var "
+                         f"(Balkanlar {pct(r['p_nw'])}, Kırım {pct(r['p_ne'])}). Aynı üye iki yolda da görülebilir.")
+            reach = [(x["p_reach_ist"],e,x) for _,e,x in week if x["p_reach_ist"] is not None]
+            if reach:
+                p,d,r = max(reach,key=lambda x:(x[0],-x[1].toordinal()))
+                lines.append(f"Geçişten 6–48 saat sonra İstanbul’da 850 hPa düzeyinde −8 °C veya altını gösterenler en çok {pct(p)}"
+                             + (f" ({label(d)} geçişi; Balkanlar {pct(r['p_reach_ist_nw'])}, Kırım {pct(r['p_reach_ist_ne'])})." if p>0 else "."))
+            if len(reach)<len(week):
+                lines.append(f"{len(week)-len(reach)} günün sonraki 48 saati tahminin sonunu aşıyor ya da eksik; o günlerde ulaşmayı ölçmedim.")
     ssw=report.get("ssw") or {}
     for r in ssw.get("ihtimal",[]) or []:
         if r["start"]<=str(end) and r["end"]>=str(start) and ok(r.get("p")):
             lines.append(f"Stratosferde rüzgârın tersine dönme olasılığı {r['ad']} döneminin tamamında {pct(r['p'])}. Bu oran İstanbul’daki karı ölçmez.")
     return lines
+
+
+def duzey(h, kosu, today, lead, k):
+    """Haftanın durum adı ve önceliği. k: `uyari.karar`; hafta bir sisteme girmiyorsa None."""
+    if not kosu:
+        return "Koşu tarihi yok",0
+    if not 0<=(today-date.fromisoformat(kosu)).days<=YAS:
+        return "Koşu güncel değil",0
+    if lead>21 or h.get("lead",lead)>21:
+        return "Yalnız izleme"+(f" · {k['hal']}" if k and h.get("karar") else ""),0
+    if not k or (h.get("puan",ESIK)<ESIK and not h.get("karar")) or h.get("duzey") not in ("hareketli","kıpırdanma") and not h.get("karar"):
+        return "İzleme eşiğinin altında",0
+    if (k.get("eslesme") or {}).get("durum")=="belirsiz":           # son koşuda ayrı eşleşmesi yok: durumu yazılır, öne çıkarılmaz
+        return f"{k['hal']} · eşleşme belirsiz",min(uyari.ONEM[k["hal"]],uyari.ONEM[uyari.IZLEME])
+    return k["hal"],uyari.ONEM[k["hal"]]
+
+
+def duzeyle(e, H, kosu, today):
+    """Haftaların durumunu sistem kaydının kararıyla yazar; öne çıkan hafta ona göre seçilir. H: `karar` alanı eklenmiş hareket haftaları."""
+    if not e or not e.get("weeks"):
+        return
+    runs = {w["start"]:w for w in H}
+    for r in e["weeks"]:
+        h = runs.get(r["start"])
+        if h is None:
+            continue
+        r["level"],r["rank"] = duzey(h,kosu,today,r["lead"],h.get("karar"))
+        if (h.get("karar") or {}).get("metin"):
+            r["lines"].insert(0,h["karar"]["metin"])
+    e["focus"] = odak(e["weeks"])
+
+
+def odak(rows):
+    x = max((r for r in rows if r["rank"] and 7<=r["lead"]<=21),key=lambda r:r["rank"],default=None)
+    return x["start"] if x else None
 
 
 def build(report, today, ob=None):
@@ -84,7 +140,8 @@ def build(report, today, ob=None):
         r = [v for v in series.get("observed",[]) if v["date"]<=str(today) and ok(v.get("v"))]
         if r:
             v = max(r,key=lambda x:x["date"])
-            now.append(f"{k.upper()} · {label(date.fromisoformat(v['date']))} ölçümü {num(v['v'])}.")
+            eski = (today-date.fromisoformat(v["date"])).days>OLCUM_GUN
+            now.append(f"{k.upper()} · {label(date.fromisoformat(v['date']))} ölçümü {num(v['v'])}."+(" Ölçüm eski." if eski else "")+tahmin_notu(series))
         elif not series.get("forecast"):
             now.append(f"{k.upper()} verisi yok.")
     polar = (report.get("lagged") or {}).get("text")
@@ -95,7 +152,7 @@ def build(report, today, ob=None):
         now.append("Alt seviyelere yansıma · "+stages[2]["t"])
     sst=(report.get("sst") or {}).get("sst")
     if ok(sst):
-        now.append(f"Karadeniz yüzey suyu {num(sst)} °C. Deniz etkisi için sıcaklık farkını ve rüzgârı birlikte izliyorum.")
+        now.append(f"Karadeniz yüzey suyu {num(sst)} °C{ek(report.get('sst'))}. Deniz etkisi için sıcaklık farkını ve rüzgârı birlikte izliyorum.")
     model = report.get("hareket") or {}
     runs = {w["start"]:w for w in model.get("haftalar",[])}
     rows = []
@@ -142,9 +199,9 @@ def build(report, today, ob=None):
             named = lambda L: ", ".join(i["ad"] for i in L)
             desc = ["GEFS · "+(named(signs) if signs else "Belirgin bölgesel işaret yok")+"."]
             if repeat:
-                desc.append("Önceki çalıştırmada da vardı — "+named(repeat)+".")
+                desc.append("GEFS’in önceki çalıştırmasında da vardı — "+named(repeat)+". Bu süreklilik gösterir, ikinci bir model değildir.")
             if agree:
-                desc.append("EC46 da destekliyor — "+named(agree)+".")
+                desc.append("EC46’da da aynı yönde — "+named(agree)+".")
             if oppose:
                 desc.append("EC46 karşı yönde — "+named(oppose)+".")
             if signs and all(i.get("ec") is None for i in signs):
@@ -157,30 +214,13 @@ def build(report, today, ob=None):
                 desc.append("Balkan soğuğu ile kuzeyli akış birlikte öne çıkmıyor. Soğuğun İstanbul’a ulaşacağı henüz belirsiz.")
             if "oluk" in keys and mj and mj[0]=="−":
                 desc.append("MJO geçmişi ile GEFS’in oluk sinyali uyuşmuyor.")
-            level = "İzleme eşiğinin altında"
-            if lead>21 or h.get("lead",lead)>21:
-                level = "Yalnız izleme"
-            elif h.get("duzey") in ("hareketli","kıpırdanma"):
-                if oppose or h.get("avrupa")=="karşı":
-                    level,rank = "Modeller ayrışıyor",1
-                elif agree:
-                    level,rank = "Tekrarlanan işarete EC46 desteği",3
-                elif repeat:
-                    level,rank = "Tekrarlanan işaret",2
-                else:
-                    level,rank = "Yeni işaret, tekrar bekleniyor",1
+            level,rank = duzey(h,model.get("kosu"),today,lead,uyari.karar(uyari.hafta_olayi(h,model,today),today))
             if model.get("kosu"):
-                age = (today-date.fromisoformat(model["kosu"])).days
                 desc.insert(0,"GEFS başlangıcı "+label(date.fromisoformat(model["kosu"]))+".")
-                if age>2 or age<0:
-                    level,rank = "Koşu güncel değil",0
-            else:
-                level,rank = "Koşu tarihi yok",0
             lines = desc+lines
         if lead>=7 and not h:
             lines.insert(0,"Bu dönem için GEFS hareket raporu yok.")
         lines.extend(regional(report,start,ob or {}))
         rows.append(dict(start=w["start"],end=w["end"],lead=lead,level=level,rank=rank,
                          repeated=[i["k"] for i in repeat],indices=idx,lines=lines))
-    focus = max((r for r in rows if r["rank"] and 7<=r["lead"]<=21),key=lambda r:r["rank"],default=None)
-    return {"now":now, "weeks":rows, "focus":focus["start"] if focus else None}
+    return {"now":now, "weeks":rows, "focus":odak(rows)}

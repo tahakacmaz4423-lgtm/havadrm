@@ -10,7 +10,7 @@ import math
 from datetime import date, timedelta
 
 from . import systems
-from .commentary import GUN_VADESI, _aralik, _g, _tarih, _t, pct
+from .commentary import GUN_VADESI, _aralik, _g, _tarih, _t, en_cok, pct, ulasma
 
 MIN_GAP = 6  # ikinci aday, birinciden en az bu kadar gün uzakta
 
@@ -79,9 +79,9 @@ def _describe(lo: int, hi: int, peak: int, days: list[dict], comp: list[dict], w
             yok.append(f"Yağış olasılığı düşük: {pct(wet)}.")
         if sea >= 0.2:
             var.append(f"Karadeniz etkili kar koşulu olasılığı {pct(sea)}.")
-    gate, reach = top("outbreak", "p_gate"), top("outbreak", "p_reach_ist")
+    gate, reach = top("outbreak", "p_gate"), en_cok(ds, "p_reach_ist")
     if gate >= 0.2:
-        var.append(f"Kuzeyden soğuk hava girişi olasılığı {pct(gate)}, Türkiye'ye ulaşması {pct(reach)}.")
+        var.append(f"Kuzeyden soğuk hava girişi olasılığı {pct(gate)}, {ulasma(reach)}.")
     elif any(d.get("outbreak") for d in ds):
         yok.append(f"Kuzeyden soğuk hava girişi olasılığı düşük: {pct(gate)}.")
     blk = max((_g(d.get("block"), "p_block") for d in days[max(0, lo - 10):max(0, lo - 1)]), default=0.0)
@@ -213,7 +213,8 @@ def _pattern(ix: list[int], days: list[dict]) -> list[dict]:
     v = [d["outbreak"]["p_gate"] for d in ds if d.get("outbreak")]
     if v:
         p = max(v)
-        out.append({"ad": "Kuzeyden soğuk girişi", "p": p, "n": None, "d": "+" if p >= 0.25 else "·", "t": "haftanın en güçlü gününde"})
+        out.append({"ad": "Kuzeyden soğuk girişi", "p": p, "n": None, "d": "+" if p >= 0.25 else "·",
+                    "t": "haftanın en güçlü gününde" + (f"; {ulasma(en_cok(ds, 'p_reach_ist'))}" if p > 0 else "")})
     v = [_g(d.get("block"), "p_block") for d in days[max(0, ix[0] - 10):ix[0]] if d.get("block")]
     if v:
         p = max(v)

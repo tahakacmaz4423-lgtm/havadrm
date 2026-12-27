@@ -1,47 +1,53 @@
 """Soğuğun yolu: model üyeleri önümüzdeki 14 günde soğuğun nereden gelip nereye gittiğine göre kümelenir.
 
 Topluluk ortalaması yolları birbirine karıştırır: üyelerin üçte biri Kırım'dan, üçte biri Balkanlar'dan gelse ortalama "belirsiz" der.
-Her üye tek bir gruba girer. İstanbul'a kar soğuğu inen üyelerde yol, inişin olduğu ilk günden önceki 2 gün içinde açılan kapıdır;
-inmeyenlerde kapının hiç açılıp açılmadığıdır. Yalnız soğuk sayılır; yağış ayrı konudur (Takvim ve Diyagram).
+Her üye tek bir gruba girer. İstanbul'a kar soğuğu inen üyelerde yol, ilk inişten 6–48 saat önce açılan kapıdır; inmeyenlerde kapının hiç
+açılıp açılmadığıdır. Kapı geçişi `tasinim.py` ile aynıdır: soğuk, yön ve hız aynı üyede, aynı noktada, aynı saatte. Yalnız soğuk sayılır; yağış ayrı konudur (Takvim ve Diyagram).
 """
 from __future__ import annotations
 
 from collections import Counter
-from datetime import date, timedelta
+from datetime import date
 
 import numpy as np
 
-from . import outbreak as ob
-from .thermo import in_sector
+from . import outbreak as ob, tasinim
 from ..config import TZ, today_local
 from ..sources import ensemble
 
 GUN = 14
 AD = {"kirim": "Kırım üzerinden İstanbul'a", "balkan": "Balkanlar üzerinden İstanbul'a", "diger": "Başka yoldan İstanbul'a",
+      "belirsiz": "İstanbul'a iniyor, yolu ölçülemiyor",
       "kacti": "Soğuk yola çıkıyor, İstanbul'a inmiyor", "yok": "Kapılar kapalı kalıyor"}
+INEN = ("kirim", "balkan", "diger", "belirsiz")
 YER = {"doğu": "çoğunda doğuya, Ankara tarafına kayıyor", "batı": "çoğunda Balkanlar'da kalıyor", "kuzey": "çoğunda Karadeniz'in kuzeyinde kalıyor"}
 
 
-def uyeler(days: list[date], m: dict, bugun: date) -> list[tuple[str, str | None, date | None]]:
-    """[(grup, kaçtıysa nereye, İstanbul'a iniş günü)] her üye için bir kayıt. İstanbul'un ya da kapıların verisi günlerin beşte birinden çoğunda
-    eksik üye hiçbir gruba yazılmaz: eksik veri "kapılar kapalı" demek değildir."""
-    I = [i for i, d in enumerate(days) if 0 <= (d - bugun).days <= GUN]
-    ne = (m["kirim"]["tmin"] <= ob.NE_T850) & in_sector(m["kirim"]["wdir"], ob.NE_SECTOR)
-    nw = (m["balkan"]["tmin"] <= ob.NW_T850) & in_sector(m["balkan"]["wdir"], ob.NW_SECTOR)
-    ist, ank = m["istanbul"]["tmin"] <= ob.IST_T850, m["ankara"]["tmin"] <= ob.ANK_T850
-    tam = np.isfinite(np.stack([m[k]["tmin"][I] for k in ("istanbul", "kirim", "balkan")] + [m[k]["wdir"][I] for k in ("kirim", "balkan")]))
+def uyeler(a: dict, bugun: date) -> list[tuple[str, str | None, date | None]]:
+    """[(grup, kaçtıysa nereye, İstanbul'a iniş günü)] her üye için bir kayıt; `a`: tasinim.anlar çıktısı. İstanbul'un ya da kapıların verisi
+    anların beşte birinden çoğunda eksik üye hiçbir gruba yazılmaz: eksik veri "kapılar kapalı" demek değildir.
+    Bir üyenin yolu tek koşudan izlenir: günler ayrı koşulardansa en çok anı veren koşu kullanılır, başlangıcı bilinmeyen koşu kullanılmaz."""
+    I = [i for i, t in enumerate(a["times"]) if 0 <= (t.date() - bugun).days <= GUN]
+    kod = a.get("kosu", np.zeros(len(a["times"]), int))
+    sayi = Counter(int(kod[i]) for i in I if kod[i] >= 0)
+    if not sayi:
+        return []
+    tek = sayi.most_common(1)[0][0]
+    I = [i for i in I if kod[i] == tek]
+    ne, nw, ist, ank = a["ne"], a["nw"], a["ist"], a["ank"]
     out = []
-    for u in range(ist.shape[1]):
-        if not I or tam[..., u].mean(1).min() < .8:
+    for u in range(ist.shape[0]):
+        if not I or min(a["tam"][u, I].mean(), a["tam_ist"][u, I].mean()) < .8:
             continue
-        i = next((i for i in I if ist[i, u]), None)
+        i = next((i for i in I if ist[u, i]), None)
         if i is not None:
-            o = [j for j in I if 0 <= (days[i] - days[j]).days <= ob.REACH_DAYS]      # sıra numarası değil gerçek tarih farkı
-            a, b = (sum(bool(k[j, u]) for j in o) for k in (ne, nw))
-            out.append(("kirim" if a and a >= b else "balkan" if b else "diger", None, days[i]))
-        elif any(ne[j, u] or nw[j, u] for j in I):
-            a, b = (any(k[j, u] for j in I) for k in (ne, nw))
-            out.append(("kacti", "doğu" if any(ank[j, u] for j in I) else "kuzey" if a and not b else "batı", None))
+            o = slice(max(0, i - tasinim.PENCERE), i)
+            ayni = kod[o] == tek
+            x, y = int((ne[u, o] & ayni).sum()), int((nw[u, o] & ayni).sum())
+            bilinir = i >= tasinim.PENCERE and ayni.all() and a["tam"][u, o].all()          # önceki 48 saat koşunun başlangıcını aşıyorsa "başka yol" denemez
+            out.append(("kirim" if x and x >= y else "balkan" if y else "diger" if bilinir else "belirsiz", None, a["times"][i].date()))
+        elif (x := ne[u, I].any()) | (y := nw[u, I].any()):
+            out.append(("kacti", "doğu" if ank[u, I].any() else "kuzey" if x and not y else "batı", None))
         else:
             out.append(("yok", None, None))
     return out
@@ -64,9 +70,9 @@ def ozet(M: dict[str, list]) -> dict:
             k, c = y.most_common(1)[0]
             r["not"] = YER[k] if c > .5 * sum(y.values()) else "doğuya, batıya ve kuzeye dağılıyor"
         G.append(r)
-    in_ = sum(pay[g] for g in ("kirim", "balkan", "diger"))
+    in_ = sum(pay[g] for g in INEN)
     topla = sum(len(v) for v in M.values())
-    inen = sum(x[0] in ("kirim", "balkan", "diger") for v in M.values() for x in v)
+    inen = sum(x[0] in INEN for v in M.values() for x in v)
     yol = max(("kirim", "balkan"), key=pay.get)
     if not inen:
         b = "Hiçbir üyede İstanbul'a kar soğuğu inmiyor"
@@ -82,9 +88,9 @@ def build(modeller: list[tuple[str, str, int]]) -> dict | None:
     M = {}
     for kod, ad, n in modeller:
         try:
-            days, m = ob.member_days(ensemble.load(kod, points=ob.PTS, forecast_days=n, variables=ob.VARS, six_hourly=True, tz=TZ))
+            a = tasinim.anlar(ensemble.load(kod, points=ob.PTS, forecast_days=n, variables=ob.VARS, six_hourly=True, tz=TZ))
         except Exception:  # noqa: BLE001 — alınamayan model zaten "Soğuk hava boşalması" hatasıyla bildirildi
             continue
-        if v := uyeler(days, m, today_local()):
+        if a and (v := uyeler(a, today_local())):
             M[ad] = v
     return ozet(M) if M else None

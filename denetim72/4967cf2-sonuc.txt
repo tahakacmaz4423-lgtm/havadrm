@@ -1,0 +1,18 @@
+Yapay kontroller. Günlük ve senaryo payları ham üye oranlarıdır.
+kuru damga 25 saat 24 geçerli 10 günlük pay 0.0 senaryo payı 0.0
+eksik damga 25 saat 24 geçerli 9 günlük pay 1.0 senaryo payı 0.9
+yalniz_gecersiz damga 25 saat 24 geçerli 9 günlük pay 0.0 senaryo payı 0.1
+son_saat damga 25 saat 24 geçerli 10 günlük pay 0.1 senaryo payı 0.1
+son_saat damga 24 saat 23 geçerli 10 günlük pay 0.0 senaryo payı 0.0
+6 → 8, kacan 0 ['Bağımsız modellerle destekleniyor', 'Güçleniyor', 'İzlemede', 'İlk işaret'] haber True 
+6 → 8, kacan 1 ['Zayıflıyor', 'Bağımsız modellerle destekleniyor', 'Güçleniyor', 'İzlemede', 'İlk işaret'] haber False sinyal zayıflıyor
+Eski kayıtlı girdiler. Bu liste yalnız riskli sınırları gösterir, yeni motor hesabı değildir.
+2026-12-26_0541Z.girdi.json 2027-01-10 koşu sayısı 2 kayıtlı sıra [2, 31]
+2026-12-26_0541Z.girdi.json 2027-01-11 koşu sayısı 2 kayıtlı sıra [1, 31]
+2026-12-27_0541Z.girdi.json 2027-01-11 koşu sayısı 2 kayıtlı sıra [2, 31]
+2026-12-27_0541Z.girdi.json 2027-01-12 koşu sayısı 2 kayıtlı sıra [1, 31]
+2026-12-27_1240Z.girdi.json 2027-01-12 koşu sayısı 2 kayıtlı sıra [1, 31]
+2026-11-25_0541Z.girdi.json 2026-12-10 koşu sayısı 2 kayıtlı sıra [2, 31]
+2026-11-25_0541Z.girdi.json 2026-12-11 koşu sayısı 2 kayıtlı sıra [2, 31]
+2026-11-26_0541Z.girdi.json 2026-12-11 koşu sayısı 2 kayıtlı sıra [4, 31]
+2026-11-26_0541Z.girdi.json 2026-12-12 koşu sayısı 2 kayıtlı sıra [4, 31]

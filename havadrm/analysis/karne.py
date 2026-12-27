@@ -13,20 +13,31 @@ from zoneinfo import ZoneInfo
 
 import numpy as np
 
-from ..config import POINTS, TZ, now_local
+from .. import dogrula, kaynak
+from ..config import POINTS, TZ, now_local, simdi
 from ..net import FetchError, fetch_json
 from ..sources import metar, om
 from .climatology import ARCHIVE_URL
+from . import uyari
 from .commentary import _aralik, _tarih, pct
 
 DAYS = 120
 
 
 def observed(today: date) -> dict:
+    ad = "Gerçekleşen kar (ERA5)"
     try:
-        return _archive(today)
+        r, yer = _archive(today), "Open-Meteo açık arşivi"
     except FetchError:
-        return _api(today)
+        try:
+            r, yer = _api(today), "Open-Meteo API"
+        except FetchError as e:
+            kaynak.eksik(ad, "Open-Meteo", e)
+            raise
+    G = sorted(r["days"])
+    yeni = bool(G) and (today - date.fromisoformat(G[-1])).days <= 10          # ERA5 yaklaşık bir hafta geriden gelir
+    kaynak.yaz(ad, "güncel" if yeni else "eski", yer=yer, indirme=simdi(), gecerli=(G[0], G[-1]) if G else (None, None), not_="Yeniden analiz; birkaç gün geriden gelir.")
+    return r
 
 
 def _archive(today: date) -> dict:
@@ -48,8 +59,7 @@ def _api(today: date) -> dict:
         "latitude": ",".join(str(p.lat) for p in POINTS), "longitude": ",".join(str(p.lon) for p in POINTS),
         "start_date": (today - timedelta(days=DAYS)).isoformat(), "end_date": (today - timedelta(days=1)).isoformat(),
         "daily": "snowfall_sum", "models": "era5", "timezone": TZ}, ttl=6 * 3600)
-    if isinstance(data, dict):
-        data = [data]
+    data = dogrula.noktalar(data, [(p.lat, p.lon) for p in POINTS], blok="daily", ad="ERA5", degisken=["snowfall_sum"], tz=TZ)
     days = {}
     for i, t in enumerate(data[0]["daily"]["time"]):
         v = [loc["daily"]["snowfall_sum"][i] for loc in data]
@@ -60,7 +70,17 @@ def _api(today: date) -> dict:
 
 def havalimani(today: date, gecmis: list[dict]) -> dict:
     """Üç havalimanının METAR gözlemi: gün gün kar saati ve saatlik modelimizin karnesi (history'deki `saat` kayıtlarıyla)."""
-    obs = metar.son(DAYS)
+    ad, yer = "Havalimanı gözlemleri (METAR)", "Iowa State arşivi"
+    try:
+        obs = metar.son(DAYS)
+    except FetchError as e:
+        kaynak.eksik(ad, yer, e)
+        raise
+    son = {k: max(v) + 1 for k, v in obs.items() if v}
+    T = [h * 3600 for v in obs.values() for h in v]
+    yas = simdi().timestamp() / 3600 - (min(son.values()) if len(son) == len(obs) else 0)
+    kaynak.yaz(ad, "yedek" if metar.YEDEK else "güncel" if yas <= 6 else "eski", yer="NOAA AWC (yedek)" if metar.YEDEK else yer, indirme=simdi(),
+               gecerli=(min(T), max(T) + 3600) if T else (None, None), not_=f"{len(son)}/{len(obs)} havalimanında gözlem var.")
     G = {k: metar.gunluk(v, ZoneInfo(TZ)) for k, v in obs.items()}
     gun = {d: {k: g[d][1:] for k, g in G.items() if d in g and g[d][0] >= 18} for d in sorted({d for g in G.values() for d in g}) if d < today.isoformat()}
     for h in sorted(gecmis, key=lambda h: h.get("generated", "")) if metar.YEDEK else ():        # yedek kaynak kısadır: eski günler saklanan gözlemden
@@ -121,7 +141,6 @@ def read_sessiz(path: str) -> list[dict]:
     return out
 
 
-HAFTA_P = .45                                          # haftada en az bir kar günü; normali %25–33
 
 
 def _peak(h: dict) -> dict | None:
@@ -129,33 +148,46 @@ def _peak(h: dict) -> dict | None:
     return a if a.get("p") is not None and a.get("peak") else None
 
 
-def alert(new: dict, history: list[dict], sessiz: list[dict] = ()) -> str | None:
+def _modeller(h: dict, gun: str) -> set[str]:
+    """O gün için kar payı veren modeller"""
+    return {m for m, p in (h.get("mod") or {}).items() if p.get(gun) is not None}
+
+
+def alert(new: dict, history: list[dict]) -> str | None:
     """Yeni rapor önceki rapora göre haber vermeye değer mi? Değerse bildirim metni (≤ 200 karakter).
 
-    Uzak hafta kendi haftalık değerleriyle anlatılır (günün yüzdesi haftanınmış gibi yazılmaz) ve önceki raporda aynı haftayla kıyaslanır."""
+    Uzak hafta yüzdesinin yükselmesi haber değildir: tek modelden (EC46) gelir. Uzak dönemin haberi yalnız `uyari` kararından çıkar.
+    4 gün ve sonrası için kar artışı en az iki güncel model ailesinde görünmeli; 3 güne kadar kural değişmedi.
+    Bir model alınamadığı için düşen olasılık "zayıfladı" diye haber verilmez."""
     a = _peak(new)
     if not a:
         return None
     old = max((h for h in history if h["generated"] < new["generated"]), key=lambda h: h["generated"], default=None)
     if a.get("hafta"):
-        p, n, was = a.get("hp"), a.get("hbase"), ((old or {}).get("hafta") or {}).get(a["start"], [None])[0]
-        gun = lambda x: (min(date.fromisoformat(a["end"]), date.fromisoformat(x["e"])) - max(date.fromisoformat(a["start"]), date.fromisoformat(x["s"]))).days + 1
-        if None in (p, n, was) or p < HAFTA_P or p < 1.3 * n or was >= HAFTA_P or any(gun(x) >= 4 for x in sessiz):
-            return None
-        return f"Uzakta kar ihtimali arttı: {_aralik(a['start'], a['end'])} haftasında en az bir kar günü olasılığı {pct(was)} → {pct(p)} (normali {pct(n)})."
+        return None
     r, p, today = _aralik(a["start"], a["end"]), a["p"], date.fromisoformat(new["date"])
     lead = (date.fromisoformat(a["peak"]) - today).days
     o = _peak(old) if old else None
     o = None if o and o.get("hafta") else o              # haftalık aday günlük adayla kıyaslanmaz
     was = old["p"].get(a["peak"]) if old else None      # aynı günün önceki raporda aldığı değer
+    iki = lambda h, gun: len(uyari.kar_destegi(h, gun)[0]) >= 2
+    onceden = lambda gun: "kosu_an" not in old or iki(old, gun)      # dün tek modelle görünüp haber verilmeyen artış, ikinci model katılınca yeni sayılır
+    if was is not None and not onceden(a["peak"]):
+        was = None
+    if o and onceden(o["peak"]) and o["p"] >= 0.30 and new["p"].get(o["peak"]) is not None and new["p"][o["peak"]] < 0.15 and _modeller(new, o["peak"]) >= _modeller(old, o["peak"]):
+        dustu = f"{_aralik(o['start'], o['end'])} kar potansiyeli zayıfladı: {pct(o['p'])} → {pct(new['p'][o['peak']])}."
+    else:
+        dustu = None
+    if lead > 3 and not iki(new, a["peak"]):
+        return dustu
     if p >= 0.30 and (was is None or was < 0.30):
         return f"Kar potansiyeli güçlendi: {r}, olasılık {pct(p)} (normali {pct(a['base'])})."
     if lead <= 3 and p >= 0.40 and (was is None or p - was >= 0.10):
         return f"Kar yaklaşıyor: {r}, olasılık {pct(p)}."
     if was is not None and p >= 0.20 and p - was >= 0.10:
         return f"Kar olasılığı arttı: {r}, {pct(was)} → {pct(p)}."
-    if o and o["p"] >= 0.30 and new["p"].get(o["peak"]) is not None and new["p"][o["peak"]] < 0.15:
-        return f"{_aralik(o['start'], o['end'])} kar potansiyeli zayıfladı: {pct(o['p'])} → {pct(new['p'][o['peak']])}."
+    if dustu:
+        return dustu
     if o and min(p, o["p"]) >= 0.20 and abs((date.fromisoformat(a["peak"]) - date.fromisoformat(o["peak"])).days) >= 3:
         return f"Potansiyel tarih değişti: {_aralik(o['start'], o['end'])} yerine {r}, olasılık {pct(p)}."
     return None

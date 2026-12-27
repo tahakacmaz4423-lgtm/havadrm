@@ -8,10 +8,13 @@ import numpy as np
 
 from ..config import (MAIN_POINT, SEA_EFFECT_DIR, SEA_EFFECT_DT, T2M_ACCUM, T850_COLD,
                       T850_SNOW, WETBULB_SNOW)
+from ..sources.ensemble import gun_kosulari
 from .climatology import SNOW_EVENT_CM
 from .thermo import in_sector, vector_mean_direction, wet_bulb
 
 HEAVY_SNOW_CM = 5.0
+KAPSAM = .8                      # bir günün ya da dönemin payı için sonucu bilinen üyelerin en az oranı
+TAM_GUN = 24                     # saat: birikim ya da anlık saatleri bundan az olan gün tam gün değildir; o günde göstermeyen üye için söz söylenmez
 
 
 def _day_slices(times: list[datetime], birikim: bool = False) -> "OrderedDict[date, slice]":
@@ -26,6 +29,18 @@ def _day_slices(times: list[datetime], birikim: bool = False) -> "OrderedDict[da
 MM_CM = 0.7                      # 1 mm su = 0,7 cm kar: modellerin kendi karı ve sınandığı ERA5 de bu oranı kullanır
 
 
+def biten_gun(rec: dict) -> dict[str, np.ndarray]:
+    """Birikime eşlik edecek anlık değerler: koşunun değiştiği gece yarısında o an, biten günün koşusundan okunur (`arsiv.load` dikişi)."""
+    D = rec["data"]
+    if not rec.get("dikis"):
+        return D
+    D = {k: v.copy() for k, v in D.items()}
+    for i, e in rec["dikis"].items():
+        for k, v in e["biten"].items():
+            D[k][:, i] = v
+    return D
+
+
 def member_snow(data: dict[str, np.ndarray]) -> np.ndarray:
     """[üye, an] kar, cm: modelin kendi karı ile fiziksel faz tanısının ortalaması. Biri bilinmiyorsa yalnız öteki; bilinmeyen sıfır sayılmaz."""
     pr, t850 = data["precipitation"], data["temperature_850hPa"]
@@ -35,8 +50,11 @@ def member_snow(data: dict[str, np.ndarray]) -> np.ndarray:
     return np.nan_to_num(np.where(np.isfinite(sf) & np.isfinite(faz), 0.5 * (sf + faz), np.where(np.isfinite(faz), faz, sf)))
 
 
-def member_day_stats(times: list[datetime], data: dict[str, np.ndarray], sst) -> dict[date, dict]:
-    """Bir nokta için {gün: {değişken: dizi[üye]}}. sst: sabit değer ya da gün → °C fonksiyonu."""
+def member_day_stats(times: list[datetime], data: dict[str, np.ndarray], sst, birikim: dict | None = None) -> dict[date, dict]:
+    """Bir nokta için {gün: {değişken: dizi[üye]}}. sst: sabit değer ya da gün → °C fonksiyonu.
+
+    birikim: birikimin fazını belirleyen anlık değerler (`biten_gun`); verilmezse data."""
+    b = birikim or data
     if callable(sst):
         sst = np.array([sst(t.date()) for t in times])
     t2 = data["temperature_2m"]
@@ -50,18 +68,19 @@ def member_day_stats(times: list[datetime], data: dict[str, np.ndarray], sst) ->
         wd850 = ws850 = None
     tw = wet_bulb(t2, td)
 
-    snow = member_snow(data)
-    accum = np.where(t2 <= T2M_ACCUM, snow, 0.0)
+    snow = member_snow(b)
+    accum = np.where(b["temperature_2m"] <= T2M_ACCUM, snow, 0.0)
     sea = None
     if wd850 is not None:
         sea = ((sst - t850) >= SEA_EFFECT_DT) & (t850 <= T850_COLD) & np.isfinite(wd850) & in_sector(np.nan_to_num(wd850), SEA_EFFECT_DIR)
         if ws850 is not None:
             sea &= ws850 >= 5.0
-    soguk = np.where(t850 <= T850_COLD, pr, 0.0)
+    t850b, twb = b["temperature_850hPa"], tw if b is data else wet_bulb(b["temperature_2m"], b["dew_point_2m"])
+    soguk = np.where(t850b <= T850_COLD, pr, 0.0)
     # Aynı üye, nokta ve yağış saati. Birimler mm su eşdeğeri.
-    faz = (t850 <= T850_SNOW) & (tw <= WETBULB_SNOW)
-    sinir = (t850 <= T850_SNOW) & (tw <= 2.0) & ~faz
-    uygun = np.isfinite(pr_raw) & (pr_raw >= 0) & np.isfinite(t850) & np.isfinite(tw)
+    faz = (t850b <= T850_SNOW) & (twb <= WETBULB_SNOW)
+    sinir = (t850b <= T850_SNOW) & (twb <= 2.0) & ~faz
+    uygun = np.isfinite(pr_raw) & (pr_raw >= 0) & np.isfinite(t850b) & np.isfinite(twb)
     miktar = np.where(uygun, pr, 0.0)
 
     out = {}
@@ -94,31 +113,50 @@ def member_day_stats(times: list[datetime], data: dict[str, np.ndarray], sst) ->
     return out
 
 
-def model_daily(points_data: dict[str, dict], sst) -> dict[date, dict]:
-    """Bir modelin tüm noktaları → günlük olasılıklar."""
+def gun_uyeleri(per_point: dict[str, dict], d: date) -> tuple[np.ndarray, np.ndarray, np.ndarray] | None:
+    """Bir günün üyeleri: ([üye] dört noktada da geçerli mi, [üye] en karlı noktanın karı cm, [üye] sonuç: 1 kar var, 0 yok, −1 bilinmiyor). Asgari kapsam yoksa None.
+
+    Eksik alanı olan üye ne oy ne karşı oydur. Günün saati eksikse (`TAM_GUN`) yalnız kar gösteren üye bilinir."""
+    if not all(d in pp for pp in per_point.values()):
+        return None
+    valid = np.logical_and.reduce([pp[d]["gecerli"] for pp in per_point.values()])
+    if not valid.any() or valid.mean() < KAPSAM:
+        return None
+    kar = np.max([pp[d]["snow_cm"] for pp in per_point.values()], axis=0)
+    tam = min(int(pp[d]["saat"][0]) for pp in per_point.values()) >= TAM_GUN
+    return valid, kar, np.where(~valid, -1, np.where(kar >= SNOW_EVENT_CM, 1, 0 if tam else -1))
+
+
+def donem_uyeleri(gunler: list[np.ndarray]) -> np.ndarray:
+    """Günlerin [üye] sonuçlarından dönemin sonucu: bir geçerli günde kar varsa 1 (bir kez), bütün günler tam ve karsızsa 0, yoksa −1. Satırlar aynı koşunun aynı üyeleri olmalı."""
+    a = np.array(gunler)
+    return np.where((a == 1).any(axis=0), 1, np.where((a == 0).all(axis=0), 0, -1))
+
+
+def model_daily(points_data: dict[str, dict], sst, uye: bool = False) -> dict[date, dict]:
+    """Bir modelin tüm noktaları → günlük olasılıklar; `saat` 24'ten azsa paylar yalnız o saatlerindir ve `combine_models` onları kullanmaz. uye: her güne üye üye sonuçlar da eklenir (`_uye`; 35 günlük deneysel analiz okur), hesap değişmez."""
     ref = points_data[MAIN_POINT.key]
     for r in points_data.values():
         if r["times"] != ref["times"] or r["data"]["precipitation"].shape != ref["data"]["precipitation"].shape:
             raise ValueError("İstanbul noktalarında saat veya üye boyutu uyuşmuyor")
-    per_point = {k: member_day_stats(v["times"], v["data"], sst) for k, v in points_data.items()}
+    per_point = {k: member_day_stats(v["times"], v["data"], sst, biten_gun(v)) for k, v in points_data.items()}
+    kosu = gun_kosulari(ref)
     main = per_point[MAIN_POINT.key]
     out = {}
     for d in main:
-        if not all(d in pp for pp in per_point.values()):
+        if (g := gun_uyeleri(per_point, d)) is None:
             continue
-        valid = np.logical_and.reduce([pp[d]["gecerli"] for pp in per_point.values()])
-        if not valid.any() or valid.mean() < .8:
-            continue
+        valid, snow_any, _ = g
         for pp in per_point.values():
             pp[d] = {k: v[valid] for k, v in pp[d].items()}
         n = len(main[d]["snow_cm"])
-        snow_any = np.max([pp[d]["snow_cm"] for pp in per_point.values()], axis=0)
+        snow_any = snow_any[valid]
         accum_any = np.max([pp[d]["accum_cm"] for pp in per_point.values()], axis=0)
         m = main[d]
         rec = {
             "members": n,
             "_rows": (np.flatnonzero(valid), snow_any >= SNOW_EVENT_CM, m["precip_mm"] >= 1),
-            "saat": int(m["saat"][0]), "tum": int(len(valid)),
+            "saat": int(m["saat"][0]), "tum": int(len(valid)), "kosu": kosu.get(d),
             "faz": float(np.mean(m["faz_mm"] >= 1)),
             "sinir": float(np.mean(m["sinir_mm"] >= 1)),
             "ilik": float(np.mean(m["ilik_mm"] >= 1)),
@@ -144,6 +182,15 @@ def model_daily(points_data: dict[str, dict], sst) -> dict[date, dict]:
         if "sea_hours" in m:
             sea_any = np.max([pp[d].get("sea_hours", np.zeros(n)) for pp in per_point.values()], axis=0)
             rec["p_sea_effect"] = float(np.mean(sea_any >= 6))
+        if uye:
+            def hepsi(x):                                     # sıra bütün üyelerin sırasıdır; geçersiz üye False kalır, `gecerli` ayrıca söyler
+                y = np.zeros(len(valid), bool)
+                y[valid] = x
+                return y
+            rec["_no"] = ref.get("member_ids")                 # `_uye` sırasındaki kaynak üye numaraları
+            rec["_uye"] = {"gecerli": valid, "kar": hepsi(snow_any >= SNOW_EVENT_CM), "birikme": hepsi(accum_any >= SNOW_EVENT_CM), "soguma": hepsi(m["t850_min"] <= T850_COLD),
+                           "yagis": hepsi(m["precip_mm"] >= 1), "birlikte": hepsi(m["soguk_mm"] >= 1), "faz": hepsi(m["faz_mm"] >= 1),
+                           "kar_yer": {k: hepsi(pp[d]["snow_cm"] >= SNOW_EVENT_CM) for k, pp in per_point.items()}}
         out[d] = rec
     return out
 
@@ -161,16 +208,23 @@ def agirlik(adlar, yari=()) -> dict[str, float]:
 
 
 def combine_models(models: dict[str, dict[date, dict]], half: tuple | None = None) -> dict[date, dict]:
-    """Modelleri eşit ağırlıkla ya da (half) o grup yarıyı, ötekiler kalan yarıyı paylaşarak birleştirir; model ayrışmasını (spread) da kaydeder."""
+    """Modelleri eşit ağırlıkla ya da (half) o grup yarıyı, ötekiler kalan yarıyı paylaşarak birleştirir; model ayrışmasını (spread) da kaydeder.
+
+    Modelin saati eksik günü ortalamaya girmez: eksik saatte ne olduğu bilinmediği için göstermeyen üyesi karşı oy olurdu. O gün `eksik` içinde açıklanır."""
     def avg(pairs):
         w = agirlik([n for n, _ in pairs], half or ())
         return float(np.average([v for _, v in pairs], weights=[w[n] for n, _ in pairs]))
     days = sorted({d for m in models.values() for d in m})
     out = {}
     for d in days:
-        avail = {name: m[d] for name, m in models.items() if d in m}
+        hepsi = {name: m[d] for name, m in models.items() if d in m}
+        avail = {name: r for name, r in hepsi.items() if r.get("saat", TAM_GUN) >= TAM_GUN}
+        if not avail:
+            continue
         rec: dict = {"models": {name: {"p_snow": r["p_snow"], "members": r["members"], "t850_q": r["t850_q"]}
                                 for name, r in avail.items()}}
+        if len(avail) < len(hepsi):
+            rec["eksik"] = {name: {"saat": r["saat"], "gosteren": round(r["p_snow"] * r["members"]), "uye": r["members"]} for name, r in hepsi.items() if name not in avail}
         for k in _AVG_KEYS:
             vals = [(n, r[k]) for n, r in avail.items() if k in r]
             if vals:

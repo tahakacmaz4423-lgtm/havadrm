@@ -6,3 +6,6 @@ tzdata>=2024.1
 eccodes>=2.37,<3
 omfiles>=1.1,<2
 s3fs>=2024.6
+netCDF4>=1.6,<2
+cftime>=1.6,<2
+pyproj>=3.5,<4

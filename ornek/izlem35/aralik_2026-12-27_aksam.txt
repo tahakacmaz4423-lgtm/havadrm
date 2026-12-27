@@ -1,0 +1,152 @@
+15–35. günlerin sessiz izlemesi, deneme. 27 Aralık, veri kesimi 27.12 18.48 UTC.
+Girdi o anda alınan model verisidir.
+
+KISA ÖRNEK
+GEFS'te 31 üyeden 7'si, 14–20 Ocak içinde en az bir kez üç gün üst üste Balkanlar'ı, onlardan önceki iki gün de Batı Rusya'yı normalden serin gösteriyor; o üç günde Balkan–Türkiye hava yüksekliği de düşük.
+24 üyede bu sıra yok; bilinen model kaymasını çıkarma denemesinde sayı 7 yerine 5 oluyor.
+31 Ocak ölçülemedi; öteki tarihlere yalnız GEFS bakıyor ve sayım sonraki koşuda yinelenecek; bu bir kar tahmini değildir.
+
+TEKNİK EK
+GEFS 00 UTC koşusu 26.12 00.00 UTC. Her tarih günün tek anıdır: 00 UTC, İstanbul 03.00. Gün ortalaması değildir. Tek aile olduğu için yalnız sayılır.
+Üç basamak: önceki iki günün ikisinde de Batı Rusya 850 hPa sıcaklığı normalin altında; üç hedef günün üçünde de Balkan 850 hPa sıcaklığı normalin altında; aynı üç günde Türkiye–Balkan 500 hPa yüksekliği normalin altında.
+111: üç koşul da var; 011: yalnız Batı Rusya koşulu yok; 101: yalnız Balkan koşulu yok; 110: yalnız yükseklik koşulu yok. 0, o koşulun en az bir günde sağlanmadığını söyler; örneğin yüksekliğin hep yüksek olduğunu göstermez.
+Üye sayısı olasılık değildir. Sıra, havanın izlediği yolu ya da nedeni göstermez.
+Kayma denemesi haftalık tablodan, model koşusunun başından sayılan vadeyle yapıldı; tek günlere uygulanması sınanmadı.
+
+BLOKLAR
+Her üye bir kez sayılır. Blokların uzunluğu ayrıdır, sayıları birbiriyle kıyaslanmaz. Blok sınırını aşan pencereler burada yok, aşağıda işaretli.
+  15–17. gün, 11–13 Ocak, 1 pencere: 111 görülen 3, görülmeyen 28. Kayma denemesinde görülen 1. Dünkü koşuda aynı tarihlerde 1: benzer.
+  18–24. gün, 14–20 Ocak, 5 pencere: 111 görülen 7, görülmeyen 24. Kayma denemesinde görülen 5. Dünkü koşuda aynı tarihlerde 2: benzer.
+  25–31. gün, 21–27 Ocak, 5 pencere: 111 görülen 10, görülmeyen 21. Kayma denemesinde görülen 6. Dünkü koşuda aynı tarihlerde 5: benzer.
+  32–35. gün, 28–31 Ocak, 2 pencere: 111 görülen 3, görülmeyen 0, bilinmeyen 28. Kayma denemesi yapılamadı. Dünle yön yazılmadı: blokta eksik gün ya da üye var.
+  Ölçülemeyen hedef gün: 31 Ocak.
+
+ÜÇ GÜNLÜK PENCERELER (tarih sırasıyla; örtüşürler, toplanmaz)
+Dünkü koşu 25.12 00.00 UTC, sonradan kurulan girdiden. Üyeler iki koşu arasında eşleştirilmedi. “Arttı” ve “azaldı” kaba bir süzgeçtir; çok sayıda örtüşen pencerede rastlantıyla da çıkar, güçlenme kanıtı değildir.
+  Hedef 11–13 Ocak, önceki iki gün 9–10 Ocak, koşudan 14–18 gün ileri
+    111: 3, 011: 2, 101: 0, 110: 1, öteki gruplar: 25 (tam 31 üye).
+    Kayma denemesi: 111: 1, 011: 3, 101: 0, 110: 0; 7 üye grup değiştiriyor.
+    Koşulu bozan üye sayısı: Batı Rusya 9 Ocak 16, 10 Ocak 19; Balkan 11 Ocak 9, 12 Ocak 13, 13 Ocak 13 (1 sıfır); yükseklik 11 Ocak 14, 12 Ocak 17, 13 Ocak 16.
+    Tek değer yüzünden dışarıda kalan 1 üye: Batı Rusya 10 Ocak 1.
+    Sıfıra yuvarlanmış 1 değer var; hepsi eksi olsaydı 111 en çok 3 olurdu.
+    Dünkü koşu, aynı beş tarih: 111: 1 → 3, 011: 2 → 2, 101: 0 → 0, 110: 1 → 1; 111 benzer.
+  Hedef 12–14 Ocak, önceki iki gün 10–11 Ocak [blok sınırını aşıyor], koşudan 15–19 gün ileri
+    111: 2, 011: 2, 101: 1, 110: 2, öteki gruplar: 24 (tam 31 üye).
+    Kayma denemesi: 111: 1, 011: 2, 101: 0, 110: 0; 5 üye grup değiştiriyor.
+    Koşulu bozan üye sayısı: Batı Rusya 10 Ocak 19, 11 Ocak 14; Balkan 12 Ocak 13, 13 Ocak 13 (1 sıfır), 14 Ocak 17; yükseklik 12 Ocak 17, 13 Ocak 16, 14 Ocak 18.
+    Tek değer yüzünden dışarıda kalan 2 üye: yükseklik 12 Ocak 2.
+    Sıfıra yuvarlanmış 1 değer var; hepsi eksi olsaydı 111 en çok 2 olurdu.
+    Dünkü koşu, aynı beş tarih: 111: 0 → 2, 011: 4 → 2, 101: 0 → 1, 110: 1 → 2; 111 benzer.
+  Hedef 13–15 Ocak, önceki iki gün 11–12 Ocak [blok sınırını aşıyor], koşudan 16–20 gün ileri
+    111: 4, 011: 3, 101: 1, 110: 2, öteki gruplar: 21 (tam 31 üye).
+    Kayma denemesi: 111: 1, 011: 3, 101: 0, 110: 2; 10 üye grup değiştiriyor.
+    Koşulu bozan üye sayısı: Batı Rusya 11 Ocak 14, 12 Ocak 15 (2 sıfır); Balkan 13 Ocak 13 (1 sıfır), 14 Ocak 17, 15 Ocak 18; yükseklik 13 Ocak 16, 14 Ocak 18, 15 Ocak 16.
+    Tek değer yüzünden dışarıda kalan 3 üye: Batı Rusya 11 Ocak 1, Batı Rusya 12 Ocak 1, yükseklik 13 Ocak 1.
+    Sıfıra yuvarlanmış 3 değer var; hepsi eksi olsaydı 111 en çok 4 olurdu.
+    Dünkü koşu, aynı beş tarih: 111: 2 → 4, 011: 2 → 3, 101: 0 → 1, 110: 0 → 2; 111 benzer.
+  Hedef 14–16 Ocak, önceki iki gün 12–13 Ocak, koşudan 17–21 gün ileri
+    111: 5, 011: 1, 101: 1, 110: 1, öteki gruplar: 23 (tam 31 üye).
+    Kayma denemesi: 111: 2, 011: 2, 101: 0, 110: 0; 8 üye grup değiştiriyor.
+    Koşulu bozan üye sayısı: Batı Rusya 12 Ocak 15 (2 sıfır), 13 Ocak 12; Balkan 14 Ocak 17, 15 Ocak 18, 16 Ocak 17 (1 sıfır); yükseklik 14 Ocak 18, 15 Ocak 16, 16 Ocak 18.
+    Sıfıra yuvarlanmış 3 değer var; hepsi eksi olsaydı 111 en çok 5 olurdu.
+    Dünkü koşu, aynı beş tarih: 111: 0 → 5, 011: 1 → 1, 101: 0 → 1, 110: 1 → 1; 111 arttı.
+  Hedef 15–17 Ocak, önceki iki gün 13–14 Ocak, koşudan 18–22 gün ileri
+    111: 3, 011: 1, 101: 3, 110: 2, öteki gruplar: 22 (tam 31 üye).
+    Kayma denemesi: 111: 2, 011: 2, 101: 3, 110: 0; 5 üye grup değiştiriyor.
+    Koşulu bozan üye sayısı: Batı Rusya 13 Ocak 12, 14 Ocak 16; Balkan 15 Ocak 18, 16 Ocak 17 (1 sıfır), 17 Ocak 18; yükseklik 15 Ocak 16, 16 Ocak 18, 17 Ocak 19.
+    Tek değer yüzünden dışarıda kalan 3 üye: Balkan 15 Ocak 1, Balkan 17 Ocak 1, yükseklik 17 Ocak 1.
+    Sıfıra yuvarlanmış 1 değer var; hepsi eksi olsaydı 111 en çok 3 olurdu.
+    Dünkü koşu, aynı beş tarih: 111: 0 → 3, 011: 1 → 1, 101: 0 → 3, 110: 0 → 2; 111 benzer.
+  Hedef 16–18 Ocak, önceki iki gün 14–15 Ocak, koşudan 19–23 gün ileri
+    111: 2, 011: 0, 101: 1, 110: 4, öteki gruplar: 24 (tam 31 üye).
+    Kayma denemesi: 111: 2, 011: 0, 101: 1, 110: 1; 4 üye grup değiştiriyor.
+    Koşulu bozan üye sayısı: Batı Rusya 14 Ocak 16, 15 Ocak 17 (1 sıfır); Balkan 16 Ocak 17 (1 sıfır), 17 Ocak 18, 18 Ocak 16; yükseklik 16 Ocak 18, 17 Ocak 19, 18 Ocak 18.
+    Tek değer yüzünden dışarıda kalan 3 üye: yükseklik 16 Ocak 1, yükseklik 18 Ocak 2.
+    Sıfıra yuvarlanmış 2 değer var; hepsi eksi olsaydı 111 en çok 2 olurdu.
+    Dünkü koşu, aynı beş tarih: 111: 0 → 2, 011: 3 → 0, 101: 0 → 1, 110: 1 → 4; 111 benzer.
+  Hedef 17–19 Ocak, önceki iki gün 15–16 Ocak, koşudan 20–24 gün ileri
+    111: 3, 011: 2, 101: 2, 110: 2, öteki gruplar: 22 (tam 31 üye).
+    Kayma denemesi: 111: 3, 011: 2, 101: 2, 110: 1; 2 üye grup değiştiriyor.
+    Koşulu bozan üye sayısı: Batı Rusya 15 Ocak 17 (1 sıfır), 16 Ocak 15; Balkan 17 Ocak 18, 18 Ocak 16, 19 Ocak 16; yükseklik 17 Ocak 19, 18 Ocak 18, 19 Ocak 15.
+    Tek değer yüzünden dışarıda kalan 3 üye: Batı Rusya 15 Ocak 1, yükseklik 17 Ocak 1, yükseklik 18 Ocak 1.
+    Sıfıra yuvarlanmış 1 değer var; hepsi eksi olsaydı 111 en çok 3 olurdu.
+    Dünkü koşu, aynı beş tarih: 111: 1 → 3, 011: 3 → 2, 101: 0 → 2, 110: 3 → 2; 111 benzer.
+  Hedef 18–20 Ocak, önceki iki gün 16–17 Ocak, koşudan 21–25 gün ileri
+    111: 2, 011: 4, 101: 1, 110: 4, öteki gruplar: 20 (tam 31 üye).
+    Kayma denemesi: 111: 2, 011: 3, 101: 1, 110: 2; 4 üye grup değiştiriyor.
+    Koşulu bozan üye sayısı: Batı Rusya 16 Ocak 15, 17 Ocak 17; Balkan 18 Ocak 16, 19 Ocak 16, 20 Ocak 11; yükseklik 18 Ocak 18, 19 Ocak 15, 20 Ocak 15.
+    Tek değer yüzünden dışarıda kalan 8 üye: Batı Rusya 16 Ocak 1, Batı Rusya 17 Ocak 2, Balkan 18 Ocak 1, yükseklik 18 Ocak 2, yükseklik 20 Ocak 2.
+    Dünkü koşu, aynı beş tarih: 111: 1 → 2, 011: 5 → 4, 101: 2 → 1, 110: 1 → 4; 111 benzer.
+  Hedef 19–21 Ocak, önceki iki gün 17–18 Ocak [blok sınırını aşıyor], koşudan 22–26 gün ileri
+    111: 6, 011: 3, 101: 0, 110: 2, öteki gruplar: 20 (tam 31 üye).
+    Kayma denemesi: 111: 5, 011: 3, 101: 0, 110: 1; 6 üye grup değiştiriyor.
+    Koşulu bozan üye sayısı: Batı Rusya 17 Ocak 17, 18 Ocak 14; Balkan 19 Ocak 16, 20 Ocak 11, 21 Ocak 14; yükseklik 19 Ocak 15, 20 Ocak 15, 21 Ocak 17.
+    Tek değer yüzünden dışarıda kalan 2 üye: Batı Rusya 17 Ocak 1, yükseklik 21 Ocak 1.
+    Dünkü koşu, aynı beş tarih: 111: 4 → 6, 011: 3 → 3, 101: 2 → 0, 110: 1 → 2; 111 benzer.
+  Hedef 20–22 Ocak, önceki iki gün 18–19 Ocak [blok sınırını aşıyor], koşudan 23–27 gün ileri
+    111: 6, 011: 3, 101: 0, 110: 3, öteki gruplar: 19 (tam 31 üye).
+    Kayma denemesi: 111: 5, 011: 4, 101: 0, 110: 0; 5 üye grup değiştiriyor.
+    Koşulu bozan üye sayısı: Batı Rusya 18 Ocak 14, 19 Ocak 15; Balkan 20 Ocak 11, 21 Ocak 14, 22 Ocak 12; yükseklik 20 Ocak 15, 21 Ocak 17, 22 Ocak 16.
+    Tek değer yüzünden dışarıda kalan 2 üye: Batı Rusya 19 Ocak 1, yükseklik 21 Ocak 1.
+    Dünkü koşu, aynı beş tarih: 111: 1 → 6, 011: 5 → 3, 101: 3 → 0, 110: 2 → 3; 111 arttı.
+  Hedef 21–23 Ocak, önceki iki gün 19–20 Ocak, koşudan 24–28 gün ileri
+    111: 5, 011: 3, 101: 0, 110: 3, öteki gruplar: 20 (tam 31 üye).
+    Kayma denemesi: 111: 2, 011: 5, 101: 1, 110: 1; 8 üye grup değiştiriyor.
+    Koşulu bozan üye sayısı: Batı Rusya 19 Ocak 15, 20 Ocak 12; Balkan 21 Ocak 14, 22 Ocak 12, 23 Ocak 11; yükseklik 21 Ocak 17, 22 Ocak 16, 23 Ocak 12.
+    Tek değer yüzünden dışarıda kalan 3 üye: Batı Rusya 19 Ocak 1, yükseklik 21 Ocak 1, yükseklik 23 Ocak 1.
+    Dünkü koşu, aynı beş tarih: 111: 1 → 5, 011: 4 → 3, 101: 1 → 0, 110: 1 → 3; 111 benzer.
+  Hedef 22–24 Ocak, önceki iki gün 20–21 Ocak, koşudan 25–29 gün ileri
+    111: 4, 011: 4, 101: 2, 110: 0, öteki gruplar: 21 (tam 31 üye).
+    Kayma denemesi: 111: 1, 011: 5, 101: 2, 110: 0; 10 üye grup değiştiriyor.
+    Koşulu bozan üye sayısı: Batı Rusya 20 Ocak 12, 21 Ocak 11; Balkan 22 Ocak 12, 23 Ocak 11, 24 Ocak 18; yükseklik 22 Ocak 16, 23 Ocak 12, 24 Ocak 15.
+    Tek değer yüzünden dışarıda kalan 3 üye: Batı Rusya 21 Ocak 1, Balkan 24 Ocak 2.
+    Dünkü koşu, aynı beş tarih: 111: 1 → 4, 011: 5 → 4, 101: 0 → 2, 110: 2 → 0; 111 benzer.
+  Hedef 23–25 Ocak, önceki iki gün 21–22 Ocak, koşudan 26–30 gün ileri
+    111: 2, 011: 6, 101: 4, 110: 0, öteki gruplar: 19 (tam 31 üye).
+    Kayma denemesi: 111: 1, 011: 7, 101: 1, 110: 0; 7 üye grup değiştiriyor.
+    Koşulu bozan üye sayısı: Batı Rusya 21 Ocak 11, 22 Ocak 14; Balkan 23 Ocak 11, 24 Ocak 18, 25 Ocak 18; yükseklik 23 Ocak 12, 24 Ocak 15, 25 Ocak 17.
+    Tek değer yüzünden dışarıda kalan 4 üye: Batı Rusya 21 Ocak 2, Balkan 24 Ocak 2.
+    Dünkü koşu, aynı beş tarih: 111: 2 → 2, 011: 4 → 6, 101: 1 → 4, 110: 1 → 0; 111 aynı.
+  Hedef 24–26 Ocak, önceki iki gün 22–23 Ocak, koşudan 27–31 gün ileri
+    111: 3, 011: 3, 101: 1, 110: 0, öteki gruplar: 24 (tam 31 üye).
+    Kayma denemesi: 111: 2, 011: 4, 101: 1, 110: 0; 3 üye grup değiştiriyor.
+    Koşulu bozan üye sayısı: Batı Rusya 22 Ocak 14, 23 Ocak 14; Balkan 24 Ocak 18, 25 Ocak 18, 26 Ocak 17; yükseklik 24 Ocak 15, 25 Ocak 17, 26 Ocak 21.
+    Tek değer yüzünden dışarıda kalan 2 üye: Batı Rusya 22 Ocak 1, Balkan 24 Ocak 1.
+    Dünkü koşu, aynı beş tarih: 111: 1 → 3, 011: 4 → 3, 101: 2 → 1, 110: 0 → 0; 111 benzer.
+  Hedef 25–27 Ocak, önceki iki gün 23–24 Ocak, koşudan 28–32 gün ileri
+    111: 4, 011: 3, 101: 0, 110: 1, öteki gruplar: 23 (tam 31 üye).
+    Kayma denemesi: 111: 3, 011: 3, 101: 0, 110: 1; 5 üye grup değiştiriyor.
+    Koşulu bozan üye sayısı: Batı Rusya 23 Ocak 14, 24 Ocak 16; Balkan 25 Ocak 18, 26 Ocak 17, 27 Ocak 15 (1 sıfır); yükseklik 25 Ocak 17, 26 Ocak 21, 27 Ocak 18.
+    Tek değer yüzünden dışarıda kalan 3 üye: Batı Rusya 23 Ocak 1, Batı Rusya 24 Ocak 1, yükseklik 27 Ocak 1.
+    Sıfıra yuvarlanmış 1 değer var; hepsi eksi olsaydı 111 en çok 4 olurdu.
+    Dünkü koşu, aynı beş tarih: 111: 2 → 4, 011: 1 → 3, 101: 0 → 0, 110: 0 → 1; 111 benzer.
+  Hedef 26–28 Ocak, önceki iki gün 24–25 Ocak [blok sınırını aşıyor], koşudan 29–33 gün ileri
+    111: 5, 011: 2, 101: 0, 110: 0, öteki gruplar: 24 (tam 31 üye).
+    Kayma denemesi: yapılamadı, tablo bu vadeyi kapsamıyor.
+    Koşulu bozan üye sayısı: Batı Rusya 24 Ocak 16, 25 Ocak 15; Balkan 26 Ocak 17, 27 Ocak 15 (1 sıfır), 28 Ocak 12; yükseklik 26 Ocak 21, 27 Ocak 18, 28 Ocak 18.
+    Sıfıra yuvarlanmış 1 değer var; hepsi eksi olsaydı 111 en çok 5 olurdu.
+    Dünkü koşu, aynı beş tarih: 111: 1 → 5, 011: 2 → 2, 101: 1 → 0, 110: 0 → 0; 111 benzer.
+  Hedef 27–29 Ocak, önceki iki gün 25–26 Ocak [blok sınırını aşıyor], koşudan 30–34 gün ileri
+    111: 3, 011: 2, 101: 1, 110: 3, öteki gruplar: 22 (tam 31 üye).
+    Kayma denemesi: yapılamadı, tablo bu vadeyi kapsamıyor.
+    Koşulu bozan üye sayısı: Batı Rusya 25 Ocak 15, 26 Ocak 16 (1 sıfır); Balkan 27 Ocak 15 (1 sıfır), 28 Ocak 12, 29 Ocak 17; yükseklik 27 Ocak 18, 28 Ocak 18, 29 Ocak 19.
+    Tek değer yüzünden dışarıda kalan 4 üye: yükseklik 28 Ocak 1, Balkan 29 Ocak 1, yükseklik 29 Ocak 2.
+    Sıfıra yuvarlanmış 2 değer var; hepsi eksi olsaydı 111 en çok 3 olurdu.
+    Dünkü koşu, aynı beş tarih: 111: 1 → 3, 011: 4 → 2, 101: 1 → 1, 110: 0 → 3; 111 benzer.
+  Hedef 28–30 Ocak, önceki iki gün 26–27 Ocak, koşudan 31–35 gün ileri
+    111: 3, 011: 2, 101: 0, 110: 4, öteki gruplar: 22 (tam 31 üye).
+    Kayma denemesi: yapılamadı, tablo bu vadeyi kapsamıyor.
+    Koşulu bozan üye sayısı: Batı Rusya 26 Ocak 16 (1 sıfır), 27 Ocak 15; Balkan 28 Ocak 12, 29 Ocak 17, 30 Ocak 18; yükseklik 28 Ocak 18, 29 Ocak 19, 30 Ocak 18.
+    Tek değer yüzünden dışarıda kalan 1 üye: Batı Rusya 27 Ocak 1.
+    Sıfıra yuvarlanmış 1 değer var; hepsi eksi olsaydı 111 en çok 3 olurdu.
+    Dünkü koşu, aynı beş tarih: kıyaslanamadı, iki koşuda aynı beş gün ve tam üyeler gerekli.
+  Hedef 29–31 Ocak, önceki iki gün 27–28 Ocak: ölçülemedi, gün eksik (31 Ocak).
+
+EC46 HAFTALARI (ayrı bağlam)
+Haftalık ortalama, 2 m sıcaklığı. GEFS'in 850 hPa anlarıyla karşılaştırılmadı ve onları desteklemiş ya da yalanlamış sayılmadı.
+Koşu 26.12 00.00 UTC. Değerler 2 m sıcaklığının haftalık ortalama sapmasıdır; eksi normalden soğuk demektir.
+  11–17 Ocak (izlenen 7 gün): Balkanlar +1,7 °C, Batı Rusya +2,9 °C, İstanbul +1,0 °C.
+  18–24 Ocak (izlenen 7 gün): Balkanlar +0,9 °C, Batı Rusya +1,2 °C, İstanbul +0,2 °C.
+  25–31 Ocak (izlenen 7 gün): Balkanlar +1,5 °C, Batı Rusya +1,2 °C, İstanbul +0,9 °C.
+
+Hava gözlemiyle karşılaştırma yapılmadı; bu sayımın kar ya da soğuk için başarısı bilinmiyor. Kış dışında ve başka yıllarda denenmedi. Aday, puan ya da bildirim üretilmez.

@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 import numpy as np
 
 from ..sources.hourly import local
+from ..sources.marine import NOT
 from ..config import T850_COLD
 from . import kendi
 from .hourly import aralik
@@ -21,7 +22,7 @@ def _an(t: datetime) -> str:
     return f"{GUN[x.weekday()]} {x:%H:00}"
 
 
-def deniz_etkisi(m: dict[str, dict[datetime, dict]], sst: float, now: datetime, saat: int = 72) -> dict:
+def deniz_etkisi(m: dict[str, dict[datetime, dict]], sst: float, now: datetime, saat: int = 72, yedek: bool = False) -> dict:
     """Merkez noktası üzerinden saat saat deniz etkisi: güç, deniz − 1500 m farkı, yön; en güçlü an ve bandın süresi."""
     H = [now.replace(minute=0, second=0, microsecond=0) + timedelta(hours=i) for i in range(saat)]
     G = []
@@ -60,6 +61,8 @@ def deniz_etkisi(m: dict[str, dict[datetime, dict]], sst: float, now: datetime, 
         if not neden:
             neden.append("rüzgar ve sıcaklık farkı sınırda kalıyor")
         out["metin"] = "Karadeniz kar bandı beklemiyorum: " + ", ".join(neden) + "."
+    if yedek:
+        out |= {"yedek": True, "metin": out["metin"] + f" Deniz sıcaklığı: {NOT}."}
     out["metin"] = out["metin"].replace("-", "−")
     return out
 
@@ -73,7 +76,7 @@ def kuvvet(kar: list[dict]) -> float | None:
     return round(max(kendi.kuvvetlenme(v) for v in G.values()), 2) if G else None
 
 
-def build(ilceler: dict[str, dict], merkez: dict, sst: float, now: datetime) -> dict:
+def build(ilceler: dict[str, dict], merkez: dict, sst: float, now: datetime, yedek: bool = False) -> dict:
     """ilceler: {anahtar: {"name", "rows"}} → {"var", "baslik", "ilce": [...], "deniz": {...}}"""
     L = []
     for k, x in ilceler.items():
@@ -99,4 +102,4 @@ def build(ilceler: dict[str, dict], merkez: dict, sst: float, now: datetime) -> 
     else:
         n = max(len(x["rows"][:72]) for x in ilceler.values())
         b = f"{n} saat içinde hiçbir ilçede kar beklemiyorum." + (f" En yüksek saatlik kar olasılığı %{round(100 * pk)}." if pk >= .05 else "")
-    return {"var": bool(L), "baslik": b, "pk": round(pk, 2), "ilce": L, "deniz": deniz_etkisi(merkez, sst, now)}
+    return {"var": bool(L), "baslik": b, "pk": round(pk, 2), "ilce": L, "deniz": deniz_etkisi(merkez, sst, now, yedek=yedek)}

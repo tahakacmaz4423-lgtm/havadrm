@@ -41,8 +41,10 @@ def simge(ad: str) -> str | None:
     return "" if a else None
 
 
-def hissedilen(t: float, kmh: float) -> float:
-    """Rüzgarla hissedilen sıcaklık (JAG/TI); yalnız 10° altında ve 5 km/sa üstünde tanımlı, ötesinde ölçülen değer."""
+def hissedilen(t: float, kmh: float | None) -> float | None:
+    """Rüzgarla hissedilen sıcaklık (JAG/TI); yalnız 10° altında ve 5 km/sa üstünde tanımlı, ötesinde ölçülen değer. Rüzgar ölçülmediyse 10° altında None."""
+    if kmh is None and t <= 10:
+        return None
     if t > 10 or kmh < 5:
         return t
     v = kmh ** 0.16
@@ -64,7 +66,7 @@ def coz(r: dict, simdi: datetime) -> dict:
         raise FetchError("MGM Florya: sıcaklık boş")
     return {"kaynak": "MGM Florya", "t": t.astimezone(timezone.utc).isoformat(timespec="minutes"), "sicaklik": sic, "yagis": yag, "ruzgar": ruz,
             "yon": r.get("yon"), "nem": nem, "basinc": bas, "hadise": r.get("ad") or None, "sf": simge(r.get("ad") or ""),
-            "hissedilen": hissedilen(sic, ruz or 0)}
+            "hissedilen": hissedilen(sic, ruz)}
 
 
 def mgm(simdi: datetime) -> dict:
@@ -89,13 +91,13 @@ def havalimani() -> dict:
         r = httpx.get(METAR_SON, params={"station": "LTBA", "network": "TR__ASOS"}, timeout=20)
         r.raise_for_status()
         d = r.json()["data"][0]
-        sic, kmh = (d["tmpf"] - 32) / 1.8, (d["sknt"] or 0) * 1.852
+        sic, kmh = (d["tmpf"] - 32) / 1.8, None if d.get("sknt") is None else d["sknt"] * 1.852
         t = datetime.fromisoformat(d["utc_valid"].replace("Z", "+00:00"))
     except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError) as e:
         raise FetchError(f"Atatürk Havalimanı: {type(e).__name__}") from e
     tur, sid = metar.hava("METAR " + re.sub(r"^(METAR|SPECI)\s*", "", d["raw"]))[:2]
     sf = {"kar": f"k{max(1, sid)}", "sulu kar": "s", "yağmur": f"y{max(1, sid)}"}.get(tur, "")
-    return {"kaynak": "Atatürk Havalimanı", "t": t.isoformat(timespec="minutes"), "sicaklik": round(sic, 1), "yagis": None, "ruzgar": round(kmh),
+    return {"kaynak": "Atatürk Havalimanı", "t": t.isoformat(timespec="minutes"), "sicaklik": round(sic, 1), "yagis": None, "ruzgar": None if kmh is None else round(kmh),
             "yon": d.get("drct"), "nem": round(d["relh"]) if d.get("relh") is not None else None, "basinc": round(d["alti"] * 33.8639, 1) if d.get("alti") else None,
             "hadise": tur.capitalize() if tur != "yok" else None, "sf": sf, "hissedilen": hissedilen(round(sic, 1), kmh)}
 

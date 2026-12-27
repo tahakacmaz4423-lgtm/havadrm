@@ -17,9 +17,15 @@ const DIYAGRAM = (() => {
   // Kar yağdıran üyelerin yüzdesi. 16 günde her gün, 35 günde üçer günlük dilim: o dilimde en az bir kez kar yağdıran üye payı
   const dilimG = (gun) => (gun > 16 ? 3 : 1);
   function karPay(m, a, k, n, alan = "karg") {
-    const s = new Set(); let var_ = 0;
-    for (let i = k; i < k + n; i++) { const g = m[alan][new Date(a + i * 864e5).toISOString().slice(0, 10)]; if (g) { var_++; g.forEach((u) => s.add(u)); } }
-    return var_ && (alan === "karg" || var_ === n) ? s.size / m.uye : null;
+    const s = new Set(), G = []; let var_ = 0, G0 = m[alan], uye = m.uye;
+    for (let i = k; i < k + n; i++) { const g = new Date(a + i * 864e5).toISOString().slice(0, 10); if (G0[g]) G.push(g); }
+    // Üye numarası yalnız kendi koşusunda aynı üyedir: günleri ayrı koşulara düşen dilim tek koşudan okunur, öyle bir koşu yoksa sayılmaz
+    if (m.kosug && G.length > 1 && (G.some((g) => m.kosug[g] == null) || new Set(G.map((g) => m.kosug[g])).size > 1)) {
+      const e = alan === "karg" && (m.kargek || []).find((x) => G.every((g) => x.gun[g])); if (!e) return null;
+      G0 = e.gun; uye = e.uye;
+    }
+    for (const g of G) { var_++; G0[g].forEach((u) => s.add(u)); }
+    return var_ && (alan === "karg" || var_ === n) ? s.size / uye : null;
   }
   const kutu = (x, gen, y, v) => { const dol = Math.min(100, 2 * v); return `<rect x="${(x + .75).toFixed(1)}" y="${y}" width="${(gen - 1.5).toFixed(1)}" height="${KH}" rx="4" style="fill:color-mix(in oklab,var(--dolgu) ${dol}%,var(--surf))"/><text x="${(x + gen / 2).toFixed(1)}" y="${y + KH / 2 + 4}" text-anchor="middle" class="ky${dol > 72 ? " ak" : v ? " var" : ""}${v > 99 ? " yuz" : ""}">${v}</text>`; };
   // Kar ya da karla karışık: tek satır; birden çok modelde eşit ağırlıklı ortalama. Yalnız ölçümde işe yaradığı ilk günler gelir

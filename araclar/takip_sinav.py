@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[1]), str(Path(__file__).resolve().parent)]
-from havadrm.analysis import hareket as H  # noqa: E402
+from havadrm.analysis import hareket as H, uyari  # noqa: E402
 from vade_olcum import CACHE, DATA, DAY  # noqa: E402
 
 GUN = [9, 11, 13, 16, 18, 20, 23, 25, 27, 30, 32, 34]
@@ -205,11 +205,12 @@ if __name__ == "__main__":
         print(f"\nTAKİP {ad}: {len(L)} sistem, kış başına {len(L) / len(set(W)):.1f}")
         for lo, hi, m in ((15, 21, "ilk işaret 15–21 gün kala"), (22, 32, "ilk işaret 22–32 gün kala"), (8, 14, "ilk işaret 8–14 gün kala")):
             q = [o for o in L if lo <= (date.fromisoformat(o["ilk"]) - date.fromisoformat(o["iz"][0][0])).days <= hi]
-            iki = [o for o in q if len(o["iz"]) > 1]
-            sur = [o for o in iki if o["iz"][1][1] >= 4]
+            ikinci = lambda o: (sorted(sum(uyari.izler(o), [])) + [None, None])[1]          # ilk göründüğünden sonraki koşu: eşleşme ya da aynı tarihlerin puanı
+            iki = [o for o in q if ikinci(o)]
+            sur = [o for o in iki if ikinci(o)[1] >= 4]
             f = lambda L: f"n={len(L)} kar %{100 * np.mean([karli(date.fromisoformat(o['orta'])) for o in L]):.0f} (normali %{100 * np.mean([normal(date.fromisoformat(o['orta'])) for o in L]):.0f})" if L else "yok"
             kay = [abs((date.fromisoformat(o["orta"]) - date.fromisoformat(o["ilk"])).days) for o in sur]
-            print(f"  {m}: {f(q)} | bir hafta sonra süren %{100 * len(sur) / max(len(iki), 1):.0f}: {f(sur)} | sönen: {f([o for o in iki if o['iz'][1][1] < 4])} | sürenlerde kayma ort. {np.mean(kay) if kay else 0:.1f} gün")
+            print(f"  {m}: {f(q)} | bir hafta sonra süren %{100 * len(sur) / max(len(iki), 1):.0f}: {f(sur)} | sönen: {f([o for o in iki if ikinci(o)[1] < 4])} | sürenlerde kayma ort. {np.mean(kay) if kay else 0:.1f} gün")
         return L
     oynat("2000–2019", S, Z, P, W)
     if F.exists():

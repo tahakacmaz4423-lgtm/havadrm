@@ -3,6 +3,7 @@ import json
 from datetime import date, datetime, timedelta
 
 import numpy as np
+import pytest
 
 from havadrm import report
 from havadrm.analysis import senaryo
@@ -46,6 +47,8 @@ def _fake_ensemble(model, forecast_days=15, points=POINTS, variables=None, six_h
                 "wind_direction_850hPa": np.full((n, H), 30.0),
                 "wind_speed_850hPa": np.full((n, H), 10.0),
                 "pressure_msl": np.full((n, H), mslp)}}
+            if six_hourly:                                  # gerçek kaynak gibi 6 saatte bir
+                out[p.key] = {"times": times[3::6], "data": {k: v[:, 3::6] for k, v in out[p.key]["data"].items()}}
         return out
     if variables == ["geopotential_height_500hPa"]:
         day = np.arange(H) / 24
@@ -72,6 +75,25 @@ def _fake_ensemble(model, forecast_days=15, points=POINTS, variables=None, six_h
 
 
 def test_build_report_offline(monkeypatch):
+    from havadrm.analysis import hareket
+    from datetime import timezone
+    import socket
+
+    def ag_yasak(*args, **kwargs):
+        pytest.fail("Çevrimdışı testte ağ erişimi denendi")
+
+    def yapay_kosu(run, adimlar, ex=None):
+        # Her işaretin gününe ait iklim normali. Hesap ve rapor üretimi gerçek.
+        gun = [run.date() + timedelta(hours=h) for h in adimlar]
+        return {k: np.tile([v["nrm"][hareket._doy(d)] for d in gun], (31, 1))
+                for k, v in hareket.tablo()["isaret"].items()}
+
+    monkeypatch.setattr(socket.socket, "connect", ag_yasak)
+    monkeypatch.setattr(socket, "getaddrinfo", ag_yasak)
+    monkeypatch.setattr(hareket, "_son", lambda now: datetime.combine(
+        today - timedelta(days=1), datetime.min.time(), tzinfo=timezone.utc))
+    monkeypatch.setattr(hareket, "kosu", yapay_kosu)
+    monkeypatch.setattr(ensemble, "kollar", lambda *a, **kw: [])
     clim = _fake_clim()
     today = date.today()
     obs = [(today - timedelta(days=k), -1.2) for k in range(90, 0, -1)]
@@ -111,6 +133,7 @@ def test_build_report_offline(monkeypatch):
     assert a["start"] <= (today + timedelta(days=7)).isoformat() and a["end"] >= (today + timedelta(days=4)).isoformat()
     assert any("500 hPa oluk" in x for x in a["why"]) and len(rep["weeks"]) == 6
     assert not rep["errors"]
+    assert rep["hareket"]["haftalar"] and rep["hareket"]["pen"]
     blk_day = next(d for d in rep["days"] if d["date"] == (today + timedelta(days=5)).isoformat())
     assert blk_day["block"]["p_block"] == 1.0
     assert any("blok" in r["t"] for r in blk_day["reasons"])

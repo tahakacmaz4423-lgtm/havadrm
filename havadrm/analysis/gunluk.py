@@ -8,7 +8,7 @@ import numpy as np
 from ..config import MAIN_POINT
 from . import kendi
 from .hourly import tutma
-from .snow import _day_slices, agirlik
+from .snow import _day_slices, agirlik, biten_gun
 from .thermo import rh_from_dewpoint
 
 GUN = 8                                                      # 7 gün gösterilir; fazlası, gece yarısından yeni rapora kadar liste kısalmasın diye
@@ -27,13 +27,18 @@ def uyeler(pts: dict[str, dict], sst) -> dict[date, dict[str, np.ndarray]]:
         a = {"mm": np.nan_to_num(mm), "t": t, "rh": rh_from_dewpoint(t, d["dew_point_2m"]), "t850": d["temperature_850hPa"],
              "wd850": d.get("wind_direction_850hPa", np.full_like(t, np.nan)), "ws850": d.get("wind_speed_850hPa", np.full_like(t, np.nan)),
              "sst": np.broadcast_to(np.array([sst(x.date()) for x in T]), t.shape)}
+        b = biten_gun(v)                                     # koşu değişen gece yarısında faz, birikimin geldiği koşudan okunur
+        a |= {"t850": b["temperature_850hPa"], "rh": rh_from_dewpoint(b["temperature_2m"], b["dew_point_2m"]), "t": b["temperature_2m"]}
+        a |= {k: b.get(ad, a[k]) for k, ad in (("wd850", "wind_direction_850hPa"), ("ws850", "wind_speed_850hPa"))}
         a["once"] = np.column_stack((mm[:, 0], mm[:, :-1]))
         a["sonra"] = np.column_stack((mm[:, 1:], mm[:, -1]))
+        for i in v.get("dikis") or ():                       # komşu saat başka koşudansa komşu sayılmaz
+            a["once"][:, i + 1:i + 2], a["sonra"][:, i] = np.nan, np.nan
         for key in ("once", "sonra"):
             a[key] = np.where(np.isfinite(a[key]), a[key], a["mm"])
         P = kendi.birlestir([kendi.puan(a)])
         su = np.nan_to_num(a["mm"] * P["kar"] * (P["kar"] >= .5))
-        cm, tut = su * _yagan(np.nan_to_num(t)), su * _tutan(np.nan_to_num(t))
+        cm, tut = su * _yagan(np.nan_to_num(a["t"])), su * _tutan(np.nan_to_num(a["t"]))
         sulu = np.nan_to_num(a["mm"] * ((P["karma"] >= .5) & (P["kar"] < .5)))
         Y = _day_slices(T, True)                             # yağış damgası biten saatindir: 00:00'daki miktar önceki günündür
         for g, q in _day_slices(T).items():

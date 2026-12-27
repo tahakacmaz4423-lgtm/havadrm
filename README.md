@@ -145,7 +145,7 @@ Görselin içindeki yazılar için Figtree gömülüdür (`figtree-*.woff2`, SIL
 ## Karne ve bildirim
 
 - `forecast/gozlem`: son 120 günün gerçekleşen karı (4 noktanın en yükseği, Open-Meteo arşivi). Uygulama bunu saklanan günlük raporlarla (`history/…`) karşılaştırıp karneyi çıkarır.
-- `python -m havadrm uygulama --parca hepsi --gecmis DOSYA`: `DOSYA` önceki raporlardır (history koleksiyonunun `as_file` çıktısı). Çıktıdaki `bildirim` yalnız anlamlı değişimde doludur (`analysis/karne.py: alert`); uzak hafta haberi yalnız haftalık değerlerle yazılır.
+- `python -m havadrm uygulama --parca hepsi --gecmis DOSYA`: `DOSYA` önceki raporlardır (history koleksiyonunun `as_file` çıktısı). Çıktıdaki `bildirim` yalnız anlamlı değişimde doludur (`analysis/karne.py: alert`). 4 gün ve sonrası için kar artışı en az iki güncel model ailesinde görünmelidir; haftalık yüzdenin yükselmesi haber değildir. Uzak dönemin haberi yalnız `analysis/uyari.py` kararından çıkar.
 - `meta/kar` ve `meta/radar`, o çalıştırmanın yenilediği belgelerin saatini de taşır (`rapor`, `radar`, `saatlik`; yenilenemediyse boş). Uygulama başarısız denemeyi buradan söyler.
 - Bir iddia, dönemde herhangi bir olumlu gözlem varsa (en az 1 cm ya da bir havalimanında 3 saat kar) tuttu sayılır; "tutmadı" için her günün gözlemi gerekir.
 
@@ -197,8 +197,8 @@ Uygulama her zaman bir **potansiyel tarih** verir (`analysis/candidate.py`): en 
 5. **Gerekçe:** Her gün için destekleyen (+) ve sınırlayan (−) etkenler Türkçe olarak yazılır.
 6. **Kutup dinamiği:**
    - Polar vorteks: her üyede vorteks momentleri (Seviour vd. 2013). Merkez < 66°K ise kayma, en/boy oranı > 2.4 ise bölünme; 60°K zonal rüzgar < 0 ise SSW. Kaymanın yönü (Avrupa/Batı Rusya, Sibirya, Pasifik, Kanada) raporlanır.
-   - Soğuk hava boşalması: kaynak (Sibirya, Urallar, Barents, Batı Rusya) → kapı (Kırım KD kapısı, Balkan kapısı) → hedef (İstanbul/Ankara 850 hPa). KD kapısı + Sibirya yüksek basıncı batı uzantısı ≥ 1035 hPa = Sibirya atağı; Balkan kapısı = kutup kaçağı.
-   - Bloklama: Tibaldi–Molteni ölçütü, 10–60°D; Hovmöller diyagramıyla bloğun hareketi izlenir.
+   - Soğuk hava boşalması: kaynak (Sibirya, Urallar, Barents, Batı Rusya) → kapı (Kırım KD kapısı, Balkan kapısı) → hedef (İstanbul 850 hPa ≤ −8°, Ankara ayrıca). Tek geçiş hesabı `tasinim.py` içindedir (aşağıda). KD kapısı + Sibirya yüksek basıncı batı uzantısı ≥ 1035 hPa = Sibirya atağı; Balkan kapısı = kutup kaçağı.
+   - Bloklama: Tibaldi–Molteni ölçütü, 10–60°D. Eksik üye "blok yok" oyu değildir: sayıma girmez, geçerli üye %80'in altındaysa o gün sonuç verilmez; Hovmöller diyagramıyla bloğun hareketi izlenir.
 7. **Yedek klimatoloji:** ERA5 indirilemezse uygulama literatüre dayalı yaklaşık değerlere geçer ve bunu açıkça belirtir.
 
 ## Test
@@ -208,6 +208,7 @@ python -m pytest -q
 node tests/yorum_ekran.cjs
 node tests/basinc_ekran.cjs
 node tests/harita_ekran.cjs
+node tests/veri43_ekran.cjs
 ```
 
 ## SSW yorumu (`forecast/snow` → `ssw`)
@@ -244,10 +245,25 @@ Metinler kurallarla, raporu üreten koşunun sayılarından yazılır; kar yüzd
 
 - `yorum.py`: 16 günün her biri ve 6 hafta. Merkezde yağış (≥ 1 mm), kar koşulu (850 hPa ≤ −3°, ıslak termometre ≤ 1°) ve il genelinde kar (dört noktadan biri ≥ 1 cm) ayrı sayılır.
   Haftalık pay aynı üyeyi yedi gün izler ve ham üye payıdır; takvimdeki yüzde ayrıca mevsim normalini ve vadeyi hesaba katar, bu yüzden ikisi aynı çıkmaz.
-- `erken.py`: 7–21 gün ötede aynı işaret iki GEFS koşusunda sürüyor mu, EC46 destekliyor mu. AO/NAO/MJO yalnız bağlamdır.
-- `tasinim.py` geçitteki soğuğun 6–48 saatte İstanbul'a varışına, `jet.py` 25° D boyunca 300 hPa rüzgarı ile Ege alçağına, `profil.py` üç günün en yağışlı saatinin dikey kesitine bakar.
+- `erken.py`: 7–21 gün ötede haftanın durumu `uyari.karar`'dan gelir. AO/NAO/MJO yalnız bağlamdır.
+- `tasinim.py` kapılardaki soğuk hava geçişine ve 6–48 saatte İstanbul'a varışına, `jet.py` 25° D boyunca 300 hPa rüzgarı ile Ege alçağına, `profil.py` üç günün en yağışlı saatinin dikey kesitine bakar.
 - AIFS'in kuru saatlerdeki −0,05 mm'ye varan yağış gürültüsü sıfır sayılır (`sources/ensemble.py`); yoksa kuru üyeler bozuk veri diye elenir ve model yağışlı tarafa kayar.
 - `history` → `yorum1`: Karne'de Brier puanıyla sınanacak günlük, haftalık ve EC46 olasılıkları.
+
+## Deneysel atmosfer göstergeleri (`forecast/snow` → `atmosfer43`)
+
+`python -m havadrm.veri43` sekiz göstergeyi okuyup `HAVADRM_CACHE/atmosfer43.json` dosyasına yazar (`--strict`: biri bile tam değilse kod 2). Aynı önbellekle ardından üretilen kar raporu bunları kart olarak ekler; dosya yoksa alan hiç oluşmaz. **Kar olasılığına, adaya ve bildirime katılmaz** (`decision: false`). `HAVADRM_SIMDI` açıkken çalışmaz. Sabah görevi bu komutu henüz çalıştırmıyor.
+
+| Gösterge | Kaynak | Önbellek / eskime |
+|---|---|---|
+| ENSO (RONI), QBO 30 ve 50 hPa | NOAA CPC `data/indices` | 24 saat / okuma 72 saat, dönem 62 gün |
+| SCAND, EA/WR, EA | NOAA CPC `*_index.tim` | aynı |
+| Kar örtüsü (Balkanlar, Karadeniz kuzeyi, Batı Rusya) | USNIC IMS 24 km NetCDF, `pId=231` | 6 saat / okuma 36, geçerlilik 48 saat |
+| Nem taşınımı (IVT), İstanbul, 72 saat | Open-Meteo GFS profili | 3 saat / 6 saat |
+
+- IMS dosyasındaki an 00 UTC değildir (ör. 20.00 UTC): saat dosyadan okunur ve `time_coverage_end` ile karşılaştırılır. `pId` numaraları <https://usicecenter.gov/Products/ImsData> sayfasındadır; yanlış numara başka bir ürünün PDF'ini döndürebilir.
+- Bağlantı ve 5xx hatası üç kez denenir; 4xx ve biçim hatası denenmez. Neden kartta yazar.
+- IMS için `netCDF4`, `cftime`, `pyproj` ve `usicecenter.gov` ağ izni gerekir.
 
 ## Uzak haftalarda hareket (`havadrm/analysis/hareket.py`)
 
@@ -264,7 +280,7 @@ Eşikler 2000–2019'un 257 eski tahmininden (`araclar/hareket_olcum.py`), sına
 | 22. günden sonra | ilk ölçümde seçilenler sınavda tutmadı | söylemiyor; yalnız izlenir |
 
 Tablo iki ölçümün **birleşimidir**, bağımsız sınav değildir. Yalnız sınavda (78 tahmin, 8–14. gün): puan ≥ 6 yalnız 4 hafta, 2'sinde kar (normal %35); 4–5 puan 14 hafta, %14;
-1–3 puan %11; puan 0 %26. Düzenlerin kendisi sınavda da olağanının 2–6 katı sıklıkta kuruldu; kar için puanın işe yaradığı bağımsız olarak kanıtlanmadı. Haber, puanı iki rapor üst üste yüksek kalan ve ECMWF'nin karşı çıkmadığı yakın hafta için bir kez gider.
+1–3 puan %11; puan 0 %26. Düzenlerin kendisi sınavda da olağanının 2–6 katı sıklıkta kuruldu; kar için puanın işe yaradığı bağımsız olarak kanıtlanmadı. Haber koşulları "Erken sistem kararı" bölümündedir.
 
 ## Geçmiş kar provası (`araclar/prova.py`)
 
@@ -280,6 +296,22 @@ Tablo iki ölçümün **birleşimidir**, bağımsız sınav değildir. Yalnız s
 Günlük olasılığın hatası (Brier; küçük iyi) ve takvim normalininki: 1–3. gün 0,06 / 0,17, 4–7. gün 0,08 / 0,24, 8–15. gün 0,13 / 0,15. Yani 8. günden sonra kazanç azdır.
 Tarihler karlı dönemlerin çevresinden seçildiği için tutma oranları normal bir kıştakinden iyimserdir. Şubat 2024'ten önce ECMWF, hiçbirinde GEM ve radar yoktur.
 Bir olayın raporları birbirine bağlıdır; 38 rapor 38 bağımsız sınav değildir. Prova, dosyaların o sabah saat 08:41'de yayımlanmış olup olmadığını bilemez; arşivde yayın saati yok.
+
+## Soğuk hava geçişi sınavı (`araclar/gecis_olcum.py`)
+
+Geçiş = aynı üyede, aynı noktada ve aynı saatte 850 hPa soğuğu, kuzeyli yön ve en az 5 m/s. Eski tanım günün en düşük sıcaklığını günün ortalama yönüyle birleştiriyordu.
+ERA5, 18 kış (Kasım 2005 – 10 Ocak 2023), 2.639 gün, 141 kar günü (≥ 1 cm):
+
+| | Eski | Yeni |
+|---|---|---|
+| Geçiş günü; 0–2 günde kar | 297; %49 | 294; %49 |
+| Geçiş + İstanbul'a ulaşma; 0–2 günde kar | 207; %63 | 200; %63 |
+| Geçiş var, ulaşma yok; 0–2 günde kar | 90; %17 | 94; %19 |
+| Kar gününden önceki 0–2 günde geçiş görülen pay | %90,8 | %90,1 |
+
+84 eski GEFS koşusunda (2020–2026, her aralık–mart haftada bir, 1–9. gün) %25 eşiğini geçen 104 / 103 günün ikisinde de %50'sinde gerçekten geçiş oldu; eşikler değiştirilmedi.
+Yeni hesap tutarlıdır ama kar tahminini iyileştirdiği gösterilmedi. Sınırlar: canlı arşivde 850 hPa rüzgârı 12 saatte birdir, 06 ve 18 UTC değerleri ara değerdir; ERA5'te bu düzen
+geçiş günlerinin yaklaşık %10'unu kaçırır. Ulaşma, soğuğun izlediği yolu değil saat sırasını ölçer.
 
 ## Radar arşivi (`havadrm/radar_arsiv.py`)
 
@@ -299,12 +331,67 @@ Her kaynak ve her belge `net.guvenli` içinde çalışır: beklenmedik bir hata 
 Atmosfer modelleri alınamazsa saatlik tahminin üzerine 3 saatlik radar satırları yazılmaz; önceki tahmin yaşıyla birlikte durur.
 Kaynağa ulaşılamayıp önbellekten okunan veri ayrıca bildirilir. Sınamaları `tests/test_dayaniklilik.py` içindedir.
 
+## Saat, kapsam ve birim denetimi
+
+Her kaynağın dört anı ayrı saklanır (`havadrm/kaynak.py` → `forecast/snow.kaynaklar`): **model başlangıcı**, **yayımlanma**, **indirilme**, **geçerlilik**.
+Kaynağın bildirmediği an `null` kalır ve uygulamada "bilinmiyor" yazar. Open-Meteo API yanıtlarında model başlangıcı yoktur; açık arşivde `meta.json` dosyasından okunur.
+Durum: `güncel`, `kısmi` (üye ya da saat eksik), `eski`, `yedek`, `eksik`. Uygulamada Kar sekmesindeki "Veri kaynakları" bölümü.
+
+- **Biten gün:** bir UTC günü, saat 24.00 UTC olmadan ve o günü 18 UTC'ye kadar gören bir model koşusu başlamadan geçmiş sayılmaz (`config.gun_bitti`, `stratosphere.gecmis_mi`).
+  İstanbul'da 00.00–03.00 arasında "dün" de henüz bitmemiştir. Bitmemiş günün kutup rüzgarı tahmindir; "SSW oldu" dedirtmez, tamamlanmış gün yoksa "şu an" da yazılmaz.
+- **Kutup kuşağı:** 24 boylamın her biri günün dört 6 saatlik diliminde ayrı ayrı bulunmalıdır. Biri bile eksikse o günün ortalaması verilmez.
+- **API yanıtı** (`havadrm/dogrula.py`): nokta sayısı ve sırası, istenen yere en çok 1° uzaklık, birim, saat dilimi, bütün noktalarda aynı saatler, beklenen ilk gün. Biri uymazsa yanıt kullanılmaz.
+- **Açık arşiv ve GRIB:** ızgara boyutu, GRIB birimi ve fiziksel aralık denetlenir. `.om` dosyasında birim yazmadığı için aralık dışı değer %1'i aşarsa alan geri çevrilir, tek tük değer eksik sayılır.
+- **AO, NAO, PNA:** başlangıcı 2 günden eski ya da bilinmeyen GEFS tahmini kullanılmaz; 4 günden eski ölçüm "Ölçüm eski" diye yazılır.
+- **Deniz sıcaklığı:** ölçüm alınamaz ya da bozuk gelirse iklim normali kullanılır ve sıcaklığın geçtiği bütün metinlerde "iklim normali, güncel ölçüm yok" yazar.
+- **Yağış:** ECMWF'nin açık arşivdeki 3 saatlik toplamı saatlere eşit bölünür; saatlik ekranın altında bunun ölçülmüş şiddet olmadığı yazar.
+- Eksik değer sıfıra çevrilmez. Ölçülen sıfır geçerlidir.
+
+**İstekler** (`havadrm/net.py`): aynı istek aynı anda iki kez çıkmaz; bozuk yanıt önbelleğe yazılmaz. Günlük ya da saatlik sınır (429) dolunca o sunucuya en çok bir saat yeniden sorulmaz
+(`kota.json`, süreçler arasında ortak). Yanıt vermeyen adres 5 dakika boyunca her analizde yeniden beklenmez. Tamamlanmış eski GEFS koşuları değişmediği için bir kez iner (`arsiv.sakla`).
+Sınamaları `tests/test_kaynak.py` içindedir.
+
 ## Sistem takibi (`forecast/snow` → `takip`, `history` → `takip`)
 
 `havadrm/analysis/sistem_takip.py` uzaktaki hareketli döneme kalıcı kimlik verir. Her koşu 7 günlük kayan pencerelerle taranır; puanı 4 ve üstü olan dönem aday
 olur. Sonraki koşuda ortası en çok 3 gün (ilk tarihe göre 5 gün) kaymış ve işaret deseni benzeyen aday aynı kayıtta kalır; iki ayrı koşuda eşleşmeyen kapanır ve nedeni (puan / desen / tarih) yazılır,
 silinmez. Aynı koşu iki kez işlenmez. Takip sayfası ilk işareti, kaymayı, aradaki düşüşü, Avrupa modeliyle kaç işaretin karşılaştırılabildiğini ve sonucu gösterir.
-Bu bir hafıza aracıdır; ayrı telefon bildirimi göndermez.
+Kapanan sistem 14 gün içinde geri gelirse aynı kimlikle sürer; tarihi 5 günden çok kayan sistemin yeni kaydı eskisine bağlanır (`onceki`). Yalnız ECMWF, EC46 ya da GEM'de görünen
+sistem de sessizce izlenir (`sahip`). Her raporda ailelerin oyu (`oylar`) ve durum değişimi (`haller`) kayda eklenir.
+
+## Erken sistem kararı (`havadrm/analysis/aile.py`, `destek.py`, `uyari.py`)
+
+Kart, hafta listesi, erken takip, başlık, "Gözüm bu haftada" ve telefon haberi aynı işlevi okur: `uyari.karar`.
+
+**Kim kimden geliyor (`aile.KOKEN`):**
+
+| Aile | Kaynaklar | Oy |
+|---|---|---|
+| NCEP | 35 günlük GEFS (hareket puanı), GEFS blokaj, soğuk geçişi, jet, SSW, AO/NAO tahmini, GFS | 1 |
+| ECMWF | IFS ENS, onun uzatılmışı EC46, IFS çözümlemesinden başlayan AIFS | 1 |
+| ECCC | Kanada topluluğu (GEM) | 1 |
+| gözlem | ölçülen endeksler, SST, kar örtüsü | yok |
+
+Aileler ortak gözlem kullanır; "yeterince bağımsız" sayılırlar. Aynı modelin sonraki koşusu sürekliliktir, ikinci oy değildir.
+Bir aile **destek** verir: koşusu en çok 2 günlük ve başlangıcı biliniyor, aynı dönemde (±3 gün) kendi puanı en az 4, işaret deseni benziyor (ilişki ≥ 0,5), Balkanlar ya da Türkiye üzerindeki
+işaretlerden biri ortak. **Karşı**: aynı işaretlerin çoğu olağanın altında. **Eksik**: veri yok, eski, dönemi kapsamıyor ya da başlangıcı bilinmiyor; hiçbir yöne oy değildir.
+`destek.py` aynı sekiz işareti ECMWF topluluk ortalamasından (açık veri) ve GEM'den hesaplar; 7 günlük pencere yüzünden ikisi yalnız 8–12 gün ilerideki dönemleri görür. Ötesinde yalnız EC46 vardır.
+
+Durumlar: İlk işaret, İzlemede, Tekrarlanan sinyal (en az 3 gün arayla), Bağımsız modellerle destekleniyor, Güçleniyor, Zayıflıyor, Modeller ayrışıyor, Sona erdi.
+**Haber** için hepsi gerekir: en az iki destek, hiç karşı yok; takvim haftası "hareketli" ve kar yağdıran düzenlerin payı en az 3 (önceki eşikler); ayrı bir koşuda tekrar; zayıflamıyor;
+o dönemin 5 gün yakınına daha önce haber verilmemiş; susturulmamış. "Hareketli" yalnız 14 güne kadar söylendiğinden daha uzak sistemler sessizce izlenir.
+
+**Geçmiş sınavı** (`araclar/uyari_indir.py`, `araclar/uyari_sinav.py`): eski kod (1c7de81) ile yeni kod, 2023/24–2025/26 kışlarının 360 günü ve 2026 sonbaharının tahminleriyle yeniden oynatıldı.
+"Tuttu": o dönemde en az üç düzen gerçekten kuruldu. GEM'in ve eski EC46'nın arşivi yoktur.
+
+| Üç kış | Haber | Tuttu | Dönemde kar | Vade (ortanca) |
+|---|---|---|---|---|
+| eski kural | 9 | 7 | 3 | 9 gün |
+| yeni kural, ikinci aile şartı olmadan | 10 | 8 | 3 | 12 gün |
+| yeni kural | 9 | 7 | 3 | 12 gün |
+
+Örnek küçük: isabetin arttığı **kanıtlanmadı**. GEFS adaylarının tutma payı 8–10. gün %75, 11–17 %65, 18–24 %40, 25–31 %32, 32. gün %32; aynı sözün başka kışta tutma payı %15–24. 11–12. günde
+ECMWF de destekliyorsa %84 (11 ayrı hafta), kararsızsa %56 (10 ayrı hafta). 18 günden uzakta kış için bağımsız arşiv yoktur; EC46 ile yalnız 2026 sonbaharı ölçülebildi, sonuç çıkmaz.
 
 Sınav (`araclar/takip_sinav.py`): 2000–2019'un 257 haftalık tahmini ve ayara girmeyen 2020–2026'nın 78 tahmini. Her yöntem haftaların %20'sini seçti; tablo seçilen haftalarda kar
 yağma sıklığıdır (normali %25–27):
@@ -323,6 +410,82 @@ yağma sıklığıdır (normali %25–27):
   Arşiv haftalık olduğundan bu, 7 gün arayla süreklilik demektir; uygulamadaki 1–3 günlük aralık sınanamadı.
 - 15–21 gün kala görünen işaretlerin yaklaşık yarısı bir hafta sonra kaybolmuştu (5 üye %54, 11 üye %51, sınavda %56).
 - Arşiv yalnız aralık–şubat çıkışlarını içerir; sınama haftada 3 gün, uygulama 7 gün örnekler; kar ERA5'ten türetilmiş vekil ölçümdür.
+
+## 35 günlük günlük analiz, deneme (`havadrm/gunluk35.py`, `havadrm/analysis/analiz35.py`)
+
+Kapalı gelir. Yalnız `--gunluk35 KLASÖR` verilince, sabah raporunun hesapladığı sayılardan günde bir kez kurulur: yeni istek göndermez, haber üretmez, uygulama belgelerini, kar olasılığını, eşikleri, olay kimliklerini ve haritaları değiştirmez. Yeni zamanlanmış görev yoktur.
+
+```bash
+python -m havadrm uygulama --parca kar --gecmis gecmis.txt --cikti uygulama_veri --gunluk35 KLASÖR   # sabah çalışmasına eklenen deneme seçeneği
+python -m havadrm gunluk35 --klasor KLASÖR                                                          # bugünün metni; yoksa "yok" der, eskisini göstermez
+python -m havadrm gunluk35 --klasor KLASÖR --girdi ornek/gunluk35/kasim/2026-11-26_0541Z.girdi.json # kayıtlı girdiden, ağ olmadan
+python -W ignore araclar/gunluk35_prova.py KLASÖR 2026-11-25 2026-11-26                             # geçmiş sabahları ham arşivden yeniden kur
+python -W ignore araclar/gunluk35_prova.py tasima BOŞ_KLASÖR 2026-11-25 2026-11-26                  # geçmişin taşınması: her gün ayrı boş klasörde
+python araclar/gunluk35_kontrol.py say ornek/gunluk35/ham/2026-12-27_1240Z.npz 2027-01-08 2027-01-10 # üye sayıları, ham veriden bağımsız hesapla
+python araclar/gunluk35_fark.py ESKİ.girdi.json YENİ.girdi.json                                         # iki sürümün aynı andaki girdisi: değişen sayılar ve kararlar
+python araclar/gunluk35_kar_ayrisma.py 2026-11-26 2026-12-02                                            # bir günde GEFS–IFS kar farkı nokta nokta; prova önbelleği ister
+python araclar/gunluk35_rastlanti.py ornek/gunluk35_buyuk/2026-11-26_0541Z.girdi.json gefs16 2026-12-02 2026-12-08   # büyük ölçekli fark rastgele üye gruplarında da çıkıyor mu
+```
+
+**Günde tek rapor.** Anahtar İstanbul takvim günüdür. Sabah saati kayıtlı görevdeki 08.41'dir (`HAVADRM_GUNLUK35_SAAT` ile değişir); ondan önceki çalıştırma rapor yazmaz. `rapor/GÜN.json` tamamlanmanın tek ölçüsüdür: önce girdi, sonra rapor, sonra metin ve geçmiş yazılır; her dosya yan dosyadan tek adımda yerine geçer. Yarıda kalan adımlar sonraki çalıştırmada rapordan onarılır. Klasörde aynı anda tek süreç yazar. Tam rapor o gün bir daha değişmez; eksik rapor yalnız tam girdiyle, aynı dosyada tamamlanır.
+
+**Geçmiş.** Karşılaştırma yalnız `gecmis.json` dosyasına bakar. Dosya kendi özetini taşır; özeti tutmayan ya da başka sürümle yazılmış kayıt kullanılmaz, `.bozuk` adıyla ayrılır, bir önceki sağlam kayıt (`gecmis.onceki.json`) ve eldeki raporlar okunur. Sonradan kurulan raporlar `yeniden/` altında kendi geçmişiyle durur; canlı kayıtla karşılaştırılmaz.
+
+**Geçmişin sabahlar arasında taşınması (kapalı gelir, sabah görevine eklenmedi).** Sabah çalışması her gün boş bir makinede başlar. `--gunluk35-gecmis DOSYA` depodan alınan dökümü yükler; sonuçtaki `gunluk35.belge` (`path`, `file_path`, `bytes`) saklanacak kayıttır ve uygulama belgelerinin listesi olan `files` içine girmez. Görev açılırsa izleyeceği sıra: `gunluk35` koleksiyonunu dosyaya döker ve sürümünü not eder; çalıştırmayı `--gunluk35 KLASÖR --gunluk35-gecmis DÖKÜM` ile yapar; `belge` varsa aynı sürüm şartıyla (`ifVersion`) yazar.
+
+| Durum | Sonuç |
+|---|---|
+| Döküm boş (ilk gün) | "karşılaştırma yapılamadı"; kayıt başlar |
+| Döküm yok, yarım, özeti tutmuyor, başka sürüm | "karşılaştırma yapılamadı"; `belge` verilmez, depodaki son sağlam kayıt yerinde kalır |
+| Aynı gün ikinci çalıştırma | kayıtta bugünün tam raporu varsa yenisi yazılmaz |
+| İki makine aynı anda | sürüm şartı ikincinin yazmasını reddeder |
+
+**Zaman.** Veri kesimi UTC'dir. Her kaynağın model başlangıcı, yayımlanma, indirilme ve geçerlilik anları ayrı durur; bilinmeyen boş kalır. Kesimden sonra yayımlanmış kaynak kullanılmaz. Kesim anında elde olduğu gösterilemeyen girdisi olan ya da sonradan kurulan rapor `gecmis_sinavi.uygun: false` taşır.
+
+**Bulgular.** Her bulguda değer, birim, geçerli üye sayısı, aile, kaynak, bölge, geçerlilik aralığı, karşı bulgu ve eksikse nedeni vardır; metindeki `[K12]` JSON'daki numaradır. `rol: karar` mevcut formülün kullandığı değer (kar üyeleri, 35 günlük GEFS işaretleri, EC46 haftası), `bağlam` yalnız açıklamadır. AO, NAO, MJO, ENSO, QBO, kutup girdabı, SSW, jet, blokaj, kapı geçişi ve IVT bağlamdır.
+
+Kaynakta dört bilgi ayrı alandır: `dosya` (alındığı an; arşivden sonradan mı indirildi), `erisim` (kesim anında elde olduğu kanıtlı mı), `kosu` (model koşusu doğrulandı mı), `karar` (karar hesabında mı, yalnız bağlam mı). Geçerlilik koşudan önce başlıyorsa parçaların kökeni `koken` alanındadır.
+
+**Göstergeler.** Kapıda geçiş, İstanbul'da 850 hPa −8 °C, en az 1 mm yağış, soğuk ile yağışın aynı üye ve saatte olması, en az 1 cm kar ve yerde birikim ayrı göstergelerdir; zincir değildir. Kar hesabı −8 °C'yi değil, yağış saatinde 850 hPa ≤ −3 °C ve ıslak termometre ≤ 1 °C'yi arar. Nokta, saat, birim ve eşik `olcutler` alanında ve raporun "ÖLÇÜTLER" bölümündedir. Hepsinin birlikte gerçekleşmesi hesaplanmaz, çünkü ayrı nokta ve saatlerde ölçülürler.
+
+- **Aynı gün.** İki ailenin desteği ancak aynı geçerli günde ölçütü (üye payı %25) geçerlerse birleştirilir. Ayrı günlerin en yüksek değerleri "farklı günlerde" diye yazılır. "Yalnız" sözü öteki aileler dönemi bütünüyle ölçüp hiç göstermiyorsa kullanılır.
+- **Aynı üye.** Dönem sayısı üye kimliklerinden gelir (`uyeler`): dönemin en az bir gününde gösteren üye bir kez sayılır. Günü ya da saati eksik olan ve göstermeyen üye "bilinmiyor"dur. Kimlik modeller ve koşular arasında eşlenmez; dönem iki koşudan birleşiyorsa toplam verilmez. Karar bölümünün dönem toplamı bu sayımla doğrulanmazsa özete girmez.
+- **Geçişin bağlanması.** Bir geçiş döneme ancak aynı üyede 6–48 saat sonra dönemin bir gününde −8 °C görülürse bağlanır. Önceki iki gün "öncü gün" olarak ayrı yazılır.
+
+Soğuma, yağış ya da kar verisi yoksa kar sonucu "belirsiz" kalır. Aday yoksa 15 günlük tahminin öne çıkardığı dönem "olay değildir" notuyla incelenir.
+
+**Takip kayıtları.** Kimlik, oy, durum ve bildirim günü sistem takibinden okunur. Tarihi örtüşen kayıtlar birleştirilmez; neden ayrı durdukları `kayit_iliskileri` alanındadır. Kayıt son koşuda eşleşmediyse son eşleşen puan ile aynı tarihlerin bugünkü puanı ayrı yazılır ve yön "belirsiz"dir; takibin kendi durumu ve haber kararı `teshis` alanında aynen durur. Kalan süre İstanbul takvimiyle dönemin başına ve sonuna sayılır.
+
+**Günler.** Bugün ayrıdır; 1–10. günler tek tek, 11–17, 18–24, 25–31 ve 32–35. günler dönemdir. EC46 ve hareket haftaları kendi tarihleriyle, ortak gün sayısıyla yazılır; haftalık değer günlere dağıtılmaz.
+
+**Dünden fark.** Yalnız bir önceki takvim gününün satırıyla, aynı geçerli günlerde ve aynı modelde yapılır. Bir model bugün gelmediyse karşılaştırılmaz ve zayıflama sayılmaz. Üye payı 10 puandan az oynadıysa "benzer"dir. Koşu yeni değilse, koşusu bilinmiyorsa ya da üye sayısı değiştiyse yön yazılmaz. Dönemin en yüksek günü değiştiyse iki zirvenin farkı verilmez; tarih kayması ve her iki günün kendi değişimi yazılır.
+
+**Koşu, gün ve üye (7A.2).** Bu kurallar yalnız bu raporu değil, günlük kar olasılığını ve takibi de değiştirir. Önce/sonra tablosu: `ornek/gunluk35/7A2_BULGULAR.md`.
+
+- **Üye yalnız kendi koşusunda aynı üyedir.** Her İstanbul günü bütünüyle tek koşudan okunur. Geçiş ile sonraki 48 saat, çok günlük ortalama ve ardışık gün sayımı koşu sınırını aşmaz; gerekince günler ikisini de kapsayan eski koşudan alınır. Koşusu bilinmeyen gün başka güne bağlanmaz.
+- **Gün 24 saattir.** Yağış ve kar 01–24 damgalarındadır, son günün gece yarısı da istenir. Eksik saatli gün tam gün paydasına girmez; o günde görülen kar üye sayımında kalır, görülmemesi "bilinmiyor"dur.
+- **Eksik değer sıfır değildir.** Geçersiz üye günlük ve çok günlük payda aynı kuralla dışarıda kalır; özet gösteren, göstermeyen ve bilinmeyeni birlikte verir.
+- **Eşleşme yön değildir.** Kaydın eşleşmediği koşuda aynı tarihlerin puanı ayrı alandadır (`kars`). `uyari.karar` eğilimi ve sürekliliği yalnız gerçek eşleşmelerden okur; son koşuda ayrı eşleşme yoksa kayıt nedeniyle birlikte sessiz izlenir.
+
+**Yerel sonuç ve gelişim (7B.1, `havadrm/analysis/gelisim.py`).** Her üye bir dönemde altı gruptan tam birine girer: kar ve birikim; kar, birikim eşiğinin altında; kar, birikim belirsiz; yalnız yağış eşiği; iki eşik de yok; kar belirsiz. Gruplar 7A.2'nin koşu, saat ve geçerli üye işlevlerinden kurulur; `tests/yerel_7b.py` bağımsız denetim sayımıdır, uygulama onu okumaz. GEFS ve IFS'te geçiş → 6–48 saat sonra −8 °C → yerel sonuç, yalnız aynı ürün, aynı koşu ve aynı kaynak üye numarasıyla (`no`) bağlanır; numara yoksa "birlikte ölçülemedi" yazılır. Geçip bağlanmayan, verisi kesildiği için bilinmeyen ve geçişsiz üyeler ayrı sayılır. Hiçbir karar bu bölümü okumaz. Bulgular: `ornek/gunluk35/7B1_BULGULAR.md`.
+
+**Büyük ölçekli düzen ve üye (7B.2, `havadrm/analysis/buyuk.py`).** `hareket`, `systems` ve `blocking` üye değerlerini ortalamaya indirmeden önce, yalnız `--gunluk35` açıkken ve aynı okumadan, kaynak üye numarası ve koşusuyla girdiye de yazar (`buyuk`); yeni istek yoktur. Geçiş grubu ile bu değerler ancak ürün, koşu ve üye numarası aynıysa bağlanır. Her grup, geçişten önceki iki günde ve geçiş gününde aynı koşunun öteki üyeleriyle karşılaştırılır; geçişi olmayan üyede dönem ortalaması yazılır ve öncü sayılmaz. Haftalık ortalama, jet payı, nem akısı ve EC46 yalnız bağlamdır. Eşik yoktur, hiçbir karar bu bölümü okumaz. Telefon özeti en çok üç cümledir; eski uzun özet teknik bölümün başındadır. Bulgular: `ornek/gunluk35/7B2_BULGULAR.md`.
+
+**Dünden bugüne (7B.3, `havadrm/analysis/revizyon35.py`).** İki soru ayrıdır. `pencereler`: aynı tarihler dünkü ve bugünkü koşuda yeniden sayılır; bugün, 1–10. günler ve bugünkü dört dönem iki koşuda da aynı takvim günleridir. Kar, birikim, soğuma bağlantısı ve kapı bileşimi ayrıdır; eksik üyeler sonucu çevirebiliyorsa yön söylenmez. `sistemler`: aynı kimlikli kaydın dönemi ve aile desteği; yalnız iki gün de eşleşen kaydın takipteki yönü aktarılır. `izleme`: dün "yarın yeniden ölçülecek" denen büyük ölçekli işaretin aynı tarihlerdeki bugünkü değeri, sırası ve bugün öne geçen işaret. `uzak`: 20. güne ulaşan sessiz dönemler; aday ve bildirim açmaz. Üyeler koşular arasında eşleştirilmez. Bunun için geçmiş kaydı son iki takvim gününün üye dilimini taşır; dilim ve model değerleri kayıpsız sıkıştırılır, belge 250.000 baytı geçerse önce eski günlerin ayrıntısı bırakılır (uygulama deposunun belge sınırı 256 KiB). Hiçbir karar bu bölümü okumaz. Bulgular: `ornek/gunluk35/7B3_BULGULAR.md`.
+
+**Meteorolojik değerlendirme (7B.4, `havadrm/analysis/sentez35.py`).** Her gün, dönem ve olay penceresi için aynı yapı kurulur (`gelisim.sentez35`): en iyi desteklenen açıklama, karşı senaryo, ikisini ayıran ölçü, yorumu değiştirecek sonraki ölçüm ve eksik veri. Sonuç dört ayrık üye grubundan okunur: kar eşiği, karsız yağış, yağışsız soğuma, yağışsız. Her aile tek ürünle konuşur (AIFS yalnız IFS ölçülemezse); bilinmeyen üyeler sonucu çevirebiliyorsa ya da gün eksikse açıklama seçilmez, aileler ayrılırsa kazanan seçilmez. 850 hPa −8 °C ne gerekli ne yeterlidir ve bu yüzden soğumadan kar gösteren üyeler ayrıca yazılır; faz ölçüsü kar hesabının girdisi olduğu için ayrı kanıt sayılmaz. AO, NAO, MJO, stratosfer, aylık endeksler ve EC46 haftası hiçbir açıklamanın dayanağı değildir. GEFS ile IFS'in kar farkı 10 puanı geçen her tam ölçülmüş günde dört nokta sırayla, GEFS'te aynı 0,5° hücresinden okunan merkez ile Sancaktepe birlikte dışarıda bırakılır; fark tek noktaya bağlıysa nokta adıyla yazılır, değilse merkez yağışı, soğuk saat yağışı ve ıslak termometre karşılaştırılır. Telefon özeti üç cümledir: sonuç, gerekçe, yorumu değiştirecek ölçüm. Yüzde üretilmez; hiçbir karar bu bölümü okumaz. Bulgular: `ornek/gunluk35/7B4_BULGULAR.md`.
+
+**Uygulamadaki yeri (`python -m havadrm gunluk35-yayin`, `havadrm/gunluk35_yayin.py`).** Sabah 08.41 görevi önce ana raporu `main` ile üretir, yazar ve bildirimini verir; bu komut ondan sonra, görevde sabitlenmiş kayıttan ayrı bir klasörde çalışır. Yalnız üç belge üretir: `gunluk35/rapor` (Kar → "35 gün, deneme"), `gunluk35/gecmis` (60 günlük satırlar, son iki günün üye dilimi) ve `gunluk35/takip` (deneyin kendi takip kaydı; ana geçmişteki kayıt yalnız ilk gün okunur). Üçü tek çağrıda ve depodaki sürümleriyle yazılır. Bildirim, nöbet ve ana belgeler çıktıya girmez. Depo dökümü okunamazsa hiçbir şey yazılmaz; geçmiş kaydı bozuksa üzerine yazılmaz. Aynı gün ikinci çalıştırma kaynak okumadan biter.
+
+**İki raporun ortak verisi (`havadrm/ortak75.py`, kapalı).** Ana raporun taze JSON yanıtını denemede yeniden kullanma provası; hiçbir komut açmaz. Koşusu doğrulanamayan yanıt paylaşılmaz. Çevrimdışı ölçüm: `python araclar/prova_ortak75.py --kayit KAYIT --cikti CIKTI` (ham kayıt depoda yok). Kazanç küçük çıktı: `ornek/ortak75/7B5_BULGULAR.md`.
+
+**Atmosferik senaryolar (`havadrm/analysis/dallar35.py`, `senaryo35.py`; rapora bağlı değil).** Üyeler, hedef günden önceki iki günde Balkan sıcaklığı ile Türkiye–Balkan yüksekliğinin normale göre yönüne ayrılır; İstanbul'daki model sonucu sonradan okunur. Elle çağrılır: `python -m araclar.senaryo35 GİRDİ [--dun DÜNÜN_GİRDİSİ] [--telefon | --json]`. İki model yalnız aynı tarih ve aynı örneklemede karşılaştırılır; üye sayıları olasılık değildir, sınanmış başarı yoktur. Örnekler ve sınırlar: `ornek/senaryo35/`.
+
+**15–35. günlerin sessiz izlemesi (`havadrm/analysis/uzak35.py`, `izlem35.py`; rapora bağlı değil).** GEFS 00 UTC koşusunun aynı üyesinde iki önceki anda Batı Rusya, sonraki üç anda Balkan sıcaklığı ve Türkiye–Balkan yüksekliği okunur; sırayı gösteren, göstermeyen ve bilinmeyen üyeler sayılır. EC46 ayrı haftalık bağlamdır, oy vermez. Elle çağrılır: `python -m araclar.izlem35 GİRDİ [--dun DÜNÜN_GİRDİSİ] [--telefon | --json | --vade-olcumu]`. Olasılık, uyarı ya da aday üretmez; sınanmış başarı yoktur. Örnekler ve sınırlar: `ornek/izlem35/`.
+
+**Örnekler (`ornek/gunluk35/`).** `ornek/gunluk35_cift`: `kasim` ve `aralik` çiftlerinin, büyük ölçekli üye değerlerini de taşıyan girdileri; öncü takibi bunlarda görülür. `ornek/gunluk35_buyuk`: `kasim/2026-11-26` ve `bugun` girdilerinin üye değerleri eklenmiş hâli; öteki alanları aynıdır. `ornek/gunluk35_canli`: uygulamada yayımlanan ilk raporun girdisi (27 Aralık 2026, 21.48). Hepsi gerçek veridir; dosya adında veri kesimi (UTC) vardır. `ham`: üye sayılarını yeniden saymak için dört İstanbul noktasının ham üye değerleri. `bugun`: 27 Aralık 2026, bütün kaynaklar. `aralik` ve `kasim`: art arda iki sabahın, kesim anına kadar yayımlanmış ham dosyalarla sonradan kurulmuş hâli. Bunlarda GEM, AIFS, AO/NAO, MJO, kutup rüzgarı, jet, deniz sıcaklığı ve profil yoktur, çünkü o sabahki hâlleri kanıtlanamıyor.
+
+**Sınırlar.** Gerçekleşme yüzdesi boştur: bu dönemler için doğrulanmış geçmiş yok. Zemin sıcaklığı ve İstanbul'da yerdeki kar akışta yok. Blokaj, oluk ve kapı geçişi AIFS ve GEM'den okunmuyor. Dikey profil üç, IVT iki gün ileri gider. 15. günden sonra günlük değer yalnız GEFS'tendir ve 33. günde biter.
 
 ## AIFS: Avrupa'nın yapay zekâ topluluğu
 
@@ -344,10 +507,10 @@ kanıtlanmış değildir. 1500 m gerçeği IFS çözümlemesidir. Her modelin g�
 ## Soğuğun yolu (`forecast/snow` → `yollar`)
 
 `analysis/yollar.py` önümüzdeki 14 günde IFS, AIFS ve GEFS üyelerini tek tek beş gruba ayırır: Kırım üzerinden, Balkanlar üzerinden, başka yoldan İstanbul'a inen;
-yola çıkıp İstanbul'a inmeyen; kapının hiç açılmadığı. Kapı ve soğuk eşikleri `outbreak.py` ile aynıdır. Modeller eşit ağırlıklıdır. Olasılığa ayrıca eklenmez.
+yola çıkıp İstanbul'a inmeyen; kapının hiç açılmadığı. İstanbul'a iniş ilk 48 saatteyse ve öncesinde kapı görülmediyse "yolu ölçülemiyor" denir. Kapı geçişi `tasinim.py` ile aynıdır. Modeller eşit ağırlıklıdır. Olasılığa ayrıca eklenmez.
 
 **Sessize alma:** Takip sayfasındaki düğme dönemi `history/sessiz` belgesine yazar; sabah raporu en az 4 günü o döneme düşen haftanın uzaktan hareket haberini vermez.
-Dönem sistemin kimliğiyle saklanır: sistem kayarsa sessizlik de onunla gider. Düğmenin gösterdiği durum aynı kuralla bulunur (`app.js: susar`, `hareket.haber`).
+Dönem sistemin kimliğiyle saklanır: sistem kayarsa sessizlik de onunla gider. Düğmenin gösterdiği durum aynı kuralla bulunur (`app.js: susar`, `uyari.sessizde`).
 Yakın kar haberleri (`karne.alert`) etkilenmez.
 
 **Eklenmeyenler ve nedeni**
@@ -380,7 +543,7 @@ Ana kaynak önce üç kez denenir. Yedeğe düşülürse günlük karnenin eski 
 ## Gözüm bu haftada (`forecast/snow` → `gozum`)
 
 `havadrm/analysis/gozum.py` Tahmin sayfasının başında tek bir uzak haftayı nedenleri, eksikleri, bakılacak tarihleri ve gidişiyle anlatır. Hareket puanı "hareketli" olan
-hafta *kritik*, "kıpırdanma" olan *kıpırdanma*, Avrupa modelinin normalin 1,2 katı üstünde gördüğü *erken işaret* sayılır. Hiçbiri yoksa "Şu an kritik hafta yok" yazar ve
+ve en az iki model ailesinin desteklediği hafta *kritik*, tek modelde kalan ya da "kıpırdanma" olan *kıpırdanma*, Avrupa modelinin normalin 1,2 katı üstünde gördüğü *erken işaret* sayılır. Hiçbiri yoksa "Şu an kritik hafta yok" yazar ve
 yalnız en yatkın haftayı gösterir.
 
 ## Karar ve senaryo (`forecast/snow` → `karar`)

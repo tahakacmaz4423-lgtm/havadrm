@@ -13,9 +13,10 @@ DAY=timedelta(days=1)
 
 def case(offset=7,ec="+",again=True):
     w={"start":str(D+offset*DAY),"end":str(D+(offset+6)*DAY)}
-    h={**w,"duzey":"kıpırdanma","isaret":[dict(ad="Balkanlarda soğuk",k="balkan",ec=ec,tekrar=again)]}
+    h={**w,"duzey":"kıpırdanma","puan":5,"iz":[[str(D-DAY*4),5],[str(D),5]] if again else [[str(D),5]],
+       "isaret":[dict(ad=a,k=k,g=2,kar=2.,ec=ec,tekrar=again) for k,a in (("balkan","Balkanlarda soğuk"),("ncp","Kuzeyli akış"),("oluk","Oluk"))]}
     fc=[dict(date=str(D+i*DAY),v=-1,lo=-2,hi=1) for i in range(1,25)]
-    return {"yorum":{"weeks":[w]},"hareket":{"kosu":str(D),"haftalar":[h]},
+    return {"yorum":{"weeks":[w]},"hareket":{"kosu":str(D),"ec_kosu":str(D-DAY),"haftalar":[h]},
             "series":{"ao":{"forecast":fc},"mjo":{"observed":[dict(date=str(D-11*DAY),phase=7,amp=1.4)]}}}
 
 def sounding():
@@ -35,13 +36,14 @@ class Early(unittest.TestCase):
         e=erken.build(case(),D)
         a=e["weeks"][0]
         self.assertEqual(e["focus"],a["start"])
-        self.assertEqual(a["rank"],3)
+        self.assertEqual(a["level"],"Bağımsız modellerle destekleniyor")
         self.assertEqual(a["indices"]["ao"]["mixed"],7)
         self.assertIn("Yalnız 21"," ".join(a["lines"]))
 
     def test_contradiction(self):
         self.assertEqual(erken.build(case(ec="−"),D)["weeks"][0]["level"],"Modeller ayrışıyor")
-        self.assertEqual(erken.build(case(again=False),D)["weeks"][0]["rank"],1)
+        self.assertEqual(erken.build(case(ec=None,again=False),D)["weeks"][0]["level"],"İlk işaret")
+        self.assertEqual(erken.build(case(ec=None),D)["weeks"][0]["level"],"Tekrarlanan sinyal")
 
     def test_stale(self):
         c=case()
@@ -115,8 +117,9 @@ class Early(unittest.TestCase):
     def test_profile_api_fallback(self):
         h={k:v*80 for k,v in sounding().items()}
         h["time"]=[(T+timedelta(hours=i)).isoformat() for i in range(80)]
+        y=dict(latitude=41,longitude=29,utc_offset_seconds=10800,hourly_units={k:profil.dogrula.beklenen(k) for k in profil.FIELDS},hourly=h)
         with patch.object(profil,"now_local",return_value=T.replace(tzinfo=ZoneInfo("Europe/Istanbul"))),\
-             patch.object(profil,"_arsiv",side_effect=FetchError("yok")),patch.object(profil,"fetch_json",return_value=dict(hourly=h)):
+             patch.object(profil,"_arsiv",side_effect=FetchError("yok")),patch.object(profil,"fetch_json",return_value=y):
             self.assertEqual(len(profil.load()),3)
 
     def test_dry_noise(self):

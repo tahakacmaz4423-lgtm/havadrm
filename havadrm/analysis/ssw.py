@@ -16,7 +16,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .. import net
+from .. import config, net
 from ..net import FetchError
 from . import polar
 from .commentary import _aralik, _tarih, pct
@@ -177,12 +177,13 @@ def istanbul() -> dict:
 
 
 def build(bugun: date, ruzgar: list[tuple[date, float]], uye: tuple[date, np.ndarray] | None, gunler: tuple[int, ...] = (), kutup: dict[date, float] | None = None,
-          ec: dict | None = None, bicim=None, har: dict | None = None, onceki: list[tuple[date, float]] = ()) -> dict:
-    """ruzgar: 10 hPa 60K günlük rüzgarı (geçmiş ve varsa tahmin); uye: GEFS üyeleri; bicim(gün) → vorteks momentleri; ec: ECMWF vorteks topluluğu."""
+          ec: dict | None = None, bicim=None, har: dict | None = None, onceki: list[tuple[date, float]] = (), son_tam: date | None = None) -> dict:
+    """son_tam: analizi tamamlanmış son UTC günü; ondan sonraki değer tahmindir ve "SSW oldu" dedirtmez (verilmezse bugün). ruzgar: 10 hPa 60K günlük rüzgarı (geçmiş ve varsa tahmin); uye: GEFS üyeleri; bicim(gün) → vorteks momentleri; ec: ECMWF vorteks topluluğu."""
     T = tablo()
     u = dict(ruzgar)
-    gecmis = {d: v for d, v in u.items() if d <= bugun}
-    kutup = kutup or {}
+    sinir = min(bugun, son_tam or bugun)
+    gecmis = {d: v for d, v in u.items() if d <= sinir}
+    kutup = {d: z for d, z in (kutup or {}).items() if d <= sinir}
     son = max(gecmis)
     simdi, nrm = gecmis[son], normal(son)
     E = [d for d in olaylar(gecmis) if (bugun - d).days <= 170]
@@ -246,16 +247,16 @@ def build(bugun: date, ruzgar: list[tuple[date, float]], uye: tuple[date, np.nda
     # basamaklar: oldu | simdi | bekle | yok
     dip = float(np.median(uye[1], axis=0).min()) if uye else None
     A = [{"ad": "Vorteks yavaşlar", "d": "oldu" if canli or fark < -12 else "bekle" if bekle else "yok",
-          "t": f"Şu an {_ms(simdi)}." + (f" Senaryoların ortancası 35 gün içinde {_ms(dip)} düzeyine iniyor." if dip is not None and dip < simdi - 8 else "")},
+          "t": f"{_tarih(str(son))} günü {_ms(simdi)}." + (f" Senaryoların ortancası 35 gün içinde {_ms(dip)} düzeyine iniyor." if dip is not None and dip < simdi - 8 else "")},
          {"ad": "Rüzgar ters döner (SSW)", "d": "oldu" if canli else "bekle" if bekle else "yok",
           "t": (f"{o['ad']} günü döndü, en düşük {_ms(o['enaz'])}." if canli else f"{en['ad']} arası {pct(en['p'])}." if bekle else f"35 gün içinde {pct(hepsi['p'])}, olağanı {pct(hepsi['baz'])}." if hepsi else "İşaret yok.")}]
-    z = _inis(kutup, bugun - timedelta(4), bugun)
+    z = _inis(kutup, sinir - timedelta(4), sinir)
     if canli:
         s3 = ("bekle", "Anlamak için olaydan sonra en az 5 gün gerekir.") if o["indi"] is None else \
              ("oldu", f"İndi: 11–13 km'de kutup yüksekliği normalin belirgin üstünde. Etkisi haftalarca sürebilir.") if o["indi"] else \
              ("yok", "Zayıflık aşağı inmedi; hava düzenini değiştirmesi daha az olası.") if o["k"] >= 12 else ("simdi", "Henüz inmedi, izleniyor.")
     else:
-        s3 = ("bekle" if bekle else "yok", "SSW'den sonraki 3–12. günlerde belli olur." + ("" if z is None else f" Şu an 11–13 km yükseklikte vorteks {'zayıf' if z >= .5 else 'güçlü' if z <= -.5 else 'normale yakın'}."))
+        s3 = ("bekle" if bekle else "yok", "SSW'den sonraki 3–12. günlerde belli olur." + ("" if z is None else f" Son tamamlanan günlerde 11–13 km yükseklikte vorteks {'zayıf' if z >= .5 else 'güçlü' if z <= -.5 else 'normale yakın'}."))
     A.append({"ad": "Zayıflık aşağı iner", "d": s3[0], "t": s3[1]})
     BL = _bloklar(har)
     isk, gro = ([x["ad"] for x in BL if x["yer"] == y] for y in ("İskandinavya", "Grönland"))
@@ -284,16 +285,17 @@ def build(bugun: date, ruzgar: list[tuple[date, float]], uye: tuple[date, np.nda
             "kosu": str(uye[0]) if uye else None, "gecmis": [{"d": x["d"], "tur": x["tur"], "t": x["t"][1], "kar": x["kar"], "ilk": next((q for q in x["karli"] if q <= 60), None)} for x in T["olay"]][-12:]}
 
 
-def topla(bugun: date, ruzgar: list[tuple[date, float]], ec: dict | None, har: dict | None, errors: list[str]) -> dict:
-    """Rüzgar dışında biri eksik kalırsa yorum onsuz kurulur."""
+def topla(bugun: date, ruzgar: list[tuple[date, float]], ec: dict | None, har: dict | None, errors: list[str], son_tam: date | None = None) -> dict:
+    """Rüzgar dışında biri eksik kalırsa yorum onsuz kurulur. son_tam verilmezse tamamlanmış son UTC günü."""
     from ..sources import stratosphere as st
-    if not any(d <= bugun for d, _ in ruzgar):
+    son_tam = min(bugun, son_tam or config.son_tam_gun())
+    if not any(d <= son_tam for d, _ in ruzgar):
         raise FetchError("SSW: kutup rüzgarı alınamadı")
     is_ = {"u0": lambda: st.uyeler(), "u3": lambda: st.uyeler(3), "u7": lambda: st.uyeler(7), "kutup": lambda: st.kutup(75)[150]}
     ad = {"u0": "SSW senaryoları", "kutup": "SSW alt stratosfer"}
     R = {k: net.guvenli(ad[k], errors, f) if k in ad else _dene(f) for k, f in is_.items()}      # sırayla: her biri kendi içinde koşut, birlikte başlayınca yavaşlıyor
     once = [(r[0], float((r[1] < 0).any(1).mean())) for r in (R["u7"], R["u3"], R["u0"]) if r]
-    return build(bugun, ruzgar, R["u0"], st.GUNLER, R["kutup"], ec, lambda d: _dene(lambda: st.bicim(d)), har, once if R["u0"] else [])
+    return build(bugun, ruzgar, R["u0"], st.GUNLER, R["kutup"], ec, lambda d: _dene(lambda: st.bicim(d)), har, once if R["u0"] else [], son_tam)
 
 
 def _dene(f):
