@@ -18,6 +18,7 @@ from typing import Any, Callable
 import httpx
 
 from .config import CACHE_DIR
+from . import ortak75
 
 _UA = "havadrm/0.2 (personal weather tool)"
 log = logging.getLogger(__name__)
@@ -91,6 +92,8 @@ def bilgi(url: str, params: dict[str, Any] | None = None) -> dict:
     """Önbellekteki yanıtın {indirme, yayin} anları (UTC); bilinmeyen None."""
     p = _yol(url, params)
     if not p.exists():
+        if (o := ortak75._etkin) is not None and p in o.bilgiler:
+            return dict(o.bilgiler[p])
         return {"indirme": None, "yayin": None}
     try:
         y = json.loads(p.with_suffix(".bilgi").read_text())["yayin"]
@@ -129,6 +132,9 @@ def _saglam(path: Path, kontrol) -> str | None:
 def _fetch(url, params, ttl, timeout, max_stale, kontrol, path: Path) -> str:
     if path.exists() and (ttl < 0 or time.time() - path.stat().st_mtime < ttl) and (t := _saglam(path, kontrol)) is not None:
         return t
+    if (o := ortak75._etkin) is not None:
+        if (t := o.oku(url, params, ttl, kontrol, path)) is not None:
+            return t
     host = httpx.URL(url).host
     at, neden = _olmadi.get(str(path), (0.0, ""))
     if time.time() - at >= TEKRAR:
