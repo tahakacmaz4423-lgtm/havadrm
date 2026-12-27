@@ -39,7 +39,7 @@ Takip: Son koşuda eşleşti (35 günlük GEFS koşusu); orta gün 8 Aralık →
 Haber yok: hareket puanı haber eşiğinin altında. Dönemin takvim haftası: kıpırdanma; kar getirebilen işaretlerin puanı 7 (gereken “hareketli” ve en az 3).
 Yerel kar: GEFS'te belirgin, ECMWF'de daha zayıf.
 Yerde birikim: hiçbir ailede belirgin değil; gösteren üye var. Yalnız model hesabı; zemin sıcaklığı ölçülmüyor.
-Öteki göstergeler: soğuk geçiş, GEFS'te belirgin, ECMWF'de daha zayıf; İstanbul'da −8 °C, GEFS'te belirgin, ECMWF'de daha zayıf; yağış, GEFS'te ve ECMWF'de aynı günde belirgin; soğuk ve yağış aynı saatte, hiçbir ailede belirgin değil; gösteren üye var. Sayıları JSON dosyasında.
+Öteki göstergeler: soğuk geçiş, hiçbir ailede belirgin değil; gösteren üye var; İstanbul'da −8 °C, GEFS'te belirgin, ECMWF'de daha zayıf; yağış, GEFS'te ve ECMWF'de aynı günde belirgin; soğuk ve yağış aynı saatte, hiçbir ailede belirgin değil; gösteren üye var. Sayıları JSON dosyasında.
 
 KAYIT 4 · 30 Kasım – 6 Aralık
 Kalan süre: 4–10 gün (orta gün 3 Aralık: 7 gün).
@@ -60,7 +60,7 @@ Takip: Bu koşuda ayrı eşleşme yok. Aynı tarihlerdeki puan 6 → 8, arttı; 
 Haber yok: son koşuda ayrı eşleşme yok (son eşleşme 24 Kasım koşusu, puan 6; aynı tarihlerin şimdiki puanı 8), sistemin yönü belirsiz. Dönemin takvim haftası: kıpırdanma; kar getirebilen işaretlerin puanı 7 (gereken “hareketli” ve en az 3). Eşleşme kaybı zayıflama sayılmadı; kayıt sessizce izleniyor.
 Yerel kar: GEFS'te belirgin, ECMWF'de daha zayıf.
 Yerde birikim: hiçbir ailede belirgin değil; gösteren üye var. Yalnız model hesabı; zemin sıcaklığı ölçülmüyor.
-Öteki göstergeler: soğuk geçiş, GEFS'te belirgin, ECMWF'de daha zayıf; İstanbul'da −8 °C, GEFS'te belirgin, ECMWF'de daha zayıf; yağış, GEFS'te ve ECMWF'de aynı günde belirgin; soğuk ve yağış aynı saatte, hiçbir ailede belirgin değil; gösteren üye var. Sayıları JSON dosyasında.
+Öteki göstergeler: soğuk geçiş, hiçbir ailede belirgin değil; gösteren üye var; İstanbul'da −8 °C, GEFS'te belirgin, ECMWF'de daha zayıf; yağış, GEFS'te ve ECMWF'de aynı günde belirgin; soğuk ve yağış aynı saatte, hiçbir ailede belirgin değil; gösteren üye var. Sayıları JSON dosyasında.
 
 AYRI GÖSTERGELER · 2–8 Aralık
 Kapı geçişi, −8 °C ve yerde birikim ayrı göstergelerdir; kar hesabının ön şartı değildir.
@@ -169,13 +169,13 @@ Kayıt 1: 1 gün ileri kaydı; puan 8 → 7; yön: belirgin değişim yok.
 Kayıt 1, GEFS, 2–8 Aralık: blokaj 8/31 (5 Aralık) → 12/31 (2 Aralık); soğuk geçiş 6/31 (4 Aralık) → 14/31 (2 Aralık); İstanbul'da −8 °C 3/31 (2 Aralık) → 9/31 (6 Aralık); soğuk ve yağış aynı saatte 2/31 (2 Aralık) → 6/31 (8 Aralık); kar 2/31 (2 Aralık) → 7/31 (8 Aralık).
 Kayıt 1, ECMWF IFS, 2–8 Aralık: blokaj 19/50 (2 Aralık) → 26/50 (2 Aralık); soğuk geçiş 12/50 (3 Aralık) → 23/50 (2 Aralık); yağış 35/50 (2 Aralık) → 40/50 (2 Aralık); kar 12/50 (2 Aralık) → 21/50 (2 Aralık).
 Kayıt 2: 3 gün ileri kaydı; puan 8 → 9; yön: belirgin değişim yok.
-Kayıt 2, GEFS, 8–14 Aralık: İstanbul'da −8 °C 6/31 (12 Aralık) → 10/31 (11 Aralık).
+Kayıt 2, GEFS, 8–14 Aralık: Türkiye–Balkan oluğu 6/31 (10 Aralık) → 10/31 (10 Aralık).
 Kayıt 2, ECMWF IFS, 8 Aralık: Türkiye–Balkan oluğu 4/50 (8 Aralık) → 10/50 (8 Aralık); blokaj 11/50 (8 Aralık) → 4/50 (8 Aralık); İstanbul'da −8 °C 3/50 (8 Aralık) → 8/50 (8 Aralık).
 Kayıt 4: dünkü raporda yoktu.
 Kayıt 4, GEFS, 30 Kasım – 6 Aralık: soğuk geçiş 6/31 (4 Aralık) → 14/31 (2 Aralık); geçiş gününe göre soğuma 2/31 (30 Kasım) → 7/31 (5 Aralık); İstanbul'da −8 °C 3/31 (2 Aralık) → 9/31 (6 Aralık); yağış 26/31 (1 Aralık) → 31/31 (1 Aralık).
 Kayıt 4, ECMWF IFS, 30 Kasım – 6 Aralık: blokaj 19/50 (2 Aralık) → 26/50 (2 Aralık); soğuk geçiş 16/50 (30 Kasım) → 28/50 (1 Aralık); kar 12/50 (2 Aralık) → 21/50 (2 Aralık).
 Kayıt 3: bu koşuda ayrı eşleşme yok; aynı tarihlerdeki puan 6 → 8. Yönü belirsiz.
-Kayıt 3, GEFS, 9–15 Aralık: İstanbul'da −8 °C 6/31 (12 Aralık) → 10/31 (11 Aralık).
+Kayıt 3, GEFS, 9–15 Aralık: Türkiye–Balkan oluğu 6/31 (10 Aralık) → 10/31 (10 Aralık).
   ECMWF IFS bu dönem için dün yoktu; bu model karşılaştırılmadı, güçlenme sayılmadı.
 
 GERÇEKLEŞME YÜZDESİ
@@ -185,10 +185,10 @@ VERİ
 Dosyanın alınması, koşunun doğrulanması ve karara uygunluk ayrı bilgilerdir. Saatler UTC.
 • 35 günlük GEFS koşusu. Dosya: saat sabitlenerek kuruldu, gerçek indirme saati kaydedilmedi. Yayın: 26.11 03.49. Koşu: 25.11 00.00, doğrulandı. Karar: karar hesabında (erken takip puanı). Geçerli 30.11 – 30.12.
 • ECMWF 46 günlük tahmin (EC46). Dosya: saat sabitlenerek kuruldu, gerçek indirme saati kaydedilmedi. Yayın: 25.11 20.06. Koşu: 25.11 00.00, doğrulandı. Karar: karar hesabında (hafta çarpanı ve ECMWF ailesinin oyu). Geçerli 30.11 – 03.01.2027.
-• ECMWF topluluğu (IFS ENS). Dosya: 27.12 13.08, arşivden sonradan indirildi. Yayın: 25.11 20.25. Koşu: 25.11 12.00, doğrulandı. Karar: karar hesabında (günlük kar olasılığı). Geçerli 25.11 00.00 – 10.12 21.00.
-   Parçalar: 25.11 00.00 – 25.11 06.00 arası 25.11 00.00 koşusu; 25.11 12.00 – 10.12 12.00 arası 25.11 12.00 koşusu.
-• GEFS topluluğu. Dosya: 27.12 13.10, arşivden sonradan indirildi. Yayın: 26.11 00.45. Koşu: 25.11 18.00, doğrulandı. Karar: karar hesabında (günlük kar olasılığı). Geçerli 25.11 00.00 – 30.12 21.00.
-   Parçalar: 25.11 00.00 – 25.11 00.00 arası 25.11 00.00 koşusu; 25.11 06.00 – 25.11 06.00 arası 25.11 06.00 koşusu; 25.11 12.00 – 25.11 12.00 arası 25.11 12.00 koşusu; 25.11 18.00 – 11.12 12.00 arası 25.11 18.00 koşusu; 12.12 00.00 – 30.12 00.00 arası 25.11 00.00 koşusu.
+• ECMWF topluluğu (IFS ENS). Dosya: 27.12 14.12, arşivden sonradan indirildi. Yayın: 25.11 20.25. Koşu: 25.11 12.00, doğrulandı. Karar: karar hesabında (günlük kar olasılığı). Geçerli 25.11 21.00 – 10.12 21.00.
+• GEFS topluluğu. Dosya: 27.12 14.08, arşivden sonradan indirildi. Yayın: 26.11 00.45. Koşu: 25.11 18.00, doğrulandı. Karar: karar hesabında (günlük kar olasılığı). Geçerli 25.11 21.00 – 30.12 21.00.
+   Parçalar: 25.11 21.00 – 10.12 21.00 arası 25.11 18.00 koşusu; 10.12 21.00 – 30.12 21.00 arası 25.11 00.00 koşusu.
+   Soğuk geçiş ve kapı sayıları 9 Aralık, 10 Aralık için 25.11 00.00 koşusundan; geçiş ile sonraki 48 saat aynı koşuda kalsın diye.
 Kullanılmayan kaynakların zamanları JSON dosyasında.
 Eksik ya da sorunlu:
 • AO: ölçüm ve tahmin alınamadı

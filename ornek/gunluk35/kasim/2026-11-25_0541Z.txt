@@ -142,7 +142,7 @@ Bugün · 25 Kasım: 850 hPa −3 ile −2 °C arası; yağış 0/81 üye; kar 0
 8. gün · 3 Aralık: 850 hPa −4 ile −3 °C arası; yağış GEFS 16/31, ECMWF IFS 27/50; kar GEFS 2/31, ECMWF IFS 7/50. Kayıt 1.
 9. gün · 4 Aralık: 850 hPa −4 ile −2 °C arası; yağış GEFS 14/31, ECMWF IFS 22/50; kar GEFS 1/31, ECMWF IFS 7/50. Kayıt 1.
 10. gün · 5 Aralık: 850 hPa −3 °C; yağış GEFS 16/31, ECMWF IFS 20/50; kar GEFS 1/31, ECMWF IFS 6/50. Kayıt 1, 2.
-11–17. günler · 6–12 Aralık: 850 hPa −3 ile 0 °C arası; 7 günün 7 tanesinde günlük veri var; bir günde kar gösteren üye en çok GEFS 5/31, ECMWF IFS 10/50. EC46 haftası 30 Kasım – 6 Aralık (1 gün ortak): sıcaklık farkı −3,6 °C. EC46 haftası 7–13 Aralık (6 gün ortak): sıcaklık farkı −2,2 °C. Hareket puanı 30 Kasım – 6 Aralık: 8/16 (1 gün ortak). Hareket puanı 7–13 Aralık: 7/16 (6 gün ortak). Kayıt 1, 2, 3.
+11–17. günler · 6–12 Aralık: 850 hPa −3 ile −1 °C arası; 7 günün 7 tanesinde günlük veri var; bir günde kar gösteren üye en çok GEFS 5/31, ECMWF IFS 10/50. EC46 haftası 30 Kasım – 6 Aralık (1 gün ortak): sıcaklık farkı −3,6 °C. EC46 haftası 7–13 Aralık (6 gün ortak): sıcaklık farkı −2,2 °C. Hareket puanı 30 Kasım – 6 Aralık: 8/16 (1 gün ortak). Hareket puanı 7–13 Aralık: 7/16 (6 gün ortak). Kayıt 1, 2, 3.
 18–24. günler · 13–19 Aralık: 850 hPa 0 ile 1 °C arası; 7 günün 7 tanesinde günlük veri var; bir günde kar gösteren üye en çok GEFS 5/31. EC46 haftası 7–13 Aralık (1 gün ortak): sıcaklık farkı −2,2 °C. EC46 haftası 14–20 Aralık (6 gün ortak): sıcaklık farkı −0,3 °C. Hareket puanı 7–13 Aralık: 7/16 (1 gün ortak). Hareket puanı 14–20 Aralık: 1/16 (6 gün ortak). Kayıt 3.
 25–31. günler · 20–26 Aralık: 850 hPa 0 ile 2 °C arası; 7 günün 7 tanesinde günlük veri var; bir günde kar gösteren üye en çok GEFS 5/31. EC46 haftası 14–20 Aralık (1 gün ortak): sıcaklık farkı −0,3 °C. EC46 haftası 21–27 Aralık (6 gün ortak): sıcaklık farkı +0,6 °C. Hareket puanı 14–20 Aralık: 1/16 (1 gün ortak). Hareket puanı 21–27 Aralık: 0/16 (6 gün ortak).
 32–35. günler · 27–30 Aralık: 850 hPa −1 °C; 4 günün 2 tanesinde günlük veri var; bir günde kar gösteren üye en çok GEFS 8/31. EC46 haftası 21–27 Aralık (1 gün ortak): sıcaklık farkı +0,6 °C. EC46 haftası 28 Aralık – 3 Ocak (3 gün ortak): sıcaklık farkı +0,8 °C. Hareket puanı 21–27 Aralık: 0/16 (1 gün ortak).
@@ -157,10 +157,10 @@ VERİ
 Dosyanın alınması, koşunun doğrulanması ve karara uygunluk ayrı bilgilerdir. Saatler UTC.
 • 35 günlük GEFS koşusu. Dosya: saat sabitlenerek kuruldu, gerçek indirme saati kaydedilmedi. Yayın: 25.11 03.14. Koşu: 24.11 00.00, doğrulandı. Karar: karar hesabında (erken takip puanı). Geçerli 29.11 – 29.12.
 • ECMWF 46 günlük tahmin (EC46). Dosya: saat sabitlenerek kuruldu, gerçek indirme saati kaydedilmedi. Yayın: 24.11 20.08. Koşu: 24.11 00.00, doğrulandı. Karar: karar hesabında (hafta çarpanı ve ECMWF ailesinin oyu). Geçerli 30.11 – 03.01.2027.
-• ECMWF topluluğu (IFS ENS). Dosya: 27.12 13.07, arşivden sonradan indirildi. Yayın: 24.11 20.25. Koşu: 24.11 12.00, doğrulandı. Karar: karar hesabında (günlük kar olasılığı). Geçerli 24.11 00.00 – 09.12 21.00.
-   Parçalar: 24.11 00.00 – 24.11 06.00 arası 24.11 00.00 koşusu; 24.11 12.00 – 09.12 12.00 arası 24.11 12.00 koşusu.
-• GEFS topluluğu. Dosya: 27.12 13.10, arşivden sonradan indirildi. Yayın: 25.11 00.11. Koşu: 24.11 18.00, doğrulandı. Karar: karar hesabında (günlük kar olasılığı). Geçerli 24.11 00.00 – 29.12 21.00.
-   Parçalar: 24.11 00.00 – 24.11 00.00 arası 24.11 00.00 koşusu; 24.11 06.00 – 24.11 06.00 arası 24.11 06.00 koşusu; 24.11 12.00 – 24.11 12.00 arası 24.11 12.00 koşusu; 24.11 18.00 – 10.12 12.00 arası 24.11 18.00 koşusu; 11.12 00.00 – 29.12 00.00 arası 24.11 00.00 koşusu.
+• ECMWF topluluğu (IFS ENS). Dosya: 27.12 14.12, arşivden sonradan indirildi. Yayın: 24.11 20.25. Koşu: 24.11 12.00, doğrulandı. Karar: karar hesabında (günlük kar olasılığı). Geçerli 24.11 21.00 – 09.12 21.00.
+• GEFS topluluğu. Dosya: 27.12 14.08, arşivden sonradan indirildi. Yayın: 25.11 00.11. Koşu: 24.11 18.00, doğrulandı. Karar: karar hesabında (günlük kar olasılığı). Geçerli 24.11 21.00 – 29.12 21.00.
+   Parçalar: 24.11 21.00 – 09.12 21.00 arası 24.11 18.00 koşusu; 09.12 21.00 – 29.12 21.00 arası 24.11 00.00 koşusu.
+   Soğuk geçiş ve kapı sayıları 8 Aralık, 9 Aralık için 24.11 00.00 koşusundan; geçiş ile sonraki 48 saat aynı koşuda kalsın diye.
 Kullanılmayan kaynakların zamanları JSON dosyasında.
 Eksik ya da sorunlu:
 • AO: ölçüm ve tahmin alınamadı

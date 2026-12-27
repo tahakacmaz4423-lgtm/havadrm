@@ -159,7 +159,13 @@ def kaynak_hali(r: dict, G: dict) -> dict:
     koken = P or ([] if not once else None)
     knot = ("" if P or not once else "Koşudan önceki günler ölçüm arşivinden, sonrası tahmin." if kod == "vorteks" else "Koşudan önceki saatlerin hangi koşudan geldiğini kaynak bildirmiyor." if kod in UFUK_SAAT else
             "Koşudan önceki parçanın kökeni bu girdide kayıtlı değil.")
-    return {"erisim": e, "erisim_not": enot, "dosya": dosya, "kosu": kosu, "karar": karar, "koken": koken, "koken_not": knot}
+    return {"erisim": e, "erisim_not": enot, "dosya": dosya, "kosu": kosu, "karar": karar, "koken": koken, "koken_not": knot, "gecis_kosusu": gecis_kosusu(G, kod)}
+
+
+def gecis_kosusu(G: dict, kod: str) -> dict[str, str]:
+    """Geçiş ve kapı sayıları günün öteki değerlerinden başka koşudan gelen günler → o koşu. Geçiş ile sonraki 48 saat tek koşudan okunduğu için olur."""
+    K = (G.get("uyeler") or {}).get(kod, {}).get("kapi", {})
+    return {d: r["kosu"] for d, r in K.items() if d >= G["bugun"] and r.get("kosu") and (x := _kosular(G, kod, d)) and x != [r["kosu"]]}
 
 
 class Kaynaklar:
@@ -955,6 +961,8 @@ def _kaynak(r: dict, A: dict) -> list[str]:
         L.append("   Parçalar: " + "; ".join(f"{z(p['ilk'])} – {z(p['son'])} arası {z(p['kosu'])} koşusu" for p in r["koken"]) + ".")
     elif r["koken_not"]:
         L.append("   " + r["koken_not"])
+    for k in sorted(set((r.get("gecis_kosusu") or {}).values())):
+        L.append(f"   Soğuk geçiş ve kapı sayıları {', '.join(_tarih(d) for d, x in r['gecis_kosusu'].items() if x == k)} için {z(k)} koşusundan; geçiş ile sonraki 48 saat aynı koşuda kalsın diye.")
     return L
 
 

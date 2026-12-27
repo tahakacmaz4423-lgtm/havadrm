@@ -422,6 +422,7 @@ python -m havadrm gunluk35 --klasor KLASÖR --girdi ornek/gunluk35/kasim/2026-11
 python -W ignore araclar/gunluk35_prova.py KLASÖR 2026-11-25 2026-11-26                             # geçmiş sabahları ham arşivden yeniden kur
 python -W ignore araclar/gunluk35_prova.py tasima BOŞ_KLASÖR 2026-11-25 2026-11-26                  # geçmişin taşınması: her gün ayrı boş klasörde
 python araclar/gunluk35_kontrol.py say ornek/gunluk35/ham/2026-12-27_1240Z.npz 2027-01-08 2027-01-10 # üye sayıları, ham veriden bağımsız hesapla
+python araclar/gunluk35_fark.py ESKİ.girdi.json YENİ.girdi.json                                         # iki sürümün aynı andaki girdisi: değişen sayılar ve kararlar
 ```
 
 **Günde tek rapor.** Anahtar İstanbul takvim günüdür. Sabah saati kayıtlı görevdeki 08.41'dir (`HAVADRM_GUNLUK35_SAAT` ile değişir); ondan önceki çalıştırma rapor yazmaz. `rapor/GÜN.json` tamamlanmanın tek ölçüsüdür: önce girdi, sonra rapor, sonra metin ve geçmiş yazılır; her dosya yan dosyadan tek adımda yerine geçer. Yarıda kalan adımlar sonraki çalıştırmada rapordan onarılır. Klasörde aynı anda tek süreç yazar. Tam rapor o gün bir daha değişmez; eksik rapor yalnız tam girdiyle, aynı dosyada tamamlanır.
@@ -456,6 +457,13 @@ Soğuma, yağış ya da kar verisi yoksa kar sonucu "belirsiz" kalır. Aday yoks
 **Günler.** Bugün ayrıdır; 1–10. günler tek tek, 11–17, 18–24, 25–31 ve 32–35. günler dönemdir. EC46 ve hareket haftaları kendi tarihleriyle, ortak gün sayısıyla yazılır; haftalık değer günlere dağıtılmaz.
 
 **Dünden fark.** Yalnız bir önceki takvim gününün satırıyla, aynı geçerli günlerde ve aynı modelde yapılır. Bir model bugün gelmediyse karşılaştırılmaz ve zayıflama sayılmaz. Üye payı 10 puandan az oynadıysa "benzer"dir.
+
+**Koşu, gün ve üye (7A.2).** Bu kurallar yalnız bu raporu değil, günlük kar olasılığını ve takibi de değiştirir. Önce/sonra tablosu: `ornek/gunluk35/7A2_BULGULAR.md`.
+
+- **Üye yalnız kendi koşusunda aynı üyedir.** Her İstanbul günü bütünüyle tek koşudan okunur. Geçiş ile sonraki 48 saat, çok günlük ortalama ve ardışık gün sayımı koşu sınırını aşmaz; gerekince günler ikisini de kapsayan eski koşudan alınır. Koşusu bilinmeyen gün başka güne bağlanmaz.
+- **Gün 24 saattir.** Yağış ve kar 01–24 damgalarındadır, son günün gece yarısı da istenir. Eksik saatli gün tam gün paydasına girmez; o günde görülen kar üye sayımında kalır, görülmemesi "bilinmiyor"dur.
+- **Eksik değer sıfır değildir.** Geçersiz üye günlük ve çok günlük payda aynı kuralla dışarıda kalır; özet gösteren, göstermeyen ve bilinmeyeni birlikte verir.
+- **Eşleşme yön değildir.** Kaydın eşleşmediği koşuda aynı tarihlerin puanı ayrı alandadır (`kars`). `uyari.karar` eğilimi ve sürekliliği yalnız gerçek eşleşmelerden okur; son koşuda ayrı eşleşme yoksa kayıt nedeniyle birlikte sessiz izlenir.
 
 **Örnekler (`ornek/gunluk35/`).** Hepsi gerçek veridir; dosya adında veri kesimi (UTC) vardır. `ham`: üye sayılarını yeniden saymak için dört İstanbul noktasının ham üye değerleri. `bugun`: 27 Aralık 2026, bütün kaynaklar. `aralik` ve `kasim`: art arda iki sabahın, kesim anına kadar yayımlanmış ham dosyalarla sonradan kurulmuş hâli. Bunlarda GEM, AIFS, AO/NAO, MJO, kutup rüzgarı, jet, deniz sıcaklığı ve profil yoktur, çünkü o sabahki hâlleri kanıtlanamıyor.
 

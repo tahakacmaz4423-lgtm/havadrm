@@ -10,6 +10,7 @@ HAM.npz içinde dört İstanbul noktasının modelden geldiği hâliyle değerle
   soguma     merkezde günün en düşük 850 hPa sıcaklığı ≤ −8 °C
   yagis      merkezde günlük toplam ≥ 1 mm
   birlikte   merkezde, 850 hPa ≤ −8 °C olan saatlerde düşen yağışın toplamı ≥ 1 mm
+Bir gün tek koşudan okunur: dosyadaki "parca" satırı günün koşusunu verir, "_r" her satırın koşusunu. İkisi de yoksa (eski dosya) satırların koşusu bilinmez ve öyle yazılır.
 En az 20 saati olan ama 24 saati tam olmayan gün "kısmi"dir: kar gösteren üye sayılır, göstermeyen üyenin o günü bilinmiyor kalır.
 """
 import json
@@ -47,19 +48,28 @@ def gunluk(Z, m: str, g: str) -> dict:
         t850, t2, td = ({k: al(f, ix) for k, ix in (("an", i), ("top", j))} for f in ("t850", "t2", "td"))
         mm, sf = al("tp", j), al("sf", j)
     else:
-        saat = 24                                                             # GRIB: 6–24 saatlik dönemler ve anlar
+        saat, kosu = 24, None                                                 # GRIB: 6–24 saatlik dönemler ve anlar
+        if f"{m}_parca" in Z:
+            kosu = next((r for r, lo, hi in Z[f"{m}_parca"] if lo <= b and b + 24 <= hi), None)
+            if kosu is None:                                                  # iki koşuya bölünen gün sayılmaz
+                return None
+
+        def oku(f, *ek):
+            s = Z[f"{m}_{f}_r"] == kosu if kosu is not None else np.ones(len(Z[f"{m}_{f}_t"]), bool)
+            return (Z[f"{m}_{f}_t"][s], Z[f"{m}_{f}_d"][s], Z[f"{m}_{f}"].astype(float)[:, s], *(Z[f"{m}_{e}"].astype(float)[:, s] for e in ek))
+
         def ara(f, h):
-            t, a = Z[f"{m}_{f}_t"], Z[f"{m}_{f}"].astype(float)
-            if h[0] < t[0] or h[-1] > t[-1]:
+            t, _, a = oku(f)
+            if len(t) < 2 or h[0] < t[0] or h[-1] > t[-1]:
                 return None
             k = np.clip(np.searchsorted(t, h, "right") - 1, 0, len(t) - 2)
             w = ((h - t[k]) / (t[k + 1] - t[k]))[None, :, None]
             return np.where(w == 0, a[:, k], a[:, k] * (1 - w) + a[:, k + 1] * w)
 
         def pay(f):
-            t, d, a = Z[f"{m}_{f}_t"], Z[f"{m}_{f}_d"], Z[f"{m}_{f}"].astype(float)
+            t, d, a = oku(f)
             k = np.searchsorted(t, top, "left")
-            return None if k.max() >= len(t) else a[:, k] / d[k][None, :, None]
+            return None if k.max() >= len(t) or (top - t[k] + d[k] <= 0).any() else a[:, k] / d[k][None, :, None]
         dz = 0.0065 * np.array(DZ[m])
         ham = {f: {"an": ara(f, an), "top": ara(f, top)} for f in ("t850", "t2", "td", "rh") if f"{m}_{f}" in Z}
         mm = pay("tp")
@@ -73,8 +83,8 @@ def gunluk(Z, m: str, g: str) -> dict:
         else:
             g_ = {k: np.log(np.clip(ham["rh"][k], 1, 100) / 100) + 17.625 * t2[k] / (243.04 + t2[k]) for k in t2}
             td = {k: 243.04 * v / (17.625 - v) for k, v in g_.items()}
-            k = np.searchsorted(Z[f"{m}_tp_t"], top, "left")
-            sf = mm * np.clip(Z[f"{m}_cs"].astype(float)[:, k], 0, 1) * 0.7
+            t, _, _, cs = oku("tp", "cs")
+            sf = mm * np.clip(cs[:, np.searchsorted(t, top, "left")], 0, 1) * 0.7
     gecerli = np.isfinite(mm).all((1, 2)) & np.logical_and.reduce([np.isfinite(x[k]).all((1, 2)) for x in (t850, t2, td) for k in ("an", "top")])
     faz = np.where((t850["top"] <= -3) & (islak(t2["top"], td["top"]) <= 1), 0.7 * mm, 0)
     kar = np.where(np.isfinite(sf), (sf + faz) / 2, faz)
@@ -94,13 +104,19 @@ def donem(gunler: list) -> dict:
     return {"gosteren": int(E.sum()), "gostermeyen": int((~E & T).sum()), "bilinmiyor": int((~E & ~T).sum()), "uye": len(E)}
 
 
+def _kosu(Z, m: str, g: str) -> str | None:
+    if f"{m}_parca" not in Z:
+        return None
+    return next((f"{datetime.fromtimestamp(int(r) * 3600, timezone.utc):%Y-%m-%d %HZ}" for r, lo, hi in Z[f"{m}_parca"] if lo <= BAS(g) and BAS(g) + 24 <= hi), None)
+
+
 def say(dosya: str, a: str, b: str) -> dict:
     Z = np.load(dosya)
     G = [str(date.fromisoformat(a) + timedelta(i)) for i in range((date.fromisoformat(b) - date.fromisoformat(a)).days + 1)]
     out = {"donem": [a, b], "modeller": {}}
     for m in Z["modeller"]:
         X = {g: gunluk(Z, str(m), g) for g in G}
-        r = {"aile": AILE[str(m)], "kosu": str(Z[f"{m}_kosu"]), "gunun_saati": {g: x and x["saat"] for g, x in X.items()}, "konu": {}}
+        r = {"aile": AILE[str(m)], "kosu": str(Z[f"{m}_kosu"]), "gunun_saati": {g: x and x["saat"] for g, x in X.items()}, "gunun_kosusu": {g: _kosu(Z, str(m), g) for g in G}, "konu": {}}
         for k in KONU:
             gun = {g: None if x is None else [int((x["gecerli"] & x[k]).sum()), int(x["gecerli"].sum()), int((~x["gecerli"]).sum())] for g, x in X.items()}
             r["konu"][k] = {"gun [gösteren, geçerli, geçersiz]": gun, "gunluk_zirve": max((v[:2] for v in gun.values() if v), key=lambda v: v[0] / max(v[1], 1), default=None),
@@ -133,7 +149,9 @@ def kes(cikti: str, a: str, b: str, *dosyalar: str) -> None:
             for f in ("tp", "t850", "t2", "td", "rh", "sf", "cs"):
                 if f in z:
                     s = (z[f + "_t"] >= lo) & (z[f + "_t"] <= hi)
-                    out |= {f"{m}_{f}": z[f][:, s][:, :, ix], f"{m}_{f}_t": z[f + "_t"][s], f"{m}_{f}_d": z[f + "_d"][s]}
+                    out |= {f"{m}_{f}": z[f][:, s][:, :, ix], f"{m}_{f}_t": z[f + "_t"][s], f"{m}_{f}_d": z[f + "_d"][s], **({f"{m}_{f}_r": z[f + "_r"][s]} if f + "_r" in z else {})}
+            if "parca" in z:
+                out[f"{m}_parca"] = z["parca"]
             out[f"{m}_kosu"] = Path(d).name.split("_")[-4 if m == "gfs05" else -4]
         else:
             L = json.loads(Path(d).read_text())

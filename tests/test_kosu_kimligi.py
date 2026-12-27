@@ -266,3 +266,14 @@ def test_elenen_uyenin_numarasi_ve_dikisi_birlikte_suzulur():
     d["precipitation"][1, :] = np.nan
     r = ensemble.tam_uyeler({"a": {"times": [], "data": d, "member_ids": [0, 5, 6, 9], "dikis": {24: {"biten": {T: np.arange(4.0)}, "baslayan": {T: np.arange(4.0)[:, None]}}}}})["a"]
     assert r["member_ids"] == [0, 6, 9] and r["dikis"][24]["biten"][T].tolist() == [0, 2, 3] == r["data"][T][:, 0].tolist()
+
+
+def test_gecisin_kosusu_gununkinden_ayriysa_raporda_yazar():
+    """26 Kasım gerçek girdisi: 9 ve 10 Aralık'ın öteki değerleri 18Z'den, geçiş ve kapı sayıları sonraki 48 saatle birlikte 00Z'den."""
+    import json
+    from pathlib import Path
+
+    from havadrm.analysis import analiz35
+    G = json.loads((Path(__file__).parents[1] / "ornek/gunluk35/kasim/2026-11-26_0541Z.girdi.json").read_text())
+    assert analiz35.gecis_kosusu(G, "gefs16") == {"2026-12-09": "2026-11-25T00:00+00:00", "2026-12-10": "2026-11-25T00:00+00:00"} and analiz35.gecis_kosusu(G, "ifs_ens") == analiz35.gecis_kosusu(G, "gem") == {}
+    assert "Soğuk geçiş ve kapı sayıları 9 Aralık, 10 Aralık için 25.11 00.00 koşusundan" in analiz35.metin(analiz35.analiz(G))

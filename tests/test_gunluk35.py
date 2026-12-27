@@ -640,10 +640,15 @@ def test_gercek_toplamlar_ham_veriden_bagimsiz_hesapla_ayni(ham, ornek, a, b, to
     H = K.say(str(ORNEK / "ham" / f"{ham}.npz"), a, b)
     G = json.loads((ORNEK / ornek / f"{ham}.girdi.json").read_text())
     kod = {"ECMWF IFS": "ifs_ens", "GEFS": "gefs16", "ECMWF AIFS": "aifs", "GEM": "gem"}
+    if ornek == "bugun":                                                                       # 7A.1'de 33 göstermiyor, 88 bilinmiyordu: IFS'in son saati okunmuyordu. AIFS'in o saatini kaynak vermemişti
+        assert H["modeller"]["ECMWF AIFS"]["gunun_saati"][b] == 23 and "32 gösteriyor, 77 göstermiyor, 44 bilinmiyor" in (ORNEK / ornek / f"{ham}.txt").read_text()
     assert (H["kar_toplami"]["gosteren"], H["kar_toplami"]["uye"], H["kar_toplami"]["bilinmiyor"]) == (*toplam, bilinmiyor)
     for ad, r in H["modeller"].items():
         for q in K.KONU:
             for g, x in r["konu"][q]["gun [gösteren, geçerli, geçersiz]"].items():
+                if r["gunun_saati"][g] < 24 and q != "soguma":                                 # eksik günün birikimi günlük sayı olarak verilmez
+                    assert q not in G["urunler"][kod[ad]]["gun"][g]
+                    continue
                 assert G["urunler"][kod[ad]]["gun"][g][q] == x[:2], (ad, q, g)
             d = a35.donem(G, kod[ad], q, a, b)
             assert (d["gosteren"], d["uye"]) == (r["konu"][q]["donemde_en_az_bir"]["gosteren"], r["konu"][q]["donemde_en_az_bir"]["uye"]), (ad, q)
@@ -837,9 +842,13 @@ def test_uye_kimligi_eklemek_gunluk_hesabi_degistirmez():
         assert repr(a[d]) == repr(b[d]) and u["kar"].sum() / u["gecerli"].sum() == pytest.approx(a[d]["p_snow"])
 
 
-def test_motorun_gercek_ornegi_gecis_bagi_kosu_sinirini_asiyor():
-    """26 Kasım kesimi: GEFS'in 11 Aralık'ı iki koşudan birleşir. Motor o gün için geçiş–soğuma sayısı verir; rapor başka koşunun üyesini eşlemez."""
+def test_motorun_gercek_orneginde_gecis_bagi_tek_kosudan():
+    """26 Kasım kesimi: GEFS'in 11 Aralık'ı 7A.1'de iki koşudan birleşiyor, bağ verilemiyordu. 7A.2'de koşu sınırını aşan günler 25 Kasım 00Z'nin kendi serisinden okunur."""
     G = json.loads((ORNEK / "kasim/2026-11-26_0541Z.girdi.json").read_text())
-    assert len(G["koken"]["gefs16"]["gun"]["2026-12-11"]) == 2 and G["urunler"]["gefs16"]["gun"]["2026-12-11"]["sira"][1] == 31
+    K, U = G["koken"]["gefs16"]["gun"], G["uyeler"]["gefs16"]
+    assert all(len(v) == 1 for g, v in K.items() if g > G["bugun"])
+    assert K["2026-12-10"] == ["2026-11-25T18:00+00:00"] and K["2026-12-11"] == ["2026-11-25T00:00+00:00"] == [U["kapi"]["2026-12-11"]["kosu"]]
+    g = G["urunler"]["gefs16"]["gun"]
+    assert (g["2026-12-11"]["sira"], g["2026-12-12"]["sira"]) == ([3, 31], [4, 31])          # 7A.1: 4/31 ve 4/31; ikincisi zaten tek koşudandı
     r = a35.gecis_bagi(G, "gefs16", "2026-12-08", "2026-12-14")
-    assert r["toplam"] is None and "farklı koşulardan" in r["neden"]
+    assert (r["toplam"], r["bilinmiyor"], r["neden"]) == (10, 0, "")

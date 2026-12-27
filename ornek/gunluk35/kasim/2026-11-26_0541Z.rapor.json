@@ -1162,7 +1162,7 @@
       "2026-12-08",
       "2026-12-14"
      ],
-     "hal": "eşik",
+     "hal": "zayıf",
      "ortak_gunler": [],
      "aileler": {
       "NCEP": {
@@ -1170,20 +1170,20 @@
         {
          "urun": "gefs16",
          "uye": [
-          8,
+          6,
           31
          ],
-         "gun": "2026-12-11",
+         "gun": "2026-12-12",
          "kanit": "K73",
          "olculen_gun": 7,
          "gunler": 7,
          "donem": null
         }
        ],
-       "pay": 0.258,
-       "gun": "2026-12-11",
+       "pay": 0.194,
+       "gun": "2026-12-12",
        "tam": true,
-       "hal": "geçiyor"
+       "hal": "zayıf"
       },
       "ECMWF": {
        "urun": [
@@ -1238,30 +1238,30 @@
         {
          "urun": "gefs16",
          "uye": [
-          10,
+          8,
           31
          ],
-         "gun": "2026-12-11",
+         "gun": "2026-12-10",
          "kanit": "K82",
          "olculen_gun": 7,
          "gunler": 7,
          "donem": {
-          "uye": null,
-          "gosteren": null,
-          "gostermeyen": null,
-          "bilinmiyor": null,
+          "uye": 31,
+          "gosteren": 11,
+          "gostermeyen": 20,
+          "bilinmiyor": 0,
           "gun": 7,
           "gunler": 7,
           "kosu": [
-           "2026-11-25T00:00+00:00",
-           "2026-11-25T18:00+00:00"
+           "2026-11-25T00:00+00:00"
           ],
-          "neden": "günler farklı koşulardan geliyor; başka koşunun üyesi aynı üye sayılmadı"
+          "neden": "",
+          "kismi_gun": {}
          }
         }
        ],
-       "pay": 0.323,
-       "gun": "2026-12-11",
+       "pay": 0.258,
+       "gun": "2026-12-10",
        "tam": true,
        "hal": "geçiyor"
       },
@@ -1333,30 +1333,30 @@
         {
          "urun": "gefs16",
          "uye": [
-          17,
+          20,
           31
          ],
-         "gun": "2026-12-12",
+         "gun": "2026-12-11",
          "kanit": "K84",
          "olculen_gun": 7,
          "gunler": 7,
          "donem": {
-          "uye": null,
-          "gosteren": null,
-          "gostermeyen": null,
-          "bilinmiyor": null,
+          "uye": 31,
+          "gosteren": 31,
+          "gostermeyen": 0,
+          "bilinmiyor": 0,
           "gun": 7,
           "gunler": 7,
           "kosu": [
-           "2026-11-25T00:00+00:00",
-           "2026-11-25T18:00+00:00"
+           "2026-11-25T00:00+00:00"
           ],
-          "neden": "günler farklı koşulardan geliyor; başka koşunun üyesi aynı üye sayılmadı"
+          "neden": "",
+          "kismi_gun": {}
          }
         }
        ],
-       "pay": 0.548,
-       "gun": "2026-12-12",
+       "pay": 0.645,
+       "gun": "2026-12-11",
        "tam": true,
        "hal": "geçiyor"
       },
@@ -1433,17 +1433,17 @@
          "olculen_gun": 7,
          "gunler": 7,
          "donem": {
-          "uye": null,
-          "gosteren": null,
-          "gostermeyen": null,
-          "bilinmiyor": null,
+          "uye": 31,
+          "gosteren": 8,
+          "gostermeyen": 23,
+          "bilinmiyor": 0,
           "gun": 7,
           "gunler": 7,
           "kosu": [
-           "2026-11-25T00:00+00:00",
-           "2026-11-25T18:00+00:00"
+           "2026-11-25T00:00+00:00"
           ],
-          "neden": "günler farklı koşulardan geliyor; başka koşunun üyesi aynı üye sayılmadı"
+          "neden": "",
+          "kismi_gun": {}
          }
         }
        ],
@@ -1525,17 +1525,17 @@
          "olculen_gun": 7,
          "gunler": 7,
          "donem": {
-          "uye": null,
-          "gosteren": null,
-          "gostermeyen": null,
-          "bilinmiyor": null,
+          "uye": 31,
+          "gosteren": 12,
+          "gostermeyen": 19,
+          "bilinmiyor": 0,
           "gun": 7,
           "gunler": 7,
           "kosu": [
-           "2026-11-25T00:00+00:00",
-           "2026-11-25T18:00+00:00"
+           "2026-11-25T00:00+00:00"
           ],
-          "neden": "günler farklı koşulardan geliyor; başka koşunun üyesi aynı üye sayılmadı"
+          "neden": "",
+          "kismi_gun": {}
          }
         }
        ],
@@ -1612,27 +1612,27 @@
           2,
           31
          ],
-         "gun": "2026-12-11",
+         "gun": "2026-12-12",
          "kanit": "K94",
          "olculen_gun": 7,
          "gunler": 7,
          "donem": {
-          "uye": null,
-          "gosteren": null,
-          "gostermeyen": null,
-          "bilinmiyor": null,
+          "uye": 31,
+          "gosteren": 5,
+          "gostermeyen": 26,
+          "bilinmiyor": 0,
           "gun": 7,
           "gunler": 7,
           "kosu": [
-           "2026-11-25T00:00+00:00",
-           "2026-11-25T18:00+00:00"
+           "2026-11-25T00:00+00:00"
           ],
-          "neden": "günler farklı koşulardan geliyor; başka koşunun üyesi aynı üye sayılmadı"
+          "neden": "",
+          "kismi_gun": {}
          }
         }
        ],
        "pay": 0.065,
-       "gun": "2026-12-11",
+       "gun": "2026-12-12",
        "tam": true,
        "hal": "zayıf"
       },
@@ -1691,37 +1691,43 @@
      "uye": 31,
      "oncu_gun": {
       "2026-12-06": [
-       7,
+       1,
        31
       ],
       "2026-12-07": [
-       10,
+       4,
        31
       ]
      },
-     "oncu": null,
-     "icinde": null,
-     "toplam": null,
-     "bilinmiyor": null,
+     "oncu": 2,
+     "icinde": 9,
+     "toplam": 10,
+     "bilinmiyor": 0,
      "hedef": {
-      "2026-12-06": {
-       "2026-12-08": 2
-      },
       "2026-12-07": {
-       "2026-12-08": 5,
-       "2026-12-09": 3
+       "2026-12-08": 2,
+       "2026-12-09": 1
       },
       "2026-12-08": {
-       "2026-12-08": 4,
-       "2026-12-09": 3,
-       "2026-12-10": 2
+       "2026-12-08": 1,
+       "2026-12-09": 1
       },
       "2026-12-09": {
-       "2026-12-09": 2,
-       "2026-12-10": 5
+       "2026-12-09": 1
       },
       "2026-12-10": {
-       "2026-12-10": 3
+       "2026-12-11": 2,
+       "2026-12-12": 3
+      },
+      "2026-12-11": {
+       "2026-12-11": 2,
+       "2026-12-12": 2,
+       "2026-12-13": 2
+      },
+      "2026-12-12": {
+       "2026-12-12": 2,
+       "2026-12-13": 4,
+       "2026-12-14": 1
       },
       "2026-12-13": {
        "2026-12-13": 3,
@@ -1733,7 +1739,7 @@
      },
      "gun": 9,
      "gunler": 9,
-     "neden": "geçiş ve soğuma günleri farklı koşulardan geliyor; başka koşunun üyesi aynı üye sayılmadı"
+     "neden": ""
     },
     "ifs_ens": {
      "uye": 50,
@@ -2745,9 +2751,9 @@
    "isaretler": {
     "balkan": 1,
     "ncp": 1,
-    "rusya": 2,
+    "rusya": 1,
     "sirt": 2,
-    "gronland": 2
+    "gronland": 1
    },
    "desen": [
     0.4,
@@ -2883,7 +2889,7 @@
       "2026-12-09",
       "2026-12-15"
      ],
-     "hal": "eşik",
+     "hal": "zayıf",
      "ortak_gunler": [],
      "aileler": {
       "NCEP": {
@@ -2891,20 +2897,20 @@
         {
          "urun": "gefs16",
          "uye": [
-          8,
+          6,
           31
          ],
-         "gun": "2026-12-11",
+         "gun": "2026-12-12",
          "kanit": "K114",
          "olculen_gun": 7,
          "gunler": 7,
          "donem": null
         }
        ],
-       "pay": 0.258,
-       "gun": "2026-12-11",
+       "pay": 0.194,
+       "gun": "2026-12-12",
        "tam": true,
-       "hal": "geçiyor"
+       "hal": "zayıf"
       },
       "ECMWF": {
        "urun": [
@@ -2932,7 +2938,7 @@
       "gun": "2026-12-09",
       "uye": {
        "gefs16": [
-        6,
+        2,
         31
        ],
        "ifs_ens": [
@@ -2959,30 +2965,30 @@
         {
          "urun": "gefs16",
          "uye": [
-          10,
+          8,
           31
          ],
-         "gun": "2026-12-11",
+         "gun": "2026-12-10",
          "kanit": "K123",
          "olculen_gun": 7,
          "gunler": 7,
          "donem": {
-          "uye": null,
-          "gosteren": null,
-          "gostermeyen": null,
-          "bilinmiyor": null,
+          "uye": 31,
+          "gosteren": 13,
+          "gostermeyen": 18,
+          "bilinmiyor": 0,
           "gun": 7,
           "gunler": 7,
           "kosu": [
-           "2026-11-25T00:00+00:00",
-           "2026-11-25T18:00+00:00"
+           "2026-11-25T00:00+00:00"
           ],
-          "neden": "günler farklı koşulardan geliyor; başka koşunun üyesi aynı üye sayılmadı"
+          "neden": "",
+          "kismi_gun": {}
          }
         }
        ],
-       "pay": 0.323,
-       "gun": "2026-12-11",
+       "pay": 0.258,
+       "gun": "2026-12-10",
        "tam": true,
        "hal": "geçiyor"
       },
@@ -3053,30 +3059,30 @@
         {
          "urun": "gefs16",
          "uye": [
-          17,
+          20,
           31
          ],
-         "gun": "2026-12-12",
+         "gun": "2026-12-11",
          "kanit": "K125",
          "olculen_gun": 7,
          "gunler": 7,
          "donem": {
-          "uye": null,
-          "gosteren": null,
-          "gostermeyen": null,
-          "bilinmiyor": null,
+          "uye": 31,
+          "gosteren": 30,
+          "gostermeyen": 1,
+          "bilinmiyor": 0,
           "gun": 7,
           "gunler": 7,
           "kosu": [
-           "2026-11-25T00:00+00:00",
-           "2026-11-25T18:00+00:00"
+           "2026-11-25T00:00+00:00"
           ],
-          "neden": "günler farklı koşulardan geliyor; başka koşunun üyesi aynı üye sayılmadı"
+          "neden": "",
+          "kismi_gun": {}
          }
         }
        ],
-       "pay": 0.548,
-       "gun": "2026-12-12",
+       "pay": 0.645,
+       "gun": "2026-12-11",
        "tam": true,
        "hal": "geçiyor"
       },
@@ -3153,17 +3159,17 @@
          "olculen_gun": 7,
          "gunler": 7,
          "donem": {
-          "uye": null,
-          "gosteren": null,
-          "gostermeyen": null,
-          "bilinmiyor": null,
+          "uye": 31,
+          "gosteren": 7,
+          "gostermeyen": 24,
+          "bilinmiyor": 0,
           "gun": 7,
           "gunler": 7,
           "kosu": [
-           "2026-11-25T00:00+00:00",
-           "2026-11-25T18:00+00:00"
+           "2026-11-25T00:00+00:00"
           ],
-          "neden": "günler farklı koşulardan geliyor; başka koşunun üyesi aynı üye sayılmadı"
+          "neden": "",
+          "kismi_gun": {}
          }
         }
        ],
@@ -3245,17 +3251,17 @@
          "olculen_gun": 7,
          "gunler": 7,
          "donem": {
-          "uye": null,
-          "gosteren": null,
-          "gostermeyen": null,
-          "bilinmiyor": null,
+          "uye": 31,
+          "gosteren": 13,
+          "gostermeyen": 18,
+          "bilinmiyor": 0,
           "gun": 7,
           "gunler": 7,
           "kosu": [
-           "2026-11-25T00:00+00:00",
-           "2026-11-25T18:00+00:00"
+           "2026-11-25T00:00+00:00"
           ],
-          "neden": "günler farklı koşulardan geliyor; başka koşunun üyesi aynı üye sayılmadı"
+          "neden": "",
+          "kismi_gun": {}
          }
         }
        ],
@@ -3332,27 +3338,27 @@
           2,
           31
          ],
-         "gun": "2026-12-11",
+         "gun": "2026-12-12",
          "kanit": "K135",
          "olculen_gun": 7,
          "gunler": 7,
          "donem": {
-          "uye": null,
-          "gosteren": null,
-          "gostermeyen": null,
-          "bilinmiyor": null,
+          "uye": 31,
+          "gosteren": 6,
+          "gostermeyen": 25,
+          "bilinmiyor": 0,
           "gun": 7,
           "gunler": 7,
           "kosu": [
-           "2026-11-25T00:00+00:00",
-           "2026-11-25T18:00+00:00"
+           "2026-11-25T00:00+00:00"
           ],
-          "neden": "günler farklı koşulardan geliyor; başka koşunun üyesi aynı üye sayılmadı"
+          "neden": "",
+          "kismi_gun": {}
          }
         }
        ],
        "pay": 0.065,
-       "gun": "2026-12-11",
+       "gun": "2026-12-12",
        "tam": true,
        "hal": "zayıf"
       },
@@ -3411,32 +3417,41 @@
      "uye": 31,
      "oncu_gun": {
       "2026-12-07": [
-       10,
+       4,
        31
       ],
       "2026-12-08": [
-       5,
+       3,
        31
       ]
      },
-     "oncu": null,
-     "icinde": null,
-     "toplam": null,
-     "bilinmiyor": null,
+     "oncu": 2,
+     "icinde": 11,
+     "toplam": 12,
+     "bilinmiyor": 0,
      "hedef": {
       "2026-12-07": {
-       "2026-12-09": 3
+       "2026-12-09": 1
       },
       "2026-12-08": {
-       "2026-12-09": 3,
-       "2026-12-10": 2
+       "2026-12-09": 1
       },
       "2026-12-09": {
-       "2026-12-09": 2,
-       "2026-12-10": 5
+       "2026-12-09": 1
       },
       "2026-12-10": {
-       "2026-12-10": 3
+       "2026-12-11": 2,
+       "2026-12-12": 3
+      },
+      "2026-12-11": {
+       "2026-12-11": 2,
+       "2026-12-12": 2,
+       "2026-12-13": 2
+      },
+      "2026-12-12": {
+       "2026-12-12": 2,
+       "2026-12-13": 4,
+       "2026-12-14": 1
       },
       "2026-12-13": {
        "2026-12-13": 3,
@@ -3453,7 +3468,7 @@
      },
      "gun": 9,
      "gunler": 9,
-     "neden": "geçiş ve soğuma günleri farklı koşulardan geliyor; başka koşunun üyesi aynı üye sayılmadı"
+     "neden": ""
     },
     "ifs_ens": {
      "uye": 50,
@@ -4152,7 +4167,7 @@
       1.0
      ],
      "yagis": [
-      17,
+      20,
       31
      ],
      "kar": [
@@ -7062,13 +7077,13 @@
    "olcek": "kıtasal",
    "konu": "oluk",
    "ad": "Türkiye–Balkan üzerinde 500 hPa oluğu",
-   "deger": 0.29,
+   "deger": 0.323,
    "birim": "günlük üye payı",
    "uye": [
-    9,
+    10,
     31
    ],
-   "gun": "2026-12-09",
+   "gun": "2026-12-10",
    "seri": {
     "2026-12-08": [
      6,
@@ -7079,15 +7094,15 @@
      31
     ],
     "2026-12-10": [
-     8,
+     10,
      31
     ],
     "2026-12-11": [
-     5,
+     6,
      31
     ],
     "2026-12-12": [
-     5,
+     6,
      31
     ],
     "2026-12-13": [
@@ -7116,7 +7131,7 @@
    "tur": "tahmin",
    "rol": "bağlam",
    "karar_yeri": null,
-   "bulgu": "GEFS 9/31 (9 Aralık)",
+   "bulgu": "GEFS 10/31 (10 Aralık)",
    "eksik": null,
    "guncel": true,
    "eski_not": null,
@@ -7178,7 +7193,7 @@
     4,
     31
    ],
-   "gun": "2026-12-12",
+   "gun": "2026-12-11",
    "seri": {
     "2026-12-08": [
      3,
@@ -7193,7 +7208,7 @@
      31
     ],
     "2026-12-11": [
-     3,
+     4,
      31
     ],
     "2026-12-12": [
@@ -7226,7 +7241,7 @@
    "tur": "tahmin",
    "rol": "bağlam",
    "karar_yeri": null,
-   "bulgu": "GEFS 4/31 (12 Aralık)",
+   "bulgu": "GEFS 4/31 (11 Aralık)",
    "eksik": null,
    "guncel": true,
    "eski_not": null,
@@ -7282,13 +7297,13 @@
    "olcek": "kıtasal",
    "konu": "sirt",
    "ad": "Britanya–Norveç sırtı",
-   "deger": 0.452,
+   "deger": 0.484,
    "birim": "günlük üye payı",
    "uye": [
-    14,
+    15,
     31
    ],
-   "gun": "2026-12-08",
+   "gun": "2026-12-10",
    "seri": {
     "2026-12-08": [
      14,
@@ -7299,11 +7314,11 @@
      31
     ],
     "2026-12-10": [
-     14,
+     15,
      31
     ],
     "2026-12-11": [
-     9,
+     11,
      31
     ],
     "2026-12-12": [
@@ -7336,7 +7351,7 @@
    "tur": "tahmin",
    "rol": "bağlam",
    "karar_yeri": null,
-   "bulgu": "GEFS 14/31 (8 Aralık)",
+   "bulgu": "GEFS 15/31 (10 Aralık)",
    "eksik": null,
    "guncel": true,
    "eski_not": null,
@@ -7489,28 +7504,28 @@
    "olcek": "bölgesel",
    "konu": "balkan_kapi",
    "ad": "Balkan kapısından soğuk geçiş",
-   "deger": 0.194,
+   "deger": 0.129,
    "birim": "günlük üye payı",
    "uye": [
-    6,
+    4,
     31
    ],
-   "gun": "2026-12-11",
+   "gun": "2026-12-08",
    "seri": {
     "2026-12-08": [
      4,
      31
     ],
     "2026-12-09": [
-     5,
+     0,
      31
     ],
     "2026-12-10": [
-     5,
+     2,
      31
     ],
     "2026-12-11": [
-     6,
+     4,
      31
     ],
     "2026-12-12": [
@@ -7543,7 +7558,7 @@
    "tur": "tahmin",
    "rol": "bağlam",
    "karar_yeri": null,
-   "bulgu": "GEFS 6/31 (11 Aralık)",
+   "bulgu": "GEFS 4/31 (8 Aralık)",
    "eksik": null,
    "guncel": true,
    "eski_not": null,
@@ -7616,11 +7631,11 @@
      31
     ],
     "2026-12-10": [
-     3,
+     1,
      31
     ],
     "2026-12-11": [
-     3,
+     1,
      31
     ],
     "2026-12-12": [
@@ -7709,28 +7724,28 @@
    "olcek": "bölgesel",
    "konu": "gecis",
    "ad": "Balkan ya da Kırım kapısından soğuk geçiş",
-   "deger": 0.258,
+   "deger": 0.194,
    "birim": "günlük üye payı",
    "uye": [
-    8,
+    6,
     31
    ],
-   "gun": "2026-12-11",
+   "gun": "2026-12-12",
    "seri": {
     "2026-12-08": [
      5,
      31
     ],
     "2026-12-09": [
-     6,
+     2,
      31
     ],
     "2026-12-10": [
-     7,
+     3,
      31
     ],
     "2026-12-11": [
-     8,
+     5,
      31
     ],
     "2026-12-12": [
@@ -7763,7 +7778,7 @@
    "tur": "tahmin",
    "rol": "bağlam",
    "karar_yeri": null,
-   "bulgu": "GEFS 8/31 (11 Aralık)",
+   "bulgu": "GEFS 6/31 (12 Aralık)",
    "eksik": null,
    "guncel": true,
    "eski_not": null,
@@ -7819,9 +7834,12 @@
    "olcek": "bölgesel",
    "konu": "bagli",
    "ad": "Geçişten 6–48 saat sonra, dönemin günlerinde İstanbul'da 850 hPa ≤ −8 °C (aynı üye)",
-   "deger": null,
+   "deger": 0.323,
    "birim": "dönem üye payı",
-   "uye": null,
+   "uye": [
+    10,
+    31
+   ],
    "gun": null,
    "seri": {},
    "aile": "NCEP",
@@ -7841,9 +7859,9 @@
    "tur": "tahmin",
    "rol": "bağlam",
    "karar_yeri": null,
-   "bulgu": "",
-   "eksik": "geçiş ve soğuma günleri farklı koşulardan geliyor; başka koşunun üyesi aynı üye sayılmadı",
-   "guncel": false,
+   "bulgu": "GEFS 10/31",
+   "eksik": null,
+   "guncel": true,
    "eski_not": null,
    "celisen": []
   },
@@ -7888,10 +7906,10 @@
    "olcek": "bölgesel",
    "konu": "balkan_t",
    "ad": "Balkanlar 850 hPa sıcaklığı",
-   "deger": -6.669287109374977,
+   "deger": -6.35979309082029,
    "birim": "°C",
    "uye": null,
-   "gun": "2026-12-10",
+   "gun": "2026-12-12",
    "seri": null,
    "aile": "NCEP",
    "urun": "gefs16",
@@ -7907,7 +7925,7 @@
    "tur": "tahmin",
    "rol": "bağlam",
    "karar_yeri": null,
-   "bulgu": "GEFS: Balkanlar 850 hPa ortancası en düşük −7 °C (10 Aralık)",
+   "bulgu": "GEFS: Balkanlar 850 hPa ortancası en düşük −6 °C (12 Aralık)",
    "eksik": null,
    "guncel": true,
    "eski_not": null,
@@ -7918,10 +7936,10 @@
    "olcek": "bölgesel",
    "konu": "kirim_t",
    "ad": "Kırım 850 hPa sıcaklığı",
-   "deger": -8.227880859374977,
+   "deger": -7.255651855468727,
    "birim": "°C",
    "uye": null,
-   "gun": "2026-12-11",
+   "gun": "2026-12-08",
    "seri": null,
    "aile": "NCEP",
    "urun": "gefs16",
@@ -7937,7 +7955,7 @@
    "tur": "tahmin",
    "rol": "bağlam",
    "karar_yeri": null,
-   "bulgu": "GEFS: Kırım 850 hPa ortancası en düşük −8 °C (11 Aralık)",
+   "bulgu": "GEFS: Kırım 850 hPa ortancası en düşük −7 °C (8 Aralık)",
    "eksik": null,
    "guncel": true,
    "eski_not": null,
@@ -8038,13 +8056,13 @@
    "olcek": "yerel",
    "konu": "soguma",
    "ad": "İstanbul'da 850 hPa sıcaklığının −8 °C'ye inmesi",
-   "deger": 0.323,
+   "deger": 0.258,
    "birim": "günlük üye payı",
    "uye": [
-    10,
+    8,
     31
    ],
-   "gun": "2026-12-11",
+   "gun": "2026-12-10",
    "seri": {
     "2026-12-08": [
      6,
@@ -8059,7 +8077,7 @@
      31
     ],
     "2026-12-11": [
-     10,
+     3,
      31
     ],
     "2026-12-12": [
@@ -8092,7 +8110,7 @@
    "tur": "tahmin",
    "rol": "bağlam",
    "karar_yeri": null,
-   "bulgu": "GEFS 10/31 (11 Aralık)",
+   "bulgu": "GEFS 8/31 (10 Aralık)",
    "eksik": null,
    "guncel": true,
    "eski_not": null,
@@ -8148,13 +8166,13 @@
    "olcek": "yerel",
    "konu": "yagis",
    "ad": "İstanbul'da en az 1 mm yağış",
-   "deger": 0.548,
+   "deger": 0.645,
    "birim": "günlük üye payı",
    "uye": [
-    17,
+    20,
     31
    ],
-   "gun": "2026-12-12",
+   "gun": "2026-12-11",
    "seri": {
     "2026-12-08": [
      15,
@@ -8169,7 +8187,7 @@
      31
     ],
     "2026-12-11": [
-     16,
+     20,
      31
     ],
     "2026-12-12": [
@@ -8202,7 +8220,7 @@
    "tur": "tahmin",
    "rol": "bağlam",
    "karar_yeri": null,
-   "bulgu": "GEFS 17/31 (12 Aralık)",
+   "bulgu": "GEFS 20/31 (11 Aralık)",
    "eksik": null,
    "guncel": true,
    "eski_not": null,
@@ -8279,7 +8297,7 @@
      31
     ],
     "2026-12-11": [
-     4,
+     2,
      31
     ],
     "2026-12-12": [
@@ -8393,7 +8411,7 @@
      31
     ],
     "2026-12-12": [
-     10,
+     11,
      31
     ],
     "2026-12-13": [
@@ -8478,13 +8496,13 @@
    "olcek": "yerel",
    "konu": "deniz",
    "ad": "Karadeniz üzerinden kar bandına uygun koşul",
-   "deger": 0.194,
+   "deger": 0.161,
    "birim": "günlük üye payı",
    "uye": [
-    6,
+    5,
     31
    ],
-   "gun": "2026-12-11",
+   "gun": "2026-12-08",
    "seri": {
     "2026-12-08": [
      5,
@@ -8499,7 +8517,7 @@
      31
     ],
     "2026-12-11": [
-     6,
+     3,
      31
     ],
     "2026-12-12": [
@@ -8532,7 +8550,7 @@
    "tur": "tahmin",
    "rol": "bağlam",
    "karar_yeri": null,
-   "bulgu": "GEFS 6/31 (11 Aralık)",
+   "bulgu": "GEFS 5/31 (8 Aralık)",
    "eksik": null,
    "guncel": true,
    "eski_not": null,
@@ -8609,7 +8627,7 @@
      31
     ],
     "2026-12-11": [
-     8,
+     5,
      31
     ],
     "2026-12-12": [
@@ -8704,7 +8722,7 @@
     2,
     31
    ],
-   "gun": "2026-12-11",
+   "gun": "2026-12-12",
    "seri": {
     "2026-12-08": [
      1,
@@ -8719,7 +8737,7 @@
      31
     ],
     "2026-12-11": [
-     2,
+     1,
      31
     ],
     "2026-12-12": [
@@ -8752,7 +8770,7 @@
    "tur": "tahmin",
    "rol": "bağlam",
    "karar_yeri": null,
-   "bulgu": "GEFS 2/31 (11 Aralık)",
+   "bulgu": "GEFS 2/31 (12 Aralık)",
    "eksik": null,
    "guncel": true,
    "eski_not": null,
@@ -9018,28 +9036,28 @@
    "olcek": "kıtasal",
    "konu": "oluk",
    "ad": "Türkiye–Balkan üzerinde 500 hPa oluğu",
-   "deger": 0.29,
+   "deger": 0.323,
    "birim": "günlük üye payı",
    "uye": [
-    9,
+    10,
     31
    ],
-   "gun": "2026-12-09",
+   "gun": "2026-12-10",
    "seri": {
     "2026-12-09": [
      9,
      31
     ],
     "2026-12-10": [
-     8,
+     10,
      31
     ],
     "2026-12-11": [
-     5,
+     6,
      31
     ],
     "2026-12-12": [
-     5,
+     6,
      31
     ],
     "2026-12-13": [
@@ -9072,7 +9090,7 @@
    "tur": "tahmin",
    "rol": "bağlam",
    "karar_yeri": null,
-   "bulgu": "GEFS 9/31 (9 Aralık)",
+   "bulgu": "GEFS 10/31 (10 Aralık)",
    "eksik": null,
    "guncel": true,
    "eski_not": null,
@@ -9130,7 +9148,7 @@
     4,
     31
    ],
-   "gun": "2026-12-12",
+   "gun": "2026-12-11",
    "seri": {
     "2026-12-09": [
      3,
@@ -9141,7 +9159,7 @@
      31
     ],
     "2026-12-11": [
-     3,
+     4,
      31
     ],
     "2026-12-12": [
@@ -9178,7 +9196,7 @@
    "tur": "tahmin",
    "rol": "bağlam",
    "karar_yeri": null,
-   "bulgu": "GEFS 4/31 (12 Aralık)",
+   "bulgu": "GEFS 4/31 (11 Aralık)",
    "eksik": null,
    "guncel": true,
    "eski_not": null,
@@ -9230,10 +9248,10 @@
    "olcek": "kıtasal",
    "konu": "sirt",
    "ad": "Britanya–Norveç sırtı",
-   "deger": 0.452,
+   "deger": 0.484,
    "birim": "günlük üye payı",
    "uye": [
-    14,
+    15,
     31
    ],
    "gun": "2026-12-10",
@@ -9243,11 +9261,11 @@
      31
     ],
     "2026-12-10": [
-     14,
+     15,
      31
     ],
     "2026-12-11": [
-     9,
+     11,
      31
     ],
     "2026-12-12": [
@@ -9284,7 +9302,7 @@
    "tur": "tahmin",
    "rol": "bağlam",
    "karar_yeri": null,
-   "bulgu": "GEFS 14/31 (10 Aralık)",
+   "bulgu": "GEFS 15/31 (10 Aralık)",
    "eksik": null,
    "guncel": true,
    "eski_not": null,
@@ -9366,24 +9384,24 @@
    "olcek": "bölgesel",
    "konu": "balkan_kapi",
    "ad": "Balkan kapısından soğuk geçiş",
-   "deger": 0.194,
+   "deger": 0.129,
    "birim": "günlük üye payı",
    "uye": [
-    6,
+    4,
     31
    ],
    "gun": "2026-12-11",
    "seri": {
     "2026-12-09": [
-     5,
+     0,
      31
     ],
     "2026-12-10": [
-     5,
+     2,
      31
     ],
     "2026-12-11": [
-     6,
+     4,
      31
     ],
     "2026-12-12": [
@@ -9420,7 +9438,7 @@
    "tur": "tahmin",
    "rol": "bağlam",
    "karar_yeri": null,
-   "bulgu": "GEFS 6/31 (11 Aralık)",
+   "bulgu": "GEFS 4/31 (11 Aralık)",
    "eksik": null,
    "guncel": true,
    "eski_not": null,
@@ -9472,24 +9490,24 @@
    "olcek": "bölgesel",
    "konu": "kirim_kapi",
    "ad": "Kırım kapısından soğuk geçiş",
-   "deger": 0.097,
+   "deger": 0.065,
    "birim": "günlük üye payı",
    "uye": [
-    3,
+    2,
     31
    ],
-   "gun": "2026-12-10",
+   "gun": "2026-12-09",
    "seri": {
     "2026-12-09": [
      2,
      31
     ],
     "2026-12-10": [
-     3,
+     1,
      31
     ],
     "2026-12-11": [
-     3,
+     1,
      31
     ],
     "2026-12-12": [
@@ -9526,7 +9544,7 @@
    "tur": "tahmin",
    "rol": "bağlam",
    "karar_yeri": null,
-   "bulgu": "GEFS 3/31 (10 Aralık)",
+   "bulgu": "GEFS 2/31 (9 Aralık)",
    "eksik": null,
    "guncel": true,
    "eski_not": null,
@@ -9578,24 +9596,24 @@
    "olcek": "bölgesel",
    "konu": "gecis",
    "ad": "Balkan ya da Kırım kapısından soğuk geçiş",
-   "deger": 0.258,
+   "deger": 0.194,
    "birim": "günlük üye payı",
    "uye": [
-    8,
+    6,
     31
    ],
-   "gun": "2026-12-11",
+   "gun": "2026-12-12",
    "seri": {
     "2026-12-09": [
-     6,
+     2,
      31
     ],
     "2026-12-10": [
-     7,
+     3,
      31
     ],
     "2026-12-11": [
-     8,
+     5,
      31
     ],
     "2026-12-12": [
@@ -9632,7 +9650,7 @@
    "tur": "tahmin",
    "rol": "bağlam",
    "karar_yeri": null,
-   "bulgu": "GEFS 8/31 (11 Aralık)",
+   "bulgu": "GEFS 6/31 (12 Aralık)",
    "eksik": null,
    "guncel": true,
    "eski_not": null,
@@ -9684,9 +9702,12 @@
    "olcek": "bölgesel",
    "konu": "bagli",
    "ad": "Geçişten 6–48 saat sonra, dönemin günlerinde İstanbul'da 850 hPa ≤ −8 °C (aynı üye)",
-   "deger": null,
+   "deger": 0.387,
    "birim": "dönem üye payı",
-   "uye": null,
+   "uye": [
+    12,
+    31
+   ],
    "gun": null,
    "seri": {},
    "aile": "NCEP",
@@ -9706,9 +9727,9 @@
    "tur": "tahmin",
    "rol": "bağlam",
    "karar_yeri": null,
-   "bulgu": "",
-   "eksik": "geçiş ve soğuma günleri farklı koşulardan geliyor; başka koşunun üyesi aynı üye sayılmadı",
-   "guncel": false,
+   "bulgu": "GEFS 12/31",
+   "eksik": null,
+   "guncel": true,
    "eski_not": null,
    "celisen": []
   },
@@ -9753,10 +9774,10 @@
    "olcek": "bölgesel",
    "konu": "balkan_t",
    "ad": "Balkanlar 850 hPa sıcaklığı",
-   "deger": -6.669287109374977,
+   "deger": -6.35979309082029,
    "birim": "°C",
    "uye": null,
-   "gun": "2026-12-10",
+   "gun": "2026-12-12",
    "seri": null,
    "aile": "NCEP",
    "urun": "gefs16",
@@ -9772,7 +9793,7 @@
    "tur": "tahmin",
    "rol": "bağlam",
    "karar_yeri": null,
-   "bulgu": "GEFS: Balkanlar 850 hPa ortancası en düşük −7 °C (10 Aralık)",
+   "bulgu": "GEFS: Balkanlar 850 hPa ortancası en düşük −6 °C (12 Aralık)",
    "eksik": null,
    "guncel": true,
    "eski_not": null,
@@ -9783,10 +9804,10 @@
    "olcek": "bölgesel",
    "konu": "kirim_t",
    "ad": "Kırım 850 hPa sıcaklığı",
-   "deger": -8.227880859374977,
+   "deger": -6.488836669921852,
    "birim": "°C",
    "uye": null,
-   "gun": "2026-12-11",
+   "gun": "2026-12-09",
    "seri": null,
    "aile": "NCEP",
    "urun": "gefs16",
@@ -9802,7 +9823,7 @@
    "tur": "tahmin",
    "rol": "bağlam",
    "karar_yeri": null,
-   "bulgu": "GEFS: Kırım 850 hPa ortancası en düşük −8 °C (11 Aralık)",
+   "bulgu": "GEFS: Kırım 850 hPa ortancası en düşük −6 °C (9 Aralık)",
    "eksik": null,
    "guncel": true,
    "eski_not": null,
@@ -9903,13 +9924,13 @@
    "olcek": "yerel",
    "konu": "soguma",
    "ad": "İstanbul'da 850 hPa sıcaklığının −8 °C'ye inmesi",
-   "deger": 0.323,
+   "deger": 0.258,
    "birim": "günlük üye payı",
    "uye": [
-    10,
+    8,
     31
    ],
-   "gun": "2026-12-11",
+   "gun": "2026-12-10",
    "seri": {
     "2026-12-09": [
      7,
@@ -9920,7 +9941,7 @@
      31
     ],
     "2026-12-11": [
-     10,
+     3,
      31
     ],
     "2026-12-12": [
@@ -9957,7 +9978,7 @@
    "tur": "tahmin",
    "rol": "bağlam",
    "karar_yeri": null,
-   "bulgu": "GEFS 10/31 (11 Aralık)",
+   "bulgu": "GEFS 8/31 (10 Aralık)",
    "eksik": null,
    "guncel": true,
    "eski_not": null,
@@ -10009,13 +10030,13 @@
    "olcek": "yerel",
    "konu": "yagis",
    "ad": "İstanbul'da en az 1 mm yağış",
-   "deger": 0.548,
+   "deger": 0.645,
    "birim": "günlük üye payı",
    "uye": [
-    17,
+    20,
     31
    ],
-   "gun": "2026-12-12",
+   "gun": "2026-12-11",
    "seri": {
     "2026-12-09": [
      14,
@@ -10026,7 +10047,7 @@
      31
     ],
     "2026-12-11": [
-     16,
+     20,
      31
     ],
     "2026-12-12": [
@@ -10063,7 +10084,7 @@
    "tur": "tahmin",
    "rol": "bağlam",
    "karar_yeri": null,
-   "bulgu": "GEFS 17/31 (12 Aralık)",
+   "bulgu": "GEFS 20/31 (11 Aralık)",
    "eksik": null,
    "guncel": true,
    "eski_not": null,
@@ -10132,7 +10153,7 @@
      31
     ],
     "2026-12-11": [
-     4,
+     2,
      31
     ],
     "2026-12-12": [
@@ -10242,7 +10263,7 @@
      31
     ],
     "2026-12-12": [
-     10,
+     11,
      31
     ],
     "2026-12-13": [
@@ -10327,13 +10348,13 @@
    "olcek": "yerel",
    "konu": "deniz",
    "ad": "Karadeniz üzerinden kar bandına uygun koşul",
-   "deger": 0.194,
+   "deger": 0.129,
    "birim": "günlük üye payı",
    "uye": [
-    6,
+    4,
     31
    ],
-   "gun": "2026-12-11",
+   "gun": "2026-12-09",
    "seri": {
     "2026-12-09": [
      4,
@@ -10344,7 +10365,7 @@
      31
     ],
     "2026-12-11": [
-     6,
+     3,
      31
     ],
     "2026-12-12": [
@@ -10381,7 +10402,7 @@
    "tur": "tahmin",
    "rol": "bağlam",
    "karar_yeri": null,
-   "bulgu": "GEFS 6/31 (11 Aralık)",
+   "bulgu": "GEFS 4/31 (9 Aralık)",
    "eksik": null,
    "guncel": true,
    "eski_not": null,
@@ -10450,7 +10471,7 @@
      31
     ],
     "2026-12-11": [
-     8,
+     5,
      31
     ],
     "2026-12-12": [
@@ -10545,7 +10566,7 @@
     2,
     31
    ],
-   "gun": "2026-12-11",
+   "gun": "2026-12-12",
    "seri": {
     "2026-12-09": [
      1,
@@ -10556,7 +10577,7 @@
      31
     ],
     "2026-12-11": [
-     2,
+     1,
      31
     ],
     "2026-12-12": [
@@ -10593,7 +10614,7 @@
    "tur": "tahmin",
    "rol": "bağlam",
    "karar_yeri": null,
-   "bulgu": "GEFS 2/31 (11 Aralık)",
+   "bulgu": "GEFS 2/31 (12 Aralık)",
    "eksik": null,
    "guncel": true,
    "eski_not": null,
@@ -12883,7 +12904,8 @@
     "neden": "ölçüm ve tahmin alınamadı"
    },
    "koken": [],
-   "koken_not": ""
+   "koken_not": "",
+   "gecis_kosusu": {}
   },
   {
    "ad": "ECMWF yapay zekâ topluluğu (AIFS)",
@@ -12914,7 +12936,8 @@
     "neden": "geçmiş saatteki hâli kanıtlanamıyor, kapatıldı"
    },
    "koken": [],
-   "koken_not": ""
+   "koken_not": "",
+   "gecis_kosusu": {}
   },
   {
    "ad": "Jet ve Ege örneği (GEFS)",
@@ -12945,7 +12968,8 @@
     "neden": "geçmiş saatteki hâli kanıtlanamıyor, kapatıldı"
    },
    "koken": [],
-   "koken_not": ""
+   "koken_not": "",
+   "gecis_kosusu": {}
   },
   {
    "ad": "Kanada topluluğu (GEM)",
@@ -12976,7 +13000,8 @@
     "neden": "geçmiş saatteki hâli kanıtlanamıyor, kapatıldı"
    },
    "koken": [],
-   "koken_not": ""
+   "koken_not": "",
+   "gecis_kosusu": {}
   },
   {
    "ad": "Kanada topluluğu, erken sistem desteği",
@@ -13007,7 +13032,8 @@
     "neden": "geçmiş saatteki hâli kanıtlanamıyor, kapatıldı"
    },
    "koken": [],
-   "koken_not": ""
+   "koken_not": "",
+   "gecis_kosusu": {}
   },
   {
    "ad": "Kutup rüzgarı (GFS 10 hPa)",
@@ -13038,7 +13064,8 @@
     "neden": "geçmiş saatteki hâli kanıtlanamıyor, kapatıldı"
    },
    "koken": [],
-   "koken_not": ""
+   "koken_not": "",
+   "gecis_kosusu": {}
   },
   {
    "ad": "MJO (RMM)",
@@ -13069,7 +13096,8 @@
     "neden": "geçmiş saatteki hâli kanıtlanamıyor, kapatıldı"
    },
    "koken": [],
-   "koken_not": ""
+   "koken_not": "",
+   "gecis_kosusu": {}
   },
   {
    "ad": "NAO",
@@ -13100,7 +13128,8 @@
     "neden": "ölçüm ve tahmin alınamadı"
    },
    "koken": [],
-   "koken_not": ""
+   "koken_not": "",
+   "gecis_kosusu": {}
   },
   {
    "ad": "PNA",
@@ -13131,7 +13160,8 @@
     "neden": "ölçüm ve tahmin alınamadı"
    },
    "koken": [],
-   "koken_not": ""
+   "koken_not": "",
+   "gecis_kosusu": {}
   },
   {
    "ad": "Karadeniz su sıcaklığı",
@@ -13162,7 +13192,8 @@
     "neden": "hiçbir karar formülüne girmiyor"
    },
    "koken": [],
-   "koken_not": ""
+   "koken_not": "",
+   "gecis_kosusu": {}
   },
   {
    "ad": "35 günlük GEFS koşusu",
@@ -13194,7 +13225,8 @@
     "neden": "erken takip puanı"
    },
    "koken": [],
-   "koken_not": ""
+   "koken_not": "",
+   "gecis_kosusu": {}
   },
   {
    "ad": "ECMWF 46 günlük tahmin (EC46)",
@@ -13226,7 +13258,8 @@
     "neden": "hafta çarpanı ve ECMWF ailesinin oyu"
    },
    "koken": [],
-   "koken_not": ""
+   "koken_not": "",
+   "gecis_kosusu": {}
   },
   {
    "ad": "ECMWF topluluğu (IFS ENS)",
@@ -13234,17 +13267,17 @@
    "yer": "ECMWF açık veri (Google Cloud)",
    "baslangic": "2026-11-25T12:00+00:00",
    "yayin": "2026-11-25T20:25+00:00",
-   "indirme": "2026-12-27T13:08+00:00",
+   "indirme": "2026-12-27T14:12+00:00",
    "gecerli": [
-    "2026-11-25T00:00+00:00",
+    "2026-11-25T21:00+00:00",
     "2026-12-10T21:00+00:00"
    ],
-   "not": "En yeni koşunun başlangıcı; günün geçmiş saatleri ve uzak günler önceki koşulardan gelir. Yağış 6 saatlik toplamdır, saatlere eşit bölünür.",
+   "not": "En yeni koşunun başlangıcı. Bir gün tek koşudan okunur: en yeni koşudan önce başlayan gün ve onun ufkunu aşan günler önceki koşulardan gelir. Yağış 6 saatlik toplamdır, saatlere eşit bölünür.",
    "erisim": "kanıtlı",
    "erisim_not": "yayımlanma saati kesimden önce",
    "dosya": {
     "alindi": true,
-    "indirme": "2026-12-27T13:08+00:00",
+    "indirme": "2026-12-27T14:12+00:00",
     "nasil": "arşivden sonradan indirildi"
    },
    "kosu": {
@@ -13258,17 +13291,13 @@
    },
    "koken": [
     {
-     "kosu": "2026-11-25T00:00+00:00",
-     "ilk": "2026-11-25T00:00+00:00",
-     "son": "2026-11-25T06:00+00:00"
-    },
-    {
      "kosu": "2026-11-25T12:00+00:00",
-     "ilk": "2026-11-25T12:00+00:00",
-     "son": "2026-12-10T12:00+00:00"
+     "ilk": "2026-11-25T21:00+00:00",
+     "son": "2026-12-10T21:00+00:00"
     }
    ],
-   "koken_not": ""
+   "koken_not": "",
+   "gecis_kosusu": {}
   },
   {
    "ad": "ECMWF topluluğu, erken sistem desteği",
@@ -13299,7 +13328,8 @@
     "neden": "ECMWF ailesinin oyu"
    },
    "koken": [],
-   "koken_not": ""
+   "koken_not": "",
+   "gecis_kosusu": {}
   },
   {
    "ad": "GEFS topluluğu",
@@ -13307,17 +13337,17 @@
    "yer": "NOAA AWS arşivi",
    "baslangic": "2026-11-25T18:00+00:00",
    "yayin": "2026-11-26T00:45+00:00",
-   "indirme": "2026-12-27T13:10+00:00",
+   "indirme": "2026-12-27T14:08+00:00",
    "gecerli": [
-    "2026-11-25T00:00+00:00",
+    "2026-11-25T21:00+00:00",
     "2026-12-30T21:00+00:00"
    ],
-   "not": "En yeni koşunun başlangıcı; günün geçmiş saatleri ve uzak günler önceki koşulardan gelir. Yağış 6 saatlik toplamdır, saatlere eşit bölünür.",
+   "not": "En yeni koşunun başlangıcı. Bir gün tek koşudan okunur: en yeni koşudan önce başlayan gün ve onun ufkunu aşan günler önceki koşulardan gelir. Yağış 6 saatlik toplamdır, saatlere eşit bölünür.",
    "erisim": "kanıtlı",
    "erisim_not": "yayımlanma saati kesimden önce",
    "dosya": {
     "alindi": true,
-    "indirme": "2026-12-27T13:10+00:00",
+    "indirme": "2026-12-27T14:08+00:00",
     "nasil": "arşivden sonradan indirildi"
    },
    "kosu": {
@@ -13331,32 +13361,21 @@
    },
    "koken": [
     {
-     "kosu": "2026-11-25T00:00+00:00",
-     "ilk": "2026-11-25T00:00+00:00",
-     "son": "2026-11-25T00:00+00:00"
-    },
-    {
-     "kosu": "2026-11-25T06:00+00:00",
-     "ilk": "2026-11-25T06:00+00:00",
-     "son": "2026-11-25T06:00+00:00"
-    },
-    {
-     "kosu": "2026-11-25T12:00+00:00",
-     "ilk": "2026-11-25T12:00+00:00",
-     "son": "2026-11-25T12:00+00:00"
-    },
-    {
      "kosu": "2026-11-25T18:00+00:00",
-     "ilk": "2026-11-25T18:00+00:00",
-     "son": "2026-12-11T12:00+00:00"
+     "ilk": "2026-11-25T21:00+00:00",
+     "son": "2026-12-10T21:00+00:00"
     },
     {
      "kosu": "2026-11-25T00:00+00:00",
-     "ilk": "2026-12-12T00:00+00:00",
-     "son": "2026-12-30T00:00+00:00"
+     "ilk": "2026-12-10T21:00+00:00",
+     "son": "2026-12-30T21:00+00:00"
     }
    ],
-   "koken_not": ""
+   "koken_not": "",
+   "gecis_kosusu": {
+    "2026-12-09": "2026-11-25T00:00+00:00",
+    "2026-12-10": "2026-11-25T00:00+00:00"
+   }
   }
  ],
  "gecmis_sinavi": {
@@ -13510,9 +13529,9 @@
     "isaretler": {
      "balkan": 1,
      "ncp": 1,
-     "rusya": 2,
+     "rusya": 1,
      "sirt": 2,
-     "gronland": 2
+     "gronland": 1
     },
     "takvim": {
      "ilk_sinyal_kosu": "2026-11-24",
@@ -14051,11 +14070,11 @@
        31
       ],
       "gecis": [
-       6,
+       2,
        31
       ],
       "sira": [
-       5,
+       1,
        31
       ],
       "soguma": [
@@ -14082,7 +14101,7 @@
      },
      "2026-12-10": {
       "oluk": [
-       8,
+       10,
        31
       ],
       "blok": [
@@ -14090,11 +14109,11 @@
        31
       ],
       "gecis": [
-       7,
+       3,
        31
       ],
       "sira": [
-       6,
+       3,
        31
       ],
       "soguma": [
@@ -14121,46 +14140,46 @@
      },
      "2026-12-11": {
       "oluk": [
-       5,
+       6,
        31
       ],
       "blok": [
-       3,
+       4,
        31
       ],
       "gecis": [
-       8,
+       5,
        31
       ],
       "sira": [
-       4,
+       3,
        31
       ],
       "soguma": [
-       10,
+       3,
        31
       ],
       "yagis": [
-       16,
+       20,
        31
       ],
       "birlikte": [
-       4,
-       31
-      ],
-      "kar": [
-       8,
-       31
-      ],
-      "birikme": [
        2,
        31
       ],
-      "t850": -4.2
+      "kar": [
+       5,
+       31
+      ],
+      "birikme": [
+       1,
+       31
+      ],
+      "t850": -2.2
      },
      "2026-12-12": {
       "oluk": [
-       5,
+       6,
        31
       ],
       "blok": [
@@ -14195,7 +14214,7 @@
        2,
        31
       ],
-      "t850": -0.5
+      "t850": -0.6
      },
      "2026-12-13": {
       "oluk": [
@@ -15941,15 +15960,15 @@
        31
       ],
       "bugun": [
-       9,
+       10,
        31
       ],
       "zirve_gunu": [
-       "2026-12-14",
-       "2026-12-09"
+       "2026-12-10",
+       "2026-12-10"
       ],
-      "fark": 0.097,
-      "yon": "benzer",
+      "fark": 0.129,
+      "yon": "arttı",
       "ayni_kosu": false
      },
      {
@@ -15963,7 +15982,7 @@
        "2026-12-14"
       ],
       "dun": [
-       3,
+       4,
        31
       ],
       "bugun": [
@@ -15971,10 +15990,10 @@
        31
       ],
       "zirve_gunu": [
-       "2026-12-08",
-       "2026-12-12"
+       "2026-12-10",
+       "2026-12-11"
       ],
-      "fark": 0.032,
+      "fark": 0.0,
       "yon": "benzer",
       "ayni_kosu": false
      },
@@ -15993,14 +16012,14 @@
        31
       ],
       "bugun": [
-       8,
+       6,
        31
       ],
       "zirve_gunu": [
-       "2026-12-13",
-       "2026-12-11"
+       "2026-12-10",
+       "2026-12-12"
       ],
-      "fark": 0.065,
+      "fark": 0.0,
       "yon": "benzer",
       "ayni_kosu": false
      },
@@ -16019,14 +16038,14 @@
        31
       ],
       "bugun": [
-       6,
+       4,
        31
       ],
       "zirve_gunu": [
        "2026-12-13",
-       "2026-12-10"
+       "2026-12-08"
       ],
-      "fark": 0.032,
+      "fark": -0.032,
       "yon": "benzer",
       "ayni_kosu": false
      },
@@ -16045,15 +16064,15 @@
        31
       ],
       "bugun": [
-       10,
+       8,
        31
       ],
       "zirve_gunu": [
        "2026-12-12",
-       "2026-12-11"
+       "2026-12-10"
       ],
-      "fark": 0.129,
-      "yon": "arttı",
+      "fark": 0.065,
+      "yon": "benzer",
       "ayni_kosu": false
      },
      {
@@ -16071,14 +16090,14 @@
        31
       ],
       "bugun": [
-       17,
+       20,
        31
       ],
       "zirve_gunu": [
        "2026-12-11",
-       "2026-12-12"
+       "2026-12-11"
       ],
-      "fark": -0.032,
+      "fark": 0.065,
       "yon": "benzer",
       "ayni_kosu": false
      },
@@ -16154,7 +16173,7 @@
       ],
       "zirve_gunu": [
        "2026-12-14",
-       "2026-12-11"
+       "2026-12-12"
       ],
       "fark": 0.0,
       "yon": "benzer",
@@ -16893,15 +16912,15 @@
        31
       ],
       "bugun": [
-       9,
+       10,
        31
       ],
       "zirve_gunu": [
-       "2026-12-14",
-       "2026-12-09"
+       "2026-12-10",
+       "2026-12-10"
       ],
-      "fark": 0.097,
-      "yon": "benzer",
+      "fark": 0.129,
+      "yon": "arttı",
       "ayni_kosu": false
      },
      {
@@ -16915,7 +16934,7 @@
        "2026-12-15"
       ],
       "dun": [
-       3,
+       4,
        31
       ],
       "bugun": [
@@ -16923,10 +16942,10 @@
        31
       ],
       "zirve_gunu": [
-       "2026-12-09",
-       "2026-12-12"
+       "2026-12-10",
+       "2026-12-11"
       ],
-      "fark": 0.032,
+      "fark": 0.0,
       "yon": "benzer",
       "ayni_kosu": false
      },
@@ -16945,14 +16964,14 @@
        31
       ],
       "bugun": [
-       8,
+       6,
        31
       ],
       "zirve_gunu": [
-       "2026-12-13",
-       "2026-12-11"
+       "2026-12-10",
+       "2026-12-12"
       ],
-      "fark": 0.065,
+      "fark": 0.0,
       "yon": "benzer",
       "ayni_kosu": false
      },
@@ -16971,14 +16990,14 @@
        31
       ],
       "bugun": [
-       6,
+       4,
        31
       ],
       "zirve_gunu": [
        "2026-12-13",
-       "2026-12-10"
+       "2026-12-12"
       ],
-      "fark": 0.032,
+      "fark": -0.032,
       "yon": "benzer",
       "ayni_kosu": false
      },
@@ -16997,15 +17016,15 @@
        31
       ],
       "bugun": [
-       10,
+       8,
        31
       ],
       "zirve_gunu": [
        "2026-12-12",
-       "2026-12-11"
+       "2026-12-10"
       ],
-      "fark": 0.129,
-      "yon": "arttı",
+      "fark": 0.065,
+      "yon": "benzer",
       "ayni_kosu": false
      },
      {
@@ -17023,14 +17042,14 @@
        31
       ],
       "bugun": [
-       17,
+       20,
        31
       ],
       "zirve_gunu": [
        "2026-12-11",
-       "2026-12-12"
+       "2026-12-11"
       ],
-      "fark": -0.032,
+      "fark": 0.065,
       "yon": "benzer",
       "ayni_kosu": false
      },
@@ -17106,7 +17125,7 @@
       ],
       "zirve_gunu": [
        "2026-12-14",
-       "2026-12-11"
+       "2026-12-12"
       ],
       "fark": 0.0,
       "yon": "benzer",

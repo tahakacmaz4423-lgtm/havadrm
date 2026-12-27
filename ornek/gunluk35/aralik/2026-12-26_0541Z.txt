@@ -80,7 +80,7 @@ BÖLGESEL
 • Balkan kapısından soğuk geçiş: GEFS 0/31 (6 Ocak) [K15, bağlam]; ECMWF IFS 4/50 (8 Ocak) [K16, bağlam]
 • Kırım kapısından soğuk geçiş: GEFS 0/31 (6 Ocak) [K17, bağlam]; ECMWF IFS 0/50 (6 Ocak) [K18, bağlam]
 • Geçişten 6–48 saat sonra, dönemin günlerinde İstanbul'da 850 hPa ≤ −8 °C (aynı üye): GEFS 0/31 [K21, bağlam]; ECMWF IFS 0/50 [K22, bağlam]
-• GEFS: Balkanlar 850 hPa ortancası en düşük −4 °C (8 Ocak) [K23, bağlam]
+• GEFS: Balkanlar 850 hPa ortancası en düşük −3 °C (7 Ocak) [K23, bağlam]
 • GEFS: Kırım 850 hPa ortancası en düşük −4 °C (8 Ocak) [K24, bağlam]
 • ECMWF IFS: Balkanlar 850 hPa ortancası en düşük −4 °C (8 Ocak) [K25, bağlam]
 • ECMWF IFS: Kırım 850 hPa ortancası en düşük −2 °C (8 Ocak) [K26, bağlam]
@@ -105,7 +105,7 @@ Bugün · 26 Aralık: 850 hPa 0 °C; yağış GEFS 23/31, ECMWF IFS 50/50; kar 0
 8. gün · 3 Ocak: 850 hPa 4 ile 5 °C arası; yağış GEFS 5/31, ECMWF IFS 13/50; kar 0/81 üye.
 9. gün · 4 Ocak: 850 hPa 4 ile 5 °C arası; yağış GEFS 7/31, ECMWF IFS 14/50; kar 0/81 üye.
 10. gün · 5 Ocak: 850 hPa 1 ile 4 °C arası; yağış GEFS 13/31, ECMWF IFS 24/50; kar GEFS 0/31, ECMWF IFS 1/50.
-11–17. günler · 6–12 Ocak: 850 hPa −2 ile 4 °C arası; 7 günün 7 tanesinde günlük veri var; bir günde kar gösteren üye en çok GEFS 5/31, ECMWF IFS 6/50. EC46 haftası 4–10 Ocak (5 gün ortak): sıcaklık farkı +0,9 °C. EC46 haftası 11–17 Ocak (2 gün ortak): sıcaklık farkı +0,9 °C. Hareket puanı 4–10 Ocak: 2/16 (5 gün ortak). Hareket puanı 11–17 Ocak: 2/16 (2 gün ortak).
+11–17. günler · 6–12 Ocak: 850 hPa −1 ile 4 °C arası; 7 günün 7 tanesinde günlük veri var; bir günde kar gösteren üye en çok GEFS 4/31, ECMWF IFS 6/50. EC46 haftası 4–10 Ocak (5 gün ortak): sıcaklık farkı +0,9 °C. EC46 haftası 11–17 Ocak (2 gün ortak): sıcaklık farkı +0,9 °C. Hareket puanı 4–10 Ocak: 2/16 (5 gün ortak). Hareket puanı 11–17 Ocak: 2/16 (2 gün ortak).
 18–24. günler · 13–19 Ocak: 850 hPa 0 ile 3 °C arası; 7 günün 7 tanesinde günlük veri var; bir günde kar gösteren üye en çok GEFS 4/31. EC46 haftası 11–17 Ocak (5 gün ortak): sıcaklık farkı +0,9 °C. EC46 haftası 18–24 Ocak (2 gün ortak): sıcaklık farkı +0,7 °C. Hareket puanı 11–17 Ocak: 2/16 (5 gün ortak). Hareket puanı 18–24 Ocak: 2/16 (2 gün ortak).
 25–31. günler · 20–26 Ocak: 850 hPa −1 ile 2 °C arası; 7 günün 7 tanesinde günlük veri var; bir günde kar gösteren üye en çok GEFS 6/31. EC46 haftası 18–24 Ocak (5 gün ortak): sıcaklık farkı +0,7 °C. EC46 haftası 25–31 Ocak (2 gün ortak): sıcaklık farkı +0,9 °C. Hareket puanı 18–24 Ocak: 2/16 (5 gün ortak).
 32–35. günler · 27–30 Ocak: 850 hPa 0 ile 1 °C arası; 4 günün 2 tanesinde günlük veri var; bir günde kar gösteren üye en çok GEFS 4/31. EC46 haftası 25–31 Ocak (4 gün ortak): sıcaklık farkı +0,9 °C.
@@ -120,10 +120,10 @@ VERİ
 Dosyanın alınması, koşunun doğrulanması ve karara uygunluk ayrı bilgilerdir. Saatler UTC.
 • 35 günlük GEFS koşusu. Dosya: saat sabitlenerek kuruldu, gerçek indirme saati kaydedilmedi. Yayın: 26.12 03.15. Koşu: 25.12 00.00, doğrulandı. Karar: karar hesabında (erken takip puanı). Geçerli 30.12 – 29.01.
 • ECMWF 46 günlük tahmin (EC46). Dosya: saat sabitlenerek kuruldu, gerçek indirme saati kaydedilmedi. Yayın: 25.12 20.04. Koşu: 25.12 00.00, doğrulandı. Karar: karar hesabında (hafta çarpanı ve ECMWF ailesinin oyu). Geçerli 28.12 – 07.02.
-• ECMWF topluluğu (IFS ENS). Dosya: 27.12 12.58, arşivden sonradan indirildi. Yayın: 25.12 20.22. Koşu: 25.12 12.00, doğrulandı. Karar: karar hesabında (günlük kar olasılığı). Geçerli 25.12 00.00 – 09.01 21.00.
-   Parçalar: 25.12 00.00 – 25.12 06.00 arası 25.12 00.00 koşusu; 25.12 12.00 – 09.01 12.00 arası 25.12 12.00 koşusu.
-• GEFS topluluğu. Dosya: 27.12 12.59, arşivden sonradan indirildi. Yayın: 26.12 00.45. Koşu: 25.12 18.00, doğrulandı. Karar: karar hesabında (günlük kar olasılığı). Geçerli 25.12 00.00 – 29.01 21.00.
-   Parçalar: 25.12 00.00 – 25.12 00.00 arası 25.12 00.00 koşusu; 25.12 06.00 – 25.12 06.00 arası 25.12 06.00 koşusu; 25.12 12.00 – 25.12 12.00 arası 25.12 12.00 koşusu; 25.12 18.00 – 10.01 12.00 arası 25.12 18.00 koşusu; 11.01 00.00 – 29.01 00.00 arası 25.12 00.00 koşusu.
+• ECMWF topluluğu (IFS ENS). Dosya: 27.12 14.19, arşivden sonradan indirildi. Yayın: 25.12 20.22. Koşu: 25.12 12.00, doğrulandı. Karar: karar hesabında (günlük kar olasılığı). Geçerli 25.12 21.00 – 09.01 21.00.
+• GEFS topluluğu. Dosya: 27.12 14.15, arşivden sonradan indirildi. Yayın: 26.12 00.45. Koşu: 25.12 18.00, doğrulandı. Karar: karar hesabında (günlük kar olasılığı). Geçerli 25.12 21.00 – 29.01 21.00.
+   Parçalar: 25.12 21.00 – 09.01 21.00 arası 25.12 18.00 koşusu; 09.01 21.00 – 29.01 21.00 arası 25.12 00.00 koşusu.
+   Soğuk geçiş ve kapı sayıları 8 Ocak, 9 Ocak için 25.12 00.00 koşusundan; geçiş ile sonraki 48 saat aynı koşuda kalsın diye.
 Kullanılmayan kaynakların zamanları JSON dosyasında.
 Eksik ya da sorunlu:
 • AO: ölçüm ve tahmin alınamadı
