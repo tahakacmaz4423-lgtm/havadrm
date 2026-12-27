@@ -1,6 +1,8 @@
 """Aynı hedef haftanın bölgesel örüntülerini izler. Endeksler kar yüzdesine eklenmez."""
 from datetime import date, timedelta
 from math import isfinite
+from ..sources.marine import ek
+from ..sources.teleconnections import OLCUM_GUN
 from .yorum import label, num
 from .mjo_uyari import gun, KIS
 
@@ -24,6 +26,19 @@ def index_week(s, start, today):
     return {"n":len(rec),"from":rec[0]["date"],"to":rec[-1]["date"],
             "mean":round(sum(vals)/len(vals),2),"delta":round(vals[-1]-vals[0],2),
             "mixed":sum(r["lo"]<0<r["hi"] for r in spread),"count":len(spread)}
+
+
+def tahmin_notu(s):
+    """AO/NAO tahmininin başlangıcı; güncel değilse kullanılmadığı."""
+    init, hal = s.get("init"), s.get("tahmin")
+    gun = label(date.fromisoformat(init)) if init else ""
+    if hal=="güncel" and gun:
+        return f" GEFS tahmini {gun} başlangıçlı."
+    if hal=="eski" and gun:
+        return f" GEFS tahmini eski ({gun} başlangıçlı), kullanmadım."
+    if hal=="başlangıcı bilinmiyor":
+        return " Tahminin başlangıcı bilinmiyor, kullanmadım."
+    return " Tahmin alınamadı." if hal=="yok" else ""
 
 
 def describe_index(name,x):
@@ -88,7 +103,8 @@ def build(report, today, ob=None):
         r = [v for v in series.get("observed",[]) if v["date"]<=str(today) and ok(v.get("v"))]
         if r:
             v = max(r,key=lambda x:x["date"])
-            now.append(f"{k.upper()} · {label(date.fromisoformat(v['date']))} ölçümü {num(v['v'])}.")
+            eski = (today-date.fromisoformat(v["date"])).days>OLCUM_GUN
+            now.append(f"{k.upper()} · {label(date.fromisoformat(v['date']))} ölçümü {num(v['v'])}."+(" Ölçüm eski." if eski else "")+tahmin_notu(series))
         elif not series.get("forecast"):
             now.append(f"{k.upper()} verisi yok.")
     polar = (report.get("lagged") or {}).get("text")
@@ -99,7 +115,7 @@ def build(report, today, ob=None):
         now.append("Alt seviyelere yansıma · "+stages[2]["t"])
     sst=(report.get("sst") or {}).get("sst")
     if ok(sst):
-        now.append(f"Karadeniz yüzey suyu {num(sst)} °C. Deniz etkisi için sıcaklık farkını ve rüzgârı birlikte izliyorum.")
+        now.append(f"Karadeniz yüzey suyu {num(sst)} °C{ek(report.get('sst'))}. Deniz etkisi için sıcaklık farkını ve rüzgârı birlikte izliyorum.")
     model = report.get("hareket") or {}
     runs = {w["start"]:w for w in model.get("haftalar",[])}
     rows = []

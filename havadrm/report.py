@@ -9,6 +9,7 @@ from .analysis import erken, yorum, blocking, candidate, commentary, explain, gu
 from .analysis.climatology import Climatology, load_era5_snow
 from .analysis.regime import RegimeModel
 from . import net
+from . import kaynak
 from .config import AIFS, AIFS_FROM, AVRUPA, ECMWF, GEFS, GEM, HORIZON_DAYS, POINTS, now_local, today_local
 from .net import FetchError
 from .sources import ensemble, marine, mjo, stratosphere, teleconnections
@@ -34,6 +35,7 @@ def _safe(fn, name: str, errors: list[str], default=None):
 def build_report() -> dict:
     errors: list[str] = []
     net.STALE.clear()
+    kaynak.temizle()
     today = today_local()
 
     tele = _safe(teleconnections.load_all, "CPC teleconnection", errors, {}) or {}
@@ -42,6 +44,9 @@ def build_report() -> dict:
     kis = _safe(lambda: stratosphere.load(min(170, max(75, (today - date(today.year - (today.month < 8), 10, 20)).days))), "Stratosfer (GFS 10 hPa)", errors, []) or []
     strat = [s for s in kis if s["date"] >= today - timedelta(days=45)]
     sst = marine.load()
+    if marine.yedek_mi(sst):
+        errors.append("Deniz sıcaklığı: güncel ölçüm alınamadı, iklim normali kullanıldı")
+    errors += [f"{k.upper()} tahmini: {v['tahmin']}, kullanılmadı" for k, v in tele.items() if v.get("tahmin") not in (None, "güncel")]
     clim = Climatology(_safe(load_era5_snow, "ERA5 klimatoloji", errors, {}) or {})
 
     # --- ensemble ------------------------------------------------------------
@@ -117,7 +122,7 @@ def build_report() -> dict:
     if not strat and "ecmwf_ifs025" in vortex_ens:
         # GFS deterministik alınamadıysa vorteks özetini ECMWF ensemble medyanından kur
         strat = [{"date": d, "u": r["u60_q"][1], "clim": stratosphere.climatology(d)[0],
-                  "clim_sd": stratosphere.climatology(d)[1], "forecast": d > today}
+                  "clim_sd": stratosphere.climatology(d)[1], "forecast": True}
                  for d, r in vortex_ens["ecmwf_ifs025"].items()]
 
     lag_signals = lagged.detect(today, strat, rmm, sysd)
@@ -152,7 +157,7 @@ def build_report() -> dict:
             p = p_prior
         b = blk.get(d)
         o = ob.get(d)
-        reasons = ((explain.ensemble_reasons(e, sst["sst"]) if e else [])
+        reasons = ((explain.ensemble_reasons(e, sst) if e else [])
                    + candidate.day_reason({"system": sy})
                    + (explain.blocking_reasons(b, e) if b else [])
                    + (explain.outbreak_reasons(o) if o else [])
@@ -226,7 +231,8 @@ def build_report() -> dict:
                                               lambda d: systems.week_factor(weeks, d)), "Karar ve senaryo", errors)
     rep["hareket"] = _safe(lambda: hareket.build(weeks), "Uzak hafta hareketi", errors)
     hareket.basliga(rep["karar"], rep["hareket"])
-    rep["ssw"] = _safe(lambda: ssw.topla(today, [(s["date"], s["u"]) for s in kis or strat], vortex_ens.get("ecmwf_ifs025"), rep["hareket"], errors), "SSW yorumu", errors)
+    rep["ssw"] = _safe(lambda: ssw.topla(today, [(s["date"], s["u"]) for s in kis or strat], vortex_ens.get("ecmwf_ifs025"), rep["hareket"], errors,
+                                         max((s["date"] for s in kis if not s["forecast"]), default=date.min)), "SSW yorumu", errors)
     # İkon, miktar ve takvim aynı gün için aynı üye kimliklerini kullansın.
     def gunler():
         secim = {}
@@ -304,7 +310,8 @@ def _series(tele: dict, rmm: list[dict], regime: RegimeModel | None, strat: list
                 mem_sorted = sorted(mem)
                 q = (lambda f: mem_sorted[min(len(mem_sorted) - 1, int(f * len(mem_sorted)))] if mem_sorted else None)
                 fcs.append({"date": d.isoformat(), "v": fc["mean"][i], "lo": q(0.1), "hi": q(0.9)})
-        out[k] = {"observed": obs, "forecast": fcs}
+        init = v.get("init")
+        out[k] = {"observed": obs, "forecast": fcs, "init": init.isoformat() if init else None, "tahmin": v.get("tahmin")}
     if rmm:
         recent = [r for r in rmm if r["date"] >= today - timedelta(days=40)]
         track = regime.track if regime else rmm

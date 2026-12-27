@@ -75,12 +75,16 @@ def test_sessize_alinan_donemin_haberi_gelmez(tmp_path, s, e, gelir):
 
 
 def test_deniz_hatti_yalniz_bilgi(monkeypatch):
-    k = lambda v: {"hourly": {"time": ["2020-01-01T00:00"], "sea_surface_temperature": [v]}}
-    monkeypatch.setattr(marine, "fetch_json", lambda *a, **b: [k(9.4), k(10.0), k(None), k(10.4), k(10.2)])
+    from havadrm.config import SEA_POINT, SEA_YOL, today_local
+    t = [f"{today_local() - timedelta(3 - g)}T{s:02d}:00" for g in range(4) for s in range(24)]
+    N = (SEA_POINT, *SEA_YOL)
+    k = lambda p, v: {"latitude": p[0], "longitude": p[1], "utc_offset_seconds": 10800, "hourly_units": {"sea_surface_temperature": "°C"},
+                      "hourly": {"time": t, "sea_surface_temperature": [v] * len(t)}}
+    monkeypatch.setattr(marine, "fetch_json", lambda *a, **b: [k(p, v) for p, v in zip(N, (9.4, 10.0, None, 10.4, 10.2))])
     r = marine.load()
     assert r["sst"] == 9.4 and r["yol"] == 10.2
-    monkeypatch.setattr(marine, "fetch_json", lambda *a, **b: k(9.4))
-    assert marine.load()["yol"] is None
+    monkeypatch.setattr(marine, "fetch_json", lambda *a, **b: [k(p, 9.4 if p == SEA_POINT else None) for p in N])
+    assert marine.load()["sst"] == 9.4 and marine.load()["yol"] is None
 
 
 def test_metar_yedegi_yalniz_iem_dusunce(monkeypatch):

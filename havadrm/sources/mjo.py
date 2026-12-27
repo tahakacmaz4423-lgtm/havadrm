@@ -4,7 +4,9 @@ from __future__ import annotations
 import math
 from datetime import date, timedelta
 
-from ..net import fetch_text
+from .. import kaynak, net
+from ..config import simdi
+from ..net import FetchError, fetch_text
 
 RMM_URL = "https://www.bom.gov.au/clim_data/IDCKGEM000/rmm.74toRealtime.txt"
 
@@ -55,5 +57,25 @@ def extrapolate(last: dict, days: int, period_days: float = 45.0, efold_days: fl
     return out
 
 
+OLCUM_GUN = 4                  # son ölçüm bundan eskiyse ekranda "eski" yazılır
+
+
+def _kontrol(text: str) -> None:
+    if not parse_rmm(text):
+        raise ValueError("RMM satırı yok")
+
+
 def load() -> list[dict]:
-    return parse_rmm(fetch_text(RMM_URL, ttl=6 * 3600))
+    """Günlük ölçümler, tarih sırasıyla; bugünün UTC tarihinden sonraki satır ölçüm olamaz, atılır."""
+    try:
+        text = fetch_text(RMM_URL, ttl=6 * 3600, kontrol=_kontrol)
+    except FetchError as e:
+        kaynak.eksik("MJO (RMM)", "Avustralya BoM", e)
+        raise
+    bugun = simdi().date()
+    out = sorted({r["date"]: r for r in parse_rmm(text) if r["date"] <= bugun}.values(), key=lambda r: r["date"])
+    if out:
+        son = out[-1]["date"]
+        kaynak.yaz("MJO (RMM)", "güncel" if (bugun - son).days <= OLCUM_GUN else "eski", yer="Avustralya BoM", **net.bilgi(RMM_URL),
+                   gecerli=(out[0]["date"], son), not_=f"Ölçüm; son gün {son:%d.%m.%Y}. Günlük ölçüm olduğu için model başlangıcı yok.")
+    return out

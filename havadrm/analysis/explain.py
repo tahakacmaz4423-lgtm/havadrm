@@ -1,7 +1,9 @@
 """Türkçe gerekçe üretimi."""
 from __future__ import annotations
 
-from ..config import POINTS, SEA_EFFECT_DT, T850_COLD, T850_MIXED, sea_effect_t850
+from ..config import POINTS, SEA_EFFECT_DT, T850_COLD, T850_MIXED, sea_effect_t850, today_local
+from ..sources.marine import NOT, ek, yedek_mi
+from ..sources.teleconnections import OLCUM_GUN
 from .commentary import ulasma
 from .thermo import compass_tr
 
@@ -37,7 +39,7 @@ def category(p: float, base: float) -> str:
     return "Düşük"
 
 
-def ensemble_reasons(e: dict, sst: float) -> list[dict]:
+def ensemble_reasons(e: dict, sst: dict) -> list[dict]:
     r: list[dict] = []
     pc, t = e.get("p_cold", 0.0), e.get("t850_min_mean", 99.0)
     if pc >= 0.5:
@@ -67,7 +69,7 @@ def ensemble_reasons(e: dict, sst: float) -> list[dict]:
 
     ps = e.get("p_sea_effect", 0.0)
     if ps >= 0.2:
-        r.append({"k": "+", "t": f"Karadeniz etkisi: deniz suyu {sst:.1f}°C, 850 hPa ile fark ≥{SEA_EFFECT_DT:.0f}°C ve kuzeydoğulu rüzgar; "
+        r.append({"k": "+", "t": f"Karadeniz etkisi: deniz suyu {sst['sst']:.1f}°C{ek(sst)}, 850 hPa ile fark ≥{SEA_EFFECT_DT:.0f}°C ve kuzeydoğulu rüzgar; "
                                f"deniz etkili kar sağanağı koşulu oluşan üye oranı {pct(ps)}. Bandın nereden geçeceği ayrıca izlenmeli."})
 
     if e.get("p_snow", 0) >= 0.15 and e.get("t2_max_mean", -9) >= 3.5:
@@ -135,20 +137,30 @@ def signal_cards(tele: dict, mjo_now: dict | None, mjo_lifts: dict, vortex: dict
             faz = "Negatif" if v<=-.5 else "Pozitif" if v>=.5 else "Nötr"
             bolge = "Kutup ile orta enlemler arasındaki basınç düzenini" if name=="ao" else "Kuzey Atlantik’teki basınç farkını ve batılı akışı"
             interp = f"{faz} faz. {bolge} izliyorum. İstanbul’a soğuk girişi için Balkanlar ve Karadeniz’deki akışa da bakıyorum."
+        yas, init = (today_local() - d).days, tele[name].get("init")
+        if yas > OLCUM_GUN:
+            interp = f"Ölçüm eski: son değer {yas} gün öncesine ait. " + interp
+        if tele[name].get("tahmin") == "eski":
+            interp += f" GEFS tahmini {init:%d.%m} başlangıçlı ve eski; kullanılmadı."
+        elif tele[name].get("tahmin") == "başlangıcı bilinmiyor":
+            interp += " Tahminin başlangıcı bilinmediği için kullanılmadı."
         cards.append({"key": name, "title": title, "value": v, "date": d.isoformat(), "trend7": trend,
-                      "forecast_mean": fmean, "status": st, "text": interp})
+                      "forecast_mean": fmean, "init": init.isoformat() if init else None, "status": st, "text": interp})
 
     if mjo_now:
         ph, amp = mjo_now["phase"], mjo_now["amp"]
         txt = ("MJO zayıf. Bu ölçümle bir yön belirlemiyorum." if amp < 1 else
                f"Faz {ph} ({MJO_PHASE_TEXT[ph]}). 14–21 gün sonraki bölgesel düzenle karşılaştırıyorum. Yerel kar olasılığını doğrudan değiştirmiyor.")
+        yas = (today_local() - mjo_now["date"]).days
+        if yas > OLCUM_GUN:
+            txt = f"Ölçüm eski: son değer {yas} gün öncesine ait. " + txt
         cards.append({"key": "mjo", "title": "Madden–Julian Salınımı (MJO)", "value": amp, "phase": ph,
                       "date": mjo_now["date"].isoformat(), "status": "bağlam", "text": txt})
 
     if vortex:
         u = vortex["u"]
         fm = vortex.get("forecast_min")
-        txt = (f"10 hPa / 60°K zonal rüzgar {u:.0f} m/s (normal {vortex['clim']:.0f} m/s, z = {vortex['z']:+.1f}). "
+        txt = (f"10 hPa / 60°K zonal rüzgar {vortex['date']:%d.%m} günü {u:.0f} m/s (normal {vortex['clim']:.0f} m/s, z = {vortex['z']:+.1f}). "
                f"Durum: {vortex['state']}.")
         if vortex.get("recovered"):
             txt += f" {vortex['recovered']:%d.%m} tarihindeki kısa rüzgar dönüşünden sonra vorteks toparlandı."
@@ -163,7 +175,7 @@ def signal_cards(tele: dict, mjo_now: dict | None, mjo_lifts: dict, vortex: dict
                       "date": vortex["date"].isoformat()})
 
     cards.append({"key": "sst", "title": "Karadeniz yüzey sıcaklığı", "value": sst["sst"], "status": "bağlam",
-                  "text": (f"SW Karadeniz {sst['sst']:.1f}°C ({sst['source']}). 850 hPa sıcaklığı "
+                  "text": (f"SW Karadeniz {sst['sst']:.1f}°C ({NOT if yedek_mi(sst) else sst['source']}). 850 hPa sıcaklığı "
                            f"{_fmt_t(sea_effect_t850(sst['sst']))}'nin altına inerse ve rüzgar kuzeydoğudan eserse "
                            f"deniz etkili kar bantları oluşabilir.")})
     return cards

@@ -3,14 +3,19 @@ from __future__ import annotations
 
 import re
 from datetime import datetime
+from zoneinfo import ZoneInfo
 
 import numpy as np
 
-from ..config import POINTS, TZ, Point
+from .. import dogrula, kaynak, net
+from ..config import AIFS, GEM, POINTS, TZ, Point, simdi
 from ..net import FetchError, fetch_json
 from . import arsiv
 
 ENS_URL = "https://ensemble-api.open-meteo.com/v1/ensemble"
+YER = "Open-Meteo API"
+AD = arsiv.AD | {AIFS[0]: "ECMWF yapay zekâ topluluğu (AIFS)", GEM[0]: "Kanada topluluğu (GEM)"}
+UYE = {"ecmwf_ifs025": 51, "gfs05": 31, AIFS[0]: 51, GEM[0]: 21}
 
 VARIABLES = [
     "temperature_2m",
@@ -122,15 +127,24 @@ def _load_chunk(model: str, points: list[Point], forecast_days: int, variables: 
     }
     if six_hourly:
         params["temporal_resolution"] = "hourly_6"
-    data = fetch_json(ENS_URL, params=params, ttl=3 * 3600, timeout=180)
-    if isinstance(data, dict):
-        data = [data]
+    ad = AD.get(model, model)
+    try:
+        data = dogrula.noktalar(fetch_json(ENS_URL, params=params, ttl=3 * 3600, timeout=180), [(p.lat, p.lon) for p in points], ad=ad, degisken=variables, tz=tz,
+                                ilk=simdi().astimezone(ZoneInfo(tz)).date())
+        dogrula.saatler(data[0]["hourly"]["time"], ad)
+    except FetchError as e:
+        kaynak.eksik(ad, YER, e)
+        raise
     out = {}
-    if len(data) != len(points):
-        raise FetchError("Ensemble nokta sayısı eksik")
     for p, loc in zip(points, data):
         times, arrs = parse_members(loc["hourly"])
         ids = sorted({int(m.group("n") or 0) for key in loc["hourly"]
                       if key != "time" and (m := _MEMBER_RE.match(key))})
         out[p.key] = {"times": times, "data": arrs, "member_ids": ids}
+    beklenen = UYE.get(model)
+    bos = [v for v in variables if not np.isfinite(arrs[v]).any()]
+    yerel = lambda t: t.replace(tzinfo=ZoneInfo(tz))
+    kaynak.yaz(ad, "güncel" if not beklenen or len(ids) >= beklenen else "kısmi", yer=YER, indirme=net.bilgi(ENS_URL, params)["indirme"],
+               gecerli=(yerel(times[0]), yerel(times[-1])), not_=f"{len(ids)}{f'/{beklenen}' if beklenen else ''} üye. Model başlangıcını kaynak bildirmiyor."
+               + (f" Boş gelen alan: {', '.join(bos)}." if bos else ""))
     return out

@@ -9,6 +9,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from ..config import T850_COLD, T850_MIXED, sea_effect_t850
+from ..sources.marine import NOT, yedek_mi
 from . import ssw
 from .commentary import GUN_VADESI, _aralik, _g, _tarih, en_cok, pct, ulasma
 
@@ -33,7 +34,7 @@ def _ust(ds: list[dict], part: str, k: str) -> tuple[float, dict | None]:
     return max(c, key=lambda x: x[0]) if c else (0.0, None)
 
 
-def malzeme(days: list[dict], lo: int, hi: int, sst: float | None) -> list[dict]:
+def malzeme(days: list[dict], lo: int, hi: int, sst: float | None, su: str = "") -> list[dict]:
     """[lo, hi] vadedeki günlerde karın altı koşulu: bugünkü değer, gereken, durum."""
     ds = [d for d in days if lo <= d["lead"] <= hi]
     ens = [d for d in ds if d.get("ens")]
@@ -62,7 +63,7 @@ def malzeme(days: list[dict], lo: int, hi: int, sst: float | None) -> list[dict]
         s, sd = _ust(ens, "ens", "p_sea_effect")
         if sd:
             ekle("Karadeniz bandı", _durum(s, .20, .40), _en(s, sd),
-             f"1500 metrede {_d(sea_effect_t850(sst))} altı ve kuzeydoğu rüzgarı" if sst is not None else "Soğuk hava ve kuzeydoğu rüzgarı",
+             f"1500 metrede {_d(sea_effect_t850(sst))} altı ve kuzeydoğu rüzgarı{su}" if sst is not None else "Soğuk hava ve kuzeydoğu rüzgarı",
              "Sıcak denizden beslenen bantlar İstanbul'un en bol karını getirir. Şart değildir, miktarı büyütür.")
         z = min(ens, key=lambda d: _g(d["ens"], "t2_min_mean", 99))
         tz = _g(z["ens"], "t2_min_mean", 99)
@@ -300,7 +301,7 @@ def build(rep: dict, anomali: dict | None = None, gecmis: list[dict] = ()) -> di
     kar_var = k.get("hedef") == "yakin" and bool(y)
     # koşullar kar bekleniyorsa o döneme, beklenmiyorsa ilk 10 güne bakar: soru "neden var" ya da "neden yok"
     lo, hi = (y["lead"], y["lead"] + (date.fromisoformat(y["end"]) - date.fromisoformat(y["start"])).days) if kar_var else (1, 10)
-    mal = malzeme(days, lo, hi, sst)
+    mal = malzeme(days, lo, hi, sst, f". Su sıcaklığı: {NOT}" if yedek_mi(rep.get("sst")) else "")
     tam, eks = [m for m in mal if m["durum"] == TAMAM], [m for m in mal if m["durum"] == EKSIK]
     donem_ad = y["ad"] if kar_var else _aralik(days[1]["date"], days[min(10, len(days) - 1)]["date"])
     ana = next((m for m in mal if m["ad"].startswith("İstanbul üzerinde") and m["durum"] != TAMAM), eks[0] if eks else None)

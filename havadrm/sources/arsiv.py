@@ -22,7 +22,7 @@ from zoneinfo import ZoneInfo
 import httpx
 import numpy as np
 
-from .. import config, net
+from .. import config, kaynak, net
 from ..config import Point, simdi
 from ..net import FetchError
 
@@ -44,6 +44,9 @@ EC_STEP = {"t850": (6, 6), "t2": (6, 6), "tp": (6, 6), "td": (12, 12), "sf": (12
            "z500": (12, 12), "msl": (12, 12), "z10": (24, 24)}
 GE_STEP = {"t850": (6, 12), "t2": (6, 12), "rh": (6, 12), "tp": (6, 6), "cs": (6, 6), "u850": (12, 12), "v850": (12, 12),
            "z500": (12, 24), "msl": (12, 24), "z50": (24, 24)}
+# GRIB mesajındaki birim: farklıysa alan eksik sayılır, dönüştürülmüş sanılmaz
+BIRIM = {"t850": "K", "t2": "K", "td": "K", "u850": "m s**-1", "v850": "m s**-1", "z500": "gpm", "z10": "gpm", "z50": "gpm", "msl": "Pa", "rh": "%"}
+BIRIM_MODEL = {"ec": {"tp": "m", "sf": "m of water equivalent"}, "ge": {"tp": "kg m**-2"}}
 MODELS = {"ecmwf_ifs025": (EC_FIELD, EC_STEP, 15), "gfs05": (GE_FIELD, GE_STEP, 35)}
 SNAP = {("ecmwf_ifs025", 41.17, 29.61): (41.0, 29.5)}   # Şile'nin en yakın hücresi denizdir; kara hücresi kullanılır
 GLOBAL = ("z500", "msl", "t850")   # haftalık dünya haritası için bütün ızgarası da okunan alanlar
@@ -90,11 +93,13 @@ def _flat(ni: int, nj: int, la0: float, lo0: float, d: float, pts: tuple) -> np.
     return j * ni + i
 
 
-def _decode(msg: bytes, pts: tuple) -> np.ndarray:
+def _decode(msg: bytes, pts: tuple, birim: str | None = None) -> np.ndarray:
     import eccodes as ec
     h = ec.codes_new_from_message(msg)
     try:
         g = lambda k: ec.codes_get(h, k)
+        if birim and g("units") not in (birim, "unknown"):
+            raise ValueError(f"birim {g('units')}, beklenen {birim}")
         ix = _flat(g("Ni"), g("Nj"), g("latitudeOfFirstGridPointInDegrees"), g("longitudeOfFirstGridPointInDegrees"),
                    g("iDirectionIncrementInDegrees"), pts)
         v = ec.codes_get_values(h)[ix].astype("float32")
@@ -107,13 +112,14 @@ def _decode(msg: bytes, pts: tuple) -> np.ndarray:
 def _fetch_one(task, pts, globe=None):
     """globe: haftalık haritası çizilen alanlarda analiz noktalarının ardına eklenen dünya ızgarası."""
     url, a, b, parts = task
+    birim = BIRIM | BIRIM_MODEL["ge" if url.startswith(GE) else "ec"]
     r = _get(url, (a, b))
     if r is None:
         return []
     out = []
     for off, n, key in parts:
         try:
-            out.append((key, _decode(r.content[off:off + n], pts + globe if globe and key[0] in GLOBAL else pts)))
+            out.append((key, _decode(r.content[off:off + n], pts + globe if globe and key[0] in GLOBAL else pts, birim.get(key[0]))))
         except Exception:  # noqa: BLE001  bozuk alan eksik sayılır
             continue
     return out
@@ -167,6 +173,38 @@ def _parallel(ex, fn, items, *extra) -> list:
     size = max(1, min(400, len(items) // PROCS + 1))
     chunks = [items[i::max(1, -(-len(items) // size))] for i in range(max(1, -(-len(items) // size)))]
     return [y for part in ex.map(_batch, [(fn, c, extra) for c in chunks]) for y in part]
+
+
+# --- değişmeyen koşuların saklanması ----------------------------------------------------
+
+def _sakli(ad: str):
+    return net.CACHE_DIR / f"kosu_{ad}.npy"
+
+
+def sakla(ad: str, indir) -> np.ndarray:
+    """Yayımlanmış koşu değişmez: `indir()` sonucu eksiksizse diske yazılır, sonraki raporda yeniden inmez."""
+    p = _sakli(ad)
+    try:
+        return np.load(p)
+    except (OSError, ValueError, EOFError):
+        a = indir()
+    if np.isfinite(a).all():
+        net.CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        for old in net.CACHE_DIR.glob("kosu_*.npy"):
+            if time.time() - old.stat().st_mtime > 20 * 86400:
+                old.unlink(missing_ok=True)
+        yarim = p.with_name(f"yarim_{os.getpid()}_{p.name}")
+        np.save(yarim, a)
+        os.replace(yarim, p)
+    return a
+
+
+def saklanma(ad: str) -> datetime | None:
+    """Saklanan dizinin indirildiği an; diske yazılmadıysa bu çalıştırmada inmiştir."""
+    try:
+        return datetime.fromtimestamp(_sakli(ad).stat().st_mtime, timezone.utc)
+    except OSError:
+        return simdi()
 
 
 # --- koşu seçimi ---------------------------------------------------------------------
@@ -231,6 +269,20 @@ def _window(days: int, tz: str) -> tuple[datetime, datetime]:
 
 
 _cube: dict[str, tuple] = {}
+_bilgi: dict[str, dict] = {}         # model → son kurulan küpün koşusu ve anları
+AD = {"ecmwf_ifs025": "ECMWF topluluğu (IFS ENS)", "gfs05": "GEFS topluluğu"}
+
+
+def _durum(model: str, hata: Exception | None = None) -> None:
+    """Küpün kaynağını kaynak listesine yazar."""
+    ad, yer = AD.get(model, model), "ECMWF açık veri (Google Cloud)" if model == "ecmwf_ifs025" else "NOAA AWS arşivi"
+    b = _bilgi.get(model)
+    if hata or not b:
+        if hata:
+            kaynak.eksik(ad, yer, hata)
+        return
+    yas = simdi() - b["baslangic"]
+    kaynak.yaz(ad, "güncel" if yas <= timedelta(hours=30) else "eski", yer=yer, **b)
 
 
 def cube(model: str) -> dict:
@@ -245,7 +297,9 @@ def cube(model: str) -> dict:
             val = e if isinstance(e, FetchError) else FetchError(f"{model} arşivi: {type(e).__name__}: {e}")
         _cube[model] = (time.time(), val)
     if isinstance(val, Exception):
+        _durum(model, val)
         raise val
+    _durum(model)
     return val
 
 AZ_UYE = 10                      # haftalık alanda bundan az tam üye kalırsa hafta o modelden okunmaz
@@ -279,7 +333,11 @@ def _build(model: str) -> dict:
     today = config.today_local()
     wk = anomali.weeks(today)                          # iki modelde aynı haftalar; kapsanmayan hafta None
     path = net.CACHE_DIR / f"arsiv_{tag}_{len(pts)}s.npz"
+    ilk = _get(_ec_url(rs[0][0], rs[0][1]) + ".index" if model == "ecmwf_ifs025" else _ge_url(rs[0][0], rs[0][1], 0) + ".idx", head=True)
+    _bilgi[model] = {"baslangic": rs[0][0], "yayin": net._zaman(ilk) if ilk is not None else None, "indirme": simdi(), "gecerli": (start, end),
+                     "not_": "En yeni koşunun başlangıcı; günün geçmiş saatleri ve uzak günler önceki koşulardan gelir. Yağış 6 saatlik toplamdır, saatlere eşit bölünür."}
     if path.exists():
+        _bilgi[model]["indirme"] = datetime.fromtimestamp(path.stat().st_mtime, timezone.utc)
         try:
             with np.load(path) as z:
                 out = {f: (z[f + "_t"], z[f + "_d"], z[f]) for f in fields}

@@ -115,8 +115,9 @@ class Early(unittest.TestCase):
     def test_profile_api_fallback(self):
         h={k:v*80 for k,v in sounding().items()}
         h["time"]=[(T+timedelta(hours=i)).isoformat() for i in range(80)]
+        y=dict(latitude=41,longitude=29,utc_offset_seconds=10800,hourly_units={k:profil.dogrula.beklenen(k) for k in profil.FIELDS},hourly=h)
         with patch.object(profil,"now_local",return_value=T.replace(tzinfo=ZoneInfo("Europe/Istanbul"))),\
-             patch.object(profil,"_arsiv",side_effect=FetchError("yok")),patch.object(profil,"fetch_json",return_value=dict(hourly=h)):
+             patch.object(profil,"_arsiv",side_effect=FetchError("yok")),patch.object(profil,"fetch_json",return_value=y):
             self.assertEqual(len(profil.load()),3)
 
     def test_dry_noise(self):

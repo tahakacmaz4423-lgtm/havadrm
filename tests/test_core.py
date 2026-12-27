@@ -426,10 +426,15 @@ def test_alert_only_on_real_change(tmp_path):
 
 def test_observed_drops_incomplete_days(monkeypatch):
     from havadrm.analysis import karne
-    loc = lambda v: {"daily": {"time": ["2026-12-20", "2026-12-21"], "snowfall_sum": v}}
+    loc = lambda p, v, b="cm": {"latitude": p.lat, "longitude": p.lon, "utc_offset_seconds": 10800, "daily_units": {"snowfall_sum": b},
+                                "daily": {"time": ["2026-12-20", "2026-12-21"], "snowfall_sum": v}}
+    V = [[0.0, 0.0], [2.13, None], [0.0, 0.0], [0.0, 0.0]]
     monkeypatch.setattr(karne, "_archive", lambda t: (_ for _ in ()).throw(karne.FetchError("yok")))
-    monkeypatch.setattr(karne, "fetch_json", lambda *a, **k: [loc([0.0, 0.0]), loc([2.13, None])])
+    monkeypatch.setattr(karne, "fetch_json", lambda *a, **k: [loc(p, v) for p, v in zip(karne.POINTS, V)])
     assert karne.observed(date(2026, 12, 23))["days"] == {"2026-12-20": 2.1}
+    monkeypatch.setattr(karne, "fetch_json", lambda *a, **k: [loc(p, v, "inch") for p, v in zip(karne.POINTS, V)])
+    with pytest.raises(karne.FetchError):
+        karne.observed(date(2026, 12, 23))
 
 
 # --- ham model arşivi --------------------------------------------------------------

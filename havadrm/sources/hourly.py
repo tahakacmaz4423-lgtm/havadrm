@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 
 import numpy as np
 
+from .. import dogrula, kaynak, net
 from ..config import TZ, Point, simdi
 from ..net import FetchError, fetch_json
 from . import arsiv, om
@@ -31,6 +32,8 @@ _KEYS = {"precipitation": "mm", "temperature_2m": "t", "dew_point_2m": "td", "te
          "wind_speed_850hPa": "ws850", "wind_direction_850hPa": "wd850", "cloud_cover": "cc"}
 DAYS = 5
 GECMIS = 5                    # gün; başlamış bir fırtınanın ve yerde duran karın hesabı eksik kalmasın (kar haritası)
+ESIT: dict[str, int] = {}      # son yüklemede yağışı dönem toplamından saatlere eşit bölünen modeller → dönem (saat). Saatlik ölçülmüş şiddet değildir.
+KAYNAK = "Saatlik model verisi"
 YUKSEK: dict[str, float | dict[str, float]] = {}      # nokta → sıcaklığın ait olduğu yükseklik (m); arşivde model model
 
 
@@ -42,10 +45,38 @@ _UP = ["temperature_850hPa", "wind_u_component_700hPa", "wind_v_component_700hPa
 
 
 def open_meteo(points: list[Point]) -> dict[str, dict[str, dict[datetime, dict]]]:
+    ESIT.clear()
     try:
-        return _api(points)
-    except FetchError:
-        return _archive(points)
+        out = _api(points)
+        kaynak.yaz(KAYNAK, *_hal(out), yer="Open-Meteo API", indirme=net.bilgi(OM_URL, _istek(points))["indirme"], gecerli=_aralik(out),
+                   not_="Modeller: " + ", ".join(_adlar(out)) + ". Model başlangıcını kaynak bildirmiyor.")
+        return out
+    except FetchError as e:
+        neden = e
+    try:
+        out = _archive(points)
+    except FetchError as e:
+        kaynak.eksik(KAYNAK, "Open-Meteo", f"{neden}; {e}")
+        raise
+    ESIT.update({m: om.GRID[s][4] for m, (s, _) in OM_ARCHIVE.items() if om.GRID[s][4] > 1 and m in _adlar(out)})
+    K = {m: om.kosu(s) for m, (s, _) in OM_ARCHIVE.items() if m in _adlar(out)}
+    kaynak.yaz(KAYNAK, "yedek", yer="Open-Meteo açık arşivi", indirme=simdi(), gecerli=_aralik(out),
+               not_=f"Asıl kaynak alınamadı ({neden}). " + "; ".join(f"{m} başlangıcı " + (f"{k['baslangic']:%d.%m %H.%M} UTC" if k["baslangic"] else "bilinmiyor") for m, k in K.items())
+               + (". Saatlere eşit bölünen yağış: " + ", ".join(f"{m} {n} saatlik toplam" for m, n in ESIT.items()) if ESIT else "") + ".")
+    return out
+
+
+def _adlar(out: dict) -> list[str]:
+    return sorted({m for x in out.values() for m in x})
+
+
+def _hal(out: dict) -> tuple[str]:
+    return ("güncel" if all(set(x) == set(OM_MODELS.values()) for x in out.values()) else "kısmi",)
+
+
+def _aralik(out: dict) -> tuple:
+    T = [t for x in out.values() for r in x.values() for t in r]
+    return (min(T), max(T)) if T else (None, None)
 
 
 def _archive(points: list[Point]) -> dict[str, dict[str, dict[datetime, dict]]]:
@@ -90,13 +121,16 @@ def _archive(points: list[Point]) -> dict[str, dict[str, dict[datetime, dict]]]:
     return out
 
 
+def _istek(points: list[Point]) -> dict:
+    return {"latitude": ",".join(str(p.lat) for p in points), "longitude": ",".join(str(p.lon) for p in points),
+            "hourly": ",".join(OM_VARS), "models": ",".join(OM_MODELS), "timezone": "UTC", "forecast_days": DAYS, "past_days": GECMIS, "wind_speed_unit": "ms"}
+
+
 def _api(points: list[Point]) -> dict[str, dict[str, dict[datetime, dict]]]:
     """{ilçe: {model: {UTC saat: {mm, t, td, t850, ws, wd}}}}"""
-    data = fetch_json(OM_URL, params={
-        "latitude": ",".join(str(p.lat) for p in points), "longitude": ",".join(str(p.lon) for p in points),
-        "hourly": ",".join(OM_VARS), "models": ",".join(OM_MODELS), "timezone": "UTC", "forecast_days": DAYS, "past_days": GECMIS,
-        "wind_speed_unit": "ms"}, ttl=3000, max_stale=6 * 3600)
-    data = [data] if isinstance(data, dict) else data
+    data = dogrula.noktalar(fetch_json(OM_URL, params=_istek(points), ttl=3000, max_stale=6 * 3600), [(p.lat, p.lon) for p in points], ad="Saatlik veri", tz="UTC",
+                            ilk=simdi().date() - timedelta(days=GECMIS))
+    dogrula.saatler(data[0]["hourly"]["time"], "Saatlik veri")
     out = {}
     for p, loc in zip(points, data):
         h = loc["hourly"]

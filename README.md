@@ -331,6 +331,26 @@ Her kaynak ve her belge `net.guvenli` içinde çalışır: beklenmedik bir hata 
 Atmosfer modelleri alınamazsa saatlik tahminin üzerine 3 saatlik radar satırları yazılmaz; önceki tahmin yaşıyla birlikte durur.
 Kaynağa ulaşılamayıp önbellekten okunan veri ayrıca bildirilir. Sınamaları `tests/test_dayaniklilik.py` içindedir.
 
+## Saat, kapsam ve birim denetimi
+
+Her kaynağın dört anı ayrı saklanır (`havadrm/kaynak.py` → `forecast/snow.kaynaklar`): **model başlangıcı**, **yayımlanma**, **indirilme**, **geçerlilik**.
+Kaynağın bildirmediği an `null` kalır ve uygulamada "bilinmiyor" yazar. Open-Meteo API yanıtlarında model başlangıcı yoktur; açık arşivde `meta.json` dosyasından okunur.
+Durum: `güncel`, `kısmi` (üye ya da saat eksik), `eski`, `yedek`, `eksik`. Uygulamada Kar sekmesindeki "Veri kaynakları" bölümü.
+
+- **Biten gün:** bir UTC günü, saat 24.00 UTC olmadan ve o günü 18 UTC'ye kadar gören bir model koşusu başlamadan geçmiş sayılmaz (`config.gun_bitti`, `stratosphere.gecmis_mi`).
+  İstanbul'da 00.00–03.00 arasında "dün" de henüz bitmemiştir. Bitmemiş günün kutup rüzgarı tahmindir; "SSW oldu" dedirtmez, tamamlanmış gün yoksa "şu an" da yazılmaz.
+- **Kutup kuşağı:** 24 boylamın her biri günün dört 6 saatlik diliminde ayrı ayrı bulunmalıdır. Biri bile eksikse o günün ortalaması verilmez.
+- **API yanıtı** (`havadrm/dogrula.py`): nokta sayısı ve sırası, istenen yere en çok 1° uzaklık, birim, saat dilimi, bütün noktalarda aynı saatler, beklenen ilk gün. Biri uymazsa yanıt kullanılmaz.
+- **Açık arşiv ve GRIB:** ızgara boyutu, GRIB birimi ve fiziksel aralık denetlenir. `.om` dosyasında birim yazmadığı için aralık dışı değer %1'i aşarsa alan geri çevrilir, tek tük değer eksik sayılır.
+- **AO, NAO, PNA:** başlangıcı 2 günden eski ya da bilinmeyen GEFS tahmini kullanılmaz; 4 günden eski ölçüm "Ölçüm eski" diye yazılır.
+- **Deniz sıcaklığı:** ölçüm alınamaz ya da bozuk gelirse iklim normali kullanılır ve sıcaklığın geçtiği bütün metinlerde "iklim normali, güncel ölçüm yok" yazar.
+- **Yağış:** ECMWF'nin açık arşivdeki 3 saatlik toplamı saatlere eşit bölünür; saatlik ekranın altında bunun ölçülmüş şiddet olmadığı yazar.
+- Eksik değer sıfıra çevrilmez. Ölçülen sıfır geçerlidir.
+
+**İstekler** (`havadrm/net.py`): aynı istek aynı anda iki kez çıkmaz; bozuk yanıt önbelleğe yazılmaz. Günlük ya da saatlik sınır (429) dolunca o sunucuya en çok bir saat yeniden sorulmaz
+(`kota.json`, süreçler arasında ortak). Yanıt vermeyen adres 5 dakika boyunca her analizde yeniden beklenmez. Tamamlanmış eski GEFS koşuları değişmediği için bir kez iner (`arsiv.sakla`).
+Sınamaları `tests/test_kaynak.py` içindedir.
+
 ## Sistem takibi (`forecast/snow` → `takip`, `history` → `takip`)
 
 `havadrm/analysis/sistem_takip.py` uzaktaki hareketli döneme kalıcı kimlik verir. Her koşu 7 günlük kayan pencerelerle taranır; puanı 4 ve üstü olan dönem aday

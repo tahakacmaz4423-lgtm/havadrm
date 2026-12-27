@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from . import net, nobet, radar_arsiv
+from . import kaynak, net, nobet, radar_arsiv
 from .analysis import jet, profil, anomali, bant, diyagram, gozum, hareket, hourly, kar_harita, karne, nowcast, sistem_takip, uzman, watch, yaklasan
 from .config import simdi, today_local
 from .net import FetchError
@@ -95,6 +95,7 @@ def _iso(t: datetime) -> str:
 
 def radar_docs(errors: list[str]) -> dict[str, dict]:
     olcum_hata: list[str] = []
+    kaynak.temizle()
     with ThreadPoolExecutor(1) as ex:                          # tarayıcı açılırken öteki kaynaklar beklemesin
         olcum = ex.submit(florya.son, olcum_hata)
         docs = _radar_docs(errors)
@@ -102,6 +103,9 @@ def radar_docs(errors: list[str]) -> dict[str, dict]:
     errors.extend(olcum_hata + net.bayat())
     if x:
         docs["florya"] = {"generated": _iso(simdi()), **x}
+        an = datetime.fromisoformat(x["t"])
+        kaynak.yaz("Florya ölçümü", "yedek" if x["kaynak"] != "MGM Florya" else "güncel" if simdi() - an <= timedelta(minutes=florya.ESKI_DK) else "eski",
+                   yer=x["kaynak"], indirme=simdi(), gecerli=(an, an), not_="Tek anlık ölçüm.")
         d = docs.get("hourly", {}).get("districts", {}).get("florya")
         if d:
             net.guvenli("Florya ölçümü", errors, lambda: hourly.olcume_yasla(d["rows"], x["sicaklik"], datetime.fromisoformat(x["t"])))
@@ -111,10 +115,10 @@ def radar_docs(errors: list[str]) -> dict[str, dict]:
 def _radar_docs(errors: list[str]) -> dict[str, dict]:
     now = simdi()
     models = net.guvenli("Saatlik atmosfer verisi", errors, lambda: src.open_meteo(src.DISTRICTS), {})
-    D = net.guvenli("Deniz sıcaklığı", errors, marine.load, {"sst": marine.climatology(today_local())}) if models else {"sst": 10.0}
+    D = net.guvenli("Deniz sıcaklığı", errors, marine.load, marine.yedek()) if models else {"sst": 10.0}
     if D.get("yedek"):
         errors.append("Deniz sıcaklığı: ölçüm alınamadı, mevsim ortalaması kullanıldı")
-    sst = D["sst"]
+    sst, yedek = D["sst"], marine.yedek_mi(D)
     main = models.get("fatih", {})
     # yağışın türü her ilçe ve saat için ayrı: Çatalca'da kar yağarken Fatih'in yağmuru onun miktarını belirlemesin
     tur = net.guvenli("Saatlik tahmin", errors, lambda: {k: {r["t"]: (r["fs"] or 0) >= 0.7 for r in hourly.build(m, now, None, None, 4, sst)} for k, m in models.items()}, {})
@@ -181,9 +185,10 @@ def _radar_docs(errors: list[str]) -> dict[str, dict]:
             docs["radar_info"] |= net.guvenli("Florya radar yorumu", errors, lambda: _florya_radar(yer, deniz, now, frames, stack, errors), {})
         if models and out:                                     # yalnız radarla 3 saat çıkar; önceki 72 saatlik tahminin üzerine yazılmaz
             docs["hourly"] = {"generated": _iso(now), "radar_time": _iso(t0) if t0 else None,
-                              "sources": sorted({m for v in models.values() for m in v}), "districts": out}
+                              "sources": sorted({m for v in models.values() for m in v}), "districts": out,
+                              "yagis_esit": dict(src.ESIT), "sst_yedek": yedek}
             kucult(docs["hourly"])
-            docs["hourly"]["yaklasan"] = yaklasan.build(out, main, sst, now)          # özet, gösterilen saatlerle aynı süreyi anlatsın
+            docs["hourly"]["yaklasan"] = yaklasan.build(out, main, sst, now, yedek)          # özet, gösterilen saatlerle aynı süreyi anlatsın
             k = net.guvenli("Kar haritası", errors, lambda: _kar_harita(models, sst, now, errors))
             if k:                                              # hesap yapılamadıysa uygulamada önceki harita kalır, kayda "hata" yazılır
                 docs["karharita"] = {"generated": _iso(now), **k}
@@ -345,6 +350,7 @@ def snow_docs(errors: list[str], gecmis: list[dict] = ()) -> dict[str, dict]:
     if not out["snow"]["jet_ok"] and out["snow"].get("erken"):
         out["snow"]["erken"]["now"].append("Jet ve Ege verileri eksik. Bu iki gösterge değerlendirmeye alınmadı.")
     errors.extend(e for e in net.bayat() if e.split(":")[0] not in {x.split(":")[0] for x in errors})
+    out["snow"]["kaynaklar"] = kaynak.liste()
     return out
 
 
@@ -388,7 +394,7 @@ def build(part: str, out: str, history: str | None = None, arsivle: bool = True)
             if "snow" in docs:
                 docs["snow"][1]["partial"] = partial
         uret = lambda k: docs[k][1].get("generated") if k in docs else None      # bu çalıştırma neyi yeniledi: uygulama başarısız denemeyi buradan anlar
-        docs["status_" + name] = ("meta/" + name, {"generated": _iso(simdi()), "errors": errors} | ({"radar": uret("radar_info"), "saatlik": uret("hourly")} if name == "radar" else {"rapor": uret("snow")}))
+        docs["status_" + name] = ("meta/" + name, {"generated": _iso(simdi()), "errors": errors, "kaynaklar": kaynak.liste()} | ({"radar": uret("radar_info"), "saatlik": uret("hourly")} if name == "radar" else {"rapor": uret("snow")}))
         all_errors += errors
     w = nobet.pencere(docs["hourly"][1] if "hourly" in docs else None, docs["snow"][1]["days"] if "snow" in docs else None, simdi())
     if "hourly" in docs:

@@ -94,6 +94,9 @@ function radarHata(t) {
   if (!d || !m || y === undefined || y === d.generated || new Date(m.generated) <= new Date(d.generated)) return "";
   return `${saat(new Date(m.generated))} denemesinde ${t === "radar" ? "radar görüntüsü" : "saatlik tahmin"} alınamadı; ${saat(new Date(t === "radar" ? d.radar_time : d.generated))} verisi gösteriliyor.`;
 }
+// Dönem toplamı saatlere eşit bölünen yağış ve iklim normaliyle yapılan hesap açıkça söylenir
+const dagitim = (h) => Object.entries(h.yagis_esit || {}).map(([m, n]) => `${m} yağışı ${n} saatlik toplamın saatlere eşit bölünmüş halidir, o saatte ölçülmüş şiddet değildir. `).join("") +
+  (h.sst_yedek ? "Karadeniz su sıcaklığı için güncel ölçüm alınamadı, iklim normali kullanıldı. " : "");
 function durum() {
   const t = tab(), kar = t === "kar" || t === "takip";
   const doc = kar ? D.snow : t === "radar" ? D.info : D.hourly;
@@ -122,7 +125,7 @@ function durum() {
   const eksik = (m) => { const a = m && m.errors ? [...new Set(m.errors.filter((e) => !/önceki veri kullanıldı/.test(e)).map((e) => e.split(":")[0]))] : []; return !a.length ? "" : a.length > 3 ? `Bu güncellemede ${a.length} kaynaktan veri alınamadı; eldekilerle hazırlandı.` : "Bu güncellemede alınamayan kaynak: " + a.join(", ") + "."; }, bayatlar = (m) => { const a = ((m && m.errors) || []).filter((e) => /önceki veri kullanıldı/.test(e)); return a.length ? ` ${a.length} kaynağa ulaşılamadı, birkaç saat önceki verisi kullanıldı.` : ""; };
   $("not2").textContent = eksik(D.mr) + bayatlar(D.mr); $("not3").textContent = $("not4").textContent = eksik(D.mk) + bayatlar(D.mk);
   if (olmadi && D.snow) $("not3").textContent = $("not4").textContent = "Son denemede yeni rapor çıkmadı; ekrandaki, bir önceki rapordur.";
-  $("not1").textContent = (D.hourly ? `${D.hourly.yaklasan ? "Kendi modelim; ham atmosfer verisi" : "Kaynak"}: ${(D.hourly.sources || []).join(", ") || "yalnız radar"}${D.hourly.radar_time ? "; ilk 3 saatte MGM radarı" : ""}. ` : "") + eksik(D.mr) + bayatlar(D.mr);
+  $("not1").textContent = (D.hourly ? `${D.hourly.yaklasan ? "Kendi modelim; ham atmosfer verisi" : "Kaynak"}: ${(D.hourly.sources || []).join(", ") || "yalnız radar"}${D.hourly.radar_time ? "; ilk 3 saatte MGM radarı" : ""}. ${dagitim(D.hourly)}` : "") + eksik(D.mr) + bayatlar(D.mr);
 }
 setInterval(durum, 30000);
 
@@ -425,6 +428,18 @@ function atmosfer43Yaz(s) {
     '<p class="soft small">Rapor anındaki durum. Bu deneysel göstergeler kar olasılığını ve uyarıları değiştirmez.</p>'+
     rows+'<p class="soft small">Kaynaklar · NOAA CPC, USNIC IMS ve <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>. Nem taşınımı GFS profilinden hesaplanır.</p></details>';
 }
+function kaynakYaz(s) {
+  // Kaynağın bildirmediği an "bilinmiyor" yazılır; indirme saatinden türetilmez
+  const K = [...(s.kaynaklar || [])];
+  if (!K.length) return "";
+  const an = (t) => !t ? "bilinmiyor" : t.length < 11 ? tarih(t, { day: "numeric", month: "short", year: "numeric" }) : tarih(isoGun(new Date(t)), { day: "numeric", month: "short" }) + " " + saat(new Date(t));
+  const aralik = (g) => !g || !g[1] ? "bilinmiyor" : g[0] && g[0] !== g[1] ? an(g[0]) + " – " + an(g[1]) : an(g[1]);
+  const guncel = K.filter((r) => r.durum === "güncel").length;
+  return '<details id="kaynakdurum"><summary><span>Veri kaynakları</span><span>' + guncel + "/" + K.length + ' güncel</span></summary><p class="soft small">Rapor hazırlanırken her kaynağın durumu. Saatler İstanbul saatidir.</p>' +
+    K.map((r) => '<div style="padding:10px 0"><strong>' + esc(r.ad) + "</strong> · " + esc(r.durum) + '<p class="soft small" style="margin:4px 0">' +
+      esc([r.yer, "Model başlangıcı: " + an(r.baslangic), "Yayımlanma: " + an(r.yayin), "İndirilme: " + an(r.indirme), "Geçerlilik: " + aralik(r.gecerli)].join(" · ")) + "</p>" +
+      (r.not ? '<p class="soft small" style="margin:4px 0">' + esc(r.not) + "</p>" : "") + "</div>").join("") + "</details>";
+}
 function haftaYaz(s, bugun) {
   const el = $("haftayorum");
   if (!el) return;
@@ -432,7 +447,7 @@ function haftaYaz(s, bugun) {
   const short = d => tarih(d, {day:"numeric",month:"short"});
   el.innerHTML = erkenYaz(s,bugun) + atmosfer43Yaz(s) + (!rows.length ? "" : "<h2>Hafta hafta İstanbul</h2>" +
     rows.map((w,i) => `<details${(s.erken?.focus ? w.start===s.erken.focus : i===0)?" open":""}><summary><span>${esc(short(w.start))} – ${esc(short(w.end))}</span><span class="soft small">${s.erken?.focus===w.start?"Takip":w.covered ? w.covered+" gün" : "Eğilim"}</span></summary><p style="padding:8px 0 14px">${esc(w.text)}</p>${sinyaller(s,w)}</details>`).join("") +
-    '<p class="soft small">Merkezde yağış eşiği günde 1 mm. Kar hesabında İstanbul’daki dört noktadan herhangi birinde günde en az 1 cm yağan kar aranır. Senaryo payları doğrudan model çıktılarından gelir. Kar takviminde ayrıca mevsim normali ve tahmin süresi hesaba katılır.</p>') + profilYaz(s);
+    '<p class="soft small">Merkezde yağış eşiği günde 1 mm. Kar hesabında İstanbul’daki dört noktadan herhangi birinde günde en az 1 cm yağan kar aranır. Senaryo payları doğrudan model çıktılarından gelir. Kar takviminde ayrıca mevsim normali ve tahmin süresi hesaba katılır.</p>') + profilYaz(s) + kaynakYaz(s);
 }
 function kar() {
   const s = D.snow;

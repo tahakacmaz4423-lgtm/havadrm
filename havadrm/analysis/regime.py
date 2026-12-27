@@ -74,7 +74,9 @@ def vortex_summary(strat: list[dict]) -> dict:
     if not strat:
         return {}
     today = today_local()
-    analysed = [s for s in strat if not s["forecast"]] or strat
+    analysed = [s for s in strat if not s["forecast"]]
+    if not analysed:                                           # yalnız tahmin varsa "şu anki vorteks" söylenmez
+        return {}
     cur = analysed[-1]
     fc = [s for s in strat if s["forecast"]]
     ssw_dates = []

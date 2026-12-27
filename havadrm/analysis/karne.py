@@ -13,7 +13,8 @@ from zoneinfo import ZoneInfo
 
 import numpy as np
 
-from ..config import POINTS, TZ, now_local
+from .. import dogrula, kaynak
+from ..config import POINTS, TZ, now_local, simdi
 from ..net import FetchError, fetch_json
 from ..sources import metar, om
 from .climatology import ARCHIVE_URL
@@ -23,10 +24,19 @@ DAYS = 120
 
 
 def observed(today: date) -> dict:
+    ad = "Gerçekleşen kar (ERA5)"
     try:
-        return _archive(today)
+        r, yer = _archive(today), "Open-Meteo açık arşivi"
     except FetchError:
-        return _api(today)
+        try:
+            r, yer = _api(today), "Open-Meteo API"
+        except FetchError as e:
+            kaynak.eksik(ad, "Open-Meteo", e)
+            raise
+    G = sorted(r["days"])
+    yeni = bool(G) and (today - date.fromisoformat(G[-1])).days <= 10          # ERA5 yaklaşık bir hafta geriden gelir
+    kaynak.yaz(ad, "güncel" if yeni else "eski", yer=yer, indirme=simdi(), gecerli=(G[0], G[-1]) if G else (None, None), not_="Yeniden analiz; birkaç gün geriden gelir.")
+    return r
 
 
 def _archive(today: date) -> dict:
@@ -48,8 +58,7 @@ def _api(today: date) -> dict:
         "latitude": ",".join(str(p.lat) for p in POINTS), "longitude": ",".join(str(p.lon) for p in POINTS),
         "start_date": (today - timedelta(days=DAYS)).isoformat(), "end_date": (today - timedelta(days=1)).isoformat(),
         "daily": "snowfall_sum", "models": "era5", "timezone": TZ}, ttl=6 * 3600)
-    if isinstance(data, dict):
-        data = [data]
+    data = dogrula.noktalar(data, [(p.lat, p.lon) for p in POINTS], blok="daily", ad="ERA5", degisken=["snowfall_sum"], tz=TZ)
     days = {}
     for i, t in enumerate(data[0]["daily"]["time"]):
         v = [loc["daily"]["snowfall_sum"][i] for loc in data]
@@ -60,7 +69,17 @@ def _api(today: date) -> dict:
 
 def havalimani(today: date, gecmis: list[dict]) -> dict:
     """Üç havalimanının METAR gözlemi: gün gün kar saati ve saatlik modelimizin karnesi (history'deki `saat` kayıtlarıyla)."""
-    obs = metar.son(DAYS)
+    ad, yer = "Havalimanı gözlemleri (METAR)", "Iowa State arşivi"
+    try:
+        obs = metar.son(DAYS)
+    except FetchError as e:
+        kaynak.eksik(ad, yer, e)
+        raise
+    son = {k: max(v) + 1 for k, v in obs.items() if v}
+    T = [h * 3600 for v in obs.values() for h in v]
+    yas = simdi().timestamp() / 3600 - (min(son.values()) if len(son) == len(obs) else 0)
+    kaynak.yaz(ad, "yedek" if metar.YEDEK else "güncel" if yas <= 6 else "eski", yer="NOAA AWC (yedek)" if metar.YEDEK else yer, indirme=simdi(),
+               gecerli=(min(T), max(T) + 3600) if T else (None, None), not_=f"{len(son)}/{len(obs)} havalimanında gözlem var.")
     G = {k: metar.gunluk(v, ZoneInfo(TZ)) for k, v in obs.items()}
     gun = {d: {k: g[d][1:] for k, g in G.items() if d in g and g[d][0] >= 18} for d in sorted({d for g in G.values() for d in g}) if d < today.isoformat()}
     for h in sorted(gecmis, key=lambda h: h.get("generated", "")) if metar.YEDEK else ():        # yedek kaynak kısadır: eski günler saklanan gözlemden

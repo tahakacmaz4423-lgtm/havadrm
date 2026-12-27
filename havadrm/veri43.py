@@ -5,6 +5,7 @@ from datetime import datetime,timedelta,timezone,date
 from pathlib import Path
 from zoneinfo import ZoneInfo
 import httpx
+from . import kaynak,net
 from .config import CACHE_DIR,TZ
 from .sources import ek43 as e
 
@@ -20,12 +21,20 @@ def instant(text):
     e.check(t.tzinfo is not None,'Zaman dilimi yok')
     return t.astimezone(UTC)
 
+YAYIN={}                       # gösterge → sunucunun bildirdiği yayımlanma anı; bildirmiyorsa None
+
 def download(key):
+    # Kotası az önce dolan sunucuya (IVT ile saatlik tahmin aynı adresi kullanır) yeniden sorulmaz.
+    e.check(not net.kota_dolu(httpx.URL(e.URLS[key]).host),'İstek sınırı dolu')
     params=e.request() if key=='ivt' else None
     cap=10*1024**2 if key=='ims' else 2*1024**2
     with httpx.Client(timeout=15,follow_redirects=True,max_redirects=3) as c:
         with c.stream('GET',e.URLS[key],params=params) as r:
+            if r.status_code==429:
+                r.read()
+                net.kota_yaz(r.url.host,net._neden(r) or 'istek sınırı')
             r.raise_for_status()
+            YAYIN[key]=net._zaman(r)
             e.check(r.url.scheme=='https','HTTPS gerekli')
             result=bytearray()
             for chunk in r.iter_bytes(65536):
@@ -70,7 +79,7 @@ def one(k,now,old,fetch):
                 return prev
         b=indir(fetch,k)
         obj=parse(k,b,now)
-        return {'read':now.isoformat(),'data':obj}
+        return {'read':now.isoformat(),'data':obj,'published':YAYIN.get(k)}
     except Exception as exc:
         # Hata hiçbir zaman eski kaydı yeni bir tarih ile yayımlamaz.
         return {'error':hata(exc)}
@@ -101,7 +110,7 @@ def card(k,item,now):
     ts=instant(item['read'])
     age=now-ts
     e.check(age>=timedelta(0),'Gelecekten kayıt')
-    base.update(read=ts.isoformat(),source=d['source'],family=d['family'],run=d['run'])
+    base.update(read=ts.isoformat(),published=item.get('published'),source=d['source'],family=d['family'],run=d['run'])
     old=age>timedelta(hours={'ivt':6,'ims':36}.get(k,72))
     if k=='ivt':
         hours=[r for r in d['series'] if now<instant(r['time'])<=now+timedelta(hours=72)]
@@ -167,7 +176,19 @@ def summary(data,now):
 def attach(out):
     if os.getenv('HAVADRM_SIMDI') or not FILE.exists():
         return
-    out['snow']['atmosfer43']=summary(load(FILE),datetime.now(UTC))
+    A=summary(load(FILE),datetime.now(UTC))
+    out['snow']['atmosfer43']=A
+    durum(A)
+
+def durum(cards):
+    """Sekiz gösterge de öteki kaynaklarla aynı durum listesine yazılır."""
+    cevir={'tam':'güncel','kısmi':'kısmi','eski':'eski','eksik':'eksik'}
+    for c in cards:
+        B=c.get('blocks') or []
+        son=B[-1]['end'] if B else (c.get('values') or c).get('valid')
+        kaynak.yaz(c['name'],cevir[c['state']],yer=c.get('source') or httpx.URL(c['url']).host,yayin=c.get('published'),indirme=c.get('read'),
+                   gecerli=(B[0]['start'] if B else None,son),not_='Neden: '+c['error'] if c.get('error') else
+                   'Model başlangıcını kaynak bildirmiyor.' if c['key']=='ivt' else 'Gözlem ya da analiz; model başlangıcı yok.')
 
 def main():
     if os.getenv('HAVADRM_SIMDI'):

@@ -11,6 +11,7 @@ import math
 from datetime import date
 
 from ..config import T850_COLD, T850_MIXED, sea_effect_t850
+from ..sources.marine import ek
 
 RATIO_MIN = 1.5
 P_MIN = 0.12
@@ -236,7 +237,7 @@ def _big_picture(signals: list[dict]) -> str:
     return "Büyük resim: " + " ".join(parts)
 
 
-def _watch(days: list[dict], signals: list[dict], windows: list[dict], sst: float | None = None) -> list[str]:
+def _watch(days: list[dict], signals: list[dict], windows: list[dict], sst: dict | None = None) -> list[str]:
     by = {s["key"]: s for s in signals}
     out = []
     blk_days = [d for d in days if _g(d.get("block"), "p_block") >= 0.4]
@@ -254,8 +255,8 @@ def _watch(days: list[dict], signals: list[dict], windows: list[dict], sst: floa
         w = windows[0]
         out.append(f"{_aralik(w['start'], w['end'])} penceresi için: ECMWF ve GEFS'in yakınsaması, 850 hPa ≤ −8°C üye oranının "
                    "%50'yi geçmesi ve yağış sinyalinin güçlenmesi gerekiyor.")
-    if sst is not None:
-        out.append(f"Karadeniz suyu {sst:.0f}°C: kuzeydoğulu akışta 850 hPa sıcaklığı {_t(sea_effect_t850(sst))} altına inerse "
+    if (su := (sst or {}).get("sst")) is not None:
+        out.append(f"Karadeniz suyu {su:.0f}°C{ek(sst)}: kuzeydoğulu akışta 850 hPa sıcaklığı {_t(sea_effect_t850(su))} altına inerse "
                    "Şile–Arnavutköy hattında deniz etkili kar beklenir.")
     return out
 
@@ -307,7 +308,7 @@ def build(report: dict) -> dict:
         "haftalar": haftalar,
         "windows": wins,
         "paragraphs": paragraphs,
-        "watch": _watch(days, report.get("signals", []), wins, (report.get("sst") or {}).get("sst")),
+        "watch": _watch(days, report.get("signals", []), wins, report.get("sst")),
         "index": [{"date": c["date"], "index": round(c["index"], 1), "p3": round(c["p3"], 3), "base": round(c["base"], 3),
                    "ratio": round(c["ratio"], 2) if c["ratio"] is not None else None, "has_model": c["has_model"]}
                   for c in comp],

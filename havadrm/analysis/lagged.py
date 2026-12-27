@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
+from .commentary import _tarih
+
 VORTEX_WEAK = -24.0   # m/s, 5 günlük ortalamanın normalden farkı (Ara–Şub en zayıf %10)
 VORTEX_DROP = -20.0   # m/s, 10 gündeki değişim
 BLOCK_P = 0.5
@@ -54,10 +56,10 @@ def vortex_state(strat: list[dict]) -> dict | None:
         if u < 0 or a <= VORTEX_WEAK or drop <= VORTEX_DROP:
             ev = {"date": r["date"], "forecast": r["forecast"], "u": u, "drop": drop}
             break
-    past = [r for r in rows if not r["forecast"]] or rows
-    now = past[-1]
+    past = [r for r in rows if not r["forecast"]]              # tamamlanmış gün yoksa "şimdi" de yoktur: tahminin son günü bugünün yerine geçmez
+    now = past[-1] if past else {"u": None, "clim": None, "date": None}
     fc = [r for r in rows if r["forecast"]]
-    return {"event": ev, "now": now["u"], "clim": now["clim"], "ago10": past[-11]["u"] if len(past) > 10 else None,
+    return {"event": ev, "now": now["u"], "clim": now["clim"], "date": now["date"], "ago10": past[-11]["u"] if len(past) > 10 else None,
             "min_fc": min((r["u"] for r in fc), default=None)}
 
 
@@ -81,7 +83,7 @@ def detect(today: date, strat: list[dict], rmm: list[dict], sysd: dict[date, dic
             found.append((key, start["date"], False, f"genlik {start['amp']:.1f}".replace(".", ",")))
     blk = next((d for d in sorted(sysd) if (d - today).days <= 10 and sysd[d]["p_isk"] >= BLOCK_P), None)
     if blk:
-        found.append(("blok", blk, blk > today, f"model üyelerinin %{round(100 * sysd[blk]['p_isk'])} kadarında kurulu"))
+        found.append(("blok", blk, blk >= today, f"model üyelerinin %{round(100 * sysd[blk]['p_isk'])} kadarında kurulu"))
     out = []
     for key, d, fc, now in found:
         eff = [{"start": (d + timedelta(days=e["lo"])).isoformat(), "end": (d + timedelta(days=e["hi"])).isoformat(),
@@ -107,7 +109,8 @@ def summary(today: date, strat: list[dict], signals: list[dict]) -> dict:
     text = "Kutup rüzgarı verisi alınamadı."
     if v:
         n = lambda x: f"{x:.0f}".replace("-", "−")
-        text = f"Kutup rüzgarı bugün {n(v['now'])} m/s, normali {n(v['clim'])} m/s."
+        text = (f"Kutup rüzgarının son tamamlanan günü {_tarih(str(v['date']))}: {n(v['now'])} m/s, normali {n(v['clim'])} m/s." if v["date"] else
+                "Kutup rüzgarında tamamlanmış gün yok; yalnız tahmin var.")
         if not v["event"]:
             text += (f" Yavaşlama yok (15 günlük tahminde en düşük {n(v['min_fc'])} m/s), bu yüzden 20–40 günlük etki takvimi henüz başlamadı."
                      if v["min_fc"] is not None else " Yavaşlama yok, etki takvimi henüz başlamadı.")

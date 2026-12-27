@@ -13,6 +13,7 @@ puan gösterilir ama hüküm verilmez.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 from concurrent.futures import ProcessPoolExecutor
 from datetime import date, datetime, timedelta, timezone
@@ -24,6 +25,7 @@ import numpy as np
 
 from ..config import simdi
 from ..net import FetchError
+from .. import kaynak
 from ..sources import arsiv
 from .commentary import _aralik, pct
 
@@ -58,6 +60,12 @@ def _is(job):
 
 def kosu(run: datetime, adimlar: list[int], ex: ProcessPoolExecutor | None = None) -> dict[str, np.ndarray]:
     """{işaret: dizi[üye, adım] ham gösterge}; eksik alan NaN."""
+    T = tablo()["isaret"]
+    a = arsiv.sakla(f"hareket_{run:%Y%m%d%H}_{hashlib.sha256(repr((adimlar, T)).encode()).hexdigest()[:12]}", lambda: np.stack(list(_kosu(run, adimlar, ex).values())))
+    return dict(zip(T, a))
+
+
+def _kosu(run: datetime, adimlar: list[int], ex: ProcessPoolExecutor | None) -> dict[str, np.ndarray]:
     liste = [(s, m) for s in adimlar for m in range(UYE)]
     parca = [(run, liste[i::arsiv.PROCS]) for i in range(arsiv.PROCS)]
     if ex:
@@ -235,9 +243,13 @@ def _build(ec: list[dict], now: datetime) -> dict:
             adim = [s for s in adim if s <= 840]
             try:
                 K.append((r.date(), kosu(r, adim, ex), [r.date() + timedelta(s // 24) for s in adim]))
-            except FetchError:
+            except FetchError as e:
                 if not n:
+                    kaynak.eksik("35 günlük GEFS koşusu", "NOAA AWS arşivi", e)
                     raise
+    r, _, g = K[0]
+    kaynak.yaz("35 günlük GEFS koşusu", "eski" if (now.date() - r).days > 2 else "güncel", yer="NOAA AWS arşivi", baslangic=son, gecerli=(g[0], g[-1]), indirme=simdi(),
+               not_=f"Karşılaştırılan önceki koşular: {', '.join(f'{x[0]:%d.%m}' for x in K[1:]) or 'yok'}.")
     from .sistem_takip import pencereler
     pen = [{"kosu": str(r), "P": [w | {"c": str(w["c"])} for w in pencereler(ham, r, g)]} for r, ham, g in reversed(K)]
     return yaz(K, ec) | {"pen": pen}

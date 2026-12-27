@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -47,6 +47,16 @@ def now_local() -> datetime:
 def today_local() -> date:
     """İstanbul takvim günü (sunucu UTC'de çalışsa da)."""
     return now_local().date()
+
+
+def gun_bitti(d: date) -> bool:
+    """UTC günü bütünüyle geride kaldı mı? Bitmemiş günün ortalaması tahmin saatleri taşır; İstanbul'da gün üç saat önce başlar."""
+    return datetime(d.year, d.month, d.day, tzinfo=timezone.utc) + timedelta(days=1) <= simdi()
+
+
+def son_tam_gun() -> date:
+    """Tamamlanmış son UTC günü."""
+    return simdi().date() - timedelta(days=1)
 
 
 # Kar fiziği eşikleri

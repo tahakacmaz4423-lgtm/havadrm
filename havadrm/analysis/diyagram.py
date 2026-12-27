@@ -258,7 +258,10 @@ def main_run(model: str | None, ts: list[datetime]) -> list | None:
     ok = np.isfinite(v[0])
     if ok.sum() < 10:
         return None
-    return _ints(np.interp(hrs, t[ok], v[0][ok], right=np.nan)[None], 10)[0]
+    T = t[ok]
+    j = np.clip(np.searchsorted(T, hrs), 1, len(T) - 1)
+    x = np.where(T[j] - T[j - 1] <= 6, np.interp(hrs, T, v[0][ok], left=np.nan, right=np.nan), np.nan)      # 6 saatten uzun boşluk ve baştaki eksik doldurulmaz
+    return _ints(x[None], 10)[0]
 
 
 def build(today: date) -> dict:
