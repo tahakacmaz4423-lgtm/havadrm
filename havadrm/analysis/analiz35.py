@@ -710,8 +710,25 @@ def satir(G: dict, A: dict) -> dict:
             "kaynaklar": {r["ad"]: r["durum"] if erisim(r, G["kesim"])[0] not in ("kesimden sonra", "yok") else "eksik" for r in G["kaynaklar"]}}
 
 
+def gun_kosusu(R: dict, kod: str, konu: str, gun: str) -> str | None:
+    """O günkü değerin gerçekten okunduğu koşu. Satırın ürün koşusu modelin son koşusudur; günler başka koşudan gelmiş olabilir. Üye dilimi yoksa ürün koşusu döner."""
+    G = R.get("revizyon35")
+    if not isinstance(G, dict) or not G.get("koken"):
+        return (R["urunler"].get(kod) or {}).get("kosu")
+    try:
+        if konu in ("gecis", "sira") and gun in (K := gecis_kosusu(G, kod)):
+            return K[gun]
+        L = _kosular(G, kod, gun)
+        return L[0] if len(L) == 1 else None
+    except (AttributeError, KeyError, TypeError, ValueError):       # taşınan dünkü kayıt beklenen biçimde değil
+        return None
+
+
 def fiziksel(dun: dict, S: dict, a: str, b: str) -> tuple[list[dict], list[str]]:
-    """Aynı model, aynı bölge ve iki günde de verisi olan aynı geçerli günler. Modelin biri eksikse o model karşılaştırılmaz."""
+    """Aynı model, aynı bölge ve iki günde de verisi olan aynı geçerli günler. Modelin biri eksikse o model karşılaştırılmaz.
+
+    dun, bugun: dönemin en yüksek günlük üye sayısı. İki zirve ayrı günlerdeyse bu bir tarih kaymasıdır, fark verilmez; `ayni_gun` iki günün her birini kendi içinde karşılaştırır.
+    Koşu yeni değilse ya da üye sayısı değiştiyse yön söylenmez."""
     out, notlar = [], []
     for kod in URUN:
         x, y = (r["urunler"].get(kod) for r in (dun, S))
@@ -729,9 +746,14 @@ def fiziksel(dun: dict, S: dict, a: str, b: str) -> tuple[list[dict], list[str]]
             en = lambda u: max(O, key=lambda d: (pay(u["gun"][d][konu]), -g(d).toordinal()))
             dp, dq = en(x), en(y)
             p, q = x["gun"][dp][konu], y["gun"][dq][konu]
-            f = round(pay(q) - pay(p), 3)
+            T = [(gun_kosusu(dun, kod, konu, d), gun_kosusu(S, kod, konu, d)) for d in dict.fromkeys((dp, dq))]
+            belli = all(u and v for u, v in T)
+            yeni = belli and all(an(v) > an(u) for u, v in T)
+            f = round(pay(q) - pay(p), 3) if yeni and p[1] == q[1] and dp == dq else None
             out.append({"konu": konu, "ad": KONU[konu][1], "bolge": KONU[konu][2], "urun": kod, "aile": aile.KOKEN[kod][0], "gunler": [O[0], O[-1]], "dun": p, "bugun": q, "zirve_gunu": [dp, dq], "fark": f,
-                        "yon": "arttı" if f >= FARK else "azaldı" if f <= -FARK else "benzer", "ayni_kosu": ayni})
+                        "yon": "koşu bilinmiyor" if not belli else "yeni koşu yok" if not yeni else "üye sayısı değişti" if p[1] != q[1] else "zirve günü değişti" if dp != dq else "arttı" if f >= FARK else "azaldı" if f <= -FARK else "benzer", "ayni_kosu": ayni,
+                        "kosular": [gun_kosusu(dun, kod, konu, dp), gun_kosusu(S, kod, konu, dq)],
+                        "ayni_gun": [{"gun": d, "dun": x["gun"][d][konu], "bugun": y["gun"][d][konu], "kosu": list(t)} for d, t in zip(dict.fromkeys((dp, dq)), T)]})
     return out, notlar
 
 
@@ -758,7 +780,7 @@ def fark(dun: dict | None, S: dict) -> dict:
         x = X.get(i)
         F, notlar = fiziksel(dun, S, y["start"], y["end"])
         k = (g(y["orta"]) - g(x["orta"])).days if x else None
-        L.append({"id": i, "yeni": x is None, "kayma_gun": k, "yon": y["yon"], "eslesti": y["eslesti"], "puan": [x and x["puan"], y["puan"]], "ayni_tarih_puani": [x and x["ayni_tarih_puani"], y["ayni_tarih_puani"]], "oy": oy_farki(x["oy"], y["oy"]) if x else [], "fiziksel": F,
+        L.append({"id": i, "yeni": x is None, "kayma_gun": k, "yon": y["yon"] if x is None or x["eslesti"] else "belirsiz", "eslesti": y["eslesti"], "dun_eslesti": x and x["eslesti"], "puan": [x and x["puan"], y["puan"]], "ayni_tarih_puani": [x and x["ayni_tarih_puani"], y["ayni_tarih_puani"]], "oy": oy_farki(x["oy"], y["oy"]) if x else [], "fiziksel": F,
                   "notlar": notlar, "isaret": sorted(set(y["isaretler"]) - set(x["isaretler"])) if x else [], "giden_isaret": sorted(set(x["isaretler"]) - set(y["isaretler"])) if x else []})
     I = None
     if S["pencere"]:
@@ -904,11 +926,12 @@ def analiz(G: dict, dun: dict | None = None, gecmis_gun: int = 0) -> dict:
     from . import gelisim                                     # bu modülü okur; karara ve özete geri dönmez
     A["gelisim"] = gelisim.analiz(G, D, OL, I, A["ozet"])
     A["satir"] = satir(G, A)
-    A["fark"] = fark(dun, A["satir"])
+    from . import revizyon35
+    S = A["satir"] | {"revizyon35": revizyon35.sakla(G)}       # yalnız karşılaştırma için; raporun satırı büyümez
+    A["fark"] = fark(dun, S)
     if A["gelisim"]:
-        from . import revizyon35
-        S = A["satir"] | {"revizyon35": revizyon35.sakla(G)}
         A["gelisim"]["revizyon35"] = revizyon35.hesap(dun, S, A["gelisim"])
+        revizyon35.one_cikar(A["gelisim"])
     return A
 
 
@@ -990,14 +1013,30 @@ def _eslesme(H: dict) -> list[str]:
     return L
 
 
+_ok = lambda x: f"{x['dun'][0]}/{x['dun'][1]}"
+
+
+def _kayan(x: dict) -> str:
+    """Zirvesi başka güne geçen gösterge: tarih kayması ve her iki günün kendi değişimi. İki zirvenin farkı yazılmaz."""
+    a, b = x["zirve_gunu"]
+    k = (g(b) - g(a)).days
+    return f"{KISA_KONU[x['konu']]} en yüksek günü {_tarih(a)} → {_tarih(b)}, {abs(k)} gün {'ileri' if k > 0 else 'geri'} (aynı günler: " + ", ".join(f"{_tarih(d['gun'])} {_ok(d)} → {d['bugun'][0]}/{d['bugun'][1]}" for d in x["ayni_gun"]) + ")"
+
+
 def _fark(F: dict, ad: str) -> list[str]:
     out = []
     for kod in dict.fromkeys(x["urun"] for x in F["fiziksel"]):
         X = [x for x in F["fiziksel"] if x["urun"] == kod]
-        deg = [x for x in X if x["yon"] != "benzer"]
+        oynadi = lambda x: any(abs(pay(d["bugun"]) - pay(d["dun"])) >= FARK for d in x["ayni_gun"])
+        deg = [x for x in X if x["yon"] in ("arttı", "azaldı") or x["yon"] == "zirve günü değişti" and oynadi(x)]
+        yok = {y: [KISA_KONU[x["konu"]] for x in X if x["yon"] == y] for y in ("koşu bilinmiyor", "yeni koşu yok", "üye sayısı değişti")}
         a, b = min(x["gunler"][0] for x in X), max(x["gunler"][1] for x in X)
-        out.append(f"{ad}, {URUN[kod][2]}, {_aralik(a, b)}: " + ("; ".join(f"{KISA_KONU[x['konu']]} {x['dun'][0]}/{x['dun'][1]} ({_tarih(x['zirve_gunu'][0])}) → {x['bugun'][0]}/{x['bugun'][1]} ({_tarih(x['zirve_gunu'][1])})" for x in deg) if deg else "üye payları dünle benzer") +
-                   ("; dünkü koşunun aynısı, yeni bilgi değil" if X[0]["ayni_kosu"] else "") + ".")
+        P = [f"{KISA_KONU[x['konu']]} {_ok(x)} ({_tarih(x['zirve_gunu'][0])}) → {x['bugun'][0]}/{x['bugun'][1]} ({_tarih(x['zirve_gunu'][1])})" if x["yon"] != "zirve günü değişti" else _kayan(x) for x in deg]
+        P += [f"yeni koşu yok, yön söylenmedi ({', '.join(yok['yeni koşu yok'])})"] if yok["yeni koşu yok"] and not X[0]["ayni_kosu"] else []
+        P += [f"günün koşusu bilinmiyor, yön söylenmedi ({', '.join(yok['koşu bilinmiyor'])})"] if yok["koşu bilinmiyor"] else []
+        P += [f"üye sayısı değişti, yön söylenmedi ({', '.join(yok['üye sayısı değişti'])})"] if yok["üye sayısı değişti"] else []
+        P += ["öteki göstergeler dünle benzer" if P else "üye payları dünle benzer"] if any(x["yon"] == "benzer" or x["yon"] == "zirve günü değişti" and x not in deg for x in X) else []
+        out.append(f"{ad}, {URUN[kod][2]}, {_aralik(a, b)}: " + "; ".join([*P, *(["dünkü koşunun aynısı, yeni bilgi değil"] if X[0]["ayni_kosu"] else [])]) + ".")
     if not F["fiziksel"]:
         out.append(f"{ad}: iki günde de verisi olan model yok; fiziksel fark söylenemiyor.")
     return out + ["  " + n for n in F["notlar"]]
@@ -1103,7 +1142,7 @@ def metin(A: dict) -> str:
             elif not o["eslesti"]:
                 L.append(f"{ad}: bu koşuda ayrı eşleşme yok; aynı tarihlerdeki puan {o['ayni_tarih_puani'][0]} → {o['ayni_tarih_puani'][1]}. Yönü belirsiz.")
             else:
-                L.append(f"{ad}: " + ("tarih aynı" if not o["kayma_gun"] else f"{abs(o['kayma_gun'])} gün {'ileri' if o['kayma_gun'] > 0 else 'geri'} kaydı") + f"; puan {o['puan'][0]} → {o['puan'][1]}; yön: {o['yon']}.")
+                L.append(f"{ad}: " + ("tarih aynı" if not o["kayma_gun"] else f"{abs(o['kayma_gun'])} gün {'ileri' if o['kayma_gun'] > 0 else 'geri'} kaydı") + f"; puan {o['puan'][0]} → {o['puan'][1]}; yön: {o['yon']}" + ("" if o.get("dun_eslesti") in (None, True) else ", dün bu kayıt eşleşmemişti") + ".")
             if not o["yeni"]:
                 L += ["  " + n for n in o["oy"]]
             L += _fark(o, ad)

@@ -4,7 +4,7 @@ YENİDEN KURULDU: o sabahın kesim anına kadar yayımlanmış ham model dosyala
 
 KISA ÖZET
 Önümüzdeki 35 günde izlemeye alınmış aktif aday yok; 7–9 Ocak yalnız inceleme penceresi.
-Geçişten 6–48 saat sonra İstanbul'da soğuma GEFS 6/31, ECMWF IFS 1/50 üyede; aynı gün kar da gösteren GEFS 4, ECMWF IFS 1.
+Dünden bugüne, aynı tarihlerde (7–9 Ocak): GEFS soğuma bağlantısı 0/31 → 6/31, en az bir noktada kar eşiği 4/31 → 10/31.
 En önemli belirsizlik: GEFS ile ECMWF IFS 9 Ocak gününde yerel karda ayrışıyor (8/31 ve 3/50 üye).
 
 ANA SORU
@@ -219,18 +219,39 @@ Bugün · 27 Aralık: 850 hPa −1 °C; yağış GEFS 30/31, ECMWF IFS 50/50; ka
 
 AYNI TARİHLERDE NE DEĞİŞTİ?
 Dünkü ve bugünkü koşularda aynı dönem tek tek sayıldı. Bu sayılar olayın gerçekleşme olasılığını göstermez.
-7–9 Ocak · inceleme · GEFS soğuma bağlantısı 0/31 → 6/31, kar eşiği 4/31 → 10/31
-7–13 Ocak · GEFS soğuma bağlantısı 4/31 → 8/31, kar eşiği 7/31 → 10/31
-14–20 Ocak · GEFS soğuma bağlantısı 7/31 → 6/31, kar eşiği 11/31 → 9/31
-21–27 Ocak · GEFS soğuma bağlantısı 5/31 (1 belirsiz) → 13/31, kar eşiği 10/31 → 11/31
-28–31 Ocak · Karşılaştırılabilir güncel koşu yok.
+Kar eşiği, dört noktadan en az birinde ulaşan üyedir; İstanbul geneli için söylenmez. Belirsiz üyeler sonucu çevirebiliyorsa yön söylenmez. 10 puandan küçük fark “benzer” yazılır.
+Bugün · 27 Aralık: GEFS kar eşiği 0/31 → 0/31, aynı; ECMWF IFS kar eşiği 0/50 → 0/50, aynı.
+1–10. günlerde aynı günün değişimi: 10 puanı geçen değişim yok.
+7–9 Ocak · inceleme:
+   GEFS, soğuma bağlantısı 0/31 → 6/31, arttı; kar eşiği 4/31 → 10/31, arttı; birikim eşiği 0/31 → 1/31, benzer. Kapılar: yalnız Balkan 0 → 5, yalnız Kırım 0 → 0, iki kapı 0 → 1; bileşim değişti.
+   Karşılaştırılmadı: ECMWF IFS soğuma bağlantısı (dün veri yok); ECMWF IFS kar eşiği (dün dönemin 3 gününden 2 günü ölçüldü).
+7–13 Ocak:
+   GEFS, soğuma bağlantısı 4/31 → 8/31, arttı; kar eşiği 7/31 → 10/31, benzer; birikim eşiği 1/31 → 4/31, benzer. Kapılar: yalnız Balkan 4 → 5, yalnız Kırım 0 → 1, iki kapı 0 → 2; bileşim değişti.
+
+İZLENEN SİSTEM NE OLDU?
+İki günde de açık takip kaydı yok. İnceleme penceresi olay sayılmaz.
+
+DÜN İZLENECEK DENEN İŞARETLER
+Dünkü kayıtta büyük ölçekli üye değeri ya da ölçülebilen işaret yok; dünden bugüne öncü takibi yapılamadı.
+
+20. GÜN VE SONRASI, SESSİZ İZLEME
+Aday açılmadı, bildirim yok. Bu dönemleri üye üye yalnız GEFS ölçüyor; tek ailenin sayısı kendi başına haber değildir.
+14–20 Ocak:
+   GEFS, soğuma bağlantısı 7/31 → 6/31, benzer; kar eşiği 11/31 → 9/31, benzer; birikim eşiği 0/31 → 1/31, benzer. Kapılar: yalnız Balkan 5 → 2, yalnız Kırım 0 → 1, iki kapı 2 → 3; bileşim değişti.
+   EC46 yalnız örtüşen haftalık bağlam: 11–17 Ocak (4 ortak gün), 18–24 Ocak (3 ortak gün).
+21–27 Ocak:
+   GEFS, soğuma bağlantısı 5/31 (1 belirsiz) → 13/31, arttı; kar eşiği 10/31 → 11/31, benzer; birikim eşiği 0/31 → 4/31, arttı. Kapılar: yalnız Balkan 2 → 5, yalnız Kırım 1 → 3, iki kapı 2 → 5; bileşim değişti.
+   EC46 yalnız örtüşen haftalık bağlam: 18–24 Ocak (4 ortak gün), 25–31 Ocak (3 ortak gün).
+28–31 Ocak: karşılaştırılabilir güncel koşu yok.
+   GEFS'in ölçmediği gün: 30–31 Ocak.
+   EC46 yalnız örtüşen haftalık bağlam: 25–31 Ocak (4 ortak gün).
 Her ölçünün koşu saati ayrı kaydedildi. Eksik veriler, günlük ayrıntılar ve karşılaştırma gerekçeleri JSON dosyasında.
 
 DÜNDEN FARK
 Aşağıdaki zirveler farklı günlere denk gelebilir. Bunlar aynı günün değişimini veya sistemin yönünü göstermez.
 Aynı geçerli günler, aynı bölge ve aynı model; dönem içindeki en yüksek günlük üye sayısı, parantezde günü, dün → bugün. Payı 10 puandan az değişen gösterge yazılmadı.
-İncelenen dönem, GEFS, 7–9 Ocak: blokaj 5/31 (8 Ocak) → 10/31 (8 Ocak); soğuk geçiş 0/31 (7 Ocak) → 4/31 (9 Ocak); İstanbul'da −8 °C 3/31 (9 Ocak) → 9/31 (9 Ocak); yağış 17/31 (8 Ocak) → 25/31 (7 Ocak); soğuk ve yağış aynı saatte 0/31 (7 Ocak) → 6/31 (9 Ocak); kar 2/31 (8 Ocak) → 8/31 (9 Ocak).
-İncelenen dönem, ECMWF IFS, 7–8 Ocak: üye payları dünle benzer.
+İncelenen dönem, GEFS, 7–9 Ocak: Türkiye–Balkan oluğu en yüksek günü 8 Ocak → 7 Ocak, 1 gün geri (aynı günler: 8 Ocak 8/31 → 9/31, 7 Ocak 7/31 → 11/31); blokaj 5/31 (8 Ocak) → 10/31 (8 Ocak); soğuk geçiş en yüksek günü 7 Ocak → 9 Ocak, 2 gün ileri (aynı günler: 7 Ocak 0/31 → 2/31, 9 Ocak 0/31 → 4/31); İstanbul'da −8 °C 3/31 (9 Ocak) → 9/31 (9 Ocak); yağış en yüksek günü 8 Ocak → 7 Ocak, 1 gün geri (aynı günler: 8 Ocak 17/31 → 22/31, 7 Ocak 14/31 → 25/31); soğuk ve yağış aynı saatte en yüksek günü 7 Ocak → 9 Ocak, 2 gün ileri (aynı günler: 7 Ocak 0/31 → 0/31, 9 Ocak 0/31 → 6/31); kar en yüksek günü 8 Ocak → 9 Ocak, 1 gün ileri (aynı günler: 8 Ocak 2/31 → 6/31, 9 Ocak 2/31 → 8/31); öteki göstergeler dünle benzer.
+İncelenen dönem, ECMWF IFS, 7–8 Ocak: blokaj en yüksek günü 8 Ocak → 7 Ocak, 1 gün geri (aynı günler: 8 Ocak 7/50 → 9/50, 7 Ocak 4/50 → 10/50); öteki göstergeler dünle benzer.
 
 GERÇEKLEŞME YÜZDESİ
 Boş. Bu raporun dönemleri için doğrulanmış geçmiş yok (sonradan kurulan kayıt: 1 gün). Üye sayısı gerçekleşme yüzdesi değildir.

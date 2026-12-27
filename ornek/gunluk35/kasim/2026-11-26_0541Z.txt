@@ -4,7 +4,7 @@ YENİDEN KURULDU: o sabahın kesim anına kadar yayımlanmış ham model dosyala
 
 KISA ÖZET
 2–8 Aralık için hava hareketi izleniyor; atmosfer düzenini GEFS ve ECMWF destekliyor; 4 takip kaydı var.
-Geçişten 6–48 saat sonra İstanbul'da soğuma GEFS 14/31, ECMWF IFS 14/50 üyede; aynı gün kar da gösteren GEFS 9, ECMWF IFS 11.
+Dünden bugüne, aynı tarihlerde (2–8 Aralık): GEFS en az bir noktada kar eşiği 4/31 → 13/31.
 En önemli belirsizlik: GEFS ile ECMWF IFS 2 Aralık gününde yerel karda ayrışıyor (3/31 ve 21/50 üye).
 
 ANA SORU
@@ -306,30 +306,60 @@ Bugün · 26 Kasım: 850 hPa 5 °C; yağış 0/81 üye; kar 0/81 üye. Bugünün
 
 AYNI TARİHLERDE NE DEĞİŞTİ?
 Dünkü ve bugünkü koşularda aynı dönem tek tek sayıldı. Bu sayılar olayın gerçekleşme olasılığını göstermez.
-2–8 Aralık · kayıt 1 (eşleşti) · GEFS kar eşiği 4/31 → 13/31 / ECMWF IFS soğuma bağlantısı 13/50 (6 belirsiz) → 14/50 (2 belirsiz), kar eşiği 25/50 → 28/50
-8–14 Aralık · kayıt 2 (eşleşti) · GEFS soğuma bağlantısı 10/31 → 10/31, kar eşiği 11/31 → 12/31
-30 Kasım – 6 Aralık · kayıt 4 (yeni) · GEFS soğuma bağlantısı 4/31 → 12/31, kar eşiği 4/31 → 11/31 / ECMWF IFS soğuma bağlantısı 11/50 → 10/50, kar eşiği 24/50 → 28/50
-9–15 Aralık · kayıt 3 (belirsiz) · GEFS soğuma bağlantısı 10/31 → 12/31, kar eşiği 10/31 → 13/31
-7–13 Aralık · GEFS soğuma bağlantısı 10/31 → 9/31, kar eşiği 10/31 → 13/31
-14–20 Aralık · GEFS soğuma bağlantısı 8/31 → 9/31, kar eşiği 11/31 → 10/31
-21–27 Aralık · GEFS soğuma bağlantısı 10/31 (1 belirsiz) → 13/31, kar eşiği 13/31 → 10/31
-28–31 Aralık · Karşılaştırılabilir güncel koşu yok.
+Kar eşiği, dört noktadan en az birinde ulaşan üyedir; İstanbul geneli için söylenmez. Belirsiz üyeler sonucu çevirebiliyorsa yön söylenmez. 10 puandan küçük fark “benzer” yazılır.
+Günleri kesişen kayıtlar toplanmaz: 1 ile 2 (8 Aralık); 1 ile 4 (2–6 Aralık); 2 ile 3 (9–14 Aralık).
+Bugün · 26 Kasım: GEFS kar eşiği 0/31 → 0/31, aynı; ECMWF IFS kar eşiği 0/50 → 0/50, aynı.
+1–10. günlerde aynı günün değişimi: 1 Aralık GEFS soğuma bağlantısı 0/31 → 4/31; 2 Aralık ECMWF IFS kar eşiği 12/50 → 21/50; 3 Aralık ECMWF IFS kar eşiği 7/50 → 16/50; 4 Aralık GEFS kar eşiği 1/31 → 5/31; 6 Aralık GEFS kar eşiği 0/31 → 4/31, GEFS soğuma bağlantısı 1/31 → 6/31.
+2–8 Aralık · kayıt 1 (eşleşti):
+   GEFS, kar eşiği 4/31 → 13/31, arttı; birikim eşiği 0/31 → 2/31, benzer.
+   ECMWF IFS, soğuma bağlantısı 13/50 (6 belirsiz) → 14/50 (2 belirsiz), yönü belirsiz; kar eşiği 25/50 → 28/50, benzer; birikim eşiği 12/50 → 19/50, arttı. Kapılar: yalnız Balkan 4 → 2, yalnız Kırım 3 → 1, iki kapı 6 → 11; bileşim değişti.
+   Karşılaştırılmadı: GEFS soğuma bağlantısı (dün birlikte ölçülemedi: günler farklı koşulardan geliyor; başka koşunun üyesi aynı üye sayılmadı).
+8–14 Aralık · kayıt 2 (eşleşti):
+   GEFS, soğuma bağlantısı 10/31 → 10/31, aynı; kar eşiği 11/31 → 12/31, benzer; birikim eşiği 2/31 → 5/31, benzer. Kapılar: yalnız Balkan 4 → 5, yalnız Kırım 2 → 1, iki kapı 4 → 4; toplam aynı, bileşim değişti.
+30 Kasım – 6 Aralık · kayıt 4 (yeni):
+   GEFS, soğuma bağlantısı 4/31 → 12/31, arttı; kar eşiği 4/31 → 11/31, arttı; birikim eşiği 0/31 → 1/31, benzer. Kapılar: yalnız Balkan 2 → 4, yalnız Kırım 1 → 2, iki kapı 1 → 6; bileşim değişti.
+   ECMWF IFS, soğuma bağlantısı 11/50 → 10/50, benzer; kar eşiği 24/50 → 28/50, benzer; birikim eşiği 9/50 → 17/50, arttı. Kapılar: yalnız Balkan 5 → 2, yalnız Kırım 3 → 0, iki kapı 3 → 8; bileşim değişti.
+9–15 Aralık · kayıt 3 (belirsiz):
+   GEFS, soğuma bağlantısı 10/31 → 12/31, benzer; kar eşiği 10/31 → 13/31, benzer; birikim eşiği 2/31 → 6/31, arttı. Kapılar: yalnız Balkan 3 → 5, yalnız Kırım 2 → 1, iki kapı 5 → 6; bileşim değişti.
+7–13 Aralık:
+   GEFS, soğuma bağlantısı 10/31 → 9/31, benzer; kar eşiği 10/31 → 13/31, benzer; birikim eşiği 0/31 → 4/31, arttı. Kapılar: yalnız Balkan 2 → 5, yalnız Kırım 2 → 1, iki kapı 6 → 3; bileşim değişti.
+
+İZLENEN SİSTEM NE OLDU?
+Kayıt 1 (eşleşti): 1–7 Aralık → 2–8 Aralık, 1 gün ileri; ortak 6 gün, eklenen 8 Aralık, çıkan 1 Aralık. Atmosfer desteği: GEFS destek, ECMWF destek, GEM eksik. 35 günlük GEFS puanı 8 → 7 (24.11 00.00 → 25.11 00.00 UTC koşusu). Takibin son yedi güne bakan yönü: belirgin değişim yok.
+Kayıt 2 (eşleşti): 5–11 Aralık → 8–14 Aralık, 3 gün ileri; ortak 4 gün, eklenen 12–14 Aralık, çıkan 5–7 Aralık. Atmosfer desteği: GEFS destek, ECMWF destek, GEM eksik. 35 günlük GEFS puanı 8 → 9 (24.11 00.00 → 25.11 00.00 UTC koşusu). Takibin son yedi güne bakan yönü: belirgin değişim yok.
+Kayıt 4 (yeni): 30 Kasım – 6 Aralık; bugün yeni; dünle karşılaştırılmadı.
+Kayıt 3 (belirsiz): 9–15 Aralık; bu koşuda ayrı eşleşmesi yok; yön söylenmedi.
+
+DÜN İZLENECEK DENEN İŞARETLER
+Dünkü kayıtta büyük ölçekli üye değeri ya da ölçülebilen işaret yok; dünden bugüne öncü takibi yapılamadı.
+
+20. GÜN VE SONRASI, SESSİZ İZLEME
+Aday açılmadı, bildirim yok. Bu dönemleri üye üye yalnız GEFS ölçüyor; tek ailenin sayısı kendi başına haber değildir.
+14–20 Aralık:
+   GEFS, soğuma bağlantısı 8/31 → 9/31, benzer; kar eşiği 11/31 → 10/31, benzer; birikim eşiği 3/31 → 4/31, benzer. Kapılar: yalnız Balkan 4 → 4, yalnız Kırım 0 → 0, iki kapı 4 → 5; bileşim değişti.
+   EC46 yalnız örtüşen haftalık bağlam: 14–20 Aralık (7 ortak gün).
+21–27 Aralık:
+   GEFS, soğuma bağlantısı 10/31 (1 belirsiz) → 13/31, benzer; kar eşiği 13/31 → 10/31, benzer; birikim eşiği 6/31 → 8/31, benzer. Kapılar: yalnız Balkan 3 → 8, yalnız Kırım 1 → 2, iki kapı 6 → 3; bileşim değişti.
+   EC46 yalnız örtüşen haftalık bağlam: 21–27 Aralık (7 ortak gün).
+28–31 Aralık: karşılaştırılabilir güncel koşu yok.
+   GEFS'in ölçmediği gün: 30–31 Aralık.
+   EC46 yalnız örtüşen haftalık bağlam: 28 Aralık – 3 Ocak (4 ortak gün).
 Her ölçünün koşu saati ayrı kaydedildi. Eksik veriler, günlük ayrıntılar ve karşılaştırma gerekçeleri JSON dosyasında.
 
 DÜNDEN FARK
 Aşağıdaki zirveler farklı günlere denk gelebilir. Bunlar aynı günün değişimini veya sistemin yönünü göstermez.
 Aynı geçerli günler, aynı bölge ve aynı model; dönem içindeki en yüksek günlük üye sayısı, parantezde günü, dün → bugün. Payı 10 puandan az değişen gösterge yazılmadı.
 Kayıt 1: 1 gün ileri kaydı; puan 8 → 7; yön: belirgin değişim yok.
-Kayıt 1, GEFS, 2–8 Aralık: blokaj 8/31 (5 Aralık) → 12/31 (2 Aralık); soğuk geçiş 6/31 (4 Aralık) → 14/31 (2 Aralık); İstanbul'da −8 °C 3/31 (2 Aralık) → 9/31 (6 Aralık); soğuk ve yağış aynı saatte 2/31 (2 Aralık) → 6/31 (8 Aralık); kar 2/31 (2 Aralık) → 7/31 (8 Aralık).
-Kayıt 1, ECMWF IFS, 2–8 Aralık: blokaj 19/50 (2 Aralık) → 26/50 (2 Aralık); soğuk geçiş 12/50 (3 Aralık) → 23/50 (2 Aralık); yağış 35/50 (2 Aralık) → 40/50 (2 Aralık); kar 12/50 (2 Aralık) → 21/50 (2 Aralık).
+Kayıt 1, GEFS, 2–8 Aralık: Türkiye–Balkan oluğu en yüksek günü 5 Aralık → 8 Aralık, 3 gün ileri (aynı günler: 5 Aralık 7/31 → 4/31, 8 Aralık 2/31 → 6/31); blokaj en yüksek günü 5 Aralık → 2 Aralık, 3 gün geri (aynı günler: 5 Aralık 8/31 → 9/31, 2 Aralık 4/31 → 12/31); soğuk geçiş en yüksek günü 4 Aralık → 2 Aralık, 2 gün geri (aynı günler: 4 Aralık 6/31 → 6/31, 2 Aralık 3/31 → 14/31); geçiş gününe göre soğuma en yüksek günü 7 Aralık → 5 Aralık, 2 gün geri (aynı günler: 7 Aralık 4/31 → 7/31, 5 Aralık 1/31 → 7/31); İstanbul'da −8 °C en yüksek günü 2 Aralık → 6 Aralık, 4 gün ileri (aynı günler: 2 Aralık 3/31 → 6/31, 6 Aralık 1/31 → 9/31); soğuk ve yağış aynı saatte en yüksek günü 2 Aralık → 8 Aralık, 6 gün ileri (aynı günler: 2 Aralık 2/31 → 2/31, 8 Aralık 1/31 → 6/31); kar en yüksek günü 2 Aralık → 8 Aralık, 6 gün ileri (aynı günler: 2 Aralık 2/31 → 3/31, 8 Aralık 1/31 → 7/31); öteki göstergeler dünle benzer.
+Kayıt 1, ECMWF IFS, 2–8 Aralık: blokaj 19/50 (2 Aralık) → 26/50 (2 Aralık); soğuk geçiş en yüksek günü 3 Aralık → 2 Aralık, 1 gün geri (aynı günler: 3 Aralık 12/50 → 11/50, 2 Aralık 9/50 → 23/50); İstanbul'da −8 °C en yüksek günü 7 Aralık → 8 Aralık, 1 gün ileri (aynı günler: 7 Aralık 7/50 → 4/50, 8 Aralık 3/50 → 8/50); yağış 35/50 (2 Aralık) → 40/50 (2 Aralık); kar 12/50 (2 Aralık) → 21/50 (2 Aralık); öteki göstergeler dünle benzer.
 Kayıt 2: 3 gün ileri kaydı; puan 8 → 9; yön: belirgin değişim yok.
-Kayıt 2, GEFS, 8–14 Aralık: Türkiye–Balkan oluğu 6/31 (10 Aralık) → 10/31 (10 Aralık).
-Kayıt 2, ECMWF IFS, 8 Aralık: Türkiye–Balkan oluğu 4/50 (8 Aralık) → 10/50 (8 Aralık); blokaj 11/50 (8 Aralık) → 4/50 (8 Aralık); İstanbul'da −8 °C 3/50 (8 Aralık) → 8/50 (8 Aralık).
+Kayıt 2, GEFS, 8–14 Aralık: Türkiye–Balkan oluğu 6/31 (10 Aralık) → 10/31 (10 Aralık); İstanbul'da −8 °C en yüksek günü 12 Aralık → 10 Aralık, 2 gün geri (aynı günler: 12 Aralık 6/31 → 7/31, 10 Aralık 3/31 → 8/31); soğuk ve yağış aynı saatte en yüksek günü 14 Aralık → 8 Aralık, 6 gün geri (aynı günler: 14 Aralık 4/31 → 1/31, 8 Aralık 1/31 → 6/31); kar en yüksek günü 12 Aralık → 9 Aralık, 3 gün geri (aynı günler: 12 Aralık 5/31 → 5/31, 9 Aralık 2/31 → 8/31); öteki göstergeler dünle benzer.
+Kayıt 2, ECMWF IFS, 8 Aralık: Türkiye–Balkan oluğu 4/50 (8 Aralık) → 10/50 (8 Aralık); blokaj 11/50 (8 Aralık) → 4/50 (8 Aralık); İstanbul'da −8 °C 3/50 (8 Aralık) → 8/50 (8 Aralık); öteki göstergeler dünle benzer.
 Kayıt 4: dünkü raporda yoktu.
-Kayıt 4, GEFS, 30 Kasım – 6 Aralık: soğuk geçiş 6/31 (4 Aralık) → 14/31 (2 Aralık); geçiş gününe göre soğuma 2/31 (30 Kasım) → 7/31 (5 Aralık); İstanbul'da −8 °C 3/31 (2 Aralık) → 9/31 (6 Aralık); yağış 26/31 (1 Aralık) → 31/31 (1 Aralık).
-Kayıt 4, ECMWF IFS, 30 Kasım – 6 Aralık: blokaj 19/50 (2 Aralık) → 26/50 (2 Aralık); soğuk geçiş 16/50 (30 Kasım) → 28/50 (1 Aralık); kar 12/50 (2 Aralık) → 21/50 (2 Aralık).
+Kayıt 4, GEFS, 30 Kasım – 6 Aralık: blokaj en yüksek günü 1 Aralık → 2 Aralık, 1 gün ileri (aynı günler: 1 Aralık 9/31 → 6/31, 2 Aralık 4/31 → 12/31); soğuk geçiş en yüksek günü 4 Aralık → 2 Aralık, 2 gün geri (aynı günler: 4 Aralık 6/31 → 6/31, 2 Aralık 3/31 → 14/31); geçiş gününe göre soğuma en yüksek günü 30 Kasım → 5 Aralık, 5 gün ileri (aynı günler: 30 Kasım 2/31 → 3/31, 5 Aralık 1/31 → 7/31); İstanbul'da −8 °C en yüksek günü 2 Aralık → 6 Aralık, 4 gün ileri (aynı günler: 2 Aralık 3/31 → 6/31, 6 Aralık 1/31 → 9/31); yağış 26/31 (1 Aralık) → 31/31 (1 Aralık); soğuk ve yağış aynı saatte en yüksek günü 2 Aralık → 6 Aralık, 4 gün ileri (aynı günler: 2 Aralık 2/31 → 2/31, 6 Aralık 0/31 → 4/31); kar en yüksek günü 2 Aralık → 4 Aralık, 2 gün ileri (aynı günler: 2 Aralık 2/31 → 3/31, 4 Aralık 1/31 → 5/31); öteki göstergeler dünle benzer.
+Kayıt 4, ECMWF IFS, 30 Kasım – 6 Aralık: blokaj 19/50 (2 Aralık) → 26/50 (2 Aralık); soğuk geçiş en yüksek günü 30 Kasım → 1 Aralık, 1 gün ileri (aynı günler: 30 Kasım 16/50 → 26/50, 1 Aralık 14/50 → 28/50); kar 12/50 (2 Aralık) → 21/50 (2 Aralık); öteki göstergeler dünle benzer.
 Kayıt 3: bu koşuda ayrı eşleşme yok; aynı tarihlerdeki puan 6 → 8. Yönü belirsiz.
-Kayıt 3, GEFS, 9–15 Aralık: Türkiye–Balkan oluğu 6/31 (10 Aralık) → 10/31 (10 Aralık).
+Kayıt 3, GEFS, 9–15 Aralık: Türkiye–Balkan oluğu 6/31 (10 Aralık) → 10/31 (10 Aralık); İstanbul'da −8 °C en yüksek günü 12 Aralık → 10 Aralık, 2 gün geri (aynı günler: 12 Aralık 6/31 → 7/31, 10 Aralık 3/31 → 8/31); kar en yüksek günü 12 Aralık → 9 Aralık, 3 gün geri (aynı günler: 12 Aralık 5/31 → 5/31, 9 Aralık 2/31 → 8/31); öteki göstergeler dünle benzer.
   ECMWF IFS bu dönem için dün yoktu; bu model karşılaştırılmadı, güçlenme sayılmadı.
 
 GERÇEKLEŞME YÜZDESİ

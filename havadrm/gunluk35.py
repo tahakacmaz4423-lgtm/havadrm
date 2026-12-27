@@ -15,11 +15,13 @@ Geçmişin taşınması (kapalı gelir): `--gunluk35-gecmis DOSYA` önceki makin
 """
 from __future__ import annotations
 
+import base64
 import fcntl
 import hashlib
 import json
 import logging
 import os
+import zlib
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -33,6 +35,7 @@ log = logging.getLogger(__name__)
 SAAT = "08:41"                     # sabah raporunun kayıtlı saati (İstanbul)
 SAKLA = 60                         # geçmişte tutulan gün
 SERI = 5                           # gün: bundan eski satırların günlük model değerleri atılır, olay ve tarih bilgisi kalır
+BELGE_SINIR = 250_000             # bayt; uygulama deposu bir belgede en çok 256 KiB (262.144) kabul eder
 BELGE = "gunluk35/gecmis"          # taşınan kaydın uygulama deposundaki yeri; yalnız sabah görevi bilerek yazarsa oluşur
 ARSIV = {"gefs16": "gfs05", "ifs_ens": "ecmwf_ifs025"}
 
@@ -251,7 +254,48 @@ def _saglam(H) -> dict[str, dict] | None:
     """Kayıt belgesinin satırları; özeti tutmayan, sürümü farklı ya da biçimi bozuk belge None. Yarım yazılmış kayıt geçmiş sayılmaz."""
     if not isinstance(H, dict) or H.get("sema") != analiz35.SEMA or not isinstance(H.get("satirlar"), list) or H.get("ozet") != _ozet(H["satirlar"]):
         return None
-    return {r["gun"]: r for r in H["satirlar"]}
+    try:
+        return {r["gun"]: _ac(r) for r in H["satirlar"]}
+    except (ValueError, TypeError, zlib.error):                # model değerleri açılamıyor
+        return None
+
+
+_sik = lambda x: {"z": base64.b64encode(zlib.compress(_json(x).encode(), 9)).decode()}
+
+
+def _gevset(x: dict) -> dict:
+    d = zlib.decompressobj()
+    return json.loads(d.decompress(base64.b64decode(x["z"], validate=True), 8 << 20)) if set(x) == {"z"} else x
+
+
+def _paket(r: dict) -> dict:
+    """Üye dilimi ve model değerleri dosyada kayıpsız sıkıştırılmış durur: iki tam günün üye dilimi düz yazılınca tek başına belge sınırını aşıyor."""
+    return r | {k: _sik(r[k]) for k in ("revizyon35", "urunler") if isinstance(r.get(k), dict) and r[k] and set(r[k]) != {"z"}}
+
+
+def _ac(r: dict) -> dict:
+    """`_paket`in tersi. Açılamayan üye dilimi yok sayılır; satırın geri kalanı kullanılır."""
+    r = r | ({"urunler": _gevset(r["urunler"])} if r.get("urunler") else {})
+    if "revizyon35" not in r:
+        return r
+    try:
+        X = _gevset(r["revizyon35"])
+        if all(isinstance(X[k], t) for k, t in (("bugun", str), ("kesim", str), ("uyeler", dict), ("koken", dict), ("buyuk", dict), ("kaynaklar", list)) if k in X):
+            return r | {"revizyon35": X}
+    except (ValueError, TypeError, zlib.error):
+        pass
+    log.warning("%s gününün üye dilimi açılamadı; o günle ayrıntılı karşılaştırma yapılmaz", r.get("gun"))
+    return {k: v for k, v in r.items() if k != "revizyon35"}
+
+
+def _sigdir(L: list[dict]) -> list[dict]:
+    """Belge sınıra sığana kadar yarının karşılaştırmasının okumadığı veri bırakılır: önce eski günlerin model değerleri, sonra dünkü üye dilimi, en son en eski günler."""
+    boy = lambda: len(_json({"sema": analiz35.SEMA, "ozet": "0" * 16, "satirlar": L}).encode())
+    adim = [lambda: [r | {"urunler": {}} for r in L[:-2]] + L[-2:], lambda: [{k: v for k, v in r.items() if k != "revizyon35"} for r in L[:-1]] + L[-1:]]
+    while (b := boy()) > BELGE_SINIR and (adim or len(L) > 2):
+        L = adim.pop(0)() if adim else L[1:]
+        log.warning("35 günlük geçmiş kaydı %d bayt, sınır %d; eski ayrıntı bırakıldı", b, BELGE_SINIR)
+    return L
 
 
 def _satirlar(k: Path) -> dict[str, dict]:
@@ -272,6 +316,7 @@ def _sakla(k: Path, S: dict[str, dict]) -> None:
     # Yeni karşılaştırma için son iki gündeki ham üye dilimleri yeterli.
     L = [r if (date.fromisoformat(son) - date.fromisoformat(r["gun"])).days <= 1
          else {k: v for k, v in r.items() if k != "revizyon35"} for r in L]
+    L = _sigdir([_paket(r) for r in L])
     p = k / "gecmis.json"
     if p.exists() and _saglam(json.loads(p.read_text(encoding="utf-8"))):          # _satirlar bozuk dosyayı zaten ayırdı
         _yaz(k / "gecmis.onceki.json", p.read_text(encoding="utf-8"))
