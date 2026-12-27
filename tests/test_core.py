@@ -473,7 +473,8 @@ def test_archive_output_matches_api_shape(monkeypatch):
     c = {"t850": one(263.15), "u850": one(0.0), "v850": one(-10.0), "t2": one(273.15), "rh": one(100.0), "tp": one(6.0), "cs": one(1.0)}
     monkeypatch.setattr(arsiv, "cube", lambda m: c)
     r = ensemble.load("gfs05", points=POINTS, forecast_days=3)["merkez"]
-    assert len(r["times"]) == 72 and r["times"][0].hour == 0
+    # 7A.2: yağış damgadan önceki saatindir; üç tam gün için son günün 24.00 damgası da verilir
+    assert len(r["times"]) == 73 and r["times"][0].hour == 0 == r["times"][-1].hour
     d = {k: v[0] for k, v in r["data"].items()}
     assert np.allclose(d["temperature_850hPa"], -10, atol=1e-3) and np.allclose(d["precipitation"], 1.0)
     assert np.allclose(d["snowfall"], 0.7) and np.allclose(d["wind_direction_850hPa"] % 360, 0, atol=1e-3)

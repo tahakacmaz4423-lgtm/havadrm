@@ -803,7 +803,8 @@ def ozet(G: dict, K: Kaynaklar, OL: list[dict], I: dict | None) -> list[str]:
         return [ilk, "Yakın dönem için de öne çıkan bir tarih seçilemedi."]
     s = I["sayim"]
     if s["dogrulandi"] and I["sonuc"]["kar"]["hal"] != "belirsiz":
-        return [ilk, f"En yakın incelenen dönem {I['ad']}; en az bir gününde kar gösteren üye {s['sayilan'][0]}/{s['sayilan'][1]}: " + ", ".join(f"{URUN[k][2]} {x['gosteren']}/{x['uye']}" for k, x in s["modeller"].items()) + ".", _belirsizlik(I)]
+        a, n, b = *s["sayilan"], s["bilinmiyor"]
+        return [ilk, f"En yakın incelenen dönem {I['ad']}; en az bir gününde kar gösteren üye {a}/{n}" + (f" ({a} gösteriyor, {n - a - b} göstermiyor, {b} bilinmiyor)" if b else "") + ": " + ", ".join(f"{URUN[k][2]} {x['gosteren']}/{x['uye']}" for k, x in s["modeller"].items()) + ".", _belirsizlik(I)]
     return [ilk, f"En yakın incelenen dönem {I['ad']}; {_kar_sozu(I)}", _belirsizlik(I)]
 
 
@@ -906,7 +907,8 @@ def _uye_hesabi(H: dict) -> list[str]:
     if s := H.get("sayim"):
         if s["dogrulandi"]:
             z = sum(v[0] for v in s["gunluk_zirve"].values() if v)
-            out.append(f"Toplam {s['sayilan'][0]}/{s['sayilan'][1]}: {' + '.join(str(x['gosteren']) for x in s['modeller'].values())}. Günlük en yüksek değerlerin toplamı {z}; bu ayrı bir ölçüdür, çünkü aynı üye her gün göstermez.")
+            out.append(f"Toplam {s['sayilan'][0]}/{s['sayilan'][1]}: {' + '.join(str(x['gosteren']) for x in s['modeller'].values())}." +
+                       (f" Hiçbir gün göstermeyen {s['sayilan'][1] - s['sayilan'][0] - s['bilinmiyor']}, bilinmeyen {s['bilinmiyor']}." if s["bilinmiyor"] else "") + f" Günlük en yüksek değerlerin toplamı {z}; bu ayrı bir ölçüdür, çünkü aynı üye her gün göstermez.")
         else:
             out.append(s["neden"])
     return out

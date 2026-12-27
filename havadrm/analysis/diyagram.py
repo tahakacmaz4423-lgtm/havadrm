@@ -77,13 +77,15 @@ def kar_yagisi(d: dict[str, np.ndarray], t850: float = T850_COLD, tw: float = KA
 
 
 def kar_ozeti(ts: list[datetime], k: np.ndarray, saatlik: tuple | None = None) -> dict:
-    """k[üye, an] mm; saatlik: (anlar, [üye, an] mm) verilirse gün payları ondan, takvim gününün kendi saatleriyle hesaplanır.
+    """k[üye, an] mm; saatlik: (anlar, [üye, an] mm, [an] yağışı biliniyor mu) verilirse gün payları ondan, takvim gününün kendi 24 saatiyle hesaplanır; saati eksik günün payı yazılmaz.
     → {kar: her anda kar yağdıran üye sayısı, karg: {gün: o gün kar yağdıran üyelerin sıra numaraları}}"""
     v = k >= KAR
-    T, K = saatlik or (ts, k)
+    T, K, *bilinen = saatlik or (ts, k)
     gun = np.array([(t - timedelta(hours=1)).date().isoformat() for t in T])          # damga, biten aralığın sonudur
     q = lambda g: np.nan_to_num(K[:, gun == g]).sum(axis=1) >= KAR if saatlik else v[:, gun == g].any(axis=1)
     G = {t.date().isoformat() for t in ts}
+    if bilinen:
+        G &= {str(g) for g in set(gun) if bilinen[0][gun == g].sum() >= 24}
     return {"kar": [int(x) for x in v.sum(axis=0)], "karg": {str(g): [int(i) for i in np.flatnonzero(q(g))] for g in dict.fromkeys(gun) if g in G}}
 
 
@@ -269,6 +271,9 @@ def main_run(model: str | None, ts: list[datetime]) -> list | None:
     return _ints(x[None], 10)[0]
 
 
+bilinen_saat = lambda rec: np.isfinite(rec["data"]["precipitation"]).mean(axis=0) > .8
+
+
 def uye_kosulari(rec: dict, code: str, n: int, today: date) -> dict:
     """Bütün günler tek koşudansa boş. Değilse kosug: {gün: koşu sırası, bilinmiyorsa None}; kargek: koşu değişen yeri tek koşudan veren günler, [{uye, gun: {gün: [üye]}}].
     Uygulama birkaç günlük dilimde üyeleri ancak aynı koşudan sayar; aynı sıra başka koşuda başka üyedir."""
@@ -281,7 +286,7 @@ def uye_kosulari(rec: dict, code: str, n: int, today: date) -> dict:
         r = x[MAIN_POINT.key]
         ts, _, _ = six_hourly(r)
         kh = kar_yagisi(biten_gun(r))
-        ek.append({"uye": len(kh), "gun": kar_ozeti(ts, six_hourly(r, kh, kar_yagisi)[2], (r["times"], kh))["karg"]})
+        ek.append({"uye": len(kh), "gun": kar_ozeti(ts, six_hourly(r, kh, kar_yagisi)[2], (r["times"], kh, bilinen_saat(r)))["karg"]})
     return {"kosug": {d: sira.get(k) for d, k in K.items()}, "kargek": ek}
 
 
@@ -302,10 +307,10 @@ def build(today: date) -> dict:
         ts, t, p = [ts[i] for i in keep], t[ok][:, keep], np.nan_to_num(p[ok][:, keep])
         k = np.nan_to_num(k[ok][:, keep])
         days[key] = daily(ts, t, p, today, k)
-        recs.append({"key": key, "ad": ad, "uye": len(t), "t0": ts[0].isoformat(timespec="hours"), "t": _ints(t, 10), "p": _ints(p, 10), **kar_ozeti(ts, k, (rec["times"], kh[ok])),
+        recs.append({"key": key, "ad": ad, "uye": len(t), "t0": ts[0].isoformat(timespec="hours"), "t": _ints(t, 10), "p": _ints(p, 10), **kar_ozeti(ts, k, (rec["times"], kh[ok], bilinen_saat(rec))),
                      "ana": main_run(op, ts), "anaad": "ana koşu" if op else None} | uye_kosulari(rec, code, n, today))
         son = (today + timedelta(days=KARMA_VADESI)).isoformat()
-        recs[-1]["karmag"] = {g: u for g, u in kar_ozeti(ts, k, (rec["times"], karma[ok]))["karg"].items() if g <= son}
+        recs[-1]["karmag"] = {g: u for g, u in kar_ozeti(ts, k, (rec["times"], karma[ok], bilinen_saat(rec)))["karg"].items() if g <= son}
         if key == "gem":                                 # GEM'de üye 0, bozulmamış kontrol koşusudur
             recs[-1].update(ana=recs[-1]["t"][0], anaad="kontrol koşusu")
     if not recs:

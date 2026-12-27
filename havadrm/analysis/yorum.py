@@ -75,6 +75,8 @@ def daily(row, pool):
     hours = min(r["saat"] for r in records.values())
     if hours < 24:
         parts.append(f"Kısmi gün. En kısa model kapsamı {hours} saat.")
+    for m, x in (e.get("eksik") or {}).items():
+        parts.append(f"{m} bu günün yalnız {x['saat']} saatini veriyor, ortalamaya katılmadı. O saatlerde il genelinde {x['uye']} üyenin {x['gosteren']} tanesi kar gösteriyor, kalanı bilinmiyor.")
     if n < total:
         parts.append(f"Eksik alanlar nedeniyle {total-n} üye dışarıda kaldı.")
     if n < .9*total or hours < 24:                 # birkaç üyenin eksiği güveni düşürmez

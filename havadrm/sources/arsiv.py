@@ -599,7 +599,8 @@ BIRIKIM = ("precipitation", "snowfall")
 def load(model: str, points: list[Point], forecast_days: int, variables: list[str], six_hourly: bool, tz: str, uc=None) -> dict:
     """{nokta: {times, data, member_ids, kosu, kosu_b, dikis}}.
 
-    kosu, kosu_b: her damganın anlık değerinin ve o damgada biten saatin birikiminin koşusu. dikis: koşu değişen gece yarısının sırası → {"biten": o andaki anlık değerler, biten günün koşusundan; "baslayan": o an ve önceki iki saat, başlayan günün koşusundan}.
+    kosu, kosu_b: her damganın anlık değerinin ve o damgada biten saatin birikiminin koşusu. Günün birikimi 01–24 damgalarındadır: koşu o ana uzanıyorsa son günün
+    gece yarısı damgası da verilir, ondan yeni bir gün doğmaz. dikis: koşu değişen gece yarısının sırası → {"biten": o andaki anlık değerler, biten günün koşusundan; "baslayan": o an ve önceki iki saat, başlayan günün koşusundan}.
     uc: küpün "uc" satırı verilirse yalnız o koşunun günleri okunur (`kollar`)."""
     c = cube(model)
     where = {(p.lat, p.lon): i for i, p in enumerate(all_points())}
@@ -614,6 +615,10 @@ def load(model: str, points: list[Point], forecast_days: int, variables: list[st
     if six_hourly:                                    # Open-Meteo gibi UTC 00/06/12/18
         a += timedelta(hours=-a.hour % 6)
     n = int((b - a) / H) // step + (int((b - a) / H) % step > 0)
+    if not six_hourly and set(variables) & set(BIRIKIM):
+        R = None if parca is None else _kosu(parca, np.array([_saat(b)]), True)[0]
+        ix = _satir(c, "tp", R)
+        n += bool(len(ix) and c["tp"][0][ix].max() >= _saat(b))
     if n < 1:
         raise FetchError("arşiv: bu koşudan okunacak gün yok")
     when = [a + timedelta(hours=step * i) for i in range(n)]

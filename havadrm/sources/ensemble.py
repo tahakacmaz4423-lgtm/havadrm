@@ -16,6 +16,7 @@ ENS_URL = "https://ensemble-api.open-meteo.com/v1/ensemble"
 YER = "Open-Meteo API"
 AD = arsiv.AD | {AIFS[0]: "ECMWF yapay zekâ topluluğu (AIFS)", GEM[0]: "Kanada topluluğu (GEM)"}
 UFUK = {"ecmwf_ifs025": 360, "gfs05": 384, AIFS[0]: 360, GEM[0]: 384}      # saat: API yanıtında son koşunun uzandığı yer; ötesi başka koşudan gelebilir
+EN_UZUN = 35                                                              # gün: API'nin bir istekte verdiği en uzun süre
 UYE = {"ecmwf_ifs025": 51, "gfs05": 31, AIFS[0]: 51, GEM[0]: 21}
 
 VARIABLES = [
@@ -165,13 +166,14 @@ def _api_kosusu(times: list[datetime], tz: str, baslangic: datetime | None, ufuk
 
 def _load_chunk(model: str, points: list[Point], forecast_days: int, variables: list[str],
                 six_hourly: bool, tz: str) -> dict[str, dict]:
+    birikim = not six_hourly and bool(set(variables) & set(arsiv.BIRIKIM))          # son günün 23–24 saati ertesi günün 00.00 damgasındadır
     params = {
         "latitude": ",".join(str(p.lat) for p in points),
         "longitude": ",".join(str(p.lon) for p in points),
         "hourly": ",".join(variables),
         "models": model,
         "timezone": tz,
-        "forecast_days": forecast_days,
+        "forecast_days": min(forecast_days + 1, max(EN_UZUN, forecast_days)) if birikim else forecast_days,
         "wind_speed_unit": "ms",
     }
     if six_hourly:
@@ -187,6 +189,10 @@ def _load_chunk(model: str, points: list[Point], forecast_days: int, variables: 
     out = {}
     for p, loc in zip(points, data):
         times, arrs = parse_members(loc["hourly"])
+        n = sum((t - times[0]) <= timedelta(days=forecast_days) for t in times) if birikim else len(times)
+        if n and times[n - 1] - times[0] == timedelta(days=forecast_days) and not all(np.isfinite(arrs[v][:, n - 1]).any() for v in variables if v in arsiv.BIRIKIM):
+            n -= 1                                                                  # kaynak o ana uzanmıyor
+        times, arrs = times[:n], {v: a[:, :n] for v, a in arrs.items()}
         ids = sorted({int(m.group("n") or 0) for key in loc["hourly"]
                       if key != "time" and (m := _MEMBER_RE.match(key))})
         out[p.key] = {"times": times, "data": arrs, "member_ids": ids}

@@ -4,7 +4,7 @@ YENİDEN KURULDU: 27 Aralık'ta indirilen gerçek veriden, saat 12.40 UTC'ye sab
 
 KISA ÖZET
 Önümüzdeki 35 günde izlemeye alınmış aktif aday yok.
-En yakın incelenen dönem 8–10 Ocak; en az bir gününde kar gösteren üye 32/153: GEFS 14/31, ECMWF IFS 6/50, ECMWF AIFS 7/51, GEM 5/21.
+En yakın incelenen dönem 8–10 Ocak; en az bir gününde kar gösteren üye 32/153 (32 gösteriyor, 33 göstermiyor, 88 bilinmiyor): GEFS 14/31, ECMWF IFS 6/50, ECMWF AIFS 7/51, GEM 5/21.
 Temel belirsizlik: yerel kar GEFS'te belirgin, ECMWF'de ve GEM'de daha zayıf.
 
 ANA SORU
@@ -55,7 +55,7 @@ Bir üye dönemde kaç gün gösterirse göstersin bir kez sayılır. Sayılar g
 • ECMWF IFS: bir günde en çok 4/50 (9 Ocak); en az bir gün 6/50, hiçbir gün 0, bilinmiyor 44. 10 Ocak 23 saatle hesaplandı; o gün göstermeyen üye için sonuç söylenmedi.
 • ECMWF AIFS: bir günde en çok 6/51 (9 Ocak); en az bir gün 7/51, hiçbir gün 0, bilinmiyor 44. 10 Ocak 23 saatle hesaplandı; o gün göstermeyen üye için sonuç söylenmedi.
 • GEM: bir günde en çok 4/21 (9 Ocak); en az bir gün 5/21, hiçbir gün 16, bilinmiyor 0.
-Toplam 32/153: 14 + 6 + 7 + 5. Günlük en yüksek değerlerin toplamı 24; bu ayrı bir ölçüdür, çünkü aynı üye her gün göstermez.
+Toplam 32/153: 14 + 6 + 7 + 5. Hiçbir gün göstermeyen 33, bilinmeyen 88. Günlük en yüksek değerlerin toplamı 24; bu ayrı bir ölçüdür, çünkü aynı üye her gün göstermez.
 
 ÖLÇÜTLER
 • Soğuk geçiş: Balkan ≤ −8 °C ve 290–40°; Kırım ≤ −10 °C ve 330–100°; en az 5 m/s. 850 hPa sıcaklık, yön ve hız; aynı üye, nokta ve anda. Balkan 44,5°K 26°D ya da Kırım 46°K 34°D; günün 03, 09, 15, 21 anları.

@@ -56,6 +56,7 @@ def _uye(kayit: dict, alan: str):
 def urunler(ham: dict, bugun: date) -> dict:
     """Her modelin her gün için üye sayıları. Bir hesap o modelde yapılmıyorsa `alan` içinde yer almaz; yapılıp o güne ulaşmıyorsa gün eksik kalır."""
     KAR = {"soguma": "p_cold", "yagis": "p_precip", "birlikte": "p_soguk_yagis", "kuzeyli": "p_ne_flow", "deniz": "p_sea_effect", "kar": "p_snow", "birikme": "p_accum"}
+    BIRIKEN = {"yagis", "birlikte", "kar", "birikme"}              # saati eksik günde bu göstergelerin günlük payı yazılmaz; gösteren üyeler `uyeler`de durur
     out = {}
     for kod, (ad, *_) in analiz35.URUN.items():
         G: dict[str, dict] = {}
@@ -65,7 +66,7 @@ def urunler(ham: dict, bugun: date) -> dict:
                 G.setdefault(str(d), {}).update({a: v for a, v in k.items() if v is not None})
         for d, r in (ham.get("kar") or {}).get(ad, {}).items():
             q = r.get("t850_q")
-            yaz(d, **{k: _say(_uye(r, a), r.get("members")) for k, a in KAR.items()}, t850=round(float(q[2]), 1) if q and q[2] == q[2] else None)
+            yaz(d, **{k: _say(_uye(r, a), r.get("members")) for k, a in KAR.items() if k not in BIRIKEN or r.get("saat", 24) >= 24}, t850=round(float(q[2]), 1) if q and q[2] == q[2] else None)
         toplam = {}
         for d, r in (ham.get("gecis") or {}).get(ad, {}).items():
             n, n2, toplam[d] = r["kapsam"]

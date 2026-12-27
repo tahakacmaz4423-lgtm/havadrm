@@ -815,12 +815,11 @@ def test_tasima_istenmezse_belge_uretilmez(tmp_path, monkeypatch):
 
 # --- 7A.1: motorda bulunan, değiştirilmeyen davranışlar (en küçük örnek) --------------------------------------
 
-def test_motorun_en_kucuk_ornegi_pencerenin_son_gunu_23_saat():
-    """Tahmin penceresi gece yarısından önce kapanır; son günün 24.00 damgalı yağış saati istenmediği için o gün 23 saatle toplanır."""
+def test_pencerenin_son_gunu_24_00_damgasiyla_tamdir():
+    """7A.1'de son gün hep 23 saatle toplanıyordu. 7A.2: yükleyici 24.00 damgasını da verir (test_son_saat); damga kaynakta yoksa gün 23 saattir ve tam gün sayılmaz."""
     from havadrm.analysis import snow
-    T = [datetime(2027, 1, 9) + timedelta(hours=i) for i in range(48)]
-    n = {d: sl.stop - sl.start for d, sl in snow._day_slices(T, True).items()}
-    assert n == {date(2027, 1, 9): 24, date(2027, 1, 10): 23}
+    n = lambda k: {d: sl.stop - sl.start for d, sl in snow._day_slices([datetime(2027, 1, 9) + timedelta(hours=i) for i in range(k)], True).items()}
+    assert n(49) == {date(2027, 1, 9): 24, date(2027, 1, 10): 24} and n(48) == {date(2027, 1, 9): 24, date(2027, 1, 10): 23}
 
 
 def test_uye_kimligi_eklemek_gunluk_hesabi_degistirmez():

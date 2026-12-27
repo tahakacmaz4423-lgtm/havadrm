@@ -13,6 +13,7 @@ from .climatology import SNOW_EVENT_CM
 from .thermo import in_sector, vector_mean_direction, wet_bulb
 
 HEAVY_SNOW_CM = 5.0
+TAM_GUN = 24                     # saat: birikim ya da anlık saatleri bundan az olan gün tam gün değildir; o günde göstermeyen üye için söz söylenmez
 
 
 def _day_slices(times: list[datetime], birikim: bool = False) -> "OrderedDict[date, slice]":
@@ -112,7 +113,7 @@ def member_day_stats(times: list[datetime], data: dict[str, np.ndarray], sst, bi
 
 
 def model_daily(points_data: dict[str, dict], sst, uye: bool = False) -> dict[date, dict]:
-    """Bir modelin tüm noktaları → günlük olasılıklar. uye: her güne üye üye sonuçlar da eklenir (`_uye`; 35 günlük deneysel analiz okur), hesap değişmez."""
+    """Bir modelin tüm noktaları → günlük olasılıklar; `saat` 24'ten azsa paylar yalnız o saatlerindir ve `combine_models` onları kullanmaz. uye: her güne üye üye sonuçlar da eklenir (`_uye`; 35 günlük deneysel analiz okur), hesap değişmez."""
     ref = points_data[MAIN_POINT.key]
     for r in points_data.values():
         if r["times"] != ref["times"] or r["data"]["precipitation"].shape != ref["data"]["precipitation"].shape:
@@ -186,16 +187,23 @@ def agirlik(adlar, yari=()) -> dict[str, float]:
 
 
 def combine_models(models: dict[str, dict[date, dict]], half: tuple | None = None) -> dict[date, dict]:
-    """Modelleri eşit ağırlıkla ya da (half) o grup yarıyı, ötekiler kalan yarıyı paylaşarak birleştirir; model ayrışmasını (spread) da kaydeder."""
+    """Modelleri eşit ağırlıkla ya da (half) o grup yarıyı, ötekiler kalan yarıyı paylaşarak birleştirir; model ayrışmasını (spread) da kaydeder.
+
+    Modelin saati eksik günü ortalamaya girmez: eksik saatte ne olduğu bilinmediği için göstermeyen üyesi karşı oy olurdu. O gün `eksik` içinde açıklanır."""
     def avg(pairs):
         w = agirlik([n for n, _ in pairs], half or ())
         return float(np.average([v for _, v in pairs], weights=[w[n] for n, _ in pairs]))
     days = sorted({d for m in models.values() for d in m})
     out = {}
     for d in days:
-        avail = {name: m[d] for name, m in models.items() if d in m}
+        hepsi = {name: m[d] for name, m in models.items() if d in m}
+        avail = {name: r for name, r in hepsi.items() if r.get("saat", TAM_GUN) >= TAM_GUN}
+        if not avail:
+            continue
         rec: dict = {"models": {name: {"p_snow": r["p_snow"], "members": r["members"], "t850_q": r["t850_q"]}
                                 for name, r in avail.items()}}
+        if len(avail) < len(hepsi):
+            rec["eksik"] = {name: {"saat": r["saat"], "gosteren": round(r["p_snow"] * r["members"]), "uye": r["members"]} for name, r in hepsi.items() if name not in avail}
         for k in _AVG_KEYS:
             vals = [(n, r[k]) for n, r in avail.items() if k in r]
             if vals:
