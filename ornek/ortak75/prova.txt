@@ -1,0 +1,71 @@
+7B.5 ortak veri provası (çevrimdışı; sayılar canlı sabahın ölçümü değildir)
+Ana d71b699, sabahki deneme 70ee97e, bu klasör 7a7c575; kayıt anı 2026-12-27T12:40:00+00:00, ana geçmiş verildi
+
+[kapali] HTTPX isteği: ana 16, deneme 20
+    api.open-meteo.com forecast ecmwf_ifs025,icon_eu,gfs_seamless,meteofrance_arpege_europe ana  1  deneme  1  ikisinde aynı  1
+    ensemble-api.open-meteo.com ensemble ecmwf_aifs025_ensemble    ana  2  deneme  2  ikisinde aynı  1
+    ensemble-api.open-meteo.com ensemble gem_global                ana  1  deneme  2  ikisinde aynı  0
+    ensemble-api.open-meteo.com ensemble gfs05                     ana  1  deneme  1  ikisinde aynı  1
+    ftp.cpc.ncep.noaa.gov                                          ana  6  deneme  6  ikisinde aynı  6
+    marine-api.open-meteo.com marine                               ana  1  deneme  1  ikisinde aynı  1
+    mesonet.agron.iastate.edu                                      ana  3  deneme  3  ikisinde aynı  3
+    openmeteo.s3.amazonaws.com                                     ana  0  deneme  3  ikisinde aynı  0
+    www.bom.gov.au                                                 ana  1  deneme  1  ikisinde aynı  1
+    aynı süreçte tekrar {'ana': 0, 'deneme': 0}, 429 {'ana': 0, 'deneme': 0}, aktarım hatası {'ana': 0, 'deneme': 0}, yedek {'ana': [], 'deneme': []}, eski önbellek {'ana': [], 'deneme': []}
+    kayıtta olmayan (istek ya da tasarruf sayılmadı): {'ana': {'ham GRIB (GEFS, ECMWF)': 1674}, 'deneme': {}}
+[acik] HTTPX isteği: ana 16, deneme 20; paylaşılan yanıt 0, kararlar güvenceye ulaşan yok
+    api.open-meteo.com forecast ecmwf_ifs025,icon_eu,gfs_seamless,meteofrance_arpege_europe ana  1  deneme  1  ikisinde aynı  1
+    ensemble-api.open-meteo.com ensemble ecmwf_aifs025_ensemble    ana  2  deneme  2  ikisinde aynı  1
+    ensemble-api.open-meteo.com ensemble gem_global                ana  1  deneme  2  ikisinde aynı  0
+    ensemble-api.open-meteo.com ensemble gfs05                     ana  1  deneme  1  ikisinde aynı  1
+    ftp.cpc.ncep.noaa.gov                                          ana  6  deneme  6  ikisinde aynı  6
+    marine-api.open-meteo.com marine                               ana  1  deneme  1  ikisinde aynı  1
+    mesonet.agron.iastate.edu                                      ana  3  deneme  3  ikisinde aynı  3
+    openmeteo.s3.amazonaws.com                                     ana  0  deneme  3  ikisinde aynı  0
+    www.bom.gov.au                                                 ana  1  deneme  1  ikisinde aynı  1
+    aynı süreçte tekrar {'ana': 0, 'deneme': 0}, 429 {'ana': 0, 'deneme': 0}, aktarım hatası {'ana': 0, 'deneme': 0}, yedek {'ana': [], 'deneme': []}, eski önbellek {'ana': [], 'deneme': []}
+    kayıtta olmayan (istek ya da tasarruf sayılmadı): {'ana': {'ham GRIB (GEFS, ECMWF)': 1674}, 'deneme': {}}
+[defter] HTTPX isteği: ana 16, deneme 19; paylaşılan yanıt 1, kararlar {'koşu eşlemesi yok': 2, 'aynı koşu': 1, 'koşu okunamadı': 1}
+    api.open-meteo.com forecast ecmwf_ifs025,icon_eu,gfs_seamless,meteofrance_arpege_europe ana  1  deneme  1  ikisinde aynı  1
+    ensemble-api.open-meteo.com ensemble ecmwf_aifs025_ensemble    ana  2  deneme  1  ikisinde aynı  0
+    ensemble-api.open-meteo.com ensemble gem_global                ana  1  deneme  2  ikisinde aynı  0
+    ensemble-api.open-meteo.com ensemble gfs05                     ana  1  deneme  1  ikisinde aynı  1
+    ftp.cpc.ncep.noaa.gov                                          ana  6  deneme  6  ikisinde aynı  6
+    marine-api.open-meteo.com marine                               ana  1  deneme  1  ikisinde aynı  1
+    mesonet.agron.iastate.edu                                      ana  3  deneme  3  ikisinde aynı  3
+    openmeteo.s3.amazonaws.com                                     ana  0  deneme  3  ikisinde aynı  0
+    www.bom.gov.au                                                 ana  1  deneme  1  ikisinde aynı  1
+    aynı süreçte tekrar {'ana': 0, 'deneme': 0}, 429 {'ana': 0, 'deneme': 0}, aktarım hatası {'ana': 0, 'deneme': 0}, yedek {'ana': [], 'deneme': []}, eski önbellek {'ana': [], 'deneme': []}
+    kayıtta olmayan (istek ya da tasarruf sayılmadı): {'ana': {'ham GRIB (GEFS, ECMWF)': 1674}, 'deneme': {'openmeteo.s3.amazonaws.com': 3}}
+[acik] deneme sürecinde eksilen istek: yok; toplam 0
+[defter] deneme sürecinde eksilen istek: ensemble-api.open-meteo.com ensemble ecmwf_aifs025_ensemble 1; hesaplanamayan kaynak: openmeteo.s3.amazonaws.com, bu yüzden toplam verilmedi
+
+Arşiv (paylaşılmadı): S3 okuma çağrısı {'ana': {'açma': 146, 'okuma': 573, 'var mı': 4, 'dosya': 2}, 'deneme': {'açma': 226, 'okuma': 573, 'var mı': 2, 'dosya': 1}, 'ayni_okuma': 650, 'farkli': {'ana': 650, 'deneme': 650}}
+Arşiv (paylaşılmadı): GRIB çağrısı, işlenmiş dosyalar hazırken {'ana': {'başlık': 73, 'içerik': 1674}, 'deneme': {'başlık': 63}}; ham indirme maliyeti ölçülmedi
+
+Ana rapor, kapalıya göre [acik]: 6 belge aynı
+Ana rapor, kapalıya göre [defter]: 6 belge aynı
+Ana rapor, kapalıya göre [kesik]: 6 belge aynı
+Deneme raporu, kapalıya göre [yayin]: 14 belge aynı
+Deneme raporu, kapalıya göre [acik]: 14 belge aynı
+Deneme raporu, kapalıya göre [defter]: 14 belge aynı
+
+Bildirim kararı ve tamlık: ana_kapali None/tam; ana_acik None/tam; ana_defter None/tam; deneme_kapali None/tam; deneme_yayin None/tam; deneme_acik None/tam; deneme_defter None/tam
+35 günlük rapor tam: {'kapali': True, 'yayin': True, 'acik': True, 'defter': True}
+Denemeden önce ve sonra ana dosyalar aynı: {'kapali': True, 'acik': True, 'defter': True, 'kesik': True}; yarıda kesilen deneme: {'cikis': 3, 'sonuc_yazildi': False}
+Engellenen ağ denemesi: 0
+
+Kaynak hataları: {'ana_kapali': ['SSW senaryoları: GEFS 10 hPa: yalnız 0 tam üye'], 'deneme_kapali': []}
+
+Kayıtla ilgili notlar:
+  - GEM ve AIFS nokta yanıtlarının 17 ve 16 günlük kayıtları, aynı sabahın 16 ve 15 günlük gerçek yanıtlarından kopyadır; ek gün içermez.
+  - GRIB başlık yanıtları kaydedilmemişti. Bir koşunun yayında olup olmadığı, elde işlenmiş dosyası bulunan son koşudan türetilir.
+  - Ana sürümün işlenmiş GEFS arşivi 00Z, deneme sürümününki 06Z koşusudur; ikisi ayrı saatlerde kaydedildi.
+  - Sunucunun yayın saati yalnız .bilgi dosyası bulunan yanıtlarda var.
+
+Ölçülmeyenler:
+  - ProcessPool alt süreçlerindeki GRIB dizin ve parça indirmeleri (GEFS, ECMWF): sayaç ana süreçtedir, ham kayıt da yok
+  - S3 okumaları (s3fs, zaman uyumsuz istemci): işlev çağrısı sayıldı; bir okuma birden çok HTTP isteği olabilir
+  - Sabah komutunun radar bölümü, saatlik tahmin, MGM ve Node alt süreci: prova yalnız kar bölümünü çalıştırır
+  - Sağlayıcının kota hesabı: çok noktalı, çok alanlı tek istek birden çok birim sayılabilir
+  - Canlı sabah: bu dosyadaki hiçbir sayı 28 Aralık 08.41 çalışmasının ölçümü değildir

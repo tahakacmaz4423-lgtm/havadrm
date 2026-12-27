@@ -20,6 +20,7 @@ IZIN = {
     "https://seasonal-api.open-meteo.com/v1/seasonal",
 }
 TR = timezone(timedelta(hours=3))
+PAY = 900          # saniye: koşu, yanıt indirilmeden en az bu kadar önce yayımlanmış olmalı (temkinli seçim, ölçülmedi)
 _etkin = None
 _kilit = Lock()
 
@@ -40,10 +41,42 @@ def _gun(t):
     return tuple(datetime.fromtimestamp(t, z).date() for z in (timezone.utc, TR))
 
 
+def kosu_guvencesi(url, params, t, veri):
+    """Yanıt yeniden kullanılabilir mi: (karar, neden). t: yanıtın asıl indirilme anı.
+
+    Yanıt hangi koşudan olduğunu söylemez; koşu arşivin meta kaydından okunur. Model tek ve eşlemesi biliniyorsa, arşivdeki son koşu indirmeden en az PAY
+    önce yayımlandıysa ve o günden beri yenisi çıkmadıysa etiket eski içerikle uyuşur. Eşlemesi olmayan uçlar (karma model, deniz, mevsim, saatlik) kapalıdır.
+    Uygulamanın yanıt denetimleri burada, kullanılmadan önce yapılır: kötü yanıt kaynağı düşürmesin, olağan indirmeye dönsün."""
+    from zoneinfo import ZoneInfo
+    from . import dogrula, net
+    from .config import simdi
+    from .sources import ensemble, om
+    model = params.get("models")
+    if url != ensemble.ENS_URL or model not in om.API_KOSU:
+        return False, "koşu eşlemesi yok"
+    m = om.kosu(om.API_KOSU[model])
+    if m["baslangic"] is None or m["yayin"] is None:
+        return False, "koşu okunamadı"
+    if m["yayin"].timestamp() + PAY > t:
+        return False, "indirmeden sonra ya da hemen önce yeni koşu"
+    try:
+        P = list(zip(*([float(x) for x in str(params[k]).split(",")] for k in ("latitude", "longitude")), strict=True))
+        L = dogrula.noktalar(veri, P, degisken=str(params["hourly"]).split(","), tz=params["timezone"], ilk=simdi().astimezone(ZoneInfo(params["timezone"])).date())
+        dogrula.saatler(L[0]["hourly"]["time"], "yanıt")
+        for x in L:
+            if len({ensemble._MEMBER_RE.match(k).group("n") for k in x["hourly"] if k != "time"}) < ensemble.UYE[model]:
+                return False, "üye eksik"
+    except (net.FetchError, LookupError, ValueError, TypeError, AttributeError):
+        return False, "yanıt denetimden geçmedi"
+    return True, "aynı koşu"
+
+
 class Kaynak:
-    def __init__(self, dizin, baslangic, bitis):
+    def __init__(self, dizin, baslangic, bitis, guvence=None):
         self.dizin = Path(dizin)
         self.ilk, self.son = baslangic, bitis
+        self.guvence = guvence
+        self.kararlar = {}         # dosya adı → neden: güvencenin son kararı
         self.bilgiler = {}
         self.vurus = 0
 
@@ -70,8 +103,13 @@ class Kaynak:
                 if d.tzinfo is None or d.timestamp() > now:
                     return None
             kontrol(text)
-            if not isinstance(json.loads(text), (list, dict)):
+            veri = json.loads(text)
+            if not isinstance(veri, (list, dict)):
                 return None
+            if self.guvence is not None:
+                olur, self.kararlar[yol.name] = self.guvence(url, params, t, veri)
+                if not olur:
+                    return None
             if p.lstat().st_mtime_ns != a.st_mtime_ns:
                 return None
             self.bilgiler[yol] = {"indirme":net._an(t), "yayin":y}
@@ -83,11 +121,13 @@ class Kaynak:
 
 
 @contextmanager
-def paylas(dizin, baslangic, bitis):
-    """Bitmiş ana işin özel, sabit ve salt okunur dizini. Zamanlar Unix saniyesi."""
+def paylas(dizin, baslangic, bitis, guvence=None):
+    """Bitmiş ana işin özel, sabit ve salt okunur dizini. Zamanlar Unix saniyesi.
+
+    guvence: `kosu_guvencesi`. Verilmezse yalnız dosya ve zaman sınanır; bu, modelin yeni koşuya geçmediğini göstermez ve gerçek veride kullanılmaz."""
     global _etkin
     from . import net
-    kaynak = Kaynak(dizin, baslangic, bitis)
+    kaynak = Kaynak(dizin, baslangic, bitis, guvence)
     p = kaynak.dizin
     q = Path(net.CACHE_DIR).resolve()
     if (p.is_symlink() or not p.is_dir() or p.resolve() == q or q in p.resolve().parents
