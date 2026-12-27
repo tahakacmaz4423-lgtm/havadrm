@@ -3,6 +3,8 @@ from datetime import date, timedelta
 from math import isfinite
 from ..sources.marine import ek
 from ..sources.teleconnections import OLCUM_GUN
+from . import uyari
+from .aile import ESIK, YAS
 from .yorum import label, num
 from .mjo_uyari import gun, KIS
 
@@ -85,6 +87,39 @@ def regional(report, start, ob):
     return lines
 
 
+def duzey(h, kosu, today, lead, k):
+    """Haftanın durum adı ve önceliği. k: `uyari.karar`; hafta bir sisteme girmiyorsa None."""
+    if not kosu:
+        return "Koşu tarihi yok",0
+    if not 0<=(today-date.fromisoformat(kosu)).days<=YAS:
+        return "Koşu güncel değil",0
+    if lead>21 or h.get("lead",lead)>21:
+        return "Yalnız izleme"+(f" · {k['hal']}" if k and h.get("karar") else ""),0
+    if not k or (h.get("puan",ESIK)<ESIK and not h.get("karar")) or h.get("duzey") not in ("hareketli","kıpırdanma") and not h.get("karar"):
+        return "İzleme eşiğinin altında",0
+    return k["hal"],uyari.ONEM[k["hal"]]
+
+
+def duzeyle(e, H, kosu, today):
+    """Haftaların durumunu sistem kaydının kararıyla yazar; öne çıkan hafta ona göre seçilir. H: `karar` alanı eklenmiş hareket haftaları."""
+    if not e or not e.get("weeks"):
+        return
+    runs = {w["start"]:w for w in H}
+    for r in e["weeks"]:
+        h = runs.get(r["start"])
+        if h is None:
+            continue
+        r["level"],r["rank"] = duzey(h,kosu,today,r["lead"],h.get("karar"))
+        if (h.get("karar") or {}).get("metin"):
+            r["lines"].insert(0,h["karar"]["metin"])
+    e["focus"] = odak(e["weeks"])
+
+
+def odak(rows):
+    x = max((r for r in rows if r["rank"] and 7<=r["lead"]<=21),key=lambda r:r["rank"],default=None)
+    return x["start"] if x else None
+
+
 def build(report, today, ob=None):
     ser = report.get("series") or {}
     obs = {date.fromisoformat(r["date"]):r for r in (ser.get("mjo") or {}).get("observed",[])
@@ -162,9 +197,9 @@ def build(report, today, ob=None):
             named = lambda L: ", ".join(i["ad"] for i in L)
             desc = ["GEFS · "+(named(signs) if signs else "Belirgin bölgesel işaret yok")+"."]
             if repeat:
-                desc.append("Önceki çalıştırmada da vardı — "+named(repeat)+".")
+                desc.append("GEFS’in önceki çalıştırmasında da vardı — "+named(repeat)+". Bu süreklilik gösterir, ikinci bir model değildir.")
             if agree:
-                desc.append("EC46 da destekliyor — "+named(agree)+".")
+                desc.append("EC46’da da aynı yönde — "+named(agree)+".")
             if oppose:
                 desc.append("EC46 karşı yönde — "+named(oppose)+".")
             if signs and all(i.get("ec") is None for i in signs):
@@ -177,30 +212,13 @@ def build(report, today, ob=None):
                 desc.append("Balkan soğuğu ile kuzeyli akış birlikte öne çıkmıyor. Soğuğun İstanbul’a ulaşacağı henüz belirsiz.")
             if "oluk" in keys and mj and mj[0]=="−":
                 desc.append("MJO geçmişi ile GEFS’in oluk sinyali uyuşmuyor.")
-            level = "İzleme eşiğinin altında"
-            if lead>21 or h.get("lead",lead)>21:
-                level = "Yalnız izleme"
-            elif h.get("duzey") in ("hareketli","kıpırdanma"):
-                if oppose or h.get("avrupa")=="karşı":
-                    level,rank = "Modeller ayrışıyor",1
-                elif agree:
-                    level,rank = "Tekrarlanan işarete EC46 desteği",3
-                elif repeat:
-                    level,rank = "Tekrarlanan işaret",2
-                else:
-                    level,rank = "Yeni işaret, tekrar bekleniyor",1
+            level,rank = duzey(h,model.get("kosu"),today,lead,uyari.karar(uyari.hafta_olayi(h,model,today),today))
             if model.get("kosu"):
-                age = (today-date.fromisoformat(model["kosu"])).days
                 desc.insert(0,"GEFS başlangıcı "+label(date.fromisoformat(model["kosu"]))+".")
-                if age>2 or age<0:
-                    level,rank = "Koşu güncel değil",0
-            else:
-                level,rank = "Koşu tarihi yok",0
             lines = desc+lines
         if lead>=7 and not h:
             lines.insert(0,"Bu dönem için GEFS hareket raporu yok.")
         lines.extend(regional(report,start,ob or {}))
         rows.append(dict(start=w["start"],end=w["end"],lead=lead,level=level,rank=rank,
                          repeated=[i["k"] for i in repeat],indices=idx,lines=lines))
-    focus = max((r for r in rows if r["rank"] and 7<=r["lead"]<=21),key=lambda r:r["rank"],default=None)
-    return {"now":now, "weeks":rows, "focus":focus["start"] if focus else None}
+    return {"now":now, "weeks":rows, "focus":odak(rows)}

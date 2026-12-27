@@ -6,9 +6,9 @@ from havadrm.analysis import candidate, gozum
 BUGUN = date(2026, 12, 23)
 
 
-def _h(bas, duzey="olağan", puan=2, yon="aynı", iz=(2, 2), isaret=None, avrupa=None):
+def _h(bas, duzey="olağan", puan=2, yon="aynı", iz=(2, 2), isaret=None, avrupa=None, destek=("NCEP",), karsi=()):
     return {"start": bas, "duzey": duzey, "puan": puan, "yon": yon, "iz": [[str(BUGUN - timedelta(3 * i)), p] for i, p in zip(range(len(iz) - 1, -1, -1), iz)],
-            "isaret": isaret or [], "avrupa": avrupa, "guven": "aday"}
+            "isaret": isaret or [], "avrupa": avrupa, "guven": "aday", "karar": {"destek": list(destek), "karsi": list(karsi)}}
 
 
 def _w(bas, hp=.24, hbase=.30, one=False, why=("Takvim uygun: x.",), missing=()):
@@ -27,10 +27,16 @@ def test_isaret_yoksa_kritik_denmez():
 
 def test_hareketli_hafta_one_gecer_ve_nedenini_yazar():
     I = [{"ad": "Ural bloğu", "ne": "Sibirya soğuğunu batıya iter", "g": 2, "kar": 1.6, "ec": "+"}]
-    g = gozum.build(_snow([_h("2027-01-04", "hareketli", 7, "güçleniyor", (3, 5, 7), I), _h("2027-01-11", "kıpırdanma", 5)], [_w("2027-01-18", one=True, hp=.5)]))
+    g = gozum.build(_snow([_h("2027-01-04", "hareketli", 7, "güçleniyor", (3, 5, 7), I, destek=("NCEP", "ECMWF")), _h("2027-01-11", "kıpırdanma", 5)], [_w("2027-01-18", one=True, hp=.5)]))
     assert g["start"] == "2027-01-04" and g["duzey"] == "kritik" and "kritik" in g["baslik"] and "12 gün kaldı" in g["alt"]
     assert g["neden"][0] == {"d": "+", "t": "Ural bloğu, belirgin: Sibirya soğuğunu batıya iter. Avrupa modeli de görüyor."}
     assert g["gidis"]["d"] == "+" and "3 → 5 → 7" in g["gidis"]["t"] and not any("Hareket puanı 6" in x["ne"] for x in g["izle"])
+
+
+def test_tek_modelin_hareketli_haftasi_kritik_degildir():
+    for k in ({}, {"destek": ("NCEP", "ECMWF"), "karsi": ("ECCC",)}):
+        g = gozum.build(_snow([_h("2027-01-04", "hareketli", 7, "güçleniyor", (3, 5, 7), **k)], []))
+        assert g["start"] == "2027-01-04" and g["duzey"] == "kıpırdanma" and "doğrulamadı" in g["alt"] and "kritik" not in g["baslik"]
 
 
 def test_avrupa_modeli_normalin_ustundeyse_erken_isaret():

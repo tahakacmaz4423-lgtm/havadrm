@@ -61,8 +61,8 @@ def test_aifs_avrupanin_payini_paylasir():
 
 def _hafta():
     w = {"start": "2027-01-18", "end": "2027-01-24", "ad": "18–24 Ocak", "duzey": "hareketli", "avrupa": "aynı", "kar": {"p": .4, "n": .25},
-         "isaret": [{"ad": "Ural bloğu", "g": 3, "kar": 2.0}], "puan": 7}
-    return {"kosu": "2027-01-05", "haftalar": [w]}, [{"date": "2027-01-04", "kosu": "2027-01-04", "hareket": {"2027-01-18": [6]}}]
+         "isaret": [{"k": k, "ad": hareket.AD[k][0], "g": 2, "kar": 2.0, "ec": "+"} for k in ("balkan", "ncp", "rusya")], "puan": 6}
+    return {"kosu": "2027-01-05", "ec_kosu": "2027-01-04", "haftalar": [w]}, [{"date": "2027-01-04", "kosu": "2027-01-04", "hareket": {"2027-01-18": [6]}}]
 
 
 @pytest.mark.parametrize("s,e,gelir", [(None, None, True), ("2027-01-19", "2027-01-25", False), ("2027-01-10", "2027-01-20", True)])
@@ -70,7 +70,7 @@ def test_sessize_alinan_donemin_haberi_gelmez(tmp_path, s, e, gelir):
     f = tmp_path / "h.txt"
     f.write_text("bozuk satır\n" + json.dumps({"id": "sessiz", "data": {"L": [{"s": s, "e": e}] if s else []}}) + "\n")
     y, g = _hafta()
-    assert bool(hareket.haber(y, g, karne.read_sessiz(str(f)))) is gelir
+    assert bool(hareket.haber(y, g, karne.read_sessiz(str(f)), bugun=date(2027, 1, 5))) is gelir
     assert karne.read_history(str(f)) == []                                          # ayar belgesi rapor sanılmaz
 
 
@@ -82,9 +82,9 @@ def test_deniz_hatti_yalniz_bilgi(monkeypatch):
                       "hourly": {"time": t, "sea_surface_temperature": [v] * len(t)}}
     monkeypatch.setattr(marine, "fetch_json", lambda *a, **b: [k(p, v) for p, v in zip(N, (9.4, 10.0, None, 10.4, 10.2))])
     r = marine.load()
-    assert r["sst"] == 9.4 and r["yol"] == 10.2
+    assert r["sst"] == pytest.approx(9.4) and r["yol"] == pytest.approx(10.2)          # ortalama, saatin kaç olduğuna göre son basamakta oynar
     monkeypatch.setattr(marine, "fetch_json", lambda *a, **b: [k(p, 9.4 if p == SEA_POINT else None) for p in N])
-    assert marine.load()["sst"] == 9.4 and marine.load()["yol"] is None
+    assert marine.load()["sst"] == pytest.approx(9.4) and marine.load()["yol"] is None
 
 
 def test_metar_yedegi_yalniz_iem_dusunce(monkeypatch):

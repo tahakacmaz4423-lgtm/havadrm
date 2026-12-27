@@ -406,7 +406,7 @@ function erkenYaz(s,bugun){
   const focus=e.weeks.find(w=>w.start===e.focus && w.start>=bugun);
   const ad=w=>tarih(w.start)+" – "+tarih(w.end);
   const title=focus ? ad(focus)+" · "+focus.level : e.weeks.some(w=>w.lead>=7&&w.lead<=21&&w.level==="İzleme eşiğinin altında")?"Öne çıkan bir hafta yok":"İzleme için yeterli güncel veri yok";
-  return '<h2>Erken takip · İstanbul</h2><div class="pick"><strong>'+esc(title)+'</strong><p class="soft small" style="margin-top:6px">Aynı işaret farklı model çalıştırmalarında sürüyor mu? EC46 destekliyor mu? 21 günden uzaktaki haftalar yalnız izlenir.</p></div><details><summary><span>Bugünkü göstergeler</span></summary>'+
+  return '<h2>Erken takip · İstanbul</h2><div class="pick"><strong>'+esc(title)+'</strong><p class="soft small" style="margin-top:6px">Aynı işaret yeni çalıştırmalarda sürüyor mu, bağımsız bir model de görüyor mu? 21 günden uzaktaki haftalar yalnız izlenir.</p></div><details><summary><span>Bugünkü göstergeler</span></summary>'+
     e.now.map(t=>'<p style="margin:7px 0">'+esc(t)+'</p>').join("")+'</details>';
 }
 function sinyaller(s,w){
@@ -590,7 +590,7 @@ function hareketDetay(h) {
   d.hidden = !w; if (!w) return;
   const L = D.snow.commentary.haftalar || [], v = L.find((x) => x.start === w.start);
   d.innerHTML = `<h3>${esc(w.ad)}: ${esc(w.duzey)}</h3><p style="margin-top:6px">${esc(EMIN[w.guven])} Hareket puanı ${w.iz.map((x) => x[1]).join(" → ")} (en çok 16).</p>`
-    + (w.isaret.length ? `<h4>Ne kıpırdıyor?</h4>` + w.isaret.map((i) => `<div class="et"><i class="${i.kar >= 1.5 ? "a" : "o"}">${i.kar >= 1.5 ? "+" : "·"}</i><span><b>${metin(i.ad)}${i.g > 1 ? ", belirgin" : ""}</b><br>${metin(buyuk(i.ne))}. Geçmişte böyle görününce ${pct(i.p)} kuruldu, olağanı ${pct(i.hep)}.${i.ec ? EC[i.ec] : ""}</span></div>`).join("") : `<h4>Ne kıpırdıyor?</h4><p>İzlediğim sekiz düzenin hiçbiri olağanından belirgin ayrılmıyor.</p>`)
+    + ((w.karar ? `<p style="margin-top:8px"><b>${esc(w.karar.hal)}.</b> ${metin(w.karar.metin)}</p>` : "") + (w.isaret.length ? `<h4>Ne kıpırdıyor?</h4>` + w.isaret.map((i) => `<div class="et"><i class="${i.kar >= 1.5 ? "a" : "o"}">${i.kar >= 1.5 ? "+" : "·"}</i><span><b>${metin(i.ad)}${i.g > 1 ? ", belirgin" : ""}</b><br>${metin(buyuk(i.ne))}. Geçmişte böyle görününce ${pct(i.p)} kuruldu, olağanı ${pct(i.hep)}.${i.ec ? EC[i.ec] : ""}</span></div>`).join("") : `<h4>Ne kıpırdıyor?</h4><p>İzlediğim sekiz düzenin hiçbiri olağanından belirgin ayrılmıyor.</p>`))
     + (w.mjo === "+" || w.mjo === "−" ? `<div class="et"><i class="${w.mjo === "+" ? "a" : "e"}">${w.mjo}</i><span><b>${w.mjo === "+" ? "MJO biraz lehte" : "MJO fren yapıyor"}</b><br>${w.mjo === "+" ? "Böyle haftalarda Türkiye'ye yağışlı sistem normalden biraz sık geldi; etki küçük ve kesin değil." : "Böyle haftalarda Türkiye'ye yağışlı sistem normalden belirgin seyrek geldi."}</span></div>` : "")
     + `<h4>Kar için ne demek?</h4><p>${metin(w.kar.t)}</p>` + (v ? `<details class="cok" open><summary><span>Haftanın bütün ayrıntıları</span><span></span></summary><div id="hanaliz"></div></details>` : "");
   if (v) haftaAnaliz(L);
@@ -976,16 +976,17 @@ function takipCiz(w){
 const FILL = { tamam: "#1f43b8", yakin: "#fff", uzak: "var(--alan-takip)", yok: "none" };
 const kucuk = (t) => t.charAt(0).toLocaleLowerCase("tr") + t.slice(1);
 const DURUM = { tamam: "Tahminde oluşuyor", "yaklaşıyor": "Yaklaşıyor", uzak: "Uzak", "veri yok": "Veri yok" };
+const HAL = { "Bağımsız modellerle destekleniyor": "tamam", "Güçleniyor": "yakin", "Tekrarlanan sinyal": "yakin" };
 const ASAMA = { "yakın takip": "tamam", izleme: "yakin", tarama: "" };
 // Susturulan dönemler history/sessiz belgesinde durur; sabah raporu okur, o dönemin uzaktan haberini göndermez
-// kural sunucudakiyle aynıdır (hareket.haber): aynı sistem ya da dönemin en az 4 günü
-const susar = (s, x) => (s.id != null && s.id === x.id && Math.abs(gunNo(s.s) - gunNo(x.start)) <= 14) || Math.min(gunNo(s.e), gunNo(x.end)) - Math.max(gunNo(s.s), gunNo(x.start)) >= 3;
+// kural sunucudakiyle aynıdır (uyari.sessizde): aynı sistem ya da dönemin en az 4 günü
+const susar = (s, x) => (s.id != null && (s.id === x.id || s.id === x.onceki) && Math.abs(gunNo(s.s) - gunNo(x.start)) <= 14) || Math.min(gunNo(s.e), gunNo(x.end)) - Math.max(gunNo(s.s), gunNo(x.start)) >= 3;
 const susmus = (x) => D.sessiz.some((s) => susar(s, x));
 const kayan = (x) => { const s = D.sessiz.find((q) => susar(q, x)); return s && s.s !== x.start ? `${tarih(s.s)} – ${tarih(s.e)}` : ""; };
-const sus = (x) => (SDB ? `<button class="sus" data-s="${esc(x.start)}" data-e="${esc(x.end)}" data-i="${x.id == null ? "" : x.id}" aria-pressed="${susmus(x)}">${susmus(x) ? "Haberleri aç" : "Bu dönemi sessize al"}</button>${susmus(x) ? '<p class="soft small">Sessizde: uzaktan hareket haberi gelmez. Kar yaklaşırsa yine haber veririm.</p>' + (kayan(x) ? `<p class="soft small">${esc(kayan(x))} için istemiştin; dönem kaydı, sessizlik onunla geldi.</p>` : "") : ""}` : "");
+const sus = (x) => (SDB ? `<button class="sus" data-s="${esc(x.start)}" data-e="${esc(x.end)}" data-i="${x.id == null ? "" : x.id}" data-o="${x.onceki == null ? "" : x.onceki}" aria-pressed="${susmus(x)}">${susmus(x) ? "Haberleri aç" : "Bu dönemi sessize al"}</button>${susmus(x) ? '<p class="soft small">Sessizde: uzaktan hareket haberi gelmez. Kar yaklaşırsa yine haber veririm.</p>' + (kayan(x) ? `<p class="soft small">${esc(kayan(x))} için istemiştin; dönem kaydı, sessizlik onunla geldi.</p>` : "") : ""}` : "");
 $("sistem").onclick = async (e) => {
   const b = e.target.closest(".sus"); if (!b || b.disabled) return;
-  const x = { start: b.dataset.s, end: b.dataset.e, id: b.dataset.i ? +b.dataset.i : null }, eski = D.sessiz, g = isoGun(new Date());
+  const x = { start: b.dataset.s, end: b.dataset.e, id: b.dataset.i ? +b.dataset.i : null, onceki: b.dataset.o ? +b.dataset.o : null }, eski = D.sessiz, g = isoGun(new Date());
   $("sistem").querySelectorAll(".sus").forEach((q) => { q.disabled = true; });
   D.sessiz = susmus(x) ? eski.filter((s) => !susar(s, x)) : [...eski.filter((s) => s.e >= g), { s: x.start, e: x.end, ...(x.id == null ? {} : { id: x.id }) }];
   try { await SDB.set({ L: D.sessiz }); sistemler(); } catch { D.sessiz = eski; sistemler(); $("sistem").insertAdjacentHTML("afterbegin", '<p role="alert" style="margin-top:16px">Kaydedilemedi, sessize alma değişmedi. Biraz sonra yeniden dene.</p>'); }
@@ -1000,9 +1001,9 @@ function yollar() {
 function sistemler() {
   const t = D.snow.takip, e = $("sistem"); if (!t) { e.innerHTML = ""; return; }
   const bugun = gunNo(isoGun(new Date())), kisa = (iso) => tarih(iso, { day: "numeric", month: "short" });
-  const kart = (x) => { const n = gunNo(x.start) - bugun; return `<div class="sis"><div class="ust2"><h3>${esc(x.ad)}</h3><span class="etk ${x.zayif ? "" : ASAMA[x.asama]}">${esc(x.zayif ? "Zayıflıyor" : buyuk(x.asama))}</span></div><p class="soft small">${n > 0 ? `${n} gün kaldı` : "içindeyiz"}${x.kayma ? `, ${esc(x.kayma)}` : ""}</p>`
+  const kart = (x) => { const n = gunNo(x.start) - bugun; return `<div class="sis"><div class="ust2"><h3>${esc(x.ad)}</h3><span class="etk ${x.hal ? HAL[x.hal] || "" : x.zayif ? "" : ASAMA[x.asama]}">${esc(x.hal || (x.zayif ? "Zayıflıyor" : buyuk(x.asama)))}</span></div><p class="soft small">${x.hal ? esc(buyuk(x.asama)) + ". " : ""}${n > 0 ? `${n} gün kaldı` : "içindeyiz"}${x.kayma ? `, ${esc(x.kayma)}` : ""}</p>`
     + `<div class="koc num" role="img" aria-label="Hareket puanı ${esc(x.iz.map((i) => `${kisa(i[0])}: ${i[1]}`).join(", "))}">${x.iz.slice(-6).map((i) => `<span><b>${i[1]}</b><i style="height:${4 + 3.5 * i[1]}px"></i>${esc(kisa(i[0]))}</span>`).join("")}</div><p>${metin(x.gidis)}</p>`
-    + `<dl><dt>Görünen</dt><dd>${x.isaret.length ? metin(x.isaret.join(", ")) : "Artık belirgin işaret yok"}</dd><dt>Avrupa</dt><dd>${metin(x.avrupa.t)}</dd>${x.mjo ? `<dt>MJO</dt><dd>${esc(x.mjo)}</dd>` : ""}<dt>Risk</dt><dd>${metin(x.risk)}</dd><dt>Sırada</dt><dd>${metin(x.sirada)}</dd><dt>Geçmiş</dt><dd>${esc(x.ilk)}</dd></dl>${n > 7 ? sus(x) : ""}</div>`; };
+    + `<dl><dt>Görünen</dt><dd>${x.isaret.length ? metin(x.isaret.join(", ")) : "Artık belirgin işaret yok"}</dd>${x.destek ? `<dt>Modeller</dt><dd>${metin(x.destek)} ${esc(x.onay)}</dd>` : ""}<dt>EC46</dt><dd>${metin(x.avrupa.t)}</dd>${x.mjo ? `<dt>MJO</dt><dd>${esc(x.mjo)}</dd>` : ""}<dt>Risk</dt><dd>${metin(x.risk)}</dd><dt>Sırada</dt><dd>${metin(x.sirada)}</dd><dt>Geçmiş</dt><dd>${esc(x.ilk)}${(x.haller || []).length > 1 ? ` ${esc(x.haller.map((h) => `${kisa(h[0])}: ${h[1]}`).join(", "))}.` : ""}</dd>${x.haber ? `<dt>Haber</dt><dd>${esc(x.haber)}</dd>` : ""}</dl>${n > 7 ? sus(x) : ""}</div>`; };
   const one = t.acik.filter((x) => x.asama !== "tarama").slice(0, 2), oteki = t.acik.filter((x) => !one.includes(x));
   e.innerHTML = `<h2 style="margin-top:26px">İzlediğim sistemler</h2><p class="hukm">${esc(t.ozet.b)}</p>${one.length ? "" : `<p style="margin-bottom:14px">${esc(t.ozet.t)}</p>`}` + one.map(kart).join("")
     + (oteki.length ? `<details class="cok"><summary><span>Uzakta kaydını tuttuklarım</span><span class="soft small">${oteki.length}</span></summary>${oteki.map(kart).join("")}</details>` : "")

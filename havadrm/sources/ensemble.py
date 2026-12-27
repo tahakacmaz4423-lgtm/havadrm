@@ -10,7 +10,7 @@ import numpy as np
 from .. import dogrula, kaynak, net
 from ..config import AIFS, GEM, POINTS, TZ, Point, simdi
 from ..net import FetchError, fetch_json
-from . import arsiv
+from . import arsiv, om
 
 ENS_URL = "https://ensemble-api.open-meteo.com/v1/ensemble"
 YER = "Open-Meteo API"
@@ -144,7 +144,10 @@ def _load_chunk(model: str, points: list[Point], forecast_days: int, variables: 
     beklenen = UYE.get(model)
     bos = [v for v in variables if not np.isfinite(arrs[v]).any()]
     yerel = lambda t: t.replace(tzinfo=ZoneInfo(tz))
-    kaynak.yaz(ad, "güncel" if not beklenen or len(ids) >= beklenen else "kısmi", yer=YER, indirme=net.bilgi(ENS_URL, params)["indirme"],
-               gecerli=(yerel(times[0]), yerel(times[-1])), not_=f"{len(ids)}{f'/{beklenen}' if beklenen else ''} üye. Model başlangıcını kaynak bildirmiyor."
+    ind = net.bilgi(ENS_URL, params)["indirme"]
+    m = om.api_kosu(model, ind)
+    kaynak.yaz(ad, "güncel" if not beklenen or len(ids) >= beklenen else "kısmi", yer=YER, indirme=ind, baslangic=m["baslangic"], yayin=m["yayin"],
+               gecerli=(yerel(times[0]), yerel(times[-1])), not_=f"{len(ids)}{f'/{beklenen}' if beklenen else ''} üye. "
+               + ("Son koşunun başlangıcı; uzak günler önceki koşudan gelebilir." if m["baslangic"] else "Model başlangıcını kaynak bildirmiyor.")
                + (f" Boş gelen alan: {', '.join(bos)}." if bos else ""))
     return out

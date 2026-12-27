@@ -18,8 +18,8 @@ import numpy as np
 from PIL import Image
 
 from . import kaynak, net, nobet, radar_arsiv
-from .analysis import jet, profil, anomali, bant, diyagram, gozum, hareket, hourly, kar_harita, karne, nowcast, sistem_takip, uzman, watch, yaklasan
-from .config import simdi, today_local
+from .analysis import jet, profil, anomali, bant, destek, diyagram, gozum, hareket, hourly, kar_harita, karne, nowcast, sistem_takip, uyari, uzman, watch, yaklasan
+from .config import AIFS, ECMWF, GEFS, GEM, simdi, today_local
 from .net import FetchError
 from .report import _nan_to_none, build_report
 from .sources import ensemble, florya, marine, metar
@@ -261,6 +261,8 @@ def kar_belgesi(rep: dict) -> dict[str, dict]:
         "ec": {w["start"]: round(w["p"],3) for w in rep["weeks"] if w.get("p") is not None and w.get("base") is not None},
         "week": {a["start"]: a["any"] for a in analysis.get("weeks", []) if "any" in a},
     }
+    an = {r["ad"]: r["baslangic"] for r in kaynak.liste()}
+    hist["kosu_an"] = {ad: an.get(ensemble.AD[kod]) for kod, ad, _ in (ECMWF, AIFS, GEFS, GEM)}      # haber kararı: başlangıcı bilinmeyen model destek sayılmaz
     hist["mod"] = {}                                           # model model kar payı: hangisinin daha iyi bildiği kış sonunda ölçülebilsin
     for d in days:
         for m, p in d["models"].items():
@@ -288,15 +290,18 @@ def gercek_kar(g: dict | None) -> dict[str, float]:
     return kar
 
 
-def takip(har: dict | None, weeks: list[dict], gecmis: list[dict], kar: dict | None, bugun: date, mjo: dict | None = None) -> tuple[dict, dict] | None:
-    """(kayıt, belge): son kayıt yeni koşularla ilerletilir. Kayıt yoksa elde olan üç koşuyla baştan kurulur."""
+def takip(har: dict | None, weeks: list[dict], gecmis: list[dict], kar: dict | None, bugun: date, mjo: dict | None = None, baska: dict | None = None) -> tuple[dict, dict] | None:
+    """(kayıt, belge): son kayıt yeni koşularla ilerletilir. Kayıt yoksa elde olan üç koşuyla baştan kurulur.
+
+    baska: öteki model ailelerinin aynı döneme bakışı (`destek.load`)."""
     pen = (har or {}).pop("pen", None)
     eski = next((h["takip"] for h in sorted(gecmis, key=lambda h: h.get("generated") or h.get("date", ""), reverse=True) if h.get("takip")), None)
     if not pen:                                                # koşu alınamadı: kayıt olduğu gibi kalır
         return (eski, None) if eski else None
     S = eski
-    for x in pen:
-        S = sistem_takip.guncelle(S, date.fromisoformat(x["kosu"]), [w | {"c": date.fromisoformat(w["c"])} for w in x["P"]])
+    baska = baska or {"ec46": destek.ec46(weeks)}
+    pen = [(date.fromisoformat(x["kosu"]), [w | {"c": date.fromisoformat(w["c"])} for w in x["P"]]) for x in pen]
+    S = sistem_takip.ilerlet(S, pen, baska, bugun, mjo, har.get("haftalar") or ())
     bilinen = {o["id"] for o in (eski or {}).get("olay", [])}
     for o in S["olay"]:                                        # koşunun tarihi ile uygulamanın onu ilk gördüğü gün ayrı şeydir
         if o["id"] not in bilinen:
@@ -338,8 +343,11 @@ def snow_docs(errors: list[str], gecmis: list[dict] = ()) -> dict[str, dict]:
     if a := net.guvenli("Haftalık anomali haritası", errors, lambda: anomali.build(today_local())):
         out["anomali"] = a
     net.guvenli("Diyagram", errors, diy)
-    if t := net.guvenli("Sistem takibi", errors, lambda: takip(out["snow"]["hareket"], rep["weeks"], gecmis, gercek_kar(out.get("gozlem")), today_local(), rep.get("mjo"))):
+    baska = net.guvenli("Bağımsız model desteği", errors, lambda: destek.load(rep["weeks"], errors), None)
+    if t := net.guvenli("Sistem takibi", errors, lambda: takip(out["snow"]["hareket"], rep["weeks"], gecmis, gercek_kar(out.get("gozlem")), today_local(), rep.get("mjo"), baska)):
         hist["takip"], out["snow"]["takip"] = t
+    # hafta listesi, erken takip ve başlık bildirimle aynı kararı okur; kayıt yoksa "doğrulandı" denmez
+    net.guvenli("Erken sistem kararı", errors, lambda: uyari.uygula(out["snow"], hist.get("takip"), today_local()))
     out["snow"]["gozum"] = z = net.guvenli("Gözüm bu haftada", errors, lambda: gozum.build(out["snow"], gecmis), None)
     if z:
         hist["gozum"] = [z["start"], z["duzey"]]
@@ -413,8 +421,8 @@ def build(part: str, out: str, history: str | None = None, arsivle: bool = True)
     note = None
     if history and not partial and "history" in docs:
         h = docs["history"][1]
-        note = karne.alert(h, gecmis, karne.read_sessiz(history))
-        if not note and "snow" in docs and (note := hareket.haber(docs["snow"][1].get("hareket"), gecmis, karne.read_sessiz(history), h.get("takip"))):
+        note = karne.alert(h, gecmis)
+        if not note and "snow" in docs and (note := hareket.haber(docs["snow"][1].get("hareket"), gecmis, karne.read_sessiz(history), h.get("takip"), today_local())):
             for w in docs["snow"][1]["hareket"]["haftalar"]:
                 if w.pop("haber", None):
                     h["hareket"][w["start"]].append(1)                # bu hafta için bir daha haber verilmesin

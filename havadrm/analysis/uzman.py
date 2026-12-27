@@ -273,7 +273,7 @@ def _bakilacak(rep: dict, k: dict, today: date) -> list[dict]:
     hz = rep.get("hareket")
     if k.get("hedef") == "uzak" and hz and hz["haftalar"]:
         w = next((w for w in hz["haftalar"] if w["start"] == hz["ozet"]["hafta"]), None)
-        out.append({"t": "Uzak haftalarda", "ne": "Bir haftanın hareket puanı, o haftaya 8–14 gün kala 6'yı bulsun ve Avrupa modeli karşı çıkmasın. Eski tahminlerde kar bu eşikten sonra belirgin arttı."})
+        out.append({"t": "Uzak haftalarda", "ne": "Bir haftanın hareket puanı, o haftaya 8–14 gün kala 6'yı bulsun ve bağımsız bir model de (Avrupa ya da Kanada) aynı düzeni göstersin. Eski tahminlerde kar bu eşikten sonra belirgin arttı."})
         r = {"start": w["start"]} if w else None
     if not r:
         return out

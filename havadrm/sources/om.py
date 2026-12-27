@@ -58,6 +58,16 @@ def kosu(model: str) -> dict:
         return {"baslangic": None, "yayin": None}
 
 
+API_KOSU = {"ecmwf_aifs025_ensemble": "ecmwf_aifs025_ensemble", "gem_global": "cmc_gem_geps"}      # API'deki ad → arşivdeki ad
+
+
+def api_kosu(model: str, indirme) -> dict:
+    """API yanıtının koşusu. Yanıt başlangıcı söylemez; arşivin son koşusu yanıt indirilmeden önce yayımlandıysa yanıt odur, değilse bilinmez."""
+    ind = datetime.fromisoformat(indirme) if isinstance(indirme, str) else indirme
+    m = kosu(API_KOSU[model]) if model in API_KOSU and ind else {"baslangic": None, "yayin": None}
+    return m if m["baslangic"] and m["yayin"] and m["yayin"] <= ind else {"baslangic": None, "yayin": None}
+
+
 @lru_cache
 def _fs():
     import s3fs

@@ -18,6 +18,7 @@ from ..config import POINTS, TZ, now_local, simdi
 from ..net import FetchError, fetch_json
 from ..sources import metar, om
 from .climatology import ARCHIVE_URL
+from . import uyari
 from .commentary import _aralik, _tarih, pct
 
 DAYS = 120
@@ -140,7 +141,6 @@ def read_sessiz(path: str) -> list[dict]:
     return out
 
 
-HAFTA_P = .45                                          # haftada en az bir kar günü; normali %25–33
 
 
 def _peak(h: dict) -> dict | None:
@@ -148,33 +148,46 @@ def _peak(h: dict) -> dict | None:
     return a if a.get("p") is not None and a.get("peak") else None
 
 
-def alert(new: dict, history: list[dict], sessiz: list[dict] = ()) -> str | None:
+def _modeller(h: dict, gun: str) -> set[str]:
+    """O gün için kar payı veren modeller"""
+    return {m for m, p in (h.get("mod") or {}).items() if p.get(gun) is not None}
+
+
+def alert(new: dict, history: list[dict]) -> str | None:
     """Yeni rapor önceki rapora göre haber vermeye değer mi? Değerse bildirim metni (≤ 200 karakter).
 
-    Uzak hafta kendi haftalık değerleriyle anlatılır (günün yüzdesi haftanınmış gibi yazılmaz) ve önceki raporda aynı haftayla kıyaslanır."""
+    Uzak hafta yüzdesinin yükselmesi haber değildir: tek modelden (EC46) gelir. Uzak dönemin haberi yalnız `uyari` kararından çıkar.
+    4 gün ve sonrası için kar artışı en az iki güncel model ailesinde görünmeli; 3 güne kadar kural değişmedi.
+    Bir model alınamadığı için düşen olasılık "zayıfladı" diye haber verilmez."""
     a = _peak(new)
     if not a:
         return None
     old = max((h for h in history if h["generated"] < new["generated"]), key=lambda h: h["generated"], default=None)
     if a.get("hafta"):
-        p, n, was = a.get("hp"), a.get("hbase"), ((old or {}).get("hafta") or {}).get(a["start"], [None])[0]
-        gun = lambda x: (min(date.fromisoformat(a["end"]), date.fromisoformat(x["e"])) - max(date.fromisoformat(a["start"]), date.fromisoformat(x["s"]))).days + 1
-        if None in (p, n, was) or p < HAFTA_P or p < 1.3 * n or was >= HAFTA_P or any(gun(x) >= 4 for x in sessiz):
-            return None
-        return f"Uzakta kar ihtimali arttı: {_aralik(a['start'], a['end'])} haftasında en az bir kar günü olasılığı {pct(was)} → {pct(p)} (normali {pct(n)})."
+        return None
     r, p, today = _aralik(a["start"], a["end"]), a["p"], date.fromisoformat(new["date"])
     lead = (date.fromisoformat(a["peak"]) - today).days
     o = _peak(old) if old else None
     o = None if o and o.get("hafta") else o              # haftalık aday günlük adayla kıyaslanmaz
     was = old["p"].get(a["peak"]) if old else None      # aynı günün önceki raporda aldığı değer
+    iki = lambda h, gun: len(uyari.kar_destegi(h, gun)[0]) >= 2
+    onceden = lambda gun: "kosu_an" not in old or iki(old, gun)      # dün tek modelle görünüp haber verilmeyen artış, ikinci model katılınca yeni sayılır
+    if was is not None and not onceden(a["peak"]):
+        was = None
+    if o and onceden(o["peak"]) and o["p"] >= 0.30 and new["p"].get(o["peak"]) is not None and new["p"][o["peak"]] < 0.15 and _modeller(new, o["peak"]) >= _modeller(old, o["peak"]):
+        dustu = f"{_aralik(o['start'], o['end'])} kar potansiyeli zayıfladı: {pct(o['p'])} → {pct(new['p'][o['peak']])}."
+    else:
+        dustu = None
+    if lead > 3 and not iki(new, a["peak"]):
+        return dustu
     if p >= 0.30 and (was is None or was < 0.30):
         return f"Kar potansiyeli güçlendi: {r}, olasılık {pct(p)} (normali {pct(a['base'])})."
     if lead <= 3 and p >= 0.40 and (was is None or p - was >= 0.10):
         return f"Kar yaklaşıyor: {r}, olasılık {pct(p)}."
     if was is not None and p >= 0.20 and p - was >= 0.10:
         return f"Kar olasılığı arttı: {r}, {pct(was)} → {pct(p)}."
-    if o and o["p"] >= 0.30 and new["p"].get(o["peak"]) is not None and new["p"][o["peak"]] < 0.15:
-        return f"{_aralik(o['start'], o['end'])} kar potansiyeli zayıfladı: {pct(o['p'])} → {pct(new['p'][o['peak']])}."
+    if dustu:
+        return dustu
     if o and min(p, o["p"]) >= 0.20 and abs((date.fromisoformat(a["peak"]) - date.fromisoformat(o["peak"])).days) >= 3:
         return f"Potansiyel tarih değişti: {_aralik(o['start'], o['end'])} yerine {r}, olasılık {pct(p)}."
     return None

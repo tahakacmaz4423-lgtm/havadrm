@@ -145,7 +145,7 @@ Görselin içindeki yazılar için Figtree gömülüdür (`figtree-*.woff2`, SIL
 ## Karne ve bildirim
 
 - `forecast/gozlem`: son 120 günün gerçekleşen karı (4 noktanın en yükseği, Open-Meteo arşivi). Uygulama bunu saklanan günlük raporlarla (`history/…`) karşılaştırıp karneyi çıkarır.
-- `python -m havadrm uygulama --parca hepsi --gecmis DOSYA`: `DOSYA` önceki raporlardır (history koleksiyonunun `as_file` çıktısı). Çıktıdaki `bildirim` yalnız anlamlı değişimde doludur (`analysis/karne.py: alert`); uzak hafta haberi yalnız haftalık değerlerle yazılır.
+- `python -m havadrm uygulama --parca hepsi --gecmis DOSYA`: `DOSYA` önceki raporlardır (history koleksiyonunun `as_file` çıktısı). Çıktıdaki `bildirim` yalnız anlamlı değişimde doludur (`analysis/karne.py: alert`). 4 gün ve sonrası için kar artışı en az iki güncel model ailesinde görünmelidir; haftalık yüzdenin yükselmesi haber değildir. Uzak dönemin haberi yalnız `analysis/uyari.py` kararından çıkar.
 - `meta/kar` ve `meta/radar`, o çalıştırmanın yenilediği belgelerin saatini de taşır (`rapor`, `radar`, `saatlik`; yenilenemediyse boş). Uygulama başarısız denemeyi buradan söyler.
 - Bir iddia, dönemde herhangi bir olumlu gözlem varsa (en az 1 cm ya da bir havalimanında 3 saat kar) tuttu sayılır; "tutmadı" için her günün gözlemi gerekir.
 
@@ -245,7 +245,7 @@ Metinler kurallarla, raporu üreten koşunun sayılarından yazılır; kar yüzd
 
 - `yorum.py`: 16 günün her biri ve 6 hafta. Merkezde yağış (≥ 1 mm), kar koşulu (850 hPa ≤ −3°, ıslak termometre ≤ 1°) ve il genelinde kar (dört noktadan biri ≥ 1 cm) ayrı sayılır.
   Haftalık pay aynı üyeyi yedi gün izler ve ham üye payıdır; takvimdeki yüzde ayrıca mevsim normalini ve vadeyi hesaba katar, bu yüzden ikisi aynı çıkmaz.
-- `erken.py`: 7–21 gün ötede aynı işaret iki GEFS koşusunda sürüyor mu, EC46 destekliyor mu. AO/NAO/MJO yalnız bağlamdır.
+- `erken.py`: 7–21 gün ötede haftanın durumu `uyari.karar`'dan gelir. AO/NAO/MJO yalnız bağlamdır.
 - `tasinim.py` kapılardaki soğuk hava geçişine ve 6–48 saatte İstanbul'a varışına, `jet.py` 25° D boyunca 300 hPa rüzgarı ile Ege alçağına, `profil.py` üç günün en yağışlı saatinin dikey kesitine bakar.
 - AIFS'in kuru saatlerdeki −0,05 mm'ye varan yağış gürültüsü sıfır sayılır (`sources/ensemble.py`); yoksa kuru üyeler bozuk veri diye elenir ve model yağışlı tarafa kayar.
 - `history` → `yorum1`: Karne'de Brier puanıyla sınanacak günlük, haftalık ve EC46 olasılıkları.
@@ -280,7 +280,7 @@ Eşikler 2000–2019'un 257 eski tahmininden (`araclar/hareket_olcum.py`), sına
 | 22. günden sonra | ilk ölçümde seçilenler sınavda tutmadı | söylemiyor; yalnız izlenir |
 
 Tablo iki ölçümün **birleşimidir**, bağımsız sınav değildir. Yalnız sınavda (78 tahmin, 8–14. gün): puan ≥ 6 yalnız 4 hafta, 2'sinde kar (normal %35); 4–5 puan 14 hafta, %14;
-1–3 puan %11; puan 0 %26. Düzenlerin kendisi sınavda da olağanının 2–6 katı sıklıkta kuruldu; kar için puanın işe yaradığı bağımsız olarak kanıtlanmadı. Haber, puanı iki rapor üst üste yüksek kalan ve ECMWF'nin karşı çıkmadığı yakın hafta için bir kez gider.
+1–3 puan %11; puan 0 %26. Düzenlerin kendisi sınavda da olağanının 2–6 katı sıklıkta kuruldu; kar için puanın işe yaradığı bağımsız olarak kanıtlanmadı. Haber koşulları "Erken sistem kararı" bölümündedir.
 
 ## Geçmiş kar provası (`araclar/prova.py`)
 
@@ -356,7 +356,42 @@ Sınamaları `tests/test_kaynak.py` içindedir.
 `havadrm/analysis/sistem_takip.py` uzaktaki hareketli döneme kalıcı kimlik verir. Her koşu 7 günlük kayan pencerelerle taranır; puanı 4 ve üstü olan dönem aday
 olur. Sonraki koşuda ortası en çok 3 gün (ilk tarihe göre 5 gün) kaymış ve işaret deseni benzeyen aday aynı kayıtta kalır; iki ayrı koşuda eşleşmeyen kapanır ve nedeni (puan / desen / tarih) yazılır,
 silinmez. Aynı koşu iki kez işlenmez. Takip sayfası ilk işareti, kaymayı, aradaki düşüşü, Avrupa modeliyle kaç işaretin karşılaştırılabildiğini ve sonucu gösterir.
-Bu bir hafıza aracıdır; ayrı telefon bildirimi göndermez.
+Kapanan sistem 14 gün içinde geri gelirse aynı kimlikle sürer; tarihi 5 günden çok kayan sistemin yeni kaydı eskisine bağlanır (`onceki`). Yalnız ECMWF, EC46 ya da GEM'de görünen
+sistem de sessizce izlenir (`sahip`). Her raporda ailelerin oyu (`oylar`) ve durum değişimi (`haller`) kayda eklenir.
+
+## Erken sistem kararı (`havadrm/analysis/aile.py`, `destek.py`, `uyari.py`)
+
+Kart, hafta listesi, erken takip, başlık, "Gözüm bu haftada" ve telefon haberi aynı işlevi okur: `uyari.karar`.
+
+**Kim kimden geliyor (`aile.KOKEN`):**
+
+| Aile | Kaynaklar | Oy |
+|---|---|---|
+| NCEP | 35 günlük GEFS (hareket puanı), GEFS blokaj, soğuk geçişi, jet, SSW, AO/NAO tahmini, GFS | 1 |
+| ECMWF | IFS ENS, onun uzatılmışı EC46, IFS çözümlemesinden başlayan AIFS | 1 |
+| ECCC | Kanada topluluğu (GEM) | 1 |
+| gözlem | ölçülen endeksler, SST, kar örtüsü | yok |
+
+Aileler ortak gözlem kullanır; "yeterince bağımsız" sayılırlar. Aynı modelin sonraki koşusu sürekliliktir, ikinci oy değildir.
+Bir aile **destek** verir: koşusu en çok 2 günlük ve başlangıcı biliniyor, aynı dönemde (±3 gün) kendi puanı en az 4, işaret deseni benziyor (ilişki ≥ 0,5), Balkanlar ya da Türkiye üzerindeki
+işaretlerden biri ortak. **Karşı**: aynı işaretlerin çoğu olağanın altında. **Eksik**: veri yok, eski, dönemi kapsamıyor ya da başlangıcı bilinmiyor; hiçbir yöne oy değildir.
+`destek.py` aynı sekiz işareti ECMWF topluluk ortalamasından (açık veri) ve GEM'den hesaplar; 7 günlük pencere yüzünden ikisi yalnız 8–12 gün ilerideki dönemleri görür. Ötesinde yalnız EC46 vardır.
+
+Durumlar: İlk işaret, İzlemede, Tekrarlanan sinyal (en az 3 gün arayla), Bağımsız modellerle destekleniyor, Güçleniyor, Zayıflıyor, Modeller ayrışıyor, Sona erdi.
+**Haber** için hepsi gerekir: en az iki destek, hiç karşı yok; takvim haftası "hareketli" ve kar yağdıran düzenlerin payı en az 3 (önceki eşikler); ayrı bir koşuda tekrar; zayıflamıyor;
+o dönemin 5 gün yakınına daha önce haber verilmemiş; susturulmamış. "Hareketli" yalnız 14 güne kadar söylendiğinden daha uzak sistemler sessizce izlenir.
+
+**Geçmiş sınavı** (`araclar/uyari_indir.py`, `araclar/uyari_sinav.py`): eski kod (1c7de81) ile yeni kod, 2023/24–2025/26 kışlarının 360 günü ve 2026 sonbaharının tahminleriyle yeniden oynatıldı.
+"Tuttu": o dönemde en az üç düzen gerçekten kuruldu. GEM'in ve eski EC46'nın arşivi yoktur.
+
+| Üç kış | Haber | Tuttu | Dönemde kar | Vade (ortanca) |
+|---|---|---|---|---|
+| eski kural | 9 | 7 | 3 | 9 gün |
+| yeni kural, ikinci aile şartı olmadan | 10 | 8 | 3 | 12 gün |
+| yeni kural | 9 | 7 | 3 | 12 gün |
+
+Örnek küçük: isabetin arttığı **kanıtlanmadı**. GEFS adaylarının tutma payı 8–10. gün %75, 11–17 %65, 18–24 %40, 25–31 %32, 32. gün %32; aynı sözün başka kışta tutma payı %15–24. 11–12. günde
+ECMWF de destekliyorsa %84 (11 ayrı hafta), kararsızsa %56 (10 ayrı hafta). 18 günden uzakta kış için bağımsız arşiv yoktur; EC46 ile yalnız 2026 sonbaharı ölçülebildi, sonuç çıkmaz.
 
 Sınav (`araclar/takip_sinav.py`): 2000–2019'un 257 haftalık tahmini ve ayara girmeyen 2020–2026'nın 78 tahmini. Her yöntem haftaların %20'sini seçti; tablo seçilen haftalarda kar
 yağma sıklığıdır (normali %25–27):
@@ -399,7 +434,7 @@ kanıtlanmış değildir. 1500 m gerçeği IFS çözümlemesidir. Her modelin g�
 yola çıkıp İstanbul'a inmeyen; kapının hiç açılmadığı. İstanbul'a iniş ilk 48 saatteyse ve öncesinde kapı görülmediyse "yolu ölçülemiyor" denir. Kapı geçişi `tasinim.py` ile aynıdır. Modeller eşit ağırlıklıdır. Olasılığa ayrıca eklenmez.
 
 **Sessize alma:** Takip sayfasındaki düğme dönemi `history/sessiz` belgesine yazar; sabah raporu en az 4 günü o döneme düşen haftanın uzaktan hareket haberini vermez.
-Dönem sistemin kimliğiyle saklanır: sistem kayarsa sessizlik de onunla gider. Düğmenin gösterdiği durum aynı kuralla bulunur (`app.js: susar`, `hareket.haber`).
+Dönem sistemin kimliğiyle saklanır: sistem kayarsa sessizlik de onunla gider. Düğmenin gösterdiği durum aynı kuralla bulunur (`app.js: susar`, `uyari.sessizde`).
 Yakın kar haberleri (`karne.alert`) etkilenmez.
 
 **Eklenmeyenler ve nedeni**
@@ -432,7 +467,7 @@ Ana kaynak önce üç kez denenir. Yedeğe düşülürse günlük karnenin eski 
 ## Gözüm bu haftada (`forecast/snow` → `gozum`)
 
 `havadrm/analysis/gozum.py` Tahmin sayfasının başında tek bir uzak haftayı nedenleri, eksikleri, bakılacak tarihleri ve gidişiyle anlatır. Hareket puanı "hareketli" olan
-hafta *kritik*, "kıpırdanma" olan *kıpırdanma*, Avrupa modelinin normalin 1,2 katı üstünde gördüğü *erken işaret* sayılır. Hiçbiri yoksa "Şu an kritik hafta yok" yazar ve
+ve en az iki model ailesinin desteklediği hafta *kritik*, tek modelde kalan ya da "kıpırdanma" olan *kıpırdanma*, Avrupa modelinin normalin 1,2 katı üstünde gördüğü *erken işaret* sayılır. Hiçbiri yoksa "Şu an kritik hafta yok" yazar ve
 yalnız en yatkın haftayı gösterir.
 
 ## Karar ve senaryo (`forecast/snow` → `karar`)
