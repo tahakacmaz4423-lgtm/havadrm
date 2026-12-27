@@ -49,12 +49,21 @@ def ortam(tmp_path, monkeypatch):
     return calis
 
 
+def depo_bicimi(x):
+    """Canlı depodan geri okunan belgede görülen değişiklik: alanlar başka sırada; tam sayıya eşit ondalık sayı tam sayı olabilir."""
+    if isinstance(x, dict):
+        return {k: depo_bicimi(x[k]) for k in sorted(x, reverse=True)}
+    if isinstance(x, list):
+        return [depo_bicimi(v) for v in x]
+    return int(x) if isinstance(x, float) and x.is_integer() else x
+
+
 def yaz(depo, S):
     """Uygulama deposunun kuralı: sürüm verilmişse aynı olmalı, verilmemişse belge olmamalı; çağrının tamamı ya yazılır ya yazılmaz."""
     for f in S["files"]:
         ad = f["path"].split("/")[1]
         assert f.get("ifVersion") == depo.get(ad, {}).get("version"), "version_mismatch"
-    return depo | {ad: {"version": depo.get(ad, {}).get("version", 0) + 1, "data": json.loads(Path(f["file_path"]).read_text())} for f in S["files"] for ad in [f["path"].split("/")[1]]}
+    return depo | {ad: {"version": depo.get(ad, {}).get("version", 0) + 1, "data": depo_bicimi(json.loads(Path(f["file_path"]).read_text()))} for f in S["files"] for ad in [f["path"].split("/")[1]]}
 
 
 def test_iki_sabah_ayri_makinede(ortam):
@@ -128,3 +137,17 @@ def test_belge_raporun_kendi_metnidir(ortam):
     assert d["ozet"] == A["gelisim"]["ozet"] and [b["ad"] for b in d["bolum"]][:3] == ["KISA ÖZET", "METEOROLOJİK DEĞERLENDİRME", "ANA SORU"]
     say = lambda t: [x for x in t.split("\n") if x.strip()]
     assert [x for b in d["bolum"] for x in [b["ad"], *b["satir"]]] == [x.rstrip() for x in say(m)][2:] and len(json.dumps(d, ensure_ascii=False).encode()) < g35.BELGE_SINIR
+
+
+def test_alan_sirasi_ve_sayi_yazimi_kaydi_bozmaz_icerik_bozar(ortam, monkeypatch):
+    """27 Aralık canlı yazımında bulundu: depo alan sırasını değiştirince kayıt 'tutarsız' sayılıyordu, geçmiş ertesi güne taşınmayacaktı."""
+    a = ortam(G1, {})
+    H = json.loads(Path(next(f["file_path"] for f in a["files"] if f["path"].endswith("gecmis"))).read_text())
+    T = depo_bicimi(H)
+    assert list(T) != list(H) and g35._saglam(T) == g35._saglam(H) != None                    # noqa: E711
+    T["satirlar"][0]["gun"] = "2026-11-01"                                                    # karşı örnek: içerik değişirse kayıt kullanılmaz
+    assert g35._saglam(T) is None
+    # aynı rapor: sıra yalnız özeti değil, ertesi günün yorumunu da değiştirmemeli
+    d = {f["path"].split("/")[1]: {"version": 1, "data": json.loads(Path(f["file_path"]).read_text())} for f in a["files"]}
+    oku = lambda S: json.loads(Path(S["files"][0]["file_path"]).read_text())
+    assert oku(ortam(G2, d)) == oku(ortam(G2, {k: {"version": 1, "data": depo_bicimi(v["data"])} for k, v in d.items()}))

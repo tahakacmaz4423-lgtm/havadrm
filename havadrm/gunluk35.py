@@ -247,7 +247,16 @@ def rapor(klasor: str | Path, gun: str) -> dict | None:
     return A if A and A.get("gun") == gun and A.get("sema") == analiz35.SEMA else None
 
 
-_ozet = lambda L: hashlib.sha256(_json(L).encode()).hexdigest()[:16]
+def _yalin(x):
+    """Depodan dönen belgeyle aynı kalan biçim: uygulama deposu alanların sırasını değiştirir, 1.0 ile 1'i ayırmaz."""
+    if isinstance(x, dict):
+        return {k: _yalin(x[k]) for k in sorted(x)}
+    if isinstance(x, list):
+        return [_yalin(v) for v in x]
+    return int(x) if isinstance(x, float) and x.is_integer() else x
+
+
+_ozet = lambda L: hashlib.sha256(_json(_yalin(L)).encode()).hexdigest()[:16]
 
 
 def _saglam(H) -> dict[str, dict] | None:
