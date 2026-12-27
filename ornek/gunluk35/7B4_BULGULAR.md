@@ -62,7 +62,11 @@ Dünden bugüne değişim özetten değerlendirme bölümüne indi; her gün yen
 | Karlı üye 4 | "az üye" | 5 üye olunca karşılaştırılıyor |
 | Uzak göstergeler tersine çevriliyor | hiçbir yorum değişmiyor | IFS yerel satırı değişince değişiyor |
 
-## 6. Sınırlar
+## 6. Yayında bulunan hata
+
+İlk canlı kayıt depodan geri okununca "tutarsız" sayıldı. Depo belgenin alanlarını başka sırayla döndürüyor; kaydın bütünlük özeti ise alan sırasına bağlıydı. Düzeltilmeseydi geçmiş ertesi güne hiç taşınmayacaktı. Önceki taşıma provaları dosyayı olduğu gibi kopyaladığı için bunu göstermedi. Özet artık sıradan ve `1` / `1.0` yazımından bağımsız; içerik değişirse kayıt yine reddediliyor. Canlı kayıt yenilendi ve depodan geri okunarak yüklendi.
+
+## 7. Sınırlar
 
 - Doğrulanmış geçmiş yok; hangi ailenin daha iyi bildiği söylenmiyor, yüzde verilmiyor.
 - Nokta değerleri 7B.2'den beri kaydediliyor. Daha eski girdilerde nokta denetimi atlanıyor ve bu yazılıyor.
