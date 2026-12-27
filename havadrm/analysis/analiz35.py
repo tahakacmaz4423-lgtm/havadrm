@@ -905,6 +905,10 @@ def analiz(G: dict, dun: dict | None = None, gecmis_gun: int = 0) -> dict:
     A["gelisim"] = gelisim.analiz(G, D, OL, I, A["ozet"])
     A["satir"] = satir(G, A)
     A["fark"] = fark(dun, A["satir"])
+    if A["gelisim"]:
+        from . import revizyon35
+        S = A["satir"] | {"revizyon35": revizyon35.sakla(G)}
+        A["gelisim"]["revizyon35"] = revizyon35.hesap(dun, S, A["gelisim"])
     return A
 
 
@@ -1080,9 +1084,14 @@ def metin(A: dict) -> str:
     for x in A["takvim"]:
         ad = "Bugün" if x["k"] == "bugün" else f"{x['k']}. gün" if x["gun"] == 1 else f"{x['k']}. günler"
         L.append(f"{ad} · {_aralik(x['ilk'], x['son'])}: " + _gun(x) + (gelisim.bugun_sozu(Y) if Y and x["k"] == "bugün" else ""))
+    if Y and "revizyon35" in Y:
+        from . import revizyon35
+        L += revizyon35.metin(Y["revizyon35"])
     L += ["", "DÜNDEN FARK"]
     F = A["fark"]
     if F["var"]:
+        if Y and Y.get("revizyon35", {}).get("pencereler"):
+            L.append("Aşağıdaki zirveler farklı günlere denk gelebilir. Bunlar aynı günün değişimini veya sistemin yönünü göstermez.")
         L.append("Aynı geçerli günler, aynı bölge ve aynı model; dönem içindeki en yüksek günlük üye sayısı, parantezde günü, dün → bugün. Payı 10 puandan az değişen gösterge yazılmadı.")
     if not F["var"]:
         L.append(F["neden"])

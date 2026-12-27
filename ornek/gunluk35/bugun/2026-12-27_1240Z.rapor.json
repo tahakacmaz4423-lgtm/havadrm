@@ -12921,7 +12921,10 @@
    "Önümüzdeki 35 günde izlemeye alınmış aktif aday yok; 8–10 Ocak yalnız inceleme penceresi.",
    "Geçişten 6–48 saat sonra İstanbul'da soğuma GEFS 5/31, ECMWF IFS 2/50 üyede; aynı gün kar da gösteren GEFS 4, ECMWF IFS 2.",
    "En önemli belirsizlik eksik veri: birikimde ECMWF AIFS tüm üyeler belirsiz (51)."
-  ]
+  ],
+  "revizyon35": {
+   "neden": "Dünün uyumlu üye kaydı yok."
+  }
  },
  "satir": {
   "gun": "2026-12-27",

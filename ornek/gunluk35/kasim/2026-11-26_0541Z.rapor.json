@@ -21859,7 +21859,2629 @@
    "2–8 Aralık için hava hareketi izleniyor; atmosfer düzenini GEFS ve ECMWF destekliyor; 4 takip kaydı var.",
    "Geçişten 6–48 saat sonra İstanbul'da soğuma GEFS 14/31, ECMWF IFS 14/50 üyede; aynı gün kar da gösteren GEFS 9, ECMWF IFS 11.",
    "En önemli belirsizlik: GEFS ile ECMWF IFS 2 Aralık gününde yerel karda ayrışıyor (3/31 ve 21/50 üye)."
-  ]
+  ],
+  "revizyon35": {
+   "neden": "",
+   "kesimler": [
+    "2026-11-25T05:41:00+00:00",
+    "2026-11-26T05:41:00+00:00"
+   ],
+   "pencereler": [
+    {
+     "tur": "aday",
+     "k": 1,
+     "start": "2026-12-02",
+     "end": "2026-12-08",
+     "ad": "2–8 Aralık",
+     "urunler": {
+      "gefs16": {
+       "kar": {
+        "dun": [
+         4,
+         31,
+         0
+        ],
+        "bugun": [
+         13,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T18:00+00:00",
+         "2026-11-25T18:00+00:00"
+        ],
+        "yon": "arttı",
+        "neden": ""
+       },
+       "birikim": {
+        "dun": [
+         0,
+         31,
+         0
+        ],
+        "bugun": [
+         2,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T18:00+00:00",
+         "2026-11-25T18:00+00:00"
+        ],
+        "yon": "arttı",
+        "neden": ""
+       },
+       "gecis": {
+        "dun": null,
+        "bugun": [
+         14,
+         31,
+         0
+        ],
+        "kosu": [
+         null,
+         "2026-11-25T18:00+00:00"
+        ],
+        "yon": null,
+        "neden": "dün birlikte ölçülemedi: günler farklı koşulardan geliyor; başka koşunun üyesi aynı üye sayılmadı"
+       }
+      },
+      "ifs_ens": {
+       "kar": {
+        "dun": [
+         25,
+         50,
+         0
+        ],
+        "bugun": [
+         28,
+         50,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T12:00+00:00",
+         "2026-11-25T12:00+00:00"
+        ],
+        "yon": "arttı",
+        "neden": ""
+       },
+       "birikim": {
+        "dun": [
+         12,
+         50,
+         0
+        ],
+        "bugun": [
+         19,
+         50,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T12:00+00:00",
+         "2026-11-25T12:00+00:00"
+        ],
+        "yon": "arttı",
+        "neden": ""
+       },
+       "gecis": {
+        "dun": [
+         13,
+         50,
+         6
+        ],
+        "bugun": [
+         14,
+         50,
+         2
+        ],
+        "kosu": [
+         "2026-11-24T12:00+00:00",
+         "2026-11-25T12:00+00:00"
+        ],
+        "yon": "belirsiz",
+        "neden": "",
+        "kapilar": [
+         {
+          "yalniz_balkan": 4,
+          "yalniz_kirim": 3,
+          "ikisi": 6
+         },
+         {
+          "yalniz_balkan": 2,
+          "yalniz_kirim": 1,
+          "ikisi": 11
+         }
+        ],
+        "ayni_gun_kar": [
+         11,
+         11
+        ],
+        "oncu": {},
+        "oncu_not": "İki koşuda karşılaştırılabilir öncü farkı yok."
+       }
+      }
+     },
+     "eslesme": "eşleşti",
+     "onceki_pencere": [
+      "2026-12-01",
+      "2026-12-07"
+     ]
+    },
+    {
+     "tur": "aday",
+     "k": 2,
+     "start": "2026-12-08",
+     "end": "2026-12-14",
+     "ad": "8–14 Aralık",
+     "urunler": {
+      "gefs16": {
+       "kar": {
+        "dun": [
+         11,
+         31,
+         0
+        ],
+        "bugun": [
+         12,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T00:00+00:00",
+         "2026-11-25T00:00+00:00"
+        ],
+        "yon": "arttı",
+        "neden": ""
+       },
+       "birikim": {
+        "dun": [
+         2,
+         31,
+         0
+        ],
+        "bugun": [
+         5,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T00:00+00:00",
+         "2026-11-25T00:00+00:00"
+        ],
+        "yon": "arttı",
+        "neden": ""
+       },
+       "gecis": {
+        "dun": [
+         10,
+         31,
+         0
+        ],
+        "bugun": [
+         10,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T00:00+00:00",
+         "2026-11-25T00:00+00:00"
+        ],
+        "yon": "aynı",
+        "neden": "",
+        "kapilar": [
+         {
+          "yalniz_balkan": 4,
+          "yalniz_kirim": 2,
+          "ikisi": 4
+         },
+         {
+          "yalniz_balkan": 5,
+          "yalniz_kirim": 1,
+          "ikisi": 4
+         }
+        ],
+        "ayni_gun_kar": [
+         7,
+         8
+        ],
+        "oncu": {},
+        "oncu_not": "İki koşuda karşılaştırılabilir öncü farkı yok."
+       }
+      },
+      "ifs_ens": {
+       "kar": {
+        "dun": null,
+        "bugun": null,
+        "kosu": [
+         "2026-11-24T12:00+00:00",
+         "2026-11-25T12:00+00:00"
+        ],
+        "yon": null,
+        "neden": "dün dönemin 7 gününden 1 günü ölçüldü / bugün dönemin 7 gününden 2 günü ölçüldü"
+       },
+       "birikim": {
+        "dun": null,
+        "bugun": null,
+        "kosu": [
+         "2026-11-24T12:00+00:00",
+         "2026-11-25T12:00+00:00"
+        ],
+        "yon": null,
+        "neden": "dün dönemin 7 gününden 1 günü ölçüldü / bugün dönemin 7 gününden 2 günü ölçüldü"
+       },
+       "gecis": {
+        "dun": null,
+        "bugun": null,
+        "kosu": [
+         null,
+         null
+        ],
+        "yon": null,
+        "neden": "dün veri yok / bugün veri yok"
+       }
+      }
+     },
+     "eslesme": "eşleşti",
+     "onceki_pencere": [
+      "2026-12-05",
+      "2026-12-11"
+     ]
+    },
+    {
+     "tur": "aday",
+     "k": 4,
+     "start": "2026-11-30",
+     "end": "2026-12-06",
+     "ad": "30 Kasım – 6 Aralık",
+     "urunler": {
+      "gefs16": {
+       "kar": {
+        "dun": [
+         4,
+         31,
+         0
+        ],
+        "bugun": [
+         11,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T18:00+00:00",
+         "2026-11-25T18:00+00:00"
+        ],
+        "yon": "arttı",
+        "neden": ""
+       },
+       "birikim": {
+        "dun": [
+         0,
+         31,
+         0
+        ],
+        "bugun": [
+         1,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T18:00+00:00",
+         "2026-11-25T18:00+00:00"
+        ],
+        "yon": "arttı",
+        "neden": ""
+       },
+       "gecis": {
+        "dun": [
+         4,
+         31,
+         0
+        ],
+        "bugun": [
+         12,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T18:00+00:00",
+         "2026-11-25T18:00+00:00"
+        ],
+        "yon": "arttı",
+        "neden": "",
+        "kapilar": [
+         {
+          "yalniz_balkan": 2,
+          "yalniz_kirim": 1,
+          "ikisi": 1
+         },
+         {
+          "yalniz_balkan": 4,
+          "yalniz_kirim": 2,
+          "ikisi": 6
+         }
+        ],
+        "ayni_gun_kar": [
+         1,
+         7
+        ],
+        "oncu": {},
+        "oncu_not": "İki koşuda karşılaştırılabilir öncü farkı yok."
+       }
+      },
+      "ifs_ens": {
+       "kar": {
+        "dun": [
+         24,
+         50,
+         0
+        ],
+        "bugun": [
+         28,
+         50,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T12:00+00:00",
+         "2026-11-25T12:00+00:00"
+        ],
+        "yon": "arttı",
+        "neden": ""
+       },
+       "birikim": {
+        "dun": [
+         9,
+         50,
+         0
+        ],
+        "bugun": [
+         17,
+         50,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T12:00+00:00",
+         "2026-11-25T12:00+00:00"
+        ],
+        "yon": "arttı",
+        "neden": ""
+       },
+       "gecis": {
+        "dun": [
+         11,
+         50,
+         0
+        ],
+        "bugun": [
+         10,
+         50,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T12:00+00:00",
+         "2026-11-25T12:00+00:00"
+        ],
+        "yon": "azaldı",
+        "neden": "",
+        "kapilar": [
+         {
+          "yalniz_balkan": 5,
+          "yalniz_kirim": 3,
+          "ikisi": 3
+         },
+         {
+          "yalniz_balkan": 2,
+          "yalniz_kirim": 0,
+          "ikisi": 8
+         }
+        ],
+        "ayni_gun_kar": [
+         9,
+         9
+        ],
+        "oncu": {},
+        "oncu_not": "İki koşuda karşılaştırılabilir öncü farkı yok."
+       }
+      }
+     },
+     "eslesme": "yeni",
+     "onceki_pencere": null
+    },
+    {
+     "tur": "aday",
+     "k": 3,
+     "start": "2026-12-09",
+     "end": "2026-12-15",
+     "ad": "9–15 Aralık",
+     "urunler": {
+      "gefs16": {
+       "kar": {
+        "dun": [
+         10,
+         31,
+         0
+        ],
+        "bugun": [
+         13,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T00:00+00:00",
+         "2026-11-25T00:00+00:00"
+        ],
+        "yon": "arttı",
+        "neden": ""
+       },
+       "birikim": {
+        "dun": [
+         2,
+         31,
+         0
+        ],
+        "bugun": [
+         6,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T00:00+00:00",
+         "2026-11-25T00:00+00:00"
+        ],
+        "yon": "arttı",
+        "neden": ""
+       },
+       "gecis": {
+        "dun": [
+         10,
+         31,
+         0
+        ],
+        "bugun": [
+         12,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T00:00+00:00",
+         "2026-11-25T00:00+00:00"
+        ],
+        "yon": "arttı",
+        "neden": "",
+        "kapilar": [
+         {
+          "yalniz_balkan": 3,
+          "yalniz_kirim": 2,
+          "ikisi": 5
+         },
+         {
+          "yalniz_balkan": 5,
+          "yalniz_kirim": 1,
+          "ikisi": 6
+         }
+        ],
+        "ayni_gun_kar": [
+         7,
+         9
+        ],
+        "oncu": {},
+        "oncu_not": "İki koşuda karşılaştırılabilir öncü farkı yok."
+       }
+      },
+      "ifs_ens": {
+       "kar": {
+        "dun": null,
+        "bugun": null,
+        "kosu": [
+         null,
+         "2026-11-25T12:00+00:00"
+        ],
+        "yon": null,
+        "neden": "dün bu dönem için yerel üye verisi yok / bugün dönemin 7 gününden 1 günü ölçüldü"
+       },
+       "birikim": {
+        "dun": null,
+        "bugun": null,
+        "kosu": [
+         null,
+         "2026-11-25T12:00+00:00"
+        ],
+        "yon": null,
+        "neden": "dün bu dönem için yerel üye verisi yok / bugün dönemin 7 gününden 1 günü ölçüldü"
+       },
+       "gecis": {
+        "dun": null,
+        "bugun": null,
+        "kosu": [
+         null,
+         null
+        ],
+        "yon": null,
+        "neden": "dün veri yok / bugün veri yok"
+       }
+      }
+     },
+     "eslesme": "belirsiz",
+     "onceki_pencere": [
+      "2026-12-09",
+      "2026-12-15"
+     ]
+    },
+    {
+     "tur": "gün",
+     "k": "bugün",
+     "start": "2026-11-26",
+     "end": "2026-11-26",
+     "ad": "26 Kasım",
+     "urunler": {
+      "gefs16": {
+       "kar": {
+        "dun": [
+         0,
+         31,
+         0
+        ],
+        "bugun": [
+         0,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T18:00+00:00",
+         "2026-11-25T18:00+00:00"
+        ],
+        "yon": "aynı",
+        "neden": ""
+       },
+       "birikim": {
+        "dun": [
+         0,
+         31,
+         0
+        ],
+        "bugun": [
+         0,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T18:00+00:00",
+         "2026-11-25T18:00+00:00"
+        ],
+        "yon": "aynı",
+        "neden": ""
+       },
+       "gecis": {
+        "dun": [
+         0,
+         31,
+         31
+        ],
+        "bugun": [
+         0,
+         31,
+         31
+        ],
+        "kosu": [
+         "2026-11-24T18:00+00:00",
+         "2026-11-25T18:00+00:00"
+        ],
+        "yon": null,
+        "neden": "öncü gün veya ortak üye eksik"
+       }
+      },
+      "ifs_ens": {
+       "kar": {
+        "dun": [
+         0,
+         50,
+         0
+        ],
+        "bugun": [
+         0,
+         50,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T12:00+00:00",
+         "2026-11-25T12:00+00:00"
+        ],
+        "yon": "aynı",
+        "neden": ""
+       },
+       "birikim": {
+        "dun": [
+         0,
+         50,
+         0
+        ],
+        "bugun": [
+         0,
+         50,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T12:00+00:00",
+         "2026-11-25T12:00+00:00"
+        ],
+        "yon": "aynı",
+        "neden": ""
+       },
+       "gecis": {
+        "dun": [
+         0,
+         50,
+         50
+        ],
+        "bugun": [
+         0,
+         50,
+         50
+        ],
+        "kosu": [
+         "2026-11-24T12:00+00:00",
+         "2026-11-25T12:00+00:00"
+        ],
+        "yon": null,
+        "neden": "öncü gün veya ortak üye eksik"
+       }
+      }
+     }
+    },
+    {
+     "tur": "gün",
+     "k": "1",
+     "start": "2026-11-27",
+     "end": "2026-11-27",
+     "ad": "27 Kasım",
+     "urunler": {
+      "gefs16": {
+       "kar": {
+        "dun": [
+         0,
+         31,
+         0
+        ],
+        "bugun": [
+         0,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T18:00+00:00",
+         "2026-11-25T18:00+00:00"
+        ],
+        "yon": "aynı",
+        "neden": ""
+       },
+       "birikim": {
+        "dun": [
+         0,
+         31,
+         0
+        ],
+        "bugun": [
+         0,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T18:00+00:00",
+         "2026-11-25T18:00+00:00"
+        ],
+        "yon": "aynı",
+        "neden": ""
+       },
+       "gecis": {
+        "dun": [
+         0,
+         31,
+         0
+        ],
+        "bugun": [
+         0,
+         31,
+         31
+        ],
+        "kosu": [
+         "2026-11-24T18:00+00:00",
+         "2026-11-25T18:00+00:00"
+        ],
+        "yon": null,
+        "neden": "öncü gün veya ortak üye eksik"
+       }
+      },
+      "ifs_ens": {
+       "kar": {
+        "dun": [
+         0,
+         50,
+         0
+        ],
+        "bugun": [
+         0,
+         50,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T12:00+00:00",
+         "2026-11-25T12:00+00:00"
+        ],
+        "yon": "aynı",
+        "neden": ""
+       },
+       "birikim": {
+        "dun": [
+         0,
+         50,
+         0
+        ],
+        "bugun": [
+         0,
+         50,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T12:00+00:00",
+         "2026-11-25T12:00+00:00"
+        ],
+        "yon": "aynı",
+        "neden": ""
+       },
+       "gecis": {
+        "dun": [
+         0,
+         50,
+         0
+        ],
+        "bugun": [
+         0,
+         50,
+         50
+        ],
+        "kosu": [
+         "2026-11-24T12:00+00:00",
+         "2026-11-25T12:00+00:00"
+        ],
+        "yon": null,
+        "neden": "öncü gün veya ortak üye eksik"
+       }
+      }
+     }
+    },
+    {
+     "tur": "gün",
+     "k": "2",
+     "start": "2026-11-28",
+     "end": "2026-11-28",
+     "ad": "28 Kasım",
+     "urunler": {
+      "gefs16": {
+       "kar": {
+        "dun": [
+         0,
+         31,
+         0
+        ],
+        "bugun": [
+         0,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T18:00+00:00",
+         "2026-11-25T18:00+00:00"
+        ],
+        "yon": "aynı",
+        "neden": ""
+       },
+       "birikim": {
+        "dun": [
+         0,
+         31,
+         0
+        ],
+        "bugun": [
+         0,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T18:00+00:00",
+         "2026-11-25T18:00+00:00"
+        ],
+        "yon": "aynı",
+        "neden": ""
+       },
+       "gecis": {
+        "dun": [
+         0,
+         31,
+         0
+        ],
+        "bugun": [
+         0,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T18:00+00:00",
+         "2026-11-25T18:00+00:00"
+        ],
+        "yon": "aynı",
+        "neden": "",
+        "kapilar": [
+         {
+          "yalniz_balkan": 0,
+          "yalniz_kirim": 0,
+          "ikisi": 0
+         },
+         {
+          "yalniz_balkan": 0,
+          "yalniz_kirim": 0,
+          "ikisi": 0
+         }
+        ],
+        "ayni_gun_kar": [
+         0,
+         0
+        ],
+        "oncu": {},
+        "oncu_not": "İki koşuda karşılaştırılabilir öncü farkı yok."
+       }
+      },
+      "ifs_ens": {
+       "kar": {
+        "dun": [
+         0,
+         50,
+         0
+        ],
+        "bugun": [
+         0,
+         50,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T12:00+00:00",
+         "2026-11-25T12:00+00:00"
+        ],
+        "yon": "aynı",
+        "neden": ""
+       },
+       "birikim": {
+        "dun": [
+         0,
+         50,
+         0
+        ],
+        "bugun": [
+         0,
+         50,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T12:00+00:00",
+         "2026-11-25T12:00+00:00"
+        ],
+        "yon": "aynı",
+        "neden": ""
+       },
+       "gecis": {
+        "dun": [
+         0,
+         50,
+         0
+        ],
+        "bugun": [
+         0,
+         50,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T12:00+00:00",
+         "2026-11-25T12:00+00:00"
+        ],
+        "yon": "aynı",
+        "neden": "",
+        "kapilar": [
+         {
+          "yalniz_balkan": 0,
+          "yalniz_kirim": 0,
+          "ikisi": 0
+         },
+         {
+          "yalniz_balkan": 0,
+          "yalniz_kirim": 0,
+          "ikisi": 0
+         }
+        ],
+        "ayni_gun_kar": [
+         0,
+         0
+        ],
+        "oncu": {},
+        "oncu_not": "İki koşuda karşılaştırılabilir öncü farkı yok."
+       }
+      }
+     }
+    },
+    {
+     "tur": "gün",
+     "k": "3",
+     "start": "2026-11-29",
+     "end": "2026-11-29",
+     "ad": "29 Kasım",
+     "urunler": {
+      "gefs16": {
+       "kar": {
+        "dun": [
+         0,
+         31,
+         0
+        ],
+        "bugun": [
+         0,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T18:00+00:00",
+         "2026-11-25T18:00+00:00"
+        ],
+        "yon": "aynı",
+        "neden": ""
+       },
+       "birikim": {
+        "dun": [
+         0,
+         31,
+         0
+        ],
+        "bugun": [
+         0,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T18:00+00:00",
+         "2026-11-25T18:00+00:00"
+        ],
+        "yon": "aynı",
+        "neden": ""
+       },
+       "gecis": {
+        "dun": [
+         0,
+         31,
+         0
+        ],
+        "bugun": [
+         0,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T18:00+00:00",
+         "2026-11-25T18:00+00:00"
+        ],
+        "yon": "aynı",
+        "neden": "",
+        "kapilar": [
+         {
+          "yalniz_balkan": 0,
+          "yalniz_kirim": 0,
+          "ikisi": 0
+         },
+         {
+          "yalniz_balkan": 0,
+          "yalniz_kirim": 0,
+          "ikisi": 0
+         }
+        ],
+        "ayni_gun_kar": [
+         0,
+         0
+        ],
+        "oncu": {},
+        "oncu_not": "İki koşuda karşılaştırılabilir öncü farkı yok."
+       }
+      },
+      "ifs_ens": {
+       "kar": {
+        "dun": [
+         0,
+         50,
+         0
+        ],
+        "bugun": [
+         0,
+         50,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T12:00+00:00",
+         "2026-11-25T12:00+00:00"
+        ],
+        "yon": "aynı",
+        "neden": ""
+       },
+       "birikim": {
+        "dun": [
+         0,
+         50,
+         0
+        ],
+        "bugun": [
+         0,
+         50,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T12:00+00:00",
+         "2026-11-25T12:00+00:00"
+        ],
+        "yon": "aynı",
+        "neden": ""
+       },
+       "gecis": {
+        "dun": [
+         0,
+         50,
+         0
+        ],
+        "bugun": [
+         0,
+         50,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T12:00+00:00",
+         "2026-11-25T12:00+00:00"
+        ],
+        "yon": "aynı",
+        "neden": "",
+        "kapilar": [
+         {
+          "yalniz_balkan": 0,
+          "yalniz_kirim": 0,
+          "ikisi": 0
+         },
+         {
+          "yalniz_balkan": 0,
+          "yalniz_kirim": 0,
+          "ikisi": 0
+         }
+        ],
+        "ayni_gun_kar": [
+         0,
+         0
+        ],
+        "oncu": {},
+        "oncu_not": "İki koşuda karşılaştırılabilir öncü farkı yok."
+       }
+      }
+     }
+    },
+    {
+     "tur": "gün",
+     "k": "4",
+     "start": "2026-11-30",
+     "end": "2026-11-30",
+     "ad": "30 Kasım",
+     "urunler": {
+      "gefs16": {
+       "kar": {
+        "dun": [
+         0,
+         31,
+         0
+        ],
+        "bugun": [
+         0,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T18:00+00:00",
+         "2026-11-25T18:00+00:00"
+        ],
+        "yon": "aynı",
+        "neden": ""
+       },
+       "birikim": {
+        "dun": [
+         0,
+         31,
+         0
+        ],
+        "bugun": [
+         0,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T18:00+00:00",
+         "2026-11-25T18:00+00:00"
+        ],
+        "yon": "aynı",
+        "neden": ""
+       },
+       "gecis": {
+        "dun": [
+         0,
+         31,
+         0
+        ],
+        "bugun": [
+         1,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T18:00+00:00",
+         "2026-11-25T18:00+00:00"
+        ],
+        "yon": "arttı",
+        "neden": "",
+        "kapilar": [
+         {
+          "yalniz_balkan": 0,
+          "yalniz_kirim": 0,
+          "ikisi": 0
+         },
+         {
+          "yalniz_balkan": 1,
+          "yalniz_kirim": 0,
+          "ikisi": 0
+         }
+        ],
+        "ayni_gun_kar": [
+         0,
+         0
+        ],
+        "oncu": {},
+        "oncu_not": "İki koşuda karşılaştırılabilir öncü farkı yok."
+       }
+      },
+      "ifs_ens": {
+       "kar": {
+        "dun": [
+         0,
+         50,
+         0
+        ],
+        "bugun": [
+         1,
+         50,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T12:00+00:00",
+         "2026-11-25T12:00+00:00"
+        ],
+        "yon": "arttı",
+        "neden": ""
+       },
+       "birikim": {
+        "dun": [
+         0,
+         50,
+         0
+        ],
+        "bugun": [
+         0,
+         50,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T12:00+00:00",
+         "2026-11-25T12:00+00:00"
+        ],
+        "yon": "aynı",
+        "neden": ""
+       },
+       "gecis": {
+        "dun": [
+         1,
+         50,
+         0
+        ],
+        "bugun": [
+         0,
+         50,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T12:00+00:00",
+         "2026-11-25T12:00+00:00"
+        ],
+        "yon": "azaldı",
+        "neden": "",
+        "kapilar": [
+         {
+          "yalniz_balkan": 0,
+          "yalniz_kirim": 1,
+          "ikisi": 0
+         },
+         {
+          "yalniz_balkan": 0,
+          "yalniz_kirim": 0,
+          "ikisi": 0
+         }
+        ],
+        "ayni_gun_kar": [
+         0,
+         0
+        ],
+        "oncu": {},
+        "oncu_not": "İki koşuda karşılaştırılabilir öncü farkı yok."
+       }
+      }
+     }
+    },
+    {
+     "tur": "gün",
+     "k": "5",
+     "start": "2026-12-01",
+     "end": "2026-12-01",
+     "ad": "1 Aralık",
+     "urunler": {
+      "gefs16": {
+       "kar": {
+        "dun": [
+         1,
+         31,
+         0
+        ],
+        "bugun": [
+         2,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T18:00+00:00",
+         "2026-11-25T18:00+00:00"
+        ],
+        "yon": "arttı",
+        "neden": ""
+       },
+       "birikim": {
+        "dun": [
+         0,
+         31,
+         0
+        ],
+        "bugun": [
+         0,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T18:00+00:00",
+         "2026-11-25T18:00+00:00"
+        ],
+        "yon": "aynı",
+        "neden": ""
+       },
+       "gecis": {
+        "dun": [
+         0,
+         31,
+         0
+        ],
+        "bugun": [
+         4,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T18:00+00:00",
+         "2026-11-25T18:00+00:00"
+        ],
+        "yon": "arttı",
+        "neden": "",
+        "kapilar": [
+         {
+          "yalniz_balkan": 0,
+          "yalniz_kirim": 0,
+          "ikisi": 0
+         },
+         {
+          "yalniz_balkan": 1,
+          "yalniz_kirim": 0,
+          "ikisi": 3
+         }
+        ],
+        "ayni_gun_kar": [
+         0,
+         1
+        ],
+        "oncu": {},
+        "oncu_not": "İki koşuda karşılaştırılabilir öncü farkı yok."
+       }
+      },
+      "ifs_ens": {
+       "kar": {
+        "dun": [
+         10,
+         50,
+         0
+        ],
+        "bugun": [
+         12,
+         50,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T12:00+00:00",
+         "2026-11-25T12:00+00:00"
+        ],
+        "yon": "arttı",
+        "neden": ""
+       },
+       "birikim": {
+        "dun": [
+         2,
+         50,
+         0
+        ],
+        "bugun": [
+         1,
+         50,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T12:00+00:00",
+         "2026-11-25T12:00+00:00"
+        ],
+        "yon": "azaldı",
+        "neden": ""
+       },
+       "gecis": {
+        "dun": [
+         1,
+         50,
+         0
+        ],
+        "bugun": [
+         0,
+         50,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T12:00+00:00",
+         "2026-11-25T12:00+00:00"
+        ],
+        "yon": "azaldı",
+        "neden": "",
+        "kapilar": [
+         {
+          "yalniz_balkan": 0,
+          "yalniz_kirim": 1,
+          "ikisi": 0
+         },
+         {
+          "yalniz_balkan": 0,
+          "yalniz_kirim": 0,
+          "ikisi": 0
+         }
+        ],
+        "ayni_gun_kar": [
+         0,
+         0
+        ],
+        "oncu": {},
+        "oncu_not": "İki koşuda karşılaştırılabilir öncü farkı yok."
+       }
+      }
+     }
+    },
+    {
+     "tur": "gün",
+     "k": "6",
+     "start": "2026-12-02",
+     "end": "2026-12-02",
+     "ad": "2 Aralık",
+     "urunler": {
+      "gefs16": {
+       "kar": {
+        "dun": [
+         2,
+         31,
+         0
+        ],
+        "bugun": [
+         3,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T18:00+00:00",
+         "2026-11-25T18:00+00:00"
+        ],
+        "yon": "arttı",
+        "neden": ""
+       },
+       "birikim": {
+        "dun": [
+         0,
+         31,
+         0
+        ],
+        "bugun": [
+         0,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T18:00+00:00",
+         "2026-11-25T18:00+00:00"
+        ],
+        "yon": "aynı",
+        "neden": ""
+       },
+       "gecis": {
+        "dun": [
+         2,
+         31,
+         0
+        ],
+        "bugun": [
+         3,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T18:00+00:00",
+         "2026-11-25T18:00+00:00"
+        ],
+        "yon": "arttı",
+        "neden": "",
+        "kapilar": [
+         {
+          "yalniz_balkan": 1,
+          "yalniz_kirim": 0,
+          "ikisi": 1
+         },
+         {
+          "yalniz_balkan": 2,
+          "yalniz_kirim": 0,
+          "ikisi": 1
+         }
+        ],
+        "ayni_gun_kar": [
+         1,
+         2
+        ],
+        "oncu": {},
+        "oncu_not": "İki koşuda karşılaştırılabilir öncü farkı yok."
+       }
+      },
+      "ifs_ens": {
+       "kar": {
+        "dun": [
+         12,
+         50,
+         0
+        ],
+        "bugun": [
+         21,
+         50,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T12:00+00:00",
+         "2026-11-25T12:00+00:00"
+        ],
+        "yon": "arttı",
+        "neden": ""
+       },
+       "birikim": {
+        "dun": [
+         6,
+         50,
+         0
+        ],
+        "bugun": [
+         8,
+         50,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T12:00+00:00",
+         "2026-11-25T12:00+00:00"
+        ],
+        "yon": "arttı",
+        "neden": ""
+       },
+       "gecis": {
+        "dun": [
+         4,
+         50,
+         0
+        ],
+        "bugun": [
+         4,
+         50,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T12:00+00:00",
+         "2026-11-25T12:00+00:00"
+        ],
+        "yon": "aynı",
+        "neden": "",
+        "kapilar": [
+         {
+          "yalniz_balkan": 1,
+          "yalniz_kirim": 2,
+          "ikisi": 1
+         },
+         {
+          "yalniz_balkan": 0,
+          "yalniz_kirim": 0,
+          "ikisi": 4
+         }
+        ],
+        "ayni_gun_kar": [
+         3,
+         4
+        ],
+        "oncu": {},
+        "oncu_not": "İki koşuda karşılaştırılabilir öncü farkı yok."
+       }
+      }
+     }
+    },
+    {
+     "tur": "gün",
+     "k": "7",
+     "start": "2026-12-03",
+     "end": "2026-12-03",
+     "ad": "3 Aralık",
+     "urunler": {
+      "gefs16": {
+       "kar": {
+        "dun": [
+         2,
+         31,
+         0
+        ],
+        "bugun": [
+         3,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T18:00+00:00",
+         "2026-11-25T18:00+00:00"
+        ],
+        "yon": "arttı",
+        "neden": ""
+       },
+       "birikim": {
+        "dun": [
+         0,
+         31,
+         0
+        ],
+        "bugun": [
+         0,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T18:00+00:00",
+         "2026-11-25T18:00+00:00"
+        ],
+        "yon": "aynı",
+        "neden": ""
+       },
+       "gecis": {
+        "dun": [
+         1,
+         31,
+         0
+        ],
+        "bugun": [
+         1,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T18:00+00:00",
+         "2026-11-25T18:00+00:00"
+        ],
+        "yon": "aynı",
+        "neden": "",
+        "kapilar": [
+         {
+          "yalniz_balkan": 1,
+          "yalniz_kirim": 0,
+          "ikisi": 0
+         },
+         {
+          "yalniz_balkan": 1,
+          "yalniz_kirim": 0,
+          "ikisi": 0
+         }
+        ],
+        "ayni_gun_kar": [
+         1,
+         1
+        ],
+        "oncu": {},
+        "oncu_not": "İki koşuda karşılaştırılabilir öncü farkı yok."
+       }
+      },
+      "ifs_ens": {
+       "kar": {
+        "dun": [
+         7,
+         50,
+         0
+        ],
+        "bugun": [
+         16,
+         50,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T12:00+00:00",
+         "2026-11-25T12:00+00:00"
+        ],
+        "yon": "arttı",
+        "neden": ""
+       },
+       "birikim": {
+        "dun": [
+         2,
+         50,
+         0
+        ],
+        "bugun": [
+         4,
+         50,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T12:00+00:00",
+         "2026-11-25T12:00+00:00"
+        ],
+        "yon": "arttı",
+        "neden": ""
+       },
+       "gecis": {
+        "dun": [
+         3,
+         50,
+         0
+        ],
+        "bugun": [
+         5,
+         50,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T12:00+00:00",
+         "2026-11-25T12:00+00:00"
+        ],
+        "yon": "arttı",
+        "neden": "",
+        "kapilar": [
+         {
+          "yalniz_balkan": 3,
+          "yalniz_kirim": 0,
+          "ikisi": 0
+         },
+         {
+          "yalniz_balkan": 0,
+          "yalniz_kirim": 0,
+          "ikisi": 5
+         }
+        ],
+        "ayni_gun_kar": [
+         2,
+         3
+        ],
+        "oncu": {},
+        "oncu_not": "İki koşuda karşılaştırılabilir öncü farkı yok."
+       }
+      }
+     }
+    },
+    {
+     "tur": "gün",
+     "k": "8",
+     "start": "2026-12-04",
+     "end": "2026-12-04",
+     "ad": "4 Aralık",
+     "urunler": {
+      "gefs16": {
+       "kar": {
+        "dun": [
+         1,
+         31,
+         0
+        ],
+        "bugun": [
+         5,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T18:00+00:00",
+         "2026-11-25T18:00+00:00"
+        ],
+        "yon": "arttı",
+        "neden": ""
+       },
+       "birikim": {
+        "dun": [
+         0,
+         31,
+         0
+        ],
+        "bugun": [
+         0,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T18:00+00:00",
+         "2026-11-25T18:00+00:00"
+        ],
+        "yon": "aynı",
+        "neden": ""
+       },
+       "gecis": {
+        "dun": [
+         1,
+         31,
+         0
+        ],
+        "bugun": [
+         2,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T18:00+00:00",
+         "2026-11-25T18:00+00:00"
+        ],
+        "yon": "arttı",
+        "neden": "",
+        "kapilar": [
+         {
+          "yalniz_balkan": 1,
+          "yalniz_kirim": 0,
+          "ikisi": 0
+         },
+         {
+          "yalniz_balkan": 0,
+          "yalniz_kirim": 0,
+          "ikisi": 2
+         }
+        ],
+        "ayni_gun_kar": [
+         1,
+         2
+        ],
+        "oncu": {},
+        "oncu_not": "İki koşuda karşılaştırılabilir öncü farkı yok."
+       }
+      },
+      "ifs_ens": {
+       "kar": {
+        "dun": [
+         7,
+         50,
+         0
+        ],
+        "bugun": [
+         6,
+         50,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T12:00+00:00",
+         "2026-11-25T12:00+00:00"
+        ],
+        "yon": "azaldı",
+        "neden": ""
+       },
+       "birikim": {
+        "dun": [
+         2,
+         50,
+         0
+        ],
+        "bugun": [
+         3,
+         50,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T12:00+00:00",
+         "2026-11-25T12:00+00:00"
+        ],
+        "yon": "arttı",
+        "neden": ""
+       },
+       "gecis": {
+        "dun": [
+         2,
+         50,
+         0
+        ],
+        "bugun": [
+         4,
+         50,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T12:00+00:00",
+         "2026-11-25T12:00+00:00"
+        ],
+        "yon": "arttı",
+        "neden": "",
+        "kapilar": [
+         {
+          "yalniz_balkan": 1,
+          "yalniz_kirim": 1,
+          "ikisi": 0
+         },
+         {
+          "yalniz_balkan": 3,
+          "yalniz_kirim": 0,
+          "ikisi": 1
+         }
+        ],
+        "ayni_gun_kar": [
+         0,
+         1
+        ],
+        "oncu": {},
+        "oncu_not": "İki koşuda karşılaştırılabilir öncü farkı yok."
+       }
+      }
+     }
+    },
+    {
+     "tur": "gün",
+     "k": "9",
+     "start": "2026-12-05",
+     "end": "2026-12-05",
+     "ad": "5 Aralık",
+     "urunler": {
+      "gefs16": {
+       "kar": {
+        "dun": [
+         1,
+         31,
+         0
+        ],
+        "bugun": [
+         3,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T18:00+00:00",
+         "2026-11-25T18:00+00:00"
+        ],
+        "yon": "arttı",
+        "neden": ""
+       },
+       "birikim": {
+        "dun": [
+         0,
+         31,
+         0
+        ],
+        "bugun": [
+         1,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T18:00+00:00",
+         "2026-11-25T18:00+00:00"
+        ],
+        "yon": "arttı",
+        "neden": ""
+       },
+       "gecis": {
+        "dun": [
+         1,
+         31,
+         0
+        ],
+        "bugun": [
+         3,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T18:00+00:00",
+         "2026-11-25T18:00+00:00"
+        ],
+        "yon": "arttı",
+        "neden": "",
+        "kapilar": [
+         {
+          "yalniz_balkan": 0,
+          "yalniz_kirim": 1,
+          "ikisi": 0
+         },
+         {
+          "yalniz_balkan": 0,
+          "yalniz_kirim": 1,
+          "ikisi": 2
+         }
+        ],
+        "ayni_gun_kar": [
+         0,
+         2
+        ],
+        "oncu": {},
+        "oncu_not": "İki koşuda karşılaştırılabilir öncü farkı yok."
+       }
+      },
+      "ifs_ens": {
+       "kar": {
+        "dun": [
+         6,
+         50,
+         0
+        ],
+        "bugun": [
+         6,
+         50,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T12:00+00:00",
+         "2026-11-25T12:00+00:00"
+        ],
+        "yon": "aynı",
+        "neden": ""
+       },
+       "birikim": {
+        "dun": [
+         3,
+         50,
+         0
+        ],
+        "bugun": [
+         4,
+         50,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T12:00+00:00",
+         "2026-11-25T12:00+00:00"
+        ],
+        "yon": "arttı",
+        "neden": ""
+       },
+       "gecis": {
+        "dun": [
+         4,
+         50,
+         0
+        ],
+        "bugun": [
+         4,
+         50,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T12:00+00:00",
+         "2026-11-25T12:00+00:00"
+        ],
+        "yon": "aynı",
+        "neden": "",
+        "kapilar": [
+         {
+          "yalniz_balkan": 2,
+          "yalniz_kirim": 1,
+          "ikisi": 1
+         },
+         {
+          "yalniz_balkan": 3,
+          "yalniz_kirim": 0,
+          "ikisi": 1
+         }
+        ],
+        "ayni_gun_kar": [
+         4,
+         4
+        ],
+        "oncu": {},
+        "oncu_not": "İki koşuda karşılaştırılabilir öncü farkı yok."
+       }
+      }
+     }
+    },
+    {
+     "tur": "gün",
+     "k": "10",
+     "start": "2026-12-06",
+     "end": "2026-12-06",
+     "ad": "6 Aralık",
+     "urunler": {
+      "gefs16": {
+       "kar": {
+        "dun": [
+         0,
+         31,
+         0
+        ],
+        "bugun": [
+         4,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T18:00+00:00",
+         "2026-11-25T18:00+00:00"
+        ],
+        "yon": "arttı",
+        "neden": ""
+       },
+       "birikim": {
+        "dun": [
+         0,
+         31,
+         0
+        ],
+        "bugun": [
+         1,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T18:00+00:00",
+         "2026-11-25T18:00+00:00"
+        ],
+        "yon": "arttı",
+        "neden": ""
+       },
+       "gecis": {
+        "dun": [
+         1,
+         31,
+         0
+        ],
+        "bugun": [
+         6,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T18:00+00:00",
+         "2026-11-25T18:00+00:00"
+        ],
+        "yon": "arttı",
+        "neden": "",
+        "kapilar": [
+         {
+          "yalniz_balkan": 1,
+          "yalniz_kirim": 0,
+          "ikisi": 0
+         },
+         {
+          "yalniz_balkan": 2,
+          "yalniz_kirim": 1,
+          "ikisi": 3
+         }
+        ],
+        "ayni_gun_kar": [
+         0,
+         3
+        ],
+        "oncu": {},
+        "oncu_not": "İki koşuda karşılaştırılabilir öncü farkı yok."
+       }
+      },
+      "ifs_ens": {
+       "kar": {
+        "dun": [
+         6,
+         50,
+         0
+        ],
+        "bugun": [
+         7,
+         50,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T12:00+00:00",
+         "2026-11-25T12:00+00:00"
+        ],
+        "yon": "arttı",
+        "neden": ""
+       },
+       "birikim": {
+        "dun": [
+         0,
+         50,
+         0
+        ],
+        "bugun": [
+         4,
+         50,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T12:00+00:00",
+         "2026-11-25T12:00+00:00"
+        ],
+        "yon": "arttı",
+        "neden": ""
+       },
+       "gecis": {
+        "dun": [
+         5,
+         50,
+         0
+        ],
+        "bugun": [
+         4,
+         50,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T12:00+00:00",
+         "2026-11-25T12:00+00:00"
+        ],
+        "yon": "azaldı",
+        "neden": "",
+        "kapilar": [
+         {
+          "yalniz_balkan": 2,
+          "yalniz_kirim": 1,
+          "ikisi": 2
+         },
+         {
+          "yalniz_balkan": 2,
+          "yalniz_kirim": 0,
+          "ikisi": 2
+         }
+        ],
+        "ayni_gun_kar": [
+         1,
+         3
+        ],
+        "oncu": {},
+        "oncu_not": "İki koşuda karşılaştırılabilir öncü farkı yok."
+       }
+      }
+     }
+    },
+    {
+     "tur": "dönem",
+     "k": "11–17",
+     "start": "2026-12-07",
+     "end": "2026-12-13",
+     "ad": "7–13 Aralık",
+     "urunler": {
+      "gefs16": {
+       "kar": {
+        "dun": [
+         10,
+         31,
+         0
+        ],
+        "bugun": [
+         13,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T00:00+00:00",
+         "2026-11-25T00:00+00:00"
+        ],
+        "yon": "arttı",
+        "neden": ""
+       },
+       "birikim": {
+        "dun": [
+         0,
+         31,
+         0
+        ],
+        "bugun": [
+         4,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T00:00+00:00",
+         "2026-11-25T00:00+00:00"
+        ],
+        "yon": "arttı",
+        "neden": ""
+       },
+       "gecis": {
+        "dun": [
+         10,
+         31,
+         0
+        ],
+        "bugun": [
+         9,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T00:00+00:00",
+         "2026-11-25T00:00+00:00"
+        ],
+        "yon": "azaldı",
+        "neden": "",
+        "kapilar": [
+         {
+          "yalniz_balkan": 2,
+          "yalniz_kirim": 2,
+          "ikisi": 6
+         },
+         {
+          "yalniz_balkan": 5,
+          "yalniz_kirim": 1,
+          "ikisi": 3
+         }
+        ],
+        "ayni_gun_kar": [
+         6,
+         9
+        ],
+        "oncu": {},
+        "oncu_not": "İki koşuda karşılaştırılabilir öncü farkı yok."
+       }
+      },
+      "ifs_ens": {
+       "kar": {
+        "dun": null,
+        "bugun": null,
+        "kosu": [
+         "2026-11-24T12:00+00:00",
+         "2026-11-25T12:00+00:00"
+        ],
+        "yon": null,
+        "neden": "dün dönemin 7 gününden 2 günü ölçüldü / bugün dönemin 7 gününden 3 günü ölçüldü"
+       },
+       "birikim": {
+        "dun": null,
+        "bugun": null,
+        "kosu": [
+         "2026-11-24T12:00+00:00",
+         "2026-11-25T12:00+00:00"
+        ],
+        "yon": null,
+        "neden": "dün dönemin 7 gününden 2 günü ölçüldü / bugün dönemin 7 gününden 3 günü ölçüldü"
+       },
+       "gecis": {
+        "dun": null,
+        "bugun": null,
+        "kosu": [
+         null,
+         null
+        ],
+        "yon": null,
+        "neden": "dün veri yok / bugün veri yok"
+       }
+      }
+     }
+    },
+    {
+     "tur": "dönem",
+     "k": "18–24",
+     "start": "2026-12-14",
+     "end": "2026-12-20",
+     "ad": "14–20 Aralık",
+     "urunler": {
+      "gefs16": {
+       "kar": {
+        "dun": [
+         11,
+         31,
+         0
+        ],
+        "bugun": [
+         10,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T00:00+00:00",
+         "2026-11-25T00:00+00:00"
+        ],
+        "yon": "azaldı",
+        "neden": ""
+       },
+       "birikim": {
+        "dun": [
+         3,
+         31,
+         0
+        ],
+        "bugun": [
+         4,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T00:00+00:00",
+         "2026-11-25T00:00+00:00"
+        ],
+        "yon": "arttı",
+        "neden": ""
+       },
+       "gecis": {
+        "dun": [
+         8,
+         31,
+         0
+        ],
+        "bugun": [
+         9,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T00:00+00:00",
+         "2026-11-25T00:00+00:00"
+        ],
+        "yon": "arttı",
+        "neden": "",
+        "kapilar": [
+         {
+          "yalniz_balkan": 4,
+          "yalniz_kirim": 0,
+          "ikisi": 4
+         },
+         {
+          "yalniz_balkan": 4,
+          "yalniz_kirim": 0,
+          "ikisi": 5
+         }
+        ],
+        "ayni_gun_kar": [
+         7,
+         7
+        ],
+        "oncu": {},
+        "oncu_not": "İki koşuda karşılaştırılabilir öncü farkı yok."
+       }
+      },
+      "ifs_ens": {
+       "kar": {
+        "dun": null,
+        "bugun": null,
+        "kosu": [
+         null,
+         null
+        ],
+        "yon": null,
+        "neden": "dün bu dönem için yerel üye verisi yok / bugün bu dönem için yerel üye verisi yok"
+       },
+       "birikim": {
+        "dun": null,
+        "bugun": null,
+        "kosu": [
+         null,
+         null
+        ],
+        "yon": null,
+        "neden": "dün bu dönem için yerel üye verisi yok / bugün bu dönem için yerel üye verisi yok"
+       },
+       "gecis": {
+        "dun": null,
+        "bugun": null,
+        "kosu": [
+         null,
+         null
+        ],
+        "yon": null,
+        "neden": "dün veri yok / bugün veri yok"
+       }
+      }
+     }
+    },
+    {
+     "tur": "dönem",
+     "k": "25–31",
+     "start": "2026-12-21",
+     "end": "2026-12-27",
+     "ad": "21–27 Aralık",
+     "urunler": {
+      "gefs16": {
+       "kar": {
+        "dun": [
+         13,
+         31,
+         0
+        ],
+        "bugun": [
+         10,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T00:00+00:00",
+         "2026-11-25T00:00+00:00"
+        ],
+        "yon": "azaldı",
+        "neden": ""
+       },
+       "birikim": {
+        "dun": [
+         6,
+         31,
+         0
+        ],
+        "bugun": [
+         8,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T00:00+00:00",
+         "2026-11-25T00:00+00:00"
+        ],
+        "yon": "arttı",
+        "neden": ""
+       },
+       "gecis": {
+        "dun": [
+         10,
+         31,
+         1
+        ],
+        "bugun": [
+         13,
+         31,
+         0
+        ],
+        "kosu": [
+         "2026-11-24T00:00+00:00",
+         "2026-11-25T00:00+00:00"
+        ],
+        "yon": "arttı",
+        "neden": "",
+        "kapilar": [
+         {
+          "yalniz_balkan": 3,
+          "yalniz_kirim": 1,
+          "ikisi": 6
+         },
+         {
+          "yalniz_balkan": 8,
+          "yalniz_kirim": 2,
+          "ikisi": 3
+         }
+        ],
+        "ayni_gun_kar": [
+         8,
+         10
+        ],
+        "oncu": {},
+        "oncu_not": "İki koşuda karşılaştırılabilir öncü farkı yok."
+       }
+      },
+      "ifs_ens": {
+       "kar": {
+        "dun": null,
+        "bugun": null,
+        "kosu": [
+         null,
+         null
+        ],
+        "yon": null,
+        "neden": "dün bu dönem için yerel üye verisi yok / bugün bu dönem için yerel üye verisi yok"
+       },
+       "birikim": {
+        "dun": null,
+        "bugun": null,
+        "kosu": [
+         null,
+         null
+        ],
+        "yon": null,
+        "neden": "dün bu dönem için yerel üye verisi yok / bugün bu dönem için yerel üye verisi yok"
+       },
+       "gecis": {
+        "dun": null,
+        "bugun": null,
+        "kosu": [
+         null,
+         null
+        ],
+        "yon": null,
+        "neden": "dün veri yok / bugün veri yok"
+       }
+      }
+     }
+    },
+    {
+     "tur": "dönem",
+     "k": "32–35",
+     "start": "2026-12-28",
+     "end": "2026-12-31",
+     "ad": "28–31 Aralık",
+     "urunler": {
+      "gefs16": {
+       "kar": {
+        "dun": null,
+        "bugun": null,
+        "kosu": [
+         "2026-11-24T00:00+00:00",
+         "2026-11-25T00:00+00:00"
+        ],
+        "yon": null,
+        "neden": "dün dönemin 4 gününden 1 günü ölçüldü / bugün dönemin 4 gününden 2 günü ölçüldü"
+       },
+       "birikim": {
+        "dun": null,
+        "bugun": null,
+        "kosu": [
+         "2026-11-24T00:00+00:00",
+         "2026-11-25T00:00+00:00"
+        ],
+        "yon": null,
+        "neden": "dün dönemin 4 gününden 1 günü ölçüldü / bugün dönemin 4 gününden 2 günü ölçüldü"
+       },
+       "gecis": {
+        "dun": null,
+        "bugun": null,
+        "kosu": [
+         null,
+         null
+        ],
+        "yon": null,
+        "neden": "dün veri yok / bugün veri yok"
+       }
+      },
+      "ifs_ens": {
+       "kar": {
+        "dun": null,
+        "bugun": null,
+        "kosu": [
+         null,
+         null
+        ],
+        "yon": null,
+        "neden": "dün bu dönem için yerel üye verisi yok / bugün bu dönem için yerel üye verisi yok"
+       },
+       "birikim": {
+        "dun": null,
+        "bugun": null,
+        "kosu": [
+         null,
+         null
+        ],
+        "yon": null,
+        "neden": "dün bu dönem için yerel üye verisi yok / bugün bu dönem için yerel üye verisi yok"
+       },
+       "gecis": {
+        "dun": null,
+        "bugun": null,
+        "kosu": [
+         null,
+         null
+        ],
+        "yon": null,
+        "neden": "dün veri yok / bugün veri yok"
+       }
+      }
+     }
+    }
+   ],
+   "tanim": "Gösteren, toplam, belirsiz. Yön yalnız aynı tarihlerin model üye sayısına aittir. Öncü farkları her koşunun kendi geçiş günlerine göre hesaplanır."
+  }
  },
  "satir": {
   "gun": "2026-11-26",

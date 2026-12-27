@@ -34999,7 +34999,10 @@
    "2–8 Aralık için hava hareketi izleniyor; atmosfer düzenini GEFS ve ECMWF destekliyor; 4 takip kaydı var.",
    "Geçişten 6–48 saat sonra İstanbul'da soğuma GEFS 14/31, ECMWF IFS 14/50 üyede; aynı gün kar da gösteren GEFS 9, ECMWF IFS 11.",
    "En önemli belirsizlik: GEFS ile ECMWF IFS 2 Aralık gününde yerel karda ayrışıyor (3/31 ve 21/50 üye)."
-  ]
+  ],
+  "revizyon35": {
+   "neden": "Dünün uyumlu üye kaydı yok."
+  }
  },
  "satir": {
   "gun": "2026-11-26",

@@ -217,7 +217,17 @@ Bugün · 27 Aralık: 850 hPa −1 °C; yağış GEFS 30/31, ECMWF IFS 50/50; ka
 25–31. günler · 21–27 Ocak: 850 hPa −3 ile 1 °C arası; 7 günün 7 tanesinde günlük veri var; bir günde kar gösteren üye en çok GEFS 5/31. EC46 haftası 18–24 Ocak (4 gün ortak): sıcaklık farkı +0,2 °C. EC46 haftası 25–31 Ocak (3 gün ortak): sıcaklık farkı +0,9 °C. Hareket puanı 18–24 Ocak: 2/16 (4 gün ortak).
 32–35. günler · 28–31 Ocak: 850 hPa −1 °C; 4 günün 2 tanesinde günlük veri var; bir günde kar gösteren üye en çok GEFS 5/31. EC46 haftası 25–31 Ocak (4 gün ortak): sıcaklık farkı +0,9 °C.
 
+AYNI TARİHLERDE NE DEĞİŞTİ?
+Dünkü ve bugünkü koşularda aynı dönem tek tek sayıldı. Bu sayılar olayın gerçekleşme olasılığını göstermez.
+7–9 Ocak · inceleme · GEFS soğuma bağlantısı 0/31 → 6/31, kar eşiği 4/31 → 10/31
+7–13 Ocak · GEFS soğuma bağlantısı 4/31 → 8/31, kar eşiği 7/31 → 10/31
+14–20 Ocak · GEFS soğuma bağlantısı 7/31 → 6/31, kar eşiği 11/31 → 9/31
+21–27 Ocak · GEFS soğuma bağlantısı 5/31 (1 belirsiz) → 13/31, kar eşiği 10/31 → 11/31
+28–31 Ocak · Karşılaştırılabilir güncel koşu yok.
+Her ölçünün koşu saati ayrı kaydedildi. Eksik veriler, günlük ayrıntılar ve karşılaştırma gerekçeleri JSON dosyasında.
+
 DÜNDEN FARK
+Aşağıdaki zirveler farklı günlere denk gelebilir. Bunlar aynı günün değişimini veya sistemin yönünü göstermez.
 Aynı geçerli günler, aynı bölge ve aynı model; dönem içindeki en yüksek günlük üye sayısı, parantezde günü, dün → bugün. Payı 10 puandan az değişen gösterge yazılmadı.
 İncelenen dönem, GEFS, 7–9 Ocak: blokaj 5/31 (8 Ocak) → 10/31 (8 Ocak); soğuk geçiş 0/31 (7 Ocak) → 4/31 (9 Ocak); İstanbul'da −8 °C 3/31 (9 Ocak) → 9/31 (9 Ocak); yağış 17/31 (8 Ocak) → 25/31 (7 Ocak); soğuk ve yağış aynı saatte 0/31 (7 Ocak) → 6/31 (9 Ocak); kar 2/31 (8 Ocak) → 8/31 (9 Ocak).
 İncelenen dönem, ECMWF IFS, 7–8 Ocak: üye payları dünle benzer.

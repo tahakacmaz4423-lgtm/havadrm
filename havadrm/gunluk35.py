@@ -269,10 +269,24 @@ def _satirlar(k: Path) -> dict[str, dict]:
 def _sakla(k: Path, S: dict[str, dict]) -> None:
     son = max(S)
     L = [r if (date.fromisoformat(son) - date.fromisoformat(d)).days <= SERI else r | {"urunler": {}} for d, r in sorted(S.items())[-SAKLA:]]
+    # Yeni karşılaştırma için son iki gündeki ham üye dilimleri yeterli.
+    L = [r if (date.fromisoformat(son) - date.fromisoformat(r["gun"])).days <= 1
+         else {k: v for k, v in r.items() if k != "revizyon35"} for r in L]
     p = k / "gecmis.json"
     if p.exists() and _saglam(json.loads(p.read_text(encoding="utf-8"))):          # _satirlar bozuk dosyayı zaten ayırdı
         _yaz(k / "gecmis.onceki.json", p.read_text(encoding="utf-8"))
     _yaz(p, _json({"sema": analiz35.SEMA, "ozet": _ozet(L), "satirlar": L}))
+
+
+def _ertesi(k: Path, A: dict) -> dict:
+    """Taşınan geçmişe ekle. Raporun satır ve karar alanları değişmez."""
+    if (A.get("gelisim") or {}).get("revizyon35"):
+        from .analysis import revizyon35
+        G = _oku(k / "girdi" / f"{A['gun']}.json")
+        if (isinstance(G, dict) and G.get("bugun") == A["gun"] and G.get("kesim") == A["kesim"]
+                and G.get("uyeler") and G.get("kaynaklar") and G.get("sema")):
+            return A["satir"] | {"revizyon35": revizyon35.sakla(G)}
+    return A["satir"]
 
 
 def gecmis(klasor: str | Path) -> dict[str, dict]:
@@ -281,12 +295,12 @@ def gecmis(klasor: str | Path) -> dict[str, dict]:
     S = _satirlar(k)
     for p in sorted((k / "rapor").glob("????-??-??.json")):
         if p.stem not in S and (A := rapor(k, p.stem)):
-            S[p.stem] = A["satir"]
+            S[p.stem] = _ertesi(k, A)
     return S
 
 
 def _gecmise(k: Path, A: dict) -> None:
-    _sakla(k, gecmis(k) | {A["gun"]: A["satir"]})
+    _sakla(k, gecmis(k) | {A["gun"]: _ertesi(k, A)})
 
 
 def _tamamla(k: Path, A: dict) -> None:
@@ -294,7 +308,7 @@ def _tamamla(k: Path, A: dict) -> None:
     p, m = _yol(k, A["gun"], "txt"), analiz35.metin(A)
     if not p.exists() or p.read_text(encoding="utf-8") != m:
         _yaz(p, m)
-    if _satirlar(k).get(A["gun"]) != A["satir"]:              # rapor klasöründe durması yetmez, taşınan dosyada da olmalı
+    if _satirlar(k).get(A["gun"]) != _ertesi(k, A):              # rapor klasöründe durması yetmez, taşınan dosyada da olmalı
         _gecmise(k, A)
 
 
