@@ -5,7 +5,10 @@ bulabiliyordu. Aynı modeller ECMWF'nin (Google Cloud) ve NOAA'nın (AWS) açık
 büyük olduğu için dizinden (.index/.idx) yalnız gereken alanların bayt aralıkları indirilir, bütün analizlerin
 noktaları tek seferde çıkarılır ve CACHE_DIR'de saklanır. Çıktı Open-Meteo ile aynı biçimdedir (`ensemble.load`).
 
-Her geçerlilik anı için o ana uzanan en yeni koşu kullanılır; günün başı bu yüzden önceki koşudan gelebilir.
+Bir İstanbul gününün bütün saatleri tek koşudan okunur: o günü baştan sona kapsayan en yeni koşu. Üye numarası yalnız kendi koşusunda kimliktir;
+iki koşunun 14. üyesi aynı üye değildir, bu yüzden aralarında ara değer alınmaz ve toplamları birleştirilmez. Koşunun değiştiği günün iki yanı için
+aynı koşudan ek günler de indirilir (`kollar`): geçişten sonraki 48 saat ya da birkaç günlük dönem orada tek koşudan okunabilir.
+Her saatin (`kosu`) ve her birikimin (`kosu_b`) hangi koşudan geldiği veriyle birlikte verilir.
 """
 from __future__ import annotations
 
@@ -52,6 +55,9 @@ SNAP = {("ecmwf_ifs025", 41.17, 29.61): (41.0, 29.5)}   # Şile'nin en yakın h�
 GLOBAL = ("z500", "msl", "t850")   # haftalık dünya haritası için bütün ızgarası da okunan alanlar
 HAFTALIK = GLOBAL + ("tmin",)       # saklananlar; tmin: haftanın en soğuk gününün 850 hPa sıcaklığı
 ACCUM = ("tp", "sf", "cs")          # dönem değeri: (önceki an, an] aralığına aittir
+UZAK_GERI = 8                       # gün: uzak koşu, devraldığı günden bu kadar geriye de indirilir (haftalık dönem ve senaryonun öncü günleri)
+BAG_GUN = 2                         # gün: ilk günün eski koşusu en az bu kadar ileriye de indirilir (geçişten sonraki 48 saat)
+BAG_ALAN = ("t850", "u850", "v850", "msl", "z500")      # o ileri günlerde indirilen alanlar
 
 
 def all_points() -> list[Point]:
@@ -237,26 +243,73 @@ def runs(model: str, now: datetime, start: datetime) -> list[tuple[datetime, int
         return [x for x in ex.map(ok, cand) if x[1]]
 
 
-def plan(model: str, rs: list[tuple[datetime, int]], start: datetime, end: datetime) -> dict[str, list]:
-    """Alan başına [(geçerlilik anı, koşu, adım, dönem saati)]; zamana göre sıralı."""
+_gece = lambda g: datetime.combine(g, datetime.min.time(), ZoneInfo(config.TZ)).astimezone(timezone.utc)
+_taban = lambda t, h: t - timedelta(hours=t.hour % h, minutes=t.minute)
+_tavan = lambda t, h: -((-(t - datetime(1970, 1, 1, tzinfo=timezone.utc))) // timedelta(hours=h)) * timedelta(hours=h) + datetime(1970, 1, 1, tzinfo=timezone.utc)
+_saat = lambda t: t.timestamp() / 3600
+
+
+def parcalar(model: str, rs: list[tuple[datetime, int]], start: datetime, end: datetime) -> list[tuple[datetime, int, datetime, datetime]]:
+    """[(koşu, son adım, ilk an, son an)]: her İstanbul günü, onu baştan sona kapsayan en yeni koşuya verilir. Hiçbiri bitiremiyorsa günün başını veren ve
+    en uzağa giden koşu kullanılır; ufkun ötesi boş kalır, başka koşuyla doldurulmaz."""
+    out, g = [], start.astimezone(ZoneInfo(config.TZ)).date()
+    while (lo := max(start, _gece(g))) < end:
+        hi, g = min(end, _gece(g + timedelta(1))), g + timedelta(1)
+        bas = [x for x in rs if x[0] <= _taban(lo, 6)] or sorted((x for x in rs if x[0] < hi), key=lambda x: x[0])[:1]
+        uc = lambda x: x[0] + timedelta(hours=x[1])
+        x = next((x for x in bas if uc(x) >= _tavan(hi, 6)), None) or max(bas, key=uc, default=None)
+        if x is None or uc(x) <= lo:
+            continue
+        if out and out[-1][0] == x[0] and out[-1][3] == lo:
+            out[-1] = (*out[-1][:3], hi)
+        else:
+            out.append((*x, lo, hi))
+    return out
+
+
+def uzantilar(P: list[tuple], start: datetime, hafta_sonu: datetime | None = None, ilk: datetime | None = None) -> dict[datetime, tuple[datetime, datetime, bool]]:
+    """{koşu: (ilk an, son an, bütün alanlar mı)}: koşu değişen yerde, eski koşunun aynı üyelerle okunabilecek ek günleri. ilk: bugünün başı."""
+    out = {}
+    for i, (r, mx, lo, hi) in enumerate(P):
+        if i and r < P[i - 1][0]:                                  # uzak koşu geriye
+            g = max(start, lo - timedelta(UZAK_GERI), r + timedelta(hours=3))
+            g0 = _gece(g.astimezone(ZoneInfo(config.TZ)).date())
+            g = g if g in (g0, start) else g0 + timedelta(1)       # yalnız başı tam olan günler
+            if g < lo:
+                out[r] = (g, hi, True)
+        elif i + 1 < len(P) and r < P[i + 1][0] and hi > (ilk or start):      # ilk günün koşusu ileriye
+            son = max(hi + timedelta(BAG_GUN), hafta_sonu or hi)
+            while son > hi and r + timedelta(hours=mx) < _tavan(son, 6):
+                son -= timedelta(1)
+            if son > hi:
+                out[r] = (lo, son, False)
+    return out
+
+
+def plan(model: str, rs: list[tuple[datetime, int]], start: datetime, end: datetime, hafta_sonu: datetime | None = None, ilk: datetime | None = None) -> dict[str, list]:
+    """Alan başına [(geçerlilik anı, koşu, adım, dönem saati)]; koşu koşu, zamana göre sıralı. Aynı an iki koşudan da istenebilir."""
     fields, step, _ = MODELS[model]
+    P = parcalar(model, rs, start, end)
+    U = uzantilar(P, start, hafta_sonu, ilk)
     out = {}
     for f in fields:
-        rows, t = [], start - timedelta(hours=(start.hour % step[f][0]))
-        if f in ACCUM:
-            t += timedelta(hours=step[f][0])
-        while True:
-            dt = step[f][0] if t - start <= timedelta(days=16) else step[f][1]
-            if (t.hour % dt):
+        rows = []
+        for r, mx, lo, hi in P:
+            if r in U and (U[r][2] or f in BAG_ALAN):
+                lo, hi = min(lo, U[r][0]), max(hi, U[r][1])
+            T = []
+            t = _taban(lo, 24) - timedelta(1)
+            while t <= hi + timedelta(2):
+                dt = step[f][0] if t - start <= timedelta(days=16) else step[f][1]
+                if t.hour % dt == 0:
+                    T.append((t, dt))
                 t += timedelta(hours=6)
-                continue
-            lag = timedelta(hours=dt if f in ACCUM else 0)
-            run = next(((r, int((t - r) / H)) for r, mx in rs if r + lag <= t and (t - r) / H <= mx), None)
-            if run:
-                rows.append((t, *run, dt))
-            if t >= end:
-                break
-            t += timedelta(hours=dt)
+            if f in ACCUM:
+                T = [(t, dt) for t, dt in T if t > lo and t - timedelta(hours=dt) < hi and r <= t - timedelta(hours=dt)]
+            else:
+                a, b = max((t for t, _ in T if t <= lo), default=lo), min(t for t, _ in T if t >= hi)
+                T = sorted({max(t, r): dt for t, dt in T if a <= t <= b}.items())      # koşu, ilk andan sonra başladıysa kendi başlangıç anı kullanılır
+            rows += [(t, r, int((t - r) / H), dt) for t, dt in T if (t - r) / H <= mx]
         out[f] = rows
     return out
 
@@ -264,34 +317,21 @@ def plan(model: str, rs: list[tuple[datetime, int]], start: datetime, end: datet
 # --- küp ------------------------------------------------------------------------------
 
 def koken(model: str) -> dict | None:
-    """Kurulan küpün hangi koşulardan birleştiği: {"parca": [{kosu, ilk, son}], "gun": {İstanbul günü: [koşular]}}. Yalnız okur, istek göndermez.
+    """Kurulan küpün hangi koşulardan birleştiği: {"parca": [{kosu, ilk, son}], "gun": {İstanbul günü: [koşu]}, "ek": [{kosu, ilk, son}]}. Yalnız okur, istek göndermez.
 
-    Bir günün hesabına giren her değer sayılır: anlık alanlarda günün iki yanındaki anlar (ara değer onlardan), birikimlerde günle kesişen dönemler."""
-    pl = _plan.get(model)
-    if not pl:
+    parca: günlerin dağılımı, bir gün tek koşudadır. ek: aynı koşudan ayrıca indirilen günler (`kollar`)."""
+    c = _parca.get(model)
+    if c is None:
         return None
-    R, tz = [], ZoneInfo(config.TZ)
-    ana: dict[datetime, datetime] = {t: r for t, r, *_ in pl["t850"]}
-    for t in sorted(ana):
-        if R and R[-1]["kosu"] == ana[t]:
-            R[-1]["son"] = t
-        else:
-            R.append({"kosu": ana[t], "ilk": t, "son": t})
+    an = lambda h: datetime.fromtimestamp(h * 3600, timezone.utc)
+    satir = lambda r, lo, hi: {"kosu": kaynak.iso(an(r)), "ilk": kaynak.iso(an(lo)), "son": kaynak.iso(an(hi))}
     gun = {}
-    a, b = min(ana).astimezone(tz).date(), max(ana).astimezone(tz).date()
-    while a <= b:
-        lo = datetime.combine(a, datetime.min.time(), tz)
-        hi = lo + timedelta(days=1)
-        K = set()
-        for f in ("t850", "t2", "td", "rh", "tp", "sf", "cs", "u850", "v850"):
-            L = pl.get(f) or []
-            if f in ACCUM:
-                K |= {r for t, r, _, dt in L if t > lo and t - timedelta(hours=dt) < hi}
-            else:
-                K |= {r for i, (t, r, *_) in enumerate(L) if (i + 1 == len(L) or L[i + 1][0] > lo) and (i == 0 and t < hi or i and L[i - 1][0] < hi - H)}
-        gun[a.isoformat()] = sorted(kaynak.iso(r) for r in K)
-        a += timedelta(days=1)
-    return {"parca": [{k: kaynak.iso(v) for k, v in p.items()} for p in R], "gun": gun}
+    for r, lo, hi in c["parca"]:
+        g = an(lo).astimezone(ZoneInfo(config.TZ)).date()
+        while _saat(_gece(g)) < hi:
+            gun[g.isoformat()] = [kaynak.iso(an(r))]
+            g += timedelta(1)
+    return {"parca": [satir(*x) for x in c["parca"]], "gun": gun, "ek": [satir(*x[:3]) for x in c["uc"]]}
 
 
 def _window(days: int, tz: str) -> tuple[datetime, datetime]:
@@ -301,7 +341,7 @@ def _window(days: int, tz: str) -> tuple[datetime, datetime]:
 
 _cube: dict[str, tuple] = {}
 _bilgi: dict[str, dict] = {}         # model → son kurulan küpün koşusu ve anları
-_plan: dict[str, dict] = {}          # model → alan başına hangi an hangi koşudan geldi
+_parca: dict[str, dict] = {}         # model → hangi günler hangi koşudan geldi (küpün "parca" ve "uc" dizileri)
 AD = {"ecmwf_ifs025": "ECMWF topluluğu (IFS ENS)", "gfs05": "GEFS topluluğu"}
 
 
@@ -318,7 +358,9 @@ def _durum(model: str, hata: Exception | None = None) -> None:
 
 
 def cube(model: str) -> dict:
-    """{alan: (anlar[epoch saat], dönem[saat], dizi[üye, an, nokta])}, tüm analiz noktaları için."""
+    """{alan: (anlar[epoch saat], dönem[saat], dizi[üye, an, nokta], koşu[epoch saat])}, tüm analiz noktaları için.
+
+    parca: [[koşu, ilk an, son an]] günlerin dağılımı; uc: [[koşu, ilk an, son an, bütün alanlar mı]] ek günlerle birlikte; uye: üye numaraları."""
     if model not in MODELS:
         raise FetchError(f"arşivde yok: {model}")
     at, val = _cube.get(model, (0.0, None))
@@ -328,6 +370,9 @@ def cube(model: str) -> dict:
         except Exception as e:  # noqa: BLE001
             val = e if isinstance(e, FetchError) else FetchError(f"{model} arşivi: {type(e).__name__}: {e}")
         _cube[model] = (time.time(), val)
+        _parca.pop(model, None)
+        if isinstance(val, dict) and "parca" in val:
+            _parca[model] = val
     if isinstance(val, Exception):
         _durum(model, val)
         raise val
@@ -352,27 +397,31 @@ def _build(model: str) -> dict:
     from ..analysis import anomali
     fields, _, days = MODELS[model]
     now = simdi()
-    start, _ = _window(days, config.TZ)
-    start = min(start, start.replace(hour=0))          # UTC gününü kullanan vorteks için de yeter
-    _, end = _window(days, config.TZ)
+    ilk, end = _window(days, config.TZ)
+    start = min(ilk, _window(days, "UTC")[0])          # UTC gününü kullanan vorteks için de yeter
     rs = runs(model, now, start)
     if not rs:
         raise FetchError(f"{model} arşivi: tamamlanmış koşu yok")
-    _plan[model] = pl = plan(model, rs, start, end)
+    today = config.today_local()
+    wk = anomali.weeks(today)                          # iki modelde aynı haftalar; kapsanmayan hafta None
+    hafta_sonu = _gece(wk[0][1] + timedelta(1)) if wk and wk[0][0] == today else None          # ilk hafta bugünü içeriyorsa haftalık ortalama da tek koşudan
+    P = parcalar(model, rs, start, end)
+    U = uzantilar(P, start, hafta_sonu, ilk)
+    pl = plan(model, rs, start, end, hafta_sonu, ilk)
+    parca = np.array([[_saat(r), _saat(lo), _saat(hi)] for r, _, lo, hi in P])
+    uc = np.array([[_saat(r), _saat(lo), _saat(hi), hep] for r, (lo, hi, hep) in U.items()]).reshape(-1, 4)
     pts = tuple(SNAP.get((model, p.lat, p.lon), (p.lat, p.lon)) for p in all_points())
     tag = f"{model}_{rs[0][0]:%Y%m%d%H}_{next((r for r, m in rs if m == 840), rs[0][0]):%Y%m%d%H}_{start:%Y%m%d}"
     globe = anomali.points()
-    today = config.today_local()
-    wk = anomali.weeks(today)                          # iki modelde aynı haftalar; kapsanmayan hafta None
-    path = net.CACHE_DIR / f"arsiv_{tag}_{len(pts)}s.npz"
+    path = net.CACHE_DIR / f"arsiv_{tag}_{len(pts)}k.npz"
     ilk = _get(_ec_url(rs[0][0], rs[0][1]) + ".index" if model == "ecmwf_ifs025" else _ge_url(rs[0][0], rs[0][1], 0) + ".idx", head=True)
     _bilgi[model] = {"baslangic": rs[0][0], "yayin": net._zaman(ilk) if ilk is not None else None, "indirme": simdi(), "gecerli": (start, end),
-                     "not_": "En yeni koşunun başlangıcı; günün geçmiş saatleri ve uzak günler önceki koşulardan gelir. Yağış 6 saatlik toplamdır, saatlere eşit bölünür."}
+                     "not_": "En yeni koşunun başlangıcı. Bir gün tek koşudan okunur: en yeni koşudan önce başlayan gün ve onun ufkunu aşan günler önceki koşulardan gelir. Yağış 6 saatlik toplamdır, saatlere eşit bölünür."}
     if path.exists():
         _bilgi[model]["indirme"] = datetime.fromtimestamp(path.stat().st_mtime, timezone.utc)
         try:
             with np.load(path) as z:
-                out = {f: (z[f + "_t"], z[f + "_d"], z[f]) for f in fields}
+                out = {f: (z[f + "_t"], z[f + "_d"], z[f], z[f + "_r"]) for f in fields} | {k: z[k] for k in ("parca", "uc", "uye")}
                 out[WEEKS] = (wk, {f: [([date.fromisoformat(x) for x in z[f"h_{f}_{i}_g"]], z[f"h_{f}_{i}"]) if f"h_{f}_{i}" in z else None
                                        for i in range(len(wk))] for f in HAFTALIK})
             return out
@@ -399,7 +448,7 @@ def _build(model: str) -> dict:
     members = sorted({k[1] for k in got})
     if len(members) < 20:
         raise FetchError(f"{model} arşivi: yalnız {len(members)} üye indi")
-    out, miss, total = {}, 0, 0
+    out, miss, total = {"parca": parca, "uc": uc, "uye": np.array(members)}, 0, 0
     nan = np.full(len(pts), np.nan, "float32")
     for f, rows in pl.items():
         a = np.empty((len(members), len(rows), len(pts)), "float32")
@@ -411,7 +460,7 @@ def _build(model: str) -> dict:
                 a[i, j] = v[:len(pts)]
                 miss += v is nan or bool(np.isnan(v).all())
                 total += 1
-        out[f] = (np.array([t.timestamp() / 3600 for t, *_ in rows]), np.array([x[3] for x in rows]), a)
+        out[f] = (np.array([_saat(t) for t, *_ in rows]), np.array([x[3] for x in rows]), a, np.array([_saat(x[1]) for x in rows]))
     if miss > MAX_MISSING * total:
         raise FetchError(f"{model} arşivi: alanların %{100 * miss / total:.0f}'i inmedi")
     void = np.full(len(globe), np.nan, "float32")
@@ -419,18 +468,22 @@ def _build(model: str) -> dict:
     def snap(f, j):
         _, r, s, _ = pl[f][j]
         return np.stack([got.get((f, m, r, s), np.concatenate([nan, void]))[len(pts):] for m in members])
-    hafta = {}
-    for f in HAFTALIK:
-        k = "t850" if f == "tmin" else f
-        rows = anomali.member_weeks(out[k][0], lambda j, k=k: snap(k, j), wk, f == "tmin")
-        hafta[f] = [x or None for x in rows]
+    def haftalar(k, en_az):
+        """Hafta tek koşudan: önce haftayı en çok günüyle, eşitse en yeni olan. Üyenin haftalık ortalaması iki koşudan birleştirilmez."""
+        t, r = out[k][0], out[k][3]
+        X = []
+        for R in sorted(set(r), reverse=True):
+            lo, hi = min(x[1] for x in (*parca, *uc) if x[0] == R), max(x[2] for x in (*parca, *uc) if x[0] == R)
+            ix = np.flatnonzero((r == R) & (t >= lo) & (t < hi))
+            X.append(anomali.member_weeks(t[ix], lambda j, ix=ix: snap(k, ix[j]), wk, en_az))
+        return [max((x[i] for x in X if x[i]), key=lambda x: len(x[0]), default=None) for i in range(len(wk))]
+    hafta = {f: haftalar("t850" if f == "tmin" else f, f == "tmin") for f in HAFTALIK}
     ortak_uyeler(hafta)
     net.CACHE_DIR.mkdir(parents=True, exist_ok=True)
     for old in net.CACHE_DIR.glob(f"arsiv_{model}_*.npz"):
         old.unlink()
     yarim = path.with_name("yarim_" + path.name)               # yazarken kesilirse eksik dosya önbellek sanılmasın
-    np.savez_compressed(yarim, **{f: x[2] for f, x in out.items()}, **{f + "_t": x[0] for f, x in out.items()},
-                        **{f + "_d": x[1] for f, x in out.items()},
+    np.savez_compressed(yarim, parca=parca, uc=uc, uye=out["uye"], **{f + ek: out[f][i] for f in fields for i, ek in enumerate(("_t", "_d", "", "_r"))},
                         **{f"h_{f}_{i}": x[1] for f in HAFTALIK for i, x in enumerate(hafta[f]) if x},
                         **{f"h_{f}_{i}_g": [d.isoformat() for d in x[0]] for f in HAFTALIK for i, x in enumerate(hafta[f]) if x})
     os.replace(yarim, path)
@@ -451,28 +504,60 @@ ELEV = {"ecmwf_ifs025": {"merkez": 14, "catalca": -22, "sile": 146, "anadolu": 3
         "gfs05": {"merkez": 20, "catalca": -62, "sile": 106, "anadolu": -65}}
 
 
-def _state(c: dict, f: str, k: int, hrs: np.ndarray) -> np.ndarray:
-    """[üye, saat]: anlık alanın doğrusal ara değerleri; kapsam dışı NaN."""
-    t, _, a = c[f]
-    a = a[:, :, k]
-    j = np.clip(np.searchsorted(t, hrs, "right") - 1, 0, len(t) - 2)
-    w = (hrs - t[j]) / (t[j + 1] - t[j])
-    v = np.where(w == 0, a[:, j], np.where(w == 1, a[:, j + 1], a[:, j] * (1 - w) + a[:, j + 1] * w))
-    return np.where((w >= 0) & (w <= 1), v, np.nan)
+def _satir(c: dict, f: str, R: float | None) -> np.ndarray:
+    """Alanın bir koşudan gelen satırları; köken taşımayan küpte (sınama) hepsi."""
+    return np.arange(len(c[f][0])) if R is None or len(c[f]) < 4 else np.flatnonzero(c[f][3] == R)
 
 
-def _amount(c: dict, f: str, k: int, hrs: np.ndarray, width: int) -> np.ndarray:
-    """[üye, saat]: önceki `width` saatin toplamı; dönem toplamı saatlere eşit dağıtılır."""
-    t, d, a = c[f]
-    tot = np.zeros((a.shape[0], len(hrs)))
+def _kosular(kos: np.ndarray | None, n: int) -> list[tuple[float | None, np.ndarray]]:
+    return [(None, np.ones(n, bool))] if kos is None else [(R, kos == R) for R in np.unique(kos[np.isfinite(kos)])]
+
+
+def _state(c: dict, f: str, k: int, hrs: np.ndarray, kos: np.ndarray | None = None) -> np.ndarray:
+    """[üye, saat]: anlık alanın doğrusal ara değerleri; kapsam dışı NaN. kos: her saatin koşusu; iki uç da o koşudandır."""
+    out = np.full((c[f][2].shape[0], len(hrs)), np.nan)
+    for R, h in _kosular(kos, len(hrs)):
+        ix = _satir(c, f, R)
+        if len(ix) < 2:
+            continue
+        t, a, x = c[f][0][ix], c[f][2][:, ix, k], hrs[h]
+        j = np.clip(np.searchsorted(t, x, "right") - 1, 0, len(t) - 2)
+        w = (x - t[j]) / (t[j + 1] - t[j])
+        v = np.where(w == 0, a[:, j], np.where(w == 1, a[:, j + 1], a[:, j] * (1 - w) + a[:, j + 1] * w))
+        out[:, h] = np.where((w >= 0) & (w <= 1), v, np.nan)
+    return out
+
+
+def _amount(c: dict, f: str, k: int, hrs: np.ndarray, width: int, kos=None) -> np.ndarray:
+    """[üye, saat]: önceki `width` saatin toplamı; dönem toplamı saatlere eşit dağıtılır. kos(h): (h−1, h] saatinin koşusu; saatleri ayrı koşulara düşen toplam NaN kalır."""
+    d, tot = c[f][1], np.zeros((c[f][2].shape[0], len(hrs)))
+    son = None if kos is None else kos(hrs)
     for b in range(width):
         h = hrs - b                                  # (h−1, h] saati
-        j = np.searchsorted(t, h, "left")
-        ok = j < len(t)
-        jj = np.minimum(j, len(t) - 1)
-        ok &= h > t[jj] - d[jj]
-        tot += np.where(ok, a[:, jj, k] / d[jj], np.nan)
+        v = np.full_like(tot, np.nan)
+        for R, s in _kosular(son, len(hrs)):
+            ix = _satir(c, f, R)
+            if not len(ix):
+                continue
+            t, x = c[f][0][ix], h[s]
+            j = np.searchsorted(t, x, "left")
+            ok = j < len(t)
+            jj = np.minimum(j, len(t) - 1)
+            ok &= x > t[jj] - d[ix][jj]
+            if R is not None:
+                ok &= kos(x) == R
+            v[:, s] = np.where(ok, c[f][2][:, ix[jj], k] / d[ix][jj], np.nan)
+        tot += v
     return tot
+
+
+def _kosu(parca: np.ndarray, h: np.ndarray, birikim: bool) -> np.ndarray:
+    """Her saatin koşusu. Anlık değer [ilk, son) gününündür; birikim damgadan önceki saate aittir, gece yarısı damgası biten günde kalır."""
+    out = np.full(len(h), np.nan)
+    for i, (r, lo, hi) in enumerate(parca):
+        x = (h > lo) & (h <= hi) | (h == lo) & (i == 0) if birikim else (h >= lo) & (h < hi) | (h == hi) & (i == len(parca) - 1)
+        out[x] = r
+    return out
 
 
 def dew_point(t: np.ndarray, rh: np.ndarray) -> np.ndarray:
@@ -480,53 +565,86 @@ def dew_point(t: np.ndarray, rh: np.ndarray) -> np.ndarray:
     return 243.04 * g / (17.625 - g)
 
 
-def load(model: str, points: list[Point], forecast_days: int, variables: list[str], six_hourly: bool, tz: str) -> dict:
+def _alan(c: dict, model: str, x: str, p: Point, k: int, hrs: np.ndarray, step: int, kos, kos_b) -> np.ndarray:
+    """Open-Meteo adıyla bir değişken, [üye, saat]."""
+    dz = ELEV[model].get(p.key, 0.0)
+    S = lambda f: _state(c, f, k, hrs, kos)
+    if x == "temperature_850hPa":
+        return S("t850") - 273.15
+    if x == "wind_speed_850hPa":
+        return np.hypot(S("u850"), S("v850"))
+    if x == "wind_direction_850hPa":
+        return np.degrees(np.arctan2(-S("u850"), -S("v850"))) % 360
+    if x.startswith("geopotential_height_"):
+        return S("z" + x[len("geopotential_height_"):-3])
+    if x == "pressure_msl":
+        return S("msl") / 100
+    if x == "temperature_2m":
+        return S("t2") - 273.15 + 0.0065 * dz
+    if x == "dew_point_2m":
+        return S("td") - 273.15 + 0.0065 * dz if "td" in c else dew_point(S("t2") - 273.15 + 0.0065 * dz, S("rh"))
+    if x == "precipitation":
+        return _amount(c, "tp", k, hrs, step, kos_b) * (1000 if model == "ecmwf_ifs025" else 1)
+    if x == "snowfall":                               # cm; Open-Meteo gibi 1 mm su = 0,7 cm kar
+        if "sf" in c:
+            return _amount(c, "sf", k, hrs, step, kos_b) * 700
+        t, w, tp, *r = c["tp"]
+        return _amount({"s": (t, w, tp * np.clip(c["cs"][2], 0, 1), *r)}, "s", k, hrs, step, kos_b) * 0.7
+    raise FetchError(f"arşiv: bilinmeyen değişken {x}")
+
+
+BIRIKIM = ("precipitation", "snowfall")
+
+
+def load(model: str, points: list[Point], forecast_days: int, variables: list[str], six_hourly: bool, tz: str, uc=None) -> dict:
+    """{nokta: {times, data, member_ids, kosu, kosu_b, dikis}}.
+
+    kosu, kosu_b: her damganın anlık değerinin ve o damgada biten saatin birikiminin koşusu. dikis: koşu değişen gece yarısının sırası → {"biten": o andaki anlık değerler, biten günün koşusundan; "baslayan": o an ve önceki iki saat, başlayan günün koşusundan}.
+    uc: küpün "uc" satırı verilirse yalnız o koşunun günleri okunur (`kollar`)."""
     c = cube(model)
     where = {(p.lat, p.lon): i for i, p in enumerate(all_points())}
     if any((p.lat, p.lon) not in where for p in points):
         raise FetchError("arşiv: bilinmeyen nokta")
     a, b = _window(forecast_days, tz)
+    parca = c.get("parca")
+    if uc is not None:
+        parca = np.array([uc[:3]])
+        a, b = max(a, datetime.fromtimestamp(uc[1] * 3600, timezone.utc)), min(b, datetime.fromtimestamp(uc[2] * 3600, timezone.utc))
     step = 6 if six_hourly else 1
     if six_hourly:                                    # Open-Meteo gibi UTC 00/06/12/18
         a += timedelta(hours=-a.hour % 6)
     n = int((b - a) / H) // step + (int((b - a) / H) % step > 0)
+    if n < 1:
+        raise FetchError("arşiv: bu koşudan okunacak gün yok")
     when = [a + timedelta(hours=step * i) for i in range(n)]
-    hrs = np.array([t.timestamp() / 3600 for t in when])
+    hrs = np.array([_saat(t) for t in when])
     times = [t.astimezone(ZoneInfo(tz)).replace(tzinfo=None) for t in when]
+    ki, kb = (None, None) if parca is None else (_kosu(parca, hrs, False), _kosu(parca, hrs, True))
+    kos_b = None if parca is None else (lambda h: _kosu(parca, h, True))
+    ad = lambda K: [None] * n if K is None else [None if x != x else kaynak.iso(datetime.fromtimestamp(x * 3600, timezone.utc)) for x in K]
+    ortak = {"times": times, "kosu": ad(ki), "kosu_b": ad(kb)} | ({"member_ids": [int(x) for x in c["uye"]]} if "uye" in c else {})
+    dik = [] if parca is None or six_hourly else [int(i) for i in np.flatnonzero(np.isfinite(ki) & np.isfinite(kb) & (ki != kb)) if i >= 2]
     out = {}
     for p in points:
-        k, d = where[(p.lat, p.lon)], {}
-        dz = ELEV[model].get(p.key, 0.0)
-        u = v = None
-        if any("850hPa" in x and "wind" in x for x in variables):
-            u, v = _state(c, "u850", k, hrs), _state(c, "v850", k, hrs)
-        for x in variables:
-            if x == "temperature_850hPa":
-                d[x] = _state(c, "t850", k, hrs) - 273.15
-            elif x == "wind_speed_850hPa":
-                d[x] = np.hypot(u, v)
-            elif x == "wind_direction_850hPa":
-                d[x] = np.degrees(np.arctan2(-u, -v)) % 360
-            elif x.startswith("geopotential_height_"):
-                d[x] = _state(c, "z" + x[len("geopotential_height_"):-3], k, hrs)
-            elif x == "pressure_msl":
-                d[x] = _state(c, "msl", k, hrs) / 100
-            elif x == "temperature_2m":
-                d[x] = _state(c, "t2", k, hrs) - 273.15 + 0.0065 * dz
-            elif x == "dew_point_2m":
-                if "td" in c:
-                    d[x] = _state(c, "td", k, hrs) - 273.15 + 0.0065 * dz
-                else:
-                    d[x] = dew_point(_state(c, "t2", k, hrs) - 273.15 + 0.0065 * dz, _state(c, "rh", k, hrs))
-            elif x == "precipitation":
-                d[x] = _amount(c, "tp", k, hrs, step) * (1000 if model == "ecmwf_ifs025" else 1)
-            elif x == "snowfall":                     # cm; Open-Meteo gibi 1 mm su = 0,7 cm kar
-                if "sf" in c:
-                    d[x] = _amount(c, "sf", k, hrs, step) * 700
-                else:
-                    t, w, tp = c["tp"]
-                    d[x] = _amount({"s": (t, w, tp * np.clip(c["cs"][2], 0, 1))}, "s", k, hrs, step) * 0.7
-            else:
-                raise FetchError(f"arşiv: bilinmeyen değişken {x}")
-        out[p.key] = {"times": times, "data": d}
+        k = where[(p.lat, p.lon)]
+        d = {x: _alan(c, model, x, p, k, hrs, step, ki, kos_b) for x in variables}
+        e = {}
+        for i in dik:
+            R = ki[i]
+            e[i] = {"biten": {x: _alan(c, model, x, p, k, hrs[[i]], step, kb[[i]], kos_b)[:, 0] for x in variables if x not in BIRIKIM},
+                    "baslayan": {x: _alan(c, model, x, p, k, hrs[i - 2:i + 1], step, np.full(3, R), lambda h, R=R: np.full(len(h), R)) for x in variables}}
+        out[p.key] = ortak | {"data": d, "dikis": e}
+    return out
+
+
+def kollar(model: str, points: list[Point], forecast_days: int, variables: list[str], six_hourly: bool, tz: str) -> list[dict]:
+    """Koşu değişen yerde aynı üyelerle okunabilen ek günler: `load` biçiminde, her biri tek koşudan. Küp kurulmadıysa boş; yeni istek göndermez."""
+    c = _parca.get(model)
+    out = []
+    for u in () if c is None else c["uc"]:
+        if u[3] or all(x in ("temperature_850hPa", "wind_speed_850hPa", "wind_direction_850hPa", "pressure_msl", "geopotential_height_500hPa") for x in variables):
+            try:
+                out.append(load(model, points, forecast_days, variables, six_hourly, tz, u))
+            except FetchError:
+                continue
     return out

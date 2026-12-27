@@ -25,8 +25,15 @@ YER = {"doğu": "çoğunda doğuya, Ankara tarafına kayıyor", "batı": "çoğu
 
 def uyeler(a: dict, bugun: date) -> list[tuple[str, str | None, date | None]]:
     """[(grup, kaçtıysa nereye, İstanbul'a iniş günü)] her üye için bir kayıt; `a`: tasinim.anlar çıktısı. İstanbul'un ya da kapıların verisi
-    anların beşte birinden çoğunda eksik üye hiçbir gruba yazılmaz: eksik veri "kapılar kapalı" demek değildir."""
+    anların beşte birinden çoğunda eksik üye hiçbir gruba yazılmaz: eksik veri "kapılar kapalı" demek değildir.
+    Bir üyenin yolu tek koşudan izlenir: günler ayrı koşulardansa en çok anı veren koşu kullanılır, başlangıcı bilinmeyen koşu kullanılmaz."""
     I = [i for i, t in enumerate(a["times"]) if 0 <= (t.date() - bugun).days <= GUN]
+    kod = a.get("kosu", np.zeros(len(a["times"]), int))
+    sayi = Counter(int(kod[i]) for i in I if kod[i] >= 0)
+    if not sayi:
+        return []
+    tek = sayi.most_common(1)[0][0]
+    I = [i for i in I if kod[i] == tek]
     ne, nw, ist, ank = a["ne"], a["nw"], a["ist"], a["ank"]
     out = []
     for u in range(ist.shape[0]):
@@ -35,8 +42,9 @@ def uyeler(a: dict, bugun: date) -> list[tuple[str, str | None, date | None]]:
         i = next((i for i in I if ist[u, i]), None)
         if i is not None:
             o = slice(max(0, i - tasinim.PENCERE), i)
-            x, y = int(ne[u, o].sum()), int(nw[u, o].sum())
-            bilinir = i >= tasinim.PENCERE and a["tam"][u, o].all()          # önceki 48 saat tahminin başlangıcını aşıyorsa "başka yol" denemez
+            ayni = kod[o] == tek
+            x, y = int((ne[u, o] & ayni).sum()), int((nw[u, o] & ayni).sum())
+            bilinir = i >= tasinim.PENCERE and ayni.all() and a["tam"][u, o].all()          # önceki 48 saat koşunun başlangıcını aşıyorsa "başka yol" denemez
             out.append(("kirim" if x and x >= y else "balkan" if y else "diger" if bilinir else "belirsiz", None, a["times"][i].date()))
         elif (x := ne[u, I].any()) | (y := nw[u, I].any()):
             out.append(("kacti", "doğu" if ank[u, I].any() else "kuzey" if x and not y else "batı", None))

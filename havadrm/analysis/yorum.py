@@ -92,6 +92,9 @@ def paths(days, pool):
     votes = {}
     for m in sorted(shared):
         tracks = []
+        K = {pool[m][date.fromisoformat(g["date"])].get("kosu", "") for g in days}
+        if len(K) != 1 or None in K:                   # aynı numara, başka koşuda başka üyedir
+            continue
         for g in days:
             ids, snowy, wet = pool[m][date.fromisoformat(g["date"])]["_rows"]
             tracks.append(dict(zip(ids, zip(snowy, wet))))

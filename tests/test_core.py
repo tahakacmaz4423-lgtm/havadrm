@@ -456,8 +456,9 @@ def test_archive_plan_uses_newest_run_and_whole_accumulations():
     from havadrm.sources import arsiv
     U = lambda d, h: datetime(2026, 12, d, h, tzinfo=timezone.utc)
     pl = arsiv.plan("ecmwf_ifs025", [(U(22, 12), 360), (U(22, 0), 360), (U(21, 12), 360)], U(22, 0), U(23, 0))
-    assert {t: r for t, r, *_ in pl["t850"]}[U(22, 6)] == U(22, 0)           # yeni koşudan önceki an eski koşudan
-    assert {t: r for t, r, *_ in pl["t850"]}[U(22, 12)] == U(22, 12)
+    # 7A.2: bir İstanbul gününün saatleri tek koşudan. 22 Aralık'ı (21Z'ye kadar) baştan veren koşu 00Z'dir; 12Z koşusu ertesi günden başlar
+    ana = {(t, r) for t, r, *_ in pl["t850"]}
+    assert {r for t, r in ana if t < U(22, 18)} == {U(22, 0)} and (U(23, 0), U(22, 12)) in ana
     assert all(r <= t - timedelta(hours=dt) for t, r, _, dt in pl["tp"])      # birikim tek koşunun içinde kalır
 
 

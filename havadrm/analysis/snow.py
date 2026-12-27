@@ -8,6 +8,7 @@ import numpy as np
 
 from ..config import (MAIN_POINT, SEA_EFFECT_DIR, SEA_EFFECT_DT, T2M_ACCUM, T850_COLD,
                       T850_SNOW, WETBULB_SNOW)
+from ..sources.ensemble import gun_kosulari
 from .climatology import SNOW_EVENT_CM
 from .thermo import in_sector, vector_mean_direction, wet_bulb
 
@@ -26,6 +27,18 @@ def _day_slices(times: list[datetime], birikim: bool = False) -> "OrderedDict[da
 MM_CM = 0.7                      # 1 mm su = 0,7 cm kar: modellerin kendi karı ve sınandığı ERA5 de bu oranı kullanır
 
 
+def biten_gun(rec: dict) -> dict[str, np.ndarray]:
+    """Birikime eşlik edecek anlık değerler: koşunun değiştiği gece yarısında o an, biten günün koşusundan okunur (`arsiv.load` dikişi)."""
+    D = rec["data"]
+    if not rec.get("dikis"):
+        return D
+    D = {k: v.copy() for k, v in D.items()}
+    for i, e in rec["dikis"].items():
+        for k, v in e["biten"].items():
+            D[k][:, i] = v
+    return D
+
+
 def member_snow(data: dict[str, np.ndarray]) -> np.ndarray:
     """[üye, an] kar, cm: modelin kendi karı ile fiziksel faz tanısının ortalaması. Biri bilinmiyorsa yalnız öteki; bilinmeyen sıfır sayılmaz."""
     pr, t850 = data["precipitation"], data["temperature_850hPa"]
@@ -35,8 +48,11 @@ def member_snow(data: dict[str, np.ndarray]) -> np.ndarray:
     return np.nan_to_num(np.where(np.isfinite(sf) & np.isfinite(faz), 0.5 * (sf + faz), np.where(np.isfinite(faz), faz, sf)))
 
 
-def member_day_stats(times: list[datetime], data: dict[str, np.ndarray], sst) -> dict[date, dict]:
-    """Bir nokta için {gün: {değişken: dizi[üye]}}. sst: sabit değer ya da gün → °C fonksiyonu."""
+def member_day_stats(times: list[datetime], data: dict[str, np.ndarray], sst, birikim: dict | None = None) -> dict[date, dict]:
+    """Bir nokta için {gün: {değişken: dizi[üye]}}. sst: sabit değer ya da gün → °C fonksiyonu.
+
+    birikim: birikimin fazını belirleyen anlık değerler (`biten_gun`); verilmezse data."""
+    b = birikim or data
     if callable(sst):
         sst = np.array([sst(t.date()) for t in times])
     t2 = data["temperature_2m"]
@@ -50,18 +66,19 @@ def member_day_stats(times: list[datetime], data: dict[str, np.ndarray], sst) ->
         wd850 = ws850 = None
     tw = wet_bulb(t2, td)
 
-    snow = member_snow(data)
-    accum = np.where(t2 <= T2M_ACCUM, snow, 0.0)
+    snow = member_snow(b)
+    accum = np.where(b["temperature_2m"] <= T2M_ACCUM, snow, 0.0)
     sea = None
     if wd850 is not None:
         sea = ((sst - t850) >= SEA_EFFECT_DT) & (t850 <= T850_COLD) & np.isfinite(wd850) & in_sector(np.nan_to_num(wd850), SEA_EFFECT_DIR)
         if ws850 is not None:
             sea &= ws850 >= 5.0
-    soguk = np.where(t850 <= T850_COLD, pr, 0.0)
+    t850b, twb = b["temperature_850hPa"], tw if b is data else wet_bulb(b["temperature_2m"], b["dew_point_2m"])
+    soguk = np.where(t850b <= T850_COLD, pr, 0.0)
     # Aynı üye, nokta ve yağış saati. Birimler mm su eşdeğeri.
-    faz = (t850 <= T850_SNOW) & (tw <= WETBULB_SNOW)
-    sinir = (t850 <= T850_SNOW) & (tw <= 2.0) & ~faz
-    uygun = np.isfinite(pr_raw) & (pr_raw >= 0) & np.isfinite(t850) & np.isfinite(tw)
+    faz = (t850b <= T850_SNOW) & (twb <= WETBULB_SNOW)
+    sinir = (t850b <= T850_SNOW) & (twb <= 2.0) & ~faz
+    uygun = np.isfinite(pr_raw) & (pr_raw >= 0) & np.isfinite(t850b) & np.isfinite(twb)
     miktar = np.where(uygun, pr, 0.0)
 
     out = {}
@@ -100,7 +117,8 @@ def model_daily(points_data: dict[str, dict], sst, uye: bool = False) -> dict[da
     for r in points_data.values():
         if r["times"] != ref["times"] or r["data"]["precipitation"].shape != ref["data"]["precipitation"].shape:
             raise ValueError("İstanbul noktalarında saat veya üye boyutu uyuşmuyor")
-    per_point = {k: member_day_stats(v["times"], v["data"], sst) for k, v in points_data.items()}
+    per_point = {k: member_day_stats(v["times"], v["data"], sst, biten_gun(v)) for k, v in points_data.items()}
+    kosu = gun_kosulari(ref)
     main = per_point[MAIN_POINT.key]
     out = {}
     for d in main:
@@ -118,7 +136,7 @@ def model_daily(points_data: dict[str, dict], sst, uye: bool = False) -> dict[da
         rec = {
             "members": n,
             "_rows": (np.flatnonzero(valid), snow_any >= SNOW_EVENT_CM, m["precip_mm"] >= 1),
-            "saat": int(m["saat"][0]), "tum": int(len(valid)),
+            "saat": int(m["saat"][0]), "tum": int(len(valid)), "kosu": kosu.get(d),
             "faz": float(np.mean(m["faz_mm"] >= 1)),
             "sinir": float(np.mean(m["sinir_mm"] >= 1)),
             "ilik": float(np.mean(m["ilik_mm"] >= 1)),

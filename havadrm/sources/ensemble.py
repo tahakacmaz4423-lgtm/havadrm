@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import re
-from datetime import datetime
+from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 import numpy as np
@@ -15,6 +15,7 @@ from . import arsiv, om
 ENS_URL = "https://ensemble-api.open-meteo.com/v1/ensemble"
 YER = "Open-Meteo API"
 AD = arsiv.AD | {AIFS[0]: "ECMWF yapay zekâ topluluğu (AIFS)", GEM[0]: "Kanada topluluğu (GEM)"}
+UFUK = {"ecmwf_ifs025": 360, "gfs05": 384, AIFS[0]: 360, GEM[0]: 384}      # saat: API yanıtında son koşunun uzandığı yer; ötesi başka koşudan gelebilir
 UYE = {"ecmwf_ifs025": 51, "gfs05": 31, AIFS[0]: 51, GEM[0]: 21}
 
 VARIABLES = [
@@ -63,6 +64,16 @@ def _kuru(out: dict[str, dict]) -> dict[str, dict]:
     return out
 
 
+def _sec(r: dict, ix) -> dict:
+    """Kaydın yalnız seçilen üyeleri; üye numarası ve dikiş değerleri birlikte süzülür."""
+    r = r | {"data": {v: a[ix] for v, a in r["data"].items()}}
+    if "member_ids" in r:
+        r["member_ids"] = np.asarray(r["member_ids"])[ix].tolist()
+    if r.get("dikis"):
+        r["dikis"] = {i: {yan: {v: a[ix] for v, a in x.items()} for yan, x in e.items()} for i, e in r["dikis"].items()}
+    return r
+
+
 def tam_uyeler(out: dict[str, dict]) -> dict[str, dict]:
     """Zorunlu alanlarından biri, en dolu üyenin %80'inden azını taşıyan üye bütün noktalardan çıkarılır: yarım üye "kar yok" oyu vermesin."""
     ids = [r.get("member_ids") for r in out.values()]
@@ -70,12 +81,7 @@ def tam_uyeler(out: dict[str, dict]) -> dict[str, dict]:
         ortak = sorted(set.intersection(*(set(x) for x in ids)))
         if not ortak:
             raise FetchError("Noktalar arasında ortak üye yok")
-        for r in out.values():
-            if r["member_ids"] == ortak:
-                continue
-            ix = [r["member_ids"].index(x) for x in ortak]
-            r["data"] = {v: a[ix] for v, a in r["data"].items()}
-            r["member_ids"] = ortak
+        out = {k: r if r["member_ids"] == ortak else _sec(r, [r["member_ids"].index(x) for x in ortak]) for k, r in out.items()}
     kal = None
     for r in out.values():
         for v in ZORUNLU:
@@ -90,10 +96,29 @@ def tam_uyeler(out: dict[str, dict]) -> dict[str, dict]:
         return out
     if not kal.any():
         raise FetchError("Geçerli üye kalmadı")
-    for r in out.values():
-        if "member_ids" in r:
-            r["member_ids"] = np.asarray(r["member_ids"])[kal].tolist()
-    return {k: {**r, "data": {v: a[kal] for v, a in r["data"].items()}} for k, r in out.items()}
+    return {k: _sec(r, kal) for k, r in out.items()}
+
+
+TEK = "köken alanı yok"          # kaydın köken alanı hiç yoksa (elle kurulan sınama verisi) seri tek parça sayılır; yükleyiciler alanı her zaman yazar
+
+
+def gun_kosulari(rec: dict) -> dict[date, str | None]:
+    """{gün: o günün bütün değerlerinin geldiği tek koşu}; günün saatleri ayrı koşulardansa ya da biri bilinmiyorsa None.
+
+    Üye kimliği model, koşu başlangıcı ve üye numarasıdır: iki günün üyeleri ancak bu değer aynı ve doluysa birbirine bağlanır."""
+    T, a = rec["times"], rec.get("kosu")
+    if a is None:
+        return dict.fromkeys((t.date() for t in T), TEK)
+    G: dict[date, set] = {}
+    for t, k in zip(T, a):
+        G.setdefault(t.date(), set()).add(k)
+    if len(T) > 1 and T[1] - T[0] == timedelta(hours=1):          # birikim, damgasının biten gününe aittir
+        for t, k in zip(T, rec["kosu_b"]):
+            if (d := (t - timedelta(hours=1)).date()) in G:
+                G[d].add(k)
+        if len(T) > 1 and T[-1].hour == 0:                        # son gece yarısı damgası yeni gün açmaz
+            G.pop(T[-1].date(), None)
+    return {d: next(iter(K)) if len(K) == 1 else None for d, K in G.items()}
 
 
 ARSIV_HATA: set[str] = set()   # bu çalıştırmada arşivden alınamayanlar (günlüğe yazılır)
@@ -102,7 +127,9 @@ CHUNK = 40  # Open-Meteo dakikalık kotası için istek başına en fazla nokta
 
 def load(model: str, points: list[Point] = POINTS, forecast_days: int = 16,
          variables: list[str] = VARIABLES, six_hourly: bool = False, tz: str = TZ) -> dict[str, dict]:
-    """Her nokta için {times, data{var: [üye, saat]}} döner. Çok noktalı istekler parçalara bölünür."""
+    """Her nokta için {times, data{var: [üye, saat]}, member_ids, kosu, kosu_b} döner. Çok noktalı istekler parçalara bölünür.
+
+    kosu, kosu_b: damganın anlık değerinin ve orada biten saatin birikiminin koşusu; bilinmiyorsa None ve o saat başka günlere bağlanmaz."""
     if model in arsiv.MODELS:
         try:
             return tam_uyeler(_kuru(arsiv.load(model, points, forecast_days, variables, six_hourly, tz)))
@@ -112,6 +139,28 @@ def load(model: str, points: list[Point] = POINTS, forecast_days: int = 16,
     for i in range(0, len(points), CHUNK):
         out.update(_load_chunk(model, points[i:i + CHUNK], forecast_days, variables, six_hourly, tz))
     return tam_uyeler(_kuru(out))
+
+
+def kollar(model: str, points: list[Point] = POINTS, forecast_days: int = 16,
+           variables: list[str] = VARIABLES, six_hourly: bool = False, tz: str = TZ) -> list[dict[str, dict]]:
+    """Arşivde koşu değişen yerin iki yanını tek koşudan okutan ek günler (`arsiv.kollar`); `load` ile aynı biçimde. Yoksa boş."""
+    out = []
+    for x in arsiv.kollar(model, points, forecast_days, variables, six_hourly, tz):
+        try:
+            out.append(tam_uyeler(_kuru(x)))
+        except FetchError:
+            continue
+    return out
+
+
+def _api_kosusu(times: list[datetime], tz: str, baslangic: datetime | None, ufuk: int) -> dict[str, list]:
+    """API yanıtı saat başına köken bildirmez: son koşunun başından önceki saatler eski koşudan, ufkunun ötesi başka koşudan gelebilir; onlar None kalır."""
+    if baslangic is None:
+        return {"kosu": [None] * len(times), "kosu_b": [None] * len(times)}
+    ad, son = kaynak.iso(baslangic), baslangic + timedelta(hours=ufuk)
+    T = [t.replace(tzinfo=ZoneInfo(tz)).astimezone(timezone.utc) for t in times]
+    adim = T[1] - T[0]
+    return {"kosu": [ad if baslangic <= t <= son else None for t in T], "kosu_b": [ad if baslangic <= t - adim and t <= son else None for t in T]}
 
 
 def _load_chunk(model: str, points: list[Point], forecast_days: int, variables: list[str],
@@ -146,6 +195,8 @@ def _load_chunk(model: str, points: list[Point], forecast_days: int, variables: 
     yerel = lambda t: t.replace(tzinfo=ZoneInfo(tz))
     ind = net.bilgi(ENS_URL, params)["indirme"]
     m = om.api_kosu(model, ind)
+    koken = _api_kosusu(times, tz, m["baslangic"], UFUK.get(model, 0))
+    out = {k: r | koken for k, r in out.items()}
     kaynak.yaz(ad, "güncel" if not beklenen or len(ids) >= beklenen else "kısmi", yer=YER, indirme=ind, baslangic=m["baslangic"], yayin=m["yayin"],
                gecerli=(yerel(times[0]), yerel(times[-1])), not_=f"{len(ids)}{f'/{beklenen}' if beklenen else ''} üye. "
                + ("Son koşunun başlangıcı; uzak günler önceki koşudan gelebilir." if m["baslangic"] else "Model başlangıcını kaynak bildirmiyor.")

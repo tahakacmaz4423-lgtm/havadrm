@@ -70,10 +70,13 @@ def _logit(p: float) -> float:
     return math.log(p / (1 - p))
 
 
-def _smooth(a: np.ndarray, n: int) -> np.ndarray:
-    """Zaman ekseninde ortalanmış n günlük ortalama; uçlarda eldeki günler kullanılır. a: [gün, üye]"""
+def _smooth(a: np.ndarray, n: int, kosu: list | None = None) -> np.ndarray:
+    """Zaman ekseninde ortalanmış n günlük ortalama; uçlarda eldeki günler kullanılır. a: [gün, üye].
+
+    kosu: her günün koşusu. Başka koşunun günü o üyenin komşu günü değildir, ortalamaya girmez; koşusu bilinmeyen gün yalnız kendisiyle kalır."""
     h = n // 2
-    return np.stack([np.nanmean(a[max(0, i - h):i + h + 1], axis=0) for i in range(len(a))])
+    kom = lambda i: [j for j in range(max(0, i - h), min(len(a), i + h + 1)) if kosu is None or j == i or kosu[j] is not None and kosu[j] == kosu[i]]
+    return np.stack([np.nanmean(a[kom(i)], axis=0) for i in range(len(a))])
 
 
 def _daily_mean(rec: dict, var: str) -> dict[date, np.ndarray]:
@@ -103,14 +106,16 @@ def analyse(pts: dict, model: str | None = None, today: date | None = None) -> d
     days = sorted(set.intersection(*(set(v) for v in means.values())))
     if not days:
         return {}
+    gk = ensemble.gun_kosulari(pts[next(iter(need))[0]])
+    kosu = [gk[d] for d in days]
     logit = daily["intercept"]
     z = {}
     for k, spec in daily["index"].items():
-        z[k] = _smooth(_index(means, days, spec), daily["smooth"]) / spec["sd"]
+        z[k] = _smooth(_index(means, days, spec), daily["smooth"], kosu) / spec["sd"]
         if k in DRIFT.get(model, {}):
             z[k] = z[k] - np.interp([(d - (today or days[0])).days for d in days], DRIFT_LEAD, DRIFT[model][k])[:, None]
         logit = logit + spec["coef"] * z[k]
-    isk = _smooth(_index(means, days, c["isk"]), 7) / c["isk"]["sd"]
+    isk = _smooth(_index(means, days, c["isk"]), 7, kosu) / c["isk"]["sd"]
     off = np.array([_logit(daily["base"][_doy(d)]) for d in days])[:, None]
     p = np.nanmean(_sigmoid(logit + off), axis=1)
     return {d: {"p_pattern": float(p[i]), "p_trough": float((z["oluk"][i] >= 1).mean()),

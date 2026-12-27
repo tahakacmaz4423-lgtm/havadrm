@@ -58,7 +58,7 @@ def kosu(model: str) -> dict:
         return {"baslangic": None, "yayin": None}
 
 
-API_KOSU = {"ecmwf_aifs025_ensemble": "ecmwf_aifs025_ensemble", "gem_global": "cmc_gem_geps"}      # API'deki ad → arşivdeki ad
+API_KOSU = {"ecmwf_aifs025_ensemble": "ecmwf_aifs025_ensemble", "gem_global": "cmc_gem_geps", "ecmwf_ifs025": "ecmwf_ifs025_ensemble", "gfs05": "ncep_gefs05"}      # API'deki ad → arşivdeki ad
 
 
 def api_kosu(model: str, indirme) -> dict:

@@ -92,16 +92,19 @@ def _bit(x) -> str:
 def uyeler(ham: dict, bugun: date) -> dict:
     """Üye üye sonuçlar: bir üyenin dönem içinde kaç gün gösterdiği ancak böyle sayılabilir. Üye sırası yalnız kendi modelinde ve kendi kümesinde anlamlıdır.
 
-    ist: dört İstanbul noktasının günlük sonucu; kapi: geçiş ve 6–48 saat sonra soğumaya bağlandığı günler. İki küme ayrı okunduğu için üyeleri eşlenmez."""
+    ist: dört İstanbul noktasının günlük sonucu; kapi: geçiş ve 6–48 saat sonra soğumaya bağlandığı günler. İki küme ayrı okunduğu için üyeleri eşlenmez.
+    kosu: o günün üyelerinin koşusu (None: bilinmiyor). ek: koşu değişen yeri tek koşudan veren günler, aynı biçimde."""
     out = {}
     ufukta = lambda d: 0 <= (d - bugun).days <= analiz35.UFUK
     for kod, (ad, *_) in analiz35.URUN.items():
-        I = {str(d): {"n": len(u["gecerli"]), "saat": r["saat"]} | {k: _bit(v) for k, v in u.items()}
-             for d, r in (ham.get("kar") or {}).get(ad, {}).items() if ufukta(d) and (u := r.get("_uye"))}
-        K = {str(d): {"n": len(u["gecerli"])} | {k: _bit(u[k]) for k in ("gecerli", "ist_tam", "nw", "ne")} | {"hedef": {str(h): {k: _bit(v) for k, v in x.items()} for h, x in u["hedef"].items()}}
-             for d, r in (ham.get("gecis") or {}).get(ad, {}).items() if ufukta(d) and (u := r.get("_uye"))}
+        ist = lambda X: dict(sorted((str(d), {"n": len(u["gecerli"]), "saat": r["saat"], "kosu": r.get("kosu")} | {k: _bit(v) for k, v in u.items()})
+                                    for d, r in X.items() if ufukta(d) and (u := r.get("_uye"))))
+        kapi = lambda X: dict(sorted((str(d), {"n": len(u["gecerli"]), "kosu": r.get("kosu")} | {k: _bit(u[k]) for k in ("gecerli", "ist_tam", "nw", "ne")}
+                                      | {"hedef": {str(h): {k: _bit(v) for k, v in x.items()} for h, x in u["hedef"].items()}, "hedef_tam": {str(h): _bit(v) for h, v in u["hedef_tam"].items()}})
+                                     for d, r in X.items() if ufukta(d) and (u := r.get("_uye"))))
+        I, K = ist((ham.get("kar") or {}).get(ad, {})), kapi((ham.get("gecis") or {}).get(ad, {}))
         if I or K:
-            out[kod] = {"ist": dict(sorted(I.items())), "kapi": dict(sorted(K.items()))}
+            out[kod] = {"ist": I, "kapi": K, "ek": [{"ist": ist(X)} for X in (ham.get("kar_ek") or {}).get(ad, [])] + [{"kapi": kapi(X)} for X in (ham.get("gecis_ek") or {}).get(ad, [])]}
     return out
 
 

@@ -55,8 +55,11 @@ def build_report(ham: dict | None = None) -> dict:
     uye_gun: dict[str, dict] = {}
     deniz = lambda d: marine.outlook(sst["sst"], today, d)
     for code, name, ndays in (ECMWF, GEFS):                     # indirme ve günlük dönüşüm birlikte korunur: bir modelin bozuk alanı ötekini düşürmesin
-        def oku(c=code, n=ndays):
+        def oku(c=code, n=ndays, name=name):
             p = ensemble.load(c, forecast_days=n)
+            if ham is not None:                             # 35 günlük deneysel analiz dönemleri tek koşudan okur
+                ham.setdefault("kar_ek", {})[name] = [snow.model_daily(x, deniz, True) for x in ensemble.kollar(c, forecast_days=n)]
+                ham.setdefault("gecis_ek", {})[name] = outbreak.kollar(c, n, True)
             return p, snow.model_daily(p, deniz, ham is not None)
         pts, gun = _safe(oku, f"Ensemble {name}", errors) or (None, None)
         if gun:

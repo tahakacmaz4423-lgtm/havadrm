@@ -9,7 +9,7 @@ Geçiş, −8 °C, yağış, kar ve yerde birikim ayrı göstergelerdir; kar hes
 Üye saymanın üç kuralı:
   1. İki model yalnız aynı geçerli günde karşılaştırılır. Ayrı günlerdeki iki en yüksek değer aynı tarihe destek sayılmaz.
   2. "Dönemde en az bir gün" yalnız üye kimliklerinden sayılır (`uyeler`); her üye bir kez. Günü eksik olan ve göstermeyen üye "bilinmiyor"dur.
-     Üye kimliği başka modelde ya da başka koşuda aynı üye değildir: dönem iki koşudan birleşiyorsa toplam verilmez.
+     Üye kimliği başka modelde ya da başka koşuda aynı üye değildir: dönem iki koşuya bölünüyorsa hepsini veren tek koşu okunur, o da yoksa toplam verilmez.
   3. Kapıdaki geçiş bu döneme ancak aynı üyede 6–48 saat sonra İstanbul'da soğuma görülürse bağlanır.
 """
 from __future__ import annotations
@@ -226,19 +226,36 @@ def _kosular(G: dict, kod: str, gun: str) -> list[str]:
 bit = lambda h: int(h, 16)
 
 
+def _seri(G: dict, kod: str, tur: str, GN: list[str]) -> tuple[dict, list[str], str]:
+    """(GN günlerinin kayıtları, geldiği koşular, neden). Günler ayrı koşulardansa aynı günlerin hepsini veren tek koşuluk ek dizi (`ek`) kullanılır; o da yoksa neden dolar."""
+    X = (G.get("uyeler") or {}).get(kod, {})
+    kosu = lambda r, d: ([r["kosu"]] if r["kosu"] else []) if "kosu" in r else _kosular(G, kod, d)
+    ana = {d: X.get(tur, {})[d] for d in GN if d in X.get(tur, {})}
+    ilk = None
+    for S in (X, *X.get("ek", [])):
+        T = S.get(tur) or {}
+        if any(d not in T for d in ana):
+            continue
+        L = [kosu(T[d], d) for d in ana]
+        K = sorted({k for x in L for k in x})
+        if len(K) == 1 and all(len(x) == 1 for x in L):
+            return {d: T[d] for d in ana}, K, ""
+        ilk = ilk or (K, "günler farklı koşulardan geliyor; başka koşunun üyesi aynı üye sayılmadı" if len(K) > 1 else "günlerin hangi koşudan geldiği bilinmiyor")
+    return ana, *(ilk or ([], ""))
+
+
 def donem(G: dict, kod: str, konu: str, a: str, b: str) -> dict:
     """a–b arasında göstergeyi en az bir gün gösteren üyeler; her üye bir kez.
 
     → {uye, gosteren, gostermeyen, bilinmiyor, gun: ölçülen gün, gunler, kosu, neden}. Sayılamıyorsa gosteren None ve neden dolu."""
     GN = gunler(a, b)
-    I = (G.get("uyeler") or {}).get(kod, {}).get("ist", {})
+    I, K, neden = _seri(G, kod, "ist", GN)
     var = [d for d in GN if d in I]
     bos = {"uye": None, "gosteren": None, "gostermeyen": None, "bilinmiyor": None, "gun": len(var), "gunler": len(GN), "kosu": None}
     if not var:
-        return bos | {"neden": "üye kimlikleri bu girdide yok" if not I else "bu dönem için veri yok"}
-    K = sorted({k for d in var for k in _kosular(G, kod, d)})
-    if len(K) != 1 or not all(_kosular(G, kod, d) for d in var):
-        return bos | {"kosu": K, "neden": "günler farklı koşulardan geliyor; başka koşunun üyesi aynı üye sayılmadı" if len(K) > 1 else "günlerin hangi koşudan geldiği bilinmiyor"}
+        return bos | {"neden": "bu dönem için veri yok" if (G.get("uyeler") or {}).get(kod, {}).get("ist") else "üye kimlikleri bu girdide yok"}
+    if neden:
+        return bos | {"kosu": K, "neden": neden}
     n = {I[d]["n"] for d in var}
     if len(n) != 1:
         return bos | {"kosu": K, "neden": "günlerin üye sayısı farklı"}
@@ -258,8 +275,8 @@ def gecis_bagi(G: dict, kod: str, a: str, b: str) -> dict:
     """Kapı geçişlerinin bu döneme bağlanması: aynı üyede, geçiş anından 6–48 saat sonra, a–b günlerinden birinde İstanbul'da 850 hPa ≤ −8 °C.
 
     oncu: dönemden önceki iki gün; icinde: dönemin günleri. Bir geçiş bağlanmadıysa o döneme sayılmaz."""
-    K = (G.get("uyeler") or {}).get(kod, {}).get("kapi", {})
     GN, ON = gunler(a, b), gunler(kaydir(a, -ONCE), kaydir(a, -1))
+    K, kosu, neden = _seri(G, kod, "kapi", ON + GN)
     gec = {d: [(bit(K[d]["nw"]) | bit(K[d]["ne"])).bit_count(), bit(K[d]["gecerli"]).bit_count()] for d in ON + GN if d in K}
     if not gec:
         S = G["urunler"].get(kod, {}).get("gun", {})
@@ -269,16 +286,18 @@ def gecis_bagi(G: dict, kod: str, a: str, b: str) -> dict:
     r = {"uye": n, "oncu_gun": {d: gec[d] for d in ON if d in gec}, "oncu": None, "icinde": None, "toplam": None, "bilinmiyor": None, "hedef": {}, "gun": len(gec), "gunler": len(ON + GN), "neden": ""}
     if n is None:
         return r | {"neden": "günlerin üye sayısı farklı"}
+    if neden and any("kosu" in K[d] for d in gec):
+        return r | {"kosu": kosu, "neden": neden}
     X, bil, farkli = {"oncu": 0, "icinde": 0}, (1 << n) - 1 if len(gec) == len(ON + GN) else 0, set()
     for d in gec:
         H = [h for h in gunler(d, kaydir(d, 2)) if a <= h <= b]
         bil &= bit(K[d]["gecerli"])
         for h in H:
-            bil &= bit(K[h]["ist_tam"]) if h in K else 0
+            bil &= bit(K[d]["hedef_tam"].get(h, "0")) if "hedef_tam" in K[d] else bit(K[h]["ist_tam"]) if h in K else 0
         for h, x in K[d]["hedef"].items():
             if not a <= h <= b:
                 continue
-            if _kosular(G, kod, d) != _kosular(G, kod, h) or len(_kosular(G, kod, d)) != 1:
+            if "kosu" not in K[d] and _kosular(G, kod, d) != _kosular(G, kod, h) or "kosu" not in K[d] and len(_kosular(G, kod, d)) != 1:      # eski biçimli girdi
                 farkli.add(d)
                 bil = 0
                 continue

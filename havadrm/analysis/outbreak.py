@@ -9,6 +9,8 @@ Ensemble üyeleriyle, kaynak → kapı → hedef zinciri izlenir:
       Arktik kökenli "kutup kaçağı"nın Trakya'ya giriş yolu.
   Hedef: İstanbul (T850 ≤ −8°C) veya Ankara (T850 ≤ −12°C), kapı geçişinden 6–48 saat sonra.
 Geçiş ve ulaşma `tasinim.py` içinde, aynı üye, nokta ve saatte hesaplanır; burada yalnız günlük kayda yazılır.
+Koşunun değiştiği yerin hemen önündeki günlerde geçiş ile sonraki 48 saat iki koşuya bölünür: o günün kaydı, ikisini de kapsayan tek koşudan
+okunur (`ensemble.kollar`). Böyle bir koşu yoksa geçiş payı durur, ulaşma None kalır ve nedeni yazılır.
 Sibirya yüksek basıncı: merkez (50°K 95°D) ve batı uzantısı (50°K 50°D) deniz seviyesi basıncı.
 """
 from __future__ import annotations
@@ -74,6 +76,7 @@ def analyse(pts: dict, uye: bool = False) -> dict[date, dict]:
     days, m = member_days(pts)
     gecis = tasinim.scan(pts)
     bag = tasinim.baglanti(pts) if uye else {}
+    kosu = ensemble.gun_kosulari(pts["istanbul"])
     out = {}
     for i, d in enumerate(days):
         if d not in gecis:                                       # yeterli üyede ölçülemeyen gün "geçiş yok" sayılmaz
@@ -89,14 +92,24 @@ def analyse(pts: dict, uye: bool = False) -> dict[date, dict]:
             "sh_west": orta("sh_bati", "mslp"),
             "source_t850": src_t,
             "coldest_source": min(src_t, key=src_t.get),
-            "members": g["n"], "kapsam": [g["n"], g["n_ulas"], g["uye"]],
+            "members": g["n"], "kapsam": [g["n"], g["n_ulas"], g["uye"]], "kosu": kosu.get(d), "ulasma_neden": g["neden"],
         } | ({"_uye": bag[d]} if d in bag else {})
     return out
 
 
 def load(model: str, days: int, uye: bool = False) -> dict[date, dict]:
     """uye: hangi üyenin geçişi İstanbul'da hangi gün soğumaya bağlanıyor, o da eklenir (`_uye`); günlük paylar değişmez."""
-    return analyse(ensemble.load(model, points=PTS, forecast_days=days, variables=VARS, six_hourly=True), uye)
+    return tek_kosu(analyse(ensemble.load(model, points=PTS, forecast_days=days, variables=VARS, six_hourly=True), uye), kollar(model, days, uye))
+
+
+def kollar(model: str, days: int, uye: bool = False) -> list[dict[date, dict]]:
+    """Koşu değişen yerin iki yanı, her biri tek koşudan; `analyse` biçiminde."""
+    return [analyse(x, uye) for x in ensemble.kollar(model, points=PTS, forecast_days=days, variables=VARS, six_hourly=True)]
+
+
+def tek_kosu(ana: dict[date, dict], ek: list[dict[date, dict]]) -> dict[date, dict]:
+    """Ulaşması koşu değişimi yüzünden ölçülemeyen gün, geçişi de ulaşmayı da tek koşudan veren kayıtla değişir. Kayıt bütün hâlinde alınır: geçiş ve ulaşma payları aynı üyelerindir."""
+    return {d: next((x[d] for x in ek if r["p_reach_ist"] is None and r["ulasma_neden"].startswith("geçiş ile") and d in x and x[d]["p_reach_ist"] is not None), r) for d, r in ana.items()}
 
 
 def combine(models: dict[str, dict[date, dict]]) -> dict[date, dict]:
@@ -113,6 +126,7 @@ def combine(models: dict[str, dict[date, dict]]) -> dict[date, dict]:
         rec["coldest_source"] = min(rec["source_t850"], key=rec["source_t850"].get)
         rec["models"] = {k: r["p_gate"] for k, r in recs.items()}
         rec["kapsam"] = {k: r["kapsam"] for k, r in recs.items()}
+        rec["ulasma_neden"] = {k: r["ulasma_neden"] for k, r in recs.items() if r.get("ulasma_neden")}
         out[d] = rec
     return out
 
