@@ -28,6 +28,8 @@
 6. **Batı Rusya soğuğu yalnız bir pencerede ortak.** 2–8 Aralık'ta geçişten önceki iki günde iki model de −2,1 °C (GEFS 13/14, IFS 12/14 üye). Ocak penceresinde GEFS günlük değeri, IFS hareket farkını verdiği için ortaklık kurulmuyor.
 7. **AIFS ikinci oy sayılmıyor.** ECMWF ailesi tek ürünle konuşuyor.
 
+8. **İlk canlı rapor (27 Aralık 21.48).** `ornek/gunluk35_canli`. 8 Ocak'ta kar eşiği GEFS 6/31, IFS 2/50; fark hiçbir noktaya bağlı değil. Merkezdeki yağış, soğuk saat yağışı ve faz ölçüleri iki modelde yakın, bu yüzden rapor "farkın kaynağı bu kayıttan söylenemiyor" diyor. Pencerede iki aile aynı sonucu gösterdiği için bu fark ilk metinde hiç yazılmamıştı; düzeltildi.
+
 ## 4. Aynı girdide önceki ve sonraki özet
 
 26 Kasım (gerçek çift):

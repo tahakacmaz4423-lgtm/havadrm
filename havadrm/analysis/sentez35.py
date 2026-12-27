@@ -494,7 +494,7 @@ def _tek_satir(p, R, ad):
         if not y["karsi"]["zayif"]:
             s += f" Karşı senaryo {SONUC[y['karsi']['k']][0]}, {_say(y,y['karsi']['k'],U)}."
     elif y["hal"] == "ayrisma":
-        s = f"{ad}: aileler ayrılıyor; " + ", ".join(f"{g.kisa(k)} {'/'.join(SONUC[q][0] for q in y['aciklama']['onde'][k])} {_uye(y['uyeler'][k],y['aciklama']['onde'][k][0])}" for k in U) + "."
+        s = f"{ad}: aileler ayrılıyor; " + ", ".join(f"{g.kisa(k)} {' ile '.join(SONUC[q][0] + ' ' + _uye(y['uyeler'][k],q) for q in y['aciklama']['onde'][k])}" for k in U) + "."
     else:
         s = f"{ad}: {_aciklama(y)}"
     if p["tur"] != "dönem":
@@ -561,7 +561,10 @@ def metin(Y):
         L.append("• Karşı senaryo: " + _karsi(y))
         # Ayrılık varsa delil nokta denetimidir; yoksa senaryo gruplarının farkı.
         h = t[2] if t else Z["gun_farki"]
-        A = yer_sozu(h,Z["esik_puan"]) if h and H["start"] <= h["gun"] <= H["end"] else []
+        icinde = lambda x: bool(x) and H["start"] <= x["gun"] <= H["end"]
+        if not (icinde(h) and not h["neden"]):                  # ana ayrışma günü seçilmediyse pencerenin en büyük farkı; susmak "fark yok" gibi okunur
+            h = max((x for x in Z["nokta_gunleri"]["gunler"] if icinde(x)),key=lambda x: abs(x["ifs_eksi_gefs_puan"]),default=None)
+        A = yer_sozu(h,Z["esik_puan"])
         B = _ayiran_sozu(y) if y["ayiran"] else []
         if B:
             L.append("• İki senaryoyu ayıran ölçü, " + " ".join(B[:1]))

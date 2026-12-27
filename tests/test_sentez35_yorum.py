@@ -359,6 +359,18 @@ def test_dunku_kayit_yapiya_girmez(gercek):
         assert B["gelisim"]["sentez35"] == A["gelisim"]["sentez35"] and B["gelisim"]["ozet"] == A["gelisim"]["ozet"] and "Dünden" not in "\n".join(s.metin(B["gelisim"]))
 
 
+def test_ana_ayrisma_gunu_secilmese_de_model_farki_yazilir():
+    """İlk canlı rapor (27 Aralık 21.48): 8 Ocak'ta GEFS 6/31, IFS 2/50; pencere iki ailede de karsız yağış, bu yüzden ayrışma günü seçilmemişti."""
+    G = json.loads((KOK / "gunluk35_canli/2026-12-27_1848Z.girdi.json").read_bytes())
+    A = a.analiz(copy.deepcopy(G))
+    m = "\n".join(s.metin(A["gelisim"]))
+    assert a.metin(A) == (KOK / "gunluk35_canli/2026-12-27_1848Z.txt").read_text(encoding="utf-8")
+    assert "Model farkı: 8 Ocak, dört noktadan en az birinde kar eşiği: GEFS 6/31, ECMWF IFS 2/50." in m and "farkın kaynağı bu kayıttan söylenemiyor" in m
+    assert "6 Ocak: aileler ayrılıyor; GEFS karsız yağış 21/31, ECMWF IFS karsız yağış 27/50 ile yağışsız 23/50, GEM yağışsız 12/21." in m
+    G["uyeler"]["gefs16"]["ist"]["2027-01-08"].update(kar="3", birlikte="0", kar_yer={q: "3" for q in s.NOKTA})        # karşı örnek: iki model yakınsa fark sözü yok
+    assert "Model farkı" not in "\n".join(s.metin(a.analiz(G)["gelisim"]))
+
+
 def test_ortusen_kayitlar_toplanmaz(gercek):
     m = "\n".join(s.metin(gercek["kasim"][2]["gelisim"]))
     assert "Günleri örtüşenlerin sayıları toplanmaz" in m and len([p for p in Z(gercek, "kasim")["pencereler"] if p["tur"] == "aday"]) == 4
