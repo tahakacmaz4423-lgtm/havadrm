@@ -32,7 +32,8 @@ def _safe(fn, name: str, errors: list[str], default=None):
     return net.guvenli(name, errors, fn, default)
 
 
-def build_report() -> dict:
+def build_report(ham: dict | None = None) -> dict:
+    """ham verilirse model başına günlük değerler içine konur (`gunluk35.girdi` okur); hesap değişmez, yeni istek çıkmaz."""
     errors: list[str] = []
     net.STALE.clear()
     kaynak.temizle()
@@ -203,6 +204,8 @@ def build_report() -> dict:
     cards[4:4] = extra
 
     errors += net.bayat()
+    if ham is not None:
+        ham.update(kar=models_daily, gecis=ob_models, blok=blk_models, desen=sy_models)
 
     rep = {
         "generated": now_local().isoformat(timespec="minutes"),

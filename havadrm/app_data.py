@@ -310,8 +310,11 @@ def takip(har: dict | None, weeks: list[dict], gecmis: list[dict], kar: dict | N
     return S, sistem_takip.belge(S, weeks, bugun, mjo)
 
 
-def snow_docs(errors: list[str], gecmis: list[dict] = ()) -> dict[str, dict]:
-    rep = _nan_to_none(build_report())
+def snow_docs(errors: list[str], gecmis: list[dict] = (), ham: dict | None = None) -> dict[str, dict]:
+    """ham: yalnız 35 günlük deneysel analiz açıkken verilir; hesabın ara değerleri oraya kopyalanır, belgeler değişmez."""
+    rep = _nan_to_none(build_report(ham) if ham is not None else build_report())
+    if ham is not None:
+        ham["rep"] = rep
     errors.extend(rep["errors"])
     if not any(d.get("ens") for d in rep["days"]):
         errors.append("Kar raporu: hiçbir ensemble modeli alınamadı, eski rapor korunuyor.")
@@ -373,7 +376,7 @@ def kar_payi(docs: dict) -> float | None:
     return R[0].get("fs") if R else None
 
 
-def build(part: str, out: str, history: str | None = None, arsivle: bool = True) -> dict:
+def build(part: str, out: str, history: str | None = None, arsivle: bool = True, gunluk35: str | None = None) -> dict:
     """Belgeleri yazar; {files: [{path, file_path, bytes}], errors, partial, bildirim} döner.
 
     bildirim: telefona gönderilmeye değer değişiklik varsa metni, yoksa None (eksik raporda hep None).
@@ -383,6 +386,8 @@ def build(part: str, out: str, history: str | None = None, arsivle: bool = True)
     arsiv: yağış varsa saklanacak radar kareleri; `files`tan ayrı bir çağrıyla yazılır, yazılamazsa uygulama etkilenmez.
 
     partial: kar raporunda ağır kaynakların çoğu eksik; daha yeni tarihli tam bir rapor varsa üzerine yazılmamalı.
+
+    gunluk35: klasör verilirse 35 günlük deneysel analiz oraya yazılır (havadrm/gunluk35.py); öteki belgeler ve bildirim aynı kalır.
     """
     dst = Path(out)
     dst.mkdir(parents=True, exist_ok=True)
@@ -391,7 +396,8 @@ def build(part: str, out: str, history: str | None = None, arsivle: bool = True)
     all_errors: list[str] = []
     partial = False
     gecmis = karne.read_history(history) if history else []
-    for name, fn in (("radar", radar_docs), ("kar", lambda e: snow_docs(e, gecmis))):
+    ham = {} if gunluk35 and part != "radar" else None
+    for name, fn in (("radar", radar_docs), ("kar", lambda e: snow_docs(e, gecmis) if ham is None else snow_docs(e, gecmis, ham))):
         if part not in (name, "hepsi"):
             continue
         errors: list[str] = []
@@ -428,5 +434,9 @@ def build(part: str, out: str, history: str | None = None, arsivle: bool = True)
                     h["hareket"][w["start"]].append(1)                # bu hafta için bir daha haber verilmesin
             (dst / "history.json").write_text(json.dumps(_nan_to_none(h), ensure_ascii=False, separators=(",", ":")))
     A = net.guvenli("Radar arşivi", all_errors, lambda: radar_arsiv.paketle(dst, kar_payi({k: d for k, (_, d) in docs.items()})), []) if arsivle else []
-    return {"files": manifest, "arsiv": A, "errors": all_errors, "partial": partial, "bildirim": note, "nobet": w,
+    sonuc = {"files": manifest, "arsiv": A, "errors": all_errors, "partial": partial, "bildirim": note, "nobet": w,
             "arsiv_hata": sorted(ensemble.ARSIV_HATA)}
+    if ham is not None:                                        # bildirim kararı verildikten sonra: analiz yalnız okur, hatası raporu etkilemez
+        from . import gunluk35 as g35
+        sonuc["gunluk35"] = g35.gunun_raporu(gunluk35, ham, {k: d for k, (_, d) in docs.items()}, partial, all_errors)
+    return sonuc

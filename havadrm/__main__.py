@@ -16,6 +16,10 @@ def main() -> None:
     u.add_argument("--parca", choices=("radar", "kar", "hepsi"), default="hepsi")
     u.add_argument("--gecmis", help="Önceki raporlar (history koleksiyonu, satır başına bir belge): bildirim kararı için")
     u.add_argument("--cikti", default="uygulama_veri", help="Çıktı klasörü")
+    u.add_argument("--gunluk35", metavar="KLASÖR", help="Deneme: günde bir kez 35 günlük analiz raporunu bu klasöre yaz (kapalıysa hiçbir şey değişmez)")
+    a = sub.add_parser("gunluk35", help="Deneme: kayıtlı girdiden 35 günlük analizi üret ya da bugünün raporunu göster; ağ kullanmaz")
+    a.add_argument("--klasor", required=True, help="Raporların, girdilerin ve deneysel geçmişin klasörü")
+    a.add_argument("--girdi", help="Kayıtlı girdi dosyası; verilmezse yalnız bugünün raporu okunur")
     n = sub.add_parser("nobet", help="Kar beklenen saatlerde radarı tazele, kar yaklaşınca bitip haber metnini yaz")
     n.add_argument("--cikti", default="uygulama_veri", help="Çıktı klasörü")
     n.add_argument("--dakika", type=float, default=105, help="En çok ne kadar sürsün")
@@ -24,8 +28,13 @@ def main() -> None:
 
     if args.cmd == "uygulama":
         from .app_data import build
-        json.dump(build(args.parca, args.cikti, args.gecmis), sys.stdout, ensure_ascii=False, indent=1)
+        json.dump(build(args.parca, args.cikti, args.gecmis, gunluk35=args.gunluk35), sys.stdout, ensure_ascii=False, indent=1)
         print()
+        return
+
+    if args.cmd == "gunluk35":
+        from . import gunluk35
+        print(gunluk35.komut(args.klasor, args.girdi))
         return
 
     if args.cmd == "nobet":
