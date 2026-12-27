@@ -1,0 +1,5 @@
+2026-12-26 · öncü gün karşılaştırması · girdi sonradan kuruldu
+Örnekleme etkisi ölçülemedi: günlük belgede 00 ve 12 UTC anları ayrı yazılı değil.
+GEFS günlük: 341 üye-gün, koşu vadesi eksi rapor vadesi 0,625 gün. Kayma, rapor gününden sayılan vade: 39; Kayma, koşu başlangıcından sayılan vade: 39; Yalnız vade sayımı: 0. Tablo dışında kalan: 62.
+GEFS 00 UTC: 620 üye-gün, koşu vadesi eksi rapor vadesi 1 gün. Kayma, rapor gününden sayılan vade: 93; Kayma, koşu başlangıcından sayılan vade: 93; Yalnız vade sayımı: 2. Tablo dışında kalan: 279.
+Sayılar grubu değişen üye-gündür; olasılık ya da tahmin başarısı değildir. Kayma yalnız duyarlılık denemesidir.
