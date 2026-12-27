@@ -23,7 +23,7 @@ Eşdeğer olmayan yerler:
 
 1. **İki normal tablosu ayrı.** İkisi de NCEP/NCAR 1991–2020 ama yıl boyunca 0,24 °C'ye ve 5,6 m'ye kadar ayrılıyor. Öteki tabloyla üye-günlerin %0,5–5'i grup değiştirirdi.
 2. **Z500 günlük ortalamasının yarısı ara hesap.** Kaynakta 12 saatte bir değer var; 06 ve 18 UTC komşu iki andan hesaplanıyor. Bu yüzden öncü ikinci günün Z500'ünde hedef günün 00 UTC anının sekizde bir payı var. Yalnız gerçek anlarla (00 ve 12 UTC) 1003 üye-günün 27'si grup değiştirirdi. Hedef günün yerel sonucu gruba girmiyor.
-3. **GEFS'in vadeyle büyüyen kayması çıkarılmamış.** Projenin kendi ölçümüne göre 6–14. günlerde yaklaşık 0,4–0,8 °C soğuk ve 6–9 m alçak. Çıkarılsa ölçülebilen üye-günlerin %10–16'sı grup değiştirirdi. IFS'in kayması ölçülmedi. Kayma 00 UTC anlarından ölçüldü; günlük ortalamaya uygulanması yaklaşıktır.
+3. **GEFS'in vadeyle büyüyen kayması çıkarılmamış.** Projenin kendi ölçümüne göre 6–14. günlerde yaklaşık 0,4–0,9 °C soğuk ve 6–9 m alçak. Çıkarılsa ölçülebilen üye-günlerin %10–16'sı grup değiştirirdi. IFS'in kayması ölçülmedi. Kayma 00 UTC anlarından ölçüldü; günlük ortalamaya uygulanması yaklaşıktır.
 4. Değerler 0,1 °C ve 1 m'ye yuvarlı kayıtlı. Yuvarlanınca sıfır olan üye "işareti değişen ya da sıfır" grubunda kalır.
 
 Gruplar bu düzeltmelerle değiştirilmedi; etkisi teknik ekte her gün için yazıyor.
