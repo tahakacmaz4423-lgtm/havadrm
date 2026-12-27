@@ -412,12 +412,25 @@ function sinyaller(s,w){
   return '<p style="margin:8px 0;font-weight:700">'+esc(a.level)+'</p>'+
     a.lines.map(t=>'<p class="soft" style="margin:8px 0">'+esc(t)+'</p>').join("");
 }
+function atmosfer43Yaz(s) {
+  const A=s.atmosfer43;
+  if(!Array.isArray(A)||!A.length)return "";
+  const count=A.filter(r=>r.state==="tam").length;
+  const rows=A.map(r=>{
+    const meta=[r.source,r.error?"Neden: "+String(r.error).replace(/^ValueError: /,""):"",r.read?"Alındı "+r.read.slice(0,16).replace("T"," ")+" UTC":""].filter(Boolean).join(" · ");
+    return '<div style="padding:10px 0"><strong>'+esc(r.name)+'</strong> · '+esc(r.state)+
+      '<p style="margin:4px 0">'+esc(r.text)+'</p><span class="soft small">'+esc(meta)+'</span></div>';
+  }).join("");
+  return '<details><summary><span>Atmosfer göstergeleri</span><span>'+count+'/'+A.length+' tam</span></summary>'+
+    '<p class="soft small">Rapor anındaki durum. Bu deneysel göstergeler kar olasılığını ve uyarıları değiştirmez.</p>'+
+    rows+'<p class="soft small">Kaynaklar · NOAA CPC, USNIC IMS ve <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>. Nem taşınımı GFS profilinden hesaplanır.</p></details>';
+}
 function haftaYaz(s, bugun) {
   const el = $("haftayorum");
   if (!el) return;
   const rows = ((s.yorum || {}).weeks || []).filter(w => w.end >= bugun);
   const short = d => tarih(d, {day:"numeric",month:"short"});
-  el.innerHTML = erkenYaz(s,bugun) + (!rows.length ? "" : "<h2>Hafta hafta İstanbul</h2>" +
+  el.innerHTML = erkenYaz(s,bugun) + atmosfer43Yaz(s) + (!rows.length ? "" : "<h2>Hafta hafta İstanbul</h2>" +
     rows.map((w,i) => `<details${(s.erken?.focus ? w.start===s.erken.focus : i===0)?" open":""}><summary><span>${esc(short(w.start))} – ${esc(short(w.end))}</span><span class="soft small">${s.erken?.focus===w.start?"Takip":w.covered ? w.covered+" gün" : "Eğilim"}</span></summary><p style="padding:8px 0 14px">${esc(w.text)}</p>${sinyaller(s,w)}</details>`).join("") +
     '<p class="soft small">Merkezde yağış eşiği günde 1 mm. Kar hesabında İstanbul’daki dört noktadan herhangi birinde günde en az 1 cm yağan kar aranır. Senaryo payları doğrudan model çıktılarından gelir. Kar takviminde ayrıca mevsim normali ve tahmin süresi hesaba katılır.</p>') + profilYaz(s);
 }

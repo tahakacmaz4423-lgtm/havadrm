@@ -208,6 +208,7 @@ python -m pytest -q
 node tests/yorum_ekran.cjs
 node tests/basinc_ekran.cjs
 node tests/harita_ekran.cjs
+node tests/veri43_ekran.cjs
 ```
 
 ## SSW yorumu (`forecast/snow` → `ssw`)
@@ -248,6 +249,21 @@ Metinler kurallarla, raporu üreten koşunun sayılarından yazılır; kar yüzd
 - `tasinim.py` geçitteki soğuğun 6–48 saatte İstanbul'a varışına, `jet.py` 25° D boyunca 300 hPa rüzgarı ile Ege alçağına, `profil.py` üç günün en yağışlı saatinin dikey kesitine bakar.
 - AIFS'in kuru saatlerdeki −0,05 mm'ye varan yağış gürültüsü sıfır sayılır (`sources/ensemble.py`); yoksa kuru üyeler bozuk veri diye elenir ve model yağışlı tarafa kayar.
 - `history` → `yorum1`: Karne'de Brier puanıyla sınanacak günlük, haftalık ve EC46 olasılıkları.
+
+## Deneysel atmosfer göstergeleri (`forecast/snow` → `atmosfer43`)
+
+`python -m havadrm.veri43` sekiz göstergeyi okuyup `HAVADRM_CACHE/atmosfer43.json` dosyasına yazar (`--strict`: biri bile tam değilse kod 2). Aynı önbellekle ardından üretilen kar raporu bunları kart olarak ekler; dosya yoksa alan hiç oluşmaz. **Kar olasılığına, adaya ve bildirime katılmaz** (`decision: false`). `HAVADRM_SIMDI` açıkken çalışmaz. Sabah görevi bu komutu henüz çalıştırmıyor.
+
+| Gösterge | Kaynak | Önbellek / eskime |
+|---|---|---|
+| ENSO (RONI), QBO 30 ve 50 hPa | NOAA CPC `data/indices` | 24 saat / okuma 72 saat, dönem 62 gün |
+| SCAND, EA/WR, EA | NOAA CPC `*_index.tim` | aynı |
+| Kar örtüsü (Balkanlar, Karadeniz kuzeyi, Batı Rusya) | USNIC IMS 24 km NetCDF, `pId=231` | 6 saat / okuma 36, geçerlilik 48 saat |
+| Nem taşınımı (IVT), İstanbul, 72 saat | Open-Meteo GFS profili | 3 saat / 6 saat |
+
+- IMS dosyasındaki an 00 UTC değildir (ör. 20.00 UTC): saat dosyadan okunur ve `time_coverage_end` ile karşılaştırılır. `pId` numaraları <https://usicecenter.gov/Products/ImsData> sayfasındadır; yanlış numara başka bir ürünün PDF'ini döndürebilir.
+- Bağlantı ve 5xx hatası üç kez denenir; 4xx ve biçim hatası denenmez. Neden kartta yazar.
+- IMS için `netCDF4`, `cftime`, `pyproj` ve `usicecenter.gov` ağ izni gerekir.
 
 ## Uzak haftalarda hareket (`havadrm/analysis/hareket.py`)
 

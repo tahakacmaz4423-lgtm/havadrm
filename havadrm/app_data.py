@@ -340,6 +340,8 @@ def snow_docs(errors: list[str], gecmis: list[dict] = ()) -> dict[str, dict]:
         hist["gozum"] = [z["start"], z["duzey"]]
     out["snow"]["uzman"] = net.guvenli("Uzman tahmini", errors, lambda: uzman.build(rep, out.get("anomali"), gecmis), {})
     out["snow"]["jet_ok"] = net.guvenli("GEFS jet ve Ege",errors,lambda: jet.attach(out["snow"],today_local()),False)
+    from . import veri43
+    net.guvenli("Deneysel atmosfer göstergeleri", errors, lambda: veri43.attach(out))
     if not out["snow"]["jet_ok"] and out["snow"].get("erken"):
         out["snow"]["erken"]["now"].append("Jet ve Ege verileri eksik. Bu iki gösterge değerlendirmeye alınmadı.")
     errors.extend(e for e in net.bayat() if e.split(":")[0] not in {x.split(":")[0] for x in errors})
