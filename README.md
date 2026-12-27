@@ -297,6 +297,22 @@ Günlük olasılığın hatası (Brier; küçük iyi) ve takvim normalininki: 1�
 Tarihler karlı dönemlerin çevresinden seçildiği için tutma oranları normal bir kıştakinden iyimserdir. Şubat 2024'ten önce ECMWF, hiçbirinde GEM ve radar yoktur.
 Bir olayın raporları birbirine bağlıdır; 38 rapor 38 bağımsız sınav değildir. Prova, dosyaların o sabah saat 08:41'de yayımlanmış olup olmadığını bilemez; arşivde yayın saati yok.
 
+## Soğuk hava geçişi sınavı (`araclar/gecis_olcum.py`)
+
+Geçiş = aynı üyede, aynı noktada ve aynı saatte 850 hPa soğuğu, kuzeyli yön ve en az 5 m/s. Eski tanım günün en düşük sıcaklığını günün ortalama yönüyle birleştiriyordu.
+ERA5, 18 kış (Kasım 2005 – 10 Ocak 2023), 2.639 gün, 141 kar günü (≥ 1 cm):
+
+| | Eski | Yeni |
+|---|---|---|
+| Geçiş günü; 0–2 günde kar | 297; %49 | 294; %49 |
+| Geçiş + İstanbul'a ulaşma; 0–2 günde kar | 207; %63 | 200; %63 |
+| Geçiş var, ulaşma yok; 0–2 günde kar | 90; %17 | 94; %19 |
+| Kar gününden önceki 0–2 günde geçiş görülen pay | %90,8 | %90,1 |
+
+84 eski GEFS koşusunda (2020–2026, her aralık–mart haftada bir, 1–9. gün) %25 eşiğini geçen 104 / 103 günün ikisinde de %50'sinde gerçekten geçiş oldu; eşikler değiştirilmedi.
+Yeni hesap tutarlıdır ama kar tahminini iyileştirdiği gösterilmedi. Sınırlar: canlı arşivde 850 hPa rüzgârı 12 saatte birdir, 06 ve 18 UTC değerleri ara değerdir; ERA5'te bu düzen
+geçiş günlerinin yaklaşık %10'unu kaçırır. Ulaşma, soğuğun izlediği yolu değil saat sırasını ölçer.
+
 ## Radar arşivi (`havadrm/radar_arsiv.py`)
 
 MGM yalnız son 84 dakikayı saklar. Radar her tazelendiğinde (elle, sabah raporunda, kar nöbetinde) 250 km içinde yeterli yağış varsa iki radarın kareleri
