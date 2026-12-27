@@ -418,25 +418,46 @@ Kapalı gelir. Yalnız `--gunluk35 KLASÖR` verilince, sabah raporunun hesaplad�
 ```bash
 python -m havadrm uygulama --parca kar --gecmis gecmis.txt --cikti uygulama_veri --gunluk35 KLASÖR   # sabah çalışmasına eklenen deneme seçeneği
 python -m havadrm gunluk35 --klasor KLASÖR                                                          # bugünün metni; yoksa "yok" der, eskisini göstermez
-python -m havadrm gunluk35 --klasor KLASÖR --girdi ornek/gunluk35/kasim/2026-11-26.girdi.json       # kayıtlı girdiden, ağ olmadan
+python -m havadrm gunluk35 --klasor KLASÖR --girdi ornek/gunluk35/kasim/2026-11-26_0541Z.girdi.json # kayıtlı girdiden, ağ olmadan
 python -W ignore araclar/gunluk35_prova.py KLASÖR 2026-11-25 2026-11-26                             # geçmiş sabahları ham arşivden yeniden kur
+python -W ignore araclar/gunluk35_prova.py tasima BOŞ_KLASÖR 2026-11-25 2026-11-26                  # geçmişin taşınması: her gün ayrı boş klasörde
+python araclar/gunluk35_kontrol.py say ornek/gunluk35/ham/2026-12-27_1240Z.npz 2027-01-08 2027-01-10 # üye sayıları, ham veriden bağımsız hesapla
 ```
 
 **Günde tek rapor.** Anahtar İstanbul takvim günüdür. Sabah saati kayıtlı görevdeki 08.41'dir (`HAVADRM_GUNLUK35_SAAT` ile değişir); ondan önceki çalıştırma rapor yazmaz. `rapor/GÜN.json` tamamlanmanın tek ölçüsüdür: önce girdi, sonra rapor, sonra metin ve geçmiş yazılır; her dosya yan dosyadan tek adımda yerine geçer. Yarıda kalan adımlar sonraki çalıştırmada rapordan onarılır. Klasörde aynı anda tek süreç yazar. Tam rapor o gün bir daha değişmez; eksik rapor yalnız tam girdiyle, aynı dosyada tamamlanır.
 
-**Geçmiş.** Karşılaştırma yalnız `gecmis.json` dosyasına bakar. Geçici makinede çalışırken saklanıp geri konması gereken tek dosya odur; bozulursa eldeki raporlardan kurulur. Bu dosyayı kalıcı yere yazan bir adım henüz yoktur.
+**Geçmiş.** Karşılaştırma yalnız `gecmis.json` dosyasına bakar. Dosya kendi özetini taşır; özeti tutmayan ya da başka sürümle yazılmış kayıt kullanılmaz, `.bozuk` adıyla ayrılır, bir önceki sağlam kayıt (`gecmis.onceki.json`) ve eldeki raporlar okunur. Sonradan kurulan raporlar `yeniden/` altında kendi geçmişiyle durur; canlı kayıtla karşılaştırılmaz.
+
+**Geçmişin sabahlar arasında taşınması (kapalı gelir, sabah görevine eklenmedi).** Sabah çalışması her gün boş bir makinede başlar. `--gunluk35-gecmis DOSYA` depodan alınan dökümü yükler; sonuçtaki `gunluk35.belge` (`path`, `file_path`, `bytes`) saklanacak kayıttır ve uygulama belgelerinin listesi olan `files` içine girmez. Görev açılırsa izleyeceği sıra: `gunluk35` koleksiyonunu dosyaya döker ve sürümünü not eder; çalıştırmayı `--gunluk35 KLASÖR --gunluk35-gecmis DÖKÜM` ile yapar; `belge` varsa aynı sürüm şartıyla (`ifVersion`) yazar.
+
+| Durum | Sonuç |
+|---|---|
+| Döküm boş (ilk gün) | "karşılaştırma yapılamadı"; kayıt başlar |
+| Döküm yok, yarım, özeti tutmuyor, başka sürüm | "karşılaştırma yapılamadı"; `belge` verilmez, depodaki son sağlam kayıt yerinde kalır |
+| Aynı gün ikinci çalıştırma | kayıtta bugünün tam raporu varsa yenisi yazılmaz |
+| İki makine aynı anda | sürüm şartı ikincinin yazmasını reddeder |
 
 **Zaman.** Veri kesimi UTC'dir. Her kaynağın model başlangıcı, yayımlanma, indirilme ve geçerlilik anları ayrı durur; bilinmeyen boş kalır. Kesimden sonra yayımlanmış kaynak kullanılmaz. Kesim anında elde olduğu gösterilemeyen girdisi olan ya da sonradan kurulan rapor `gecmis_sinavi.uygun: false` taşır.
 
 **Bulgular.** Her bulguda değer, birim, geçerli üye sayısı, aile, kaynak, bölge, geçerlilik aralığı, karşı bulgu ve eksikse nedeni vardır; metindeki `[K12]` JSON'daki numaradır. `rol: karar` mevcut formülün kullandığı değer (kar üyeleri, 35 günlük GEFS işaretleri, EC46 haftası), `bağlam` yalnız açıklamadır. AO, NAO, MJO, ENSO, QBO, kutup girdabı, SSW, jet, blokaj, kapı geçişi ve IVT bağlamdır.
 
-**Koşul zinciri.** Kapıda geçiş → İstanbul'da 850 hPa −8 °C → en az 1 mm yağış → ikisi aynı üyede ve aynı saatte → en az 1 cm kar → yerde tutunma. Her koşul yalnız kendi bölgesinin ve olay aralığının verisinden okunur. Soğuma, yağış ya da kar verisi yoksa sonuç "belirsiz" kalır. "Görüyor" etiketi üye payı %25 ve üstüdür (soğuk geçişi olaylarının mevcut sınırı); haber kararına girmez. Aday, kimlik, durum, oy ve bildirim günü sistem takibinden okunur. Aday yoksa 15 günlük tahminin öne çıkardığı dönem "olay değildir" notuyla incelenir.
+Kaynakta dört bilgi ayrı alandır: `dosya` (alındığı an; arşivden sonradan mı indirildi), `erisim` (kesim anında elde olduğu kanıtlı mı), `kosu` (model koşusu doğrulandı mı), `karar` (karar hesabında mı, yalnız bağlam mı). Geçerlilik koşudan önce başlıyorsa parçaların kökeni `koken` alanındadır.
+
+**Göstergeler.** Kapıda geçiş, İstanbul'da 850 hPa −8 °C, en az 1 mm yağış, soğuk ile yağışın aynı üye ve saatte olması, en az 1 cm kar ve yerde birikim ayrı göstergelerdir; zincir değildir. Kar hesabı −8 °C'yi değil, yağış saatinde 850 hPa ≤ −3 °C ve ıslak termometre ≤ 1 °C'yi arar. Nokta, saat, birim ve eşik `olcutler` alanında ve raporun "ÖLÇÜTLER" bölümündedir. Hepsinin birlikte gerçekleşmesi hesaplanmaz, çünkü ayrı nokta ve saatlerde ölçülürler.
+
+- **Aynı gün.** İki ailenin desteği ancak aynı geçerli günde ölçütü (üye payı %25) geçerlerse birleştirilir. Ayrı günlerin en yüksek değerleri "farklı günlerde" diye yazılır. "Yalnız" sözü öteki aileler dönemi bütünüyle ölçüp hiç göstermiyorsa kullanılır.
+- **Aynı üye.** Dönem sayısı üye kimliklerinden gelir (`uyeler`): dönemin en az bir gününde gösteren üye bir kez sayılır. Günü ya da saati eksik olan ve göstermeyen üye "bilinmiyor"dur. Kimlik modeller ve koşular arasında eşlenmez; dönem iki koşudan birleşiyorsa toplam verilmez. Karar bölümünün dönem toplamı bu sayımla doğrulanmazsa özete girmez.
+- **Geçişin bağlanması.** Bir geçiş döneme ancak aynı üyede 6–48 saat sonra dönemin bir gününde −8 °C görülürse bağlanır. Önceki iki gün "öncü gün" olarak ayrı yazılır.
+
+Soğuma, yağış ya da kar verisi yoksa kar sonucu "belirsiz" kalır. Aday yoksa 15 günlük tahminin öne çıkardığı dönem "olay değildir" notuyla incelenir.
+
+**Takip kayıtları.** Kimlik, oy, durum ve bildirim günü sistem takibinden okunur. Tarihi örtüşen kayıtlar birleştirilmez; neden ayrı durdukları `kayit_iliskileri` alanındadır. Kayıt son koşuda eşleşmediyse son eşleşen puan ile aynı tarihlerin bugünkü puanı ayrı yazılır ve yön "belirsiz"dir; takibin kendi durumu ve haber kararı `teshis` alanında aynen durur. Kalan süre İstanbul takvimiyle dönemin başına ve sonuna sayılır.
 
 **Günler.** Bugün ayrıdır; 1–10. günler tek tek, 11–17, 18–24, 25–31 ve 32–35. günler dönemdir. EC46 ve hareket haftaları kendi tarihleriyle, ortak gün sayısıyla yazılır; haftalık değer günlere dağıtılmaz.
 
 **Dünden fark.** Yalnız bir önceki takvim gününün satırıyla, aynı geçerli günlerde ve aynı modelde yapılır. Bir model bugün gelmediyse karşılaştırılmaz ve zayıflama sayılmaz. Üye payı 10 puandan az oynadıysa "benzer"dir.
 
-**Örnekler (`ornek/gunluk35/`).** Hepsi gerçek veridir. `bugun`: 27 Aralık 2026, bütün kaynaklar. `aralik` ve `kasim`: art arda iki sabahın, kesim anına kadar yayımlanmış ham dosyalarla sonradan kurulmuş hâli. Bunlarda GEM, AIFS, AO/NAO, MJO, kutup rüzgarı, jet, deniz sıcaklığı ve profil yoktur, çünkü o sabahki hâlleri kanıtlanamıyor.
+**Örnekler (`ornek/gunluk35/`).** Hepsi gerçek veridir; dosya adında veri kesimi (UTC) vardır. `ham`: üye sayılarını yeniden saymak için dört İstanbul noktasının ham üye değerleri. `bugun`: 27 Aralık 2026, bütün kaynaklar. `aralik` ve `kasim`: art arda iki sabahın, kesim anına kadar yayımlanmış ham dosyalarla sonradan kurulmuş hâli. Bunlarda GEM, AIFS, AO/NAO, MJO, kutup rüzgarı, jet, deniz sıcaklığı ve profil yoktur, çünkü o sabahki hâlleri kanıtlanamıyor.
 
 **Sınırlar.** Gerçekleşme yüzdesi boştur: bu dönemler için doğrulanmış geçmiş yok. Zemin sıcaklığı ve İstanbul'da yerdeki kar akışta yok. Blokaj, oluk ve kapı geçişi AIFS ve GEM'den okunmuyor. Dikey profil üç, IVT iki gün ileri gider. 15. günden sonra günlük değer yalnız GEFS'tendir ve 33. günde biter.
 

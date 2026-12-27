@@ -8,10 +8,15 @@ KLASÖR/
   rapor/2026-12-27.txt    aynı analizden telefon metni
   girdi/2026-12-27.json   raporun kurulduğu sayılar: yarım kalırsa ağ olmadan yeniden denenir
   gecmis.json             gün başına bir satır; yarınki karşılaştırma yalnız buna bakar. Geçici makinede çalışırken taşınması yeterli olan tek dosya
+  gecmis.onceki.json      gecmis.json'ın bir önceki sağlam hâli
+  yeniden/                sonradan kurulan raporlar aynı düzende burada durur; canlı geçmişe karışmaz, canlı rapor bunlarla karşılaştırılmaz
+
+Geçmişin taşınması (kapalı gelir): `--gunluk35-gecmis DOSYA` önceki makineden gelen kaydı yükler; sonuçtaki `gunluk35.belge` saklanacak dosyadır. Ayrıntı: README.
 """
 from __future__ import annotations
 
 import fcntl
+import hashlib
 import json
 import logging
 import os
@@ -20,13 +25,16 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from .analysis import analiz35
+from .analysis import aile, analiz35, sistem_takip
 from .config import TZ, now_local, simdi
+from .sources import arsiv
 
 log = logging.getLogger(__name__)
 SAAT = "08:41"                     # sabah raporunun kayıtlı saati (İstanbul)
 SAKLA = 60                         # geçmişte tutulan gün
 SERI = 5                           # gün: bundan eski satırların günlük model değerleri atılır, olay ve tarih bilgisi kalır
+BELGE = "gunluk35/gecmis"          # taşınan kaydın uygulama deposundaki yeri; yalnız sabah görevi bilerek yazarsa oluşur
+ARSIV = {"gefs16": "gfs05", "ifs_ens": "ecmwf_ifs025"}
 
 
 def saat() -> str:
@@ -76,6 +84,44 @@ def urunler(ham: dict, bugun: date) -> dict:
     return out
 
 
+def _bit(x) -> str:
+    """[üye] doğru/yanlış → onaltılık sayı; en sağdaki bit listenin ilk üyesi."""
+    return format(sum(1 << i for i, v in enumerate(x) if v), "x")
+
+
+def uyeler(ham: dict, bugun: date) -> dict:
+    """Üye üye sonuçlar: bir üyenin dönem içinde kaç gün gösterdiği ancak böyle sayılabilir. Üye sırası yalnız kendi modelinde ve kendi kümesinde anlamlıdır.
+
+    ist: dört İstanbul noktasının günlük sonucu; kapi: geçiş ve 6–48 saat sonra soğumaya bağlandığı günler. İki küme ayrı okunduğu için üyeleri eşlenmez."""
+    out = {}
+    ufukta = lambda d: 0 <= (d - bugun).days <= analiz35.UFUK
+    for kod, (ad, *_) in analiz35.URUN.items():
+        I = {str(d): {"n": len(u["gecerli"]), "saat": r["saat"]} | {k: _bit(v) for k, v in u.items()}
+             for d, r in (ham.get("kar") or {}).get(ad, {}).items() if ufukta(d) and (u := r.get("_uye"))}
+        K = {str(d): {"n": len(u["gecerli"])} | {k: _bit(u[k]) for k in ("gecerli", "ist_tam", "nw", "ne")} | {"hedef": {str(h): {k: _bit(v) for k, v in x.items()} for h, x in u["hedef"].items()}}
+             for d, r in (ham.get("gecis") or {}).get(ad, {}).items() if ufukta(d) and (u := r.get("_uye"))}
+        if I or K:
+            out[kod] = {"ist": dict(sorted(I.items())), "kapi": dict(sorted(K.items()))}
+    return out
+
+
+def pencereler(pen: dict | None) -> dict | None:
+    """Son 35 günlük koşunun kayan pencereleri: takip kaydının hangisiyle eşleştiği, hangisiyle eşleşmediği bundan gösterilir."""
+    if not pen:
+        return None
+    P = [w | {"c": date.fromisoformat(w["c"]) if isinstance(w["c"], str) else w["c"]} for w in pen["P"]]
+    A = sistem_takip.adaylar(P)
+    return {"kosu": str(pen["kosu"]), "puan": {str(w["c"]): aile.toplam(w) for w in P}, "aday": [{"c": str(w["c"]), "puan": aile.toplam(w), "z": [None if x is None else round(float(x), 3) for x in w["z"]]} for w in A]}
+
+
+def _saatler(L: list[dict], kesim: datetime) -> list[dict]:
+    """Saat sabitlenerek kurulan raporda "şimdi indirildi" diyen kaynak gerçekte sabitlenen anı yazar; o an uydurma olurdu, boş bırakılır."""
+    if not (os.environ.get("HAVADRM_SIMDI") or os.environ.get("HAVADRM_GUNLUK35_NOT")):
+        return [dict(r) for r in L]
+    k = kesim.isoformat(timespec="minutes")
+    return [r | {"indirme": None, "indirme_not": "saat sabitlenerek kuruldu, gerçek indirme saati kaydedilmedi"} if r.get("indirme") == k else dict(r) for r in L]
+
+
 def girdi(ham: dict, docs: dict, partial: bool, hatalar: list[str]) -> dict:
     """Hesaplanmış değerlerden analizin girdisi: yalnız sayı ve metin, yeniden okunabilir JSON."""
     rep, snow, hist = ham["rep"], docs["snow"], docs.get("history") or {}
@@ -91,7 +137,7 @@ def girdi(ham: dict, docs: dict, partial: bool, hatalar: list[str]) -> dict:
     return {
         "sema": analiz35.SEMA, "bugun": str(bugun), "kesim": kesim.isoformat(timespec="seconds"), "uretim": now_local().isoformat(timespec="minutes"), "sabah_saati": saat(),
         "eksik_rapor": bool(partial), "yeniden_kurulan": os.environ.get("HAVADRM_GUNLUK35_NOT") or None, "hatalar": list(hatalar),
-        "urunler": urunler(ham, bugun),
+        "urunler": urunler(ham, bugun), "uyeler": uyeler(ham, bugun), "koken": {k: x for k, m in ARSIV.items() if (x := arsiv.koken(m))}, "pencereler": pencereler(ham.get("pen")),
         "endeks": {k: {"tahmin": {x["date"]: round(x["v"], 2) for x in S[k].get("forecast") or []}} for k in ("ao", "nao") if S.get(k)},
         "mjo": m and {"gun": m[-1]["date"], "faz": m[-1]["phase"], "genlik": round(m[-1]["amp"], 2)},
         "vorteks": v and {"gun": v[-1]["date"], "u": round(v[-1]["u"], 1), "normal": v[-1]["clim"]} or None,
@@ -107,7 +153,7 @@ def girdi(ham: dict, docs: dict, partial: bool, hatalar: list[str]) -> dict:
         "ivt": ivt and {"blok": [{"start": b["start"], "end": b["end"], "value": b["peak"]["value"]} for b in ivt.get("blocks") or []], "eksik": ivt.get("error")},
         "aylik": [{"key": c["key"], "name": c["name"], "text": c.get("text") or "", "valid": (c.get("values") or {}).get("valid", "")[:10] or None, "value": (c.get("values") or {}).get("value"),
                    "unit": (c.get("values") or {}).get("unit"), "eksik": None if c.get("values") else c.get("error") or "veri yok"} for c in A43 if c["key"] != "ivt"],
-        "kaynaklar": snow.get("kaynaklar") or [],
+        "kaynaklar": _saatler(snow.get("kaynaklar") or [], kesim),
     }
 
 
@@ -152,6 +198,11 @@ def _kilit(k: Path):
         yield True
 
 
+def kok(klasor: str | Path, yeniden) -> Path:
+    """Sonradan kurulan rapor kendi klasöründe durur: canlı günün yerini almaz, canlı geçmişe girmez."""
+    return Path(klasor) / "yeniden" if yeniden else Path(klasor)
+
+
 def _yol(k: Path, gun: str, uz: str = "json") -> Path:
     return k / "rapor" / f"{gun}.{uz}"
 
@@ -162,9 +213,35 @@ def rapor(klasor: str | Path, gun: str) -> dict | None:
     return A if A and A.get("gun") == gun and A.get("sema") == analiz35.SEMA else None
 
 
+_ozet = lambda L: hashlib.sha256(_json(L).encode()).hexdigest()[:16]
+
+
+def _saglam(H) -> dict[str, dict] | None:
+    """Kayıt belgesinin satırları; özeti tutmayan, sürümü farklı ya da biçimi bozuk belge None. Yarım yazılmış kayıt geçmiş sayılmaz."""
+    if not isinstance(H, dict) or H.get("sema") != analiz35.SEMA or not isinstance(H.get("satirlar"), list) or H.get("ozet") != _ozet(H["satirlar"]):
+        return None
+    return {r["gun"]: r for r in H["satirlar"]}
+
+
 def _satirlar(k: Path) -> dict[str, dict]:
-    H = _oku(k / "gecmis.json")
-    return {r["gun"]: r for r in H["satirlar"]} if H and isinstance(H.get("satirlar"), list) else {}
+    for ad in ("gecmis.json", "gecmis.onceki.json"):          # son kayıt okunamazsa bir önceki sağlam kayıt
+        p = k / ad
+        H = _oku(p)
+        if (S := _saglam(H)) is not None:
+            return S
+        if H is not None:
+            os.replace(p, p.with_name(p.name + ".bozuk"))
+            log.warning("%s tutarsız, .bozuk adıyla ayrıldı", p)
+    return {}
+
+
+def _sakla(k: Path, S: dict[str, dict]) -> None:
+    son = max(S)
+    L = [r if (date.fromisoformat(son) - date.fromisoformat(d)).days <= SERI else r | {"urunler": {}} for d, r in sorted(S.items())[-SAKLA:]]
+    p = k / "gecmis.json"
+    if p.exists() and _saglam(json.loads(p.read_text(encoding="utf-8"))):          # _satirlar bozuk dosyayı zaten ayırdı
+        _yaz(k / "gecmis.onceki.json", p.read_text(encoding="utf-8"))
+    _yaz(p, _json({"sema": analiz35.SEMA, "ozet": _ozet(L), "satirlar": L}))
 
 
 def gecmis(klasor: str | Path) -> dict[str, dict]:
@@ -178,10 +255,7 @@ def gecmis(klasor: str | Path) -> dict[str, dict]:
 
 
 def _gecmise(k: Path, A: dict) -> None:
-    S = gecmis(k) | {A["gun"]: A["satir"]}
-    son = max(S)
-    S = {d: r if (date.fromisoformat(son) - date.fromisoformat(d)).days <= SERI else r | {"urunler": {}} for d, r in sorted(S.items())[-SAKLA:]}
-    _yaz(k / "gecmis.json", _json({"sema": analiz35.SEMA, "satirlar": list(S.values())}))
+    _sakla(k, gecmis(k) | {A["gun"]: A["satir"]})
 
 
 def _tamamla(k: Path, A: dict) -> None:
@@ -193,6 +267,49 @@ def _tamamla(k: Path, A: dict) -> None:
         _gecmise(k, A)
 
 
+# --- geçmişin makineden makineye taşınması ------------------------------------------------------------
+
+def geri_yukle(klasor: str | Path, dosya: str | Path) -> dict:
+    """Önceki çalıştırmanın kaydını klasöre alır. dosya: kaydın kendisi ya da depo dökümü (satır başına {"id", "data": kayıt}).
+
+    → {"hal": "yüklendi" | "boş" | "okunamadı", "gun": [günler], "neden"}. Boş döküm kaydın henüz başlamadığını söyler. Okunamayan kayıt ne kullanılır ne üzerine yazılır:
+    o çalıştırma saklanacak belge vermez (`belge`), depodaki son sağlam kayıt yerinde kalır."""
+    k = Path(klasor)
+    try:
+        metin = Path(dosya).read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as e:
+        return {"hal": "okunamadı", "gun": [], "neden": f"geçmiş dosyası okunamadı: {type(e).__name__}"}
+    try:
+        L = [json.loads(x) for x in metin.splitlines() if x.strip()]
+        L = [x["data"] if isinstance(x, dict) and isinstance(x.get("data"), dict) else x for x in L if not isinstance(x, dict) or x.get("id") in (None, BELGE.split("/")[1])]
+    except ValueError:
+        return {"hal": "okunamadı", "gun": [], "neden": "geçmiş dosyası bozuk"}
+    if not L:
+        return {"hal": "boş", "gun": [], "neden": "saklanmış kayıt yok"}
+    X = [_saglam(x) for x in L]
+    if len(X) != 1 or X[0] is None:
+        return {"hal": "okunamadı", "gun": [], "neden": "geçmiş kaydı tutarsız ya da başka sürümle yazılmış"}
+    with _kilit(k) as acik:
+        if not acik:
+            return {"hal": "okunamadı", "gun": [], "neden": "klasör başka çalıştırmanın elinde"}
+        yerel = _satirlar(k)
+        S = dict(yerel)
+        for d, r in X[0].items():                             # aynı gün iki yerde varsa tam olan, ikisi de tamsa önce saklanmış olan kalır
+            if d not in S or r["tam"] or not S[d]["tam"]:
+                S[d] = r
+        if S and S != yerel:
+            _sakla(k, S)
+    return {"hal": "yüklendi", "gun": sorted(X[0]), "neden": ""}
+
+
+def belge(klasor: str | Path, yukleme: dict | None) -> dict | None:
+    """Saklanacak kayıt: {path, file_path, bytes}. Taşıma istenmediyse ya da önceki kayıt okunamadıysa None: eldeki tek günle eski kaydın üzerine yazılmasın."""
+    p = Path(klasor) / "gecmis.json"
+    if not yukleme or yukleme["hal"] == "okunamadı" or not p.exists():
+        return None
+    return {"path": BELGE, "file_path": str(p.resolve()), "bytes": p.stat().st_size}
+
+
 # --- günde tek rapor ---------------------------------------------------------------------------------
 
 def hazir(klasor: str | Path, gun: str) -> bool:
@@ -202,8 +319,8 @@ def hazir(klasor: str | Path, gun: str) -> bool:
 
 def uret(klasor: str | Path, G: dict) -> dict:
     """Girdinin gününe tek rapor. Tam rapor varsa dokunulmaz; eksik rapor yalnız tam bir girdiyle, aynı dosyada tamamlanır."""
-    k, gun = Path(klasor), G["bugun"]
-    if G["sema"] != analiz35.SEMA:
+    k, gun = kok(klasor, G.get("yeniden_kurulan")), G["bugun"]
+    if G["sema"] not in analiz35.OKUNAN:
         raise ValueError(f"girdi sürümü farklı: {G['sema']}")
     if str(datetime.fromisoformat(G["kesim"]).astimezone(ZoneInfo(TZ)).date()) != gun:
         raise ValueError("girdinin günü veri kesiminin İstanbul gününden farklı")
@@ -215,6 +332,8 @@ def uret(klasor: str | Path, G: dict) -> dict:
             _tamamla(k, eski)
             return {"durum": "bugünün raporu zaten var", "gun": gun, "dosya": str(_yol(k, gun))}
         H = gecmis(k)
+        if not eski and H.get(gun, {}).get("tam"):             # taşınan kayıtta bugün var: rapor başka makinede tamamlandı, ikincisi yazılmaz
+            return {"durum": "bugünün raporu başka çalıştırmada tamamlandı", "gun": gun, "dosya": None}
         dun = H.get(str(date.fromisoformat(gun) - timedelta(1)))
         A = json.loads(_json(analiz35.analiz(G, dun, sum(d < gun for d in H))))
         if eski and not A["tam"]:
@@ -226,10 +345,22 @@ def uret(klasor: str | Path, G: dict) -> dict:
         return {"durum": "eksik rapor tamamlandı" if eski else "yazıldı" if A["tam"] else "eksik yazıldı", "gun": gun, "dosya": str(_yol(k, gun))}
 
 
-def gunun_raporu(klasor: str, ham: dict, docs: dict, partial: bool, hatalar: list[str]) -> dict:
-    """Uygulama verisi üretildikten sonra çağrılır; ne olursa olsun o üretimi etkilemez."""
+def gunun_raporu(klasor: str, ham: dict, docs: dict, partial: bool, hatalar: list[str], tasinan: str | None = None) -> dict:
+    """Uygulama verisi üretildikten sonra çağrılır; ne olursa olsun o üretimi etkilemez. tasinan: önceki çalıştırmadan gelen kayıt (kapalıysa None)."""
+    y = None
+    if tasinan:
+        try:
+            y = geri_yukle(klasor, tasinan)
+        except Exception as e:  # noqa: BLE001
+            y = {"hal": "okunamadı", "gun": [], "neden": f"{type(e).__name__}: {e}"}
+    r = _gunun(klasor, ham, docs, partial, hatalar)
+    return r if y is None else r | {"tasima": y, "belge": belge(klasor, y)}
+
+
+def _gunun(klasor: str, ham: dict, docs: dict, partial: bool, hatalar: list[str]) -> dict:
     gun = str(now_local().date())
     try:
+        klasor = str(kok(klasor, os.environ.get("HAVADRM_GUNLUK35_NOT")))
         if hazir(klasor, gun):
             return uret_hazir(klasor, gun)
         if f"{now_local():%H:%M}" < saat():
@@ -237,7 +368,8 @@ def gunun_raporu(klasor: str, ham: dict, docs: dict, partial: bool, hatalar: lis
         if "rep" not in ham or "snow" not in docs:
             return {"durum": "kar raporu üretilemedi, önceki raporlar duruyor", "gun": gun, "dosya": None}
         from .app_data import _nan_to_none
-        return uret(klasor, _nan_to_none(girdi(ham, docs, partial, hatalar)))
+        G = _nan_to_none(girdi(ham, docs, partial, hatalar))
+        return uret(Path(klasor).parent if G["yeniden_kurulan"] else klasor, G)
     except Exception as e:  # noqa: BLE001  deneme raporunun hatası asıl raporu düşürmesin
         log.warning("35 günlük analiz yazılamadı: %s", e, exc_info=True)
         return {"durum": f"hata: {type(e).__name__}: {e}", "gun": gun, "dosya": None}
@@ -264,5 +396,5 @@ def komut(klasor: str, dosya: str | None) -> str:
         return bugunun(klasor)
     G = json.loads(Path(dosya).read_text(encoding="utf-8"))
     r = uret(klasor, G)
-    A = rapor(klasor, r["gun"])
+    A = rapor(kok(klasor, G.get("yeniden_kurulan")), r["gun"])
     return f"[{r['durum']}] {r['dosya'] or ''}\n\n" + (analiz35.metin(A) if A else "")

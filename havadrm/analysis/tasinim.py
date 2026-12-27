@@ -93,3 +93,29 @@ def scan(pts: dict) -> dict[date, dict]:
                   "ist": pay(a["ist"], a["tam_ist"]), "tr_cold": pay(tr, tam_tr),
                   "n": int(tam[:, ix].all(1).sum()), "n_ulas": int(son[:, ix].all(1).sum()), "uye": int(tam.shape[0])}
     return out
+
+
+def baglanti(pts: dict) -> dict[date, dict]:
+    """Üye üye geçiş ve bağlandığı gün: {geçiş günü: {gecerli, nw, ne: [üye], ist_tam: [üye], hedef: {gün: {nw, ne: [üye]}}}}.
+
+    hedef: o üyede geçiş saatinden 6–48 saat sonra İstanbul'da 850 hPa ≤ −8 °C olan günler. `scan` ile aynı saatlerden okunur; yalnız deneysel analiz kullanır."""
+    a = anlar(pts)
+    if a is None:
+        return {}
+    gun = [t.date() for t in a["times"]]
+    yer = {d: [i for i, x in enumerate(gun) if x == d] for d in dict.fromkeys(gun)}
+    out = {}
+    for d, ix in yer.items():
+        if len(ix) != 4:
+            continue
+        ok = a["tam"][:, ix].all(1)
+        r = {"gecerli": ok, "ist_tam": a["tam_ist"][:, ix].all(1), "nw": a["nw"][:, ix].any(1) & ok, "ne": a["ne"][:, ix].any(1) & ok, "hedef": {}}
+        for i in ix:
+            for j in range(i + 1, min(i + PENCERE, len(gun) - 1) + 1):
+                for k in ("nw", "ne"):
+                    x = a[k][:, i] & a["ist"][:, j] & ok
+                    if x.any():
+                        h = r["hedef"].setdefault(gun[j], {"nw": np.zeros(len(ok), bool), "ne": np.zeros(len(ok), bool)})
+                        h[k] |= x
+        out[d] = r
+    return out

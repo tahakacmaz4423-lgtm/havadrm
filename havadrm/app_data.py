@@ -347,6 +347,8 @@ def snow_docs(errors: list[str], gecmis: list[dict] = (), ham: dict | None = Non
         out["anomali"] = a
     net.guvenli("Diyagram", errors, diy)
     baska = net.guvenli("Bağımsız model desteği", errors, lambda: destek.load(rep["weeks"], errors), None)
+    if ham is not None:                                        # deneysel analiz: takip kaydının son koşuda hangi pencereyle eşleştiği gösterilebilsin
+        ham["pen"] = ((out["snow"].get("hareket") or {}).get("pen") or [None])[-1]
     if t := net.guvenli("Sistem takibi", errors, lambda: takip(out["snow"]["hareket"], rep["weeks"], gecmis, gercek_kar(out.get("gozlem")), today_local(), rep.get("mjo"), baska)):
         hist["takip"], out["snow"]["takip"] = t
     # hafta listesi, erken takip ve başlık bildirimle aynı kararı okur; kayıt yoksa "doğrulandı" denmez
@@ -376,7 +378,7 @@ def kar_payi(docs: dict) -> float | None:
     return R[0].get("fs") if R else None
 
 
-def build(part: str, out: str, history: str | None = None, arsivle: bool = True, gunluk35: str | None = None) -> dict:
+def build(part: str, out: str, history: str | None = None, arsivle: bool = True, gunluk35: str | None = None, gunluk35_gecmis: str | None = None) -> dict:
     """Belgeleri yazar; {files: [{path, file_path, bytes}], errors, partial, bildirim} döner.
 
     bildirim: telefona gönderilmeye değer değişiklik varsa metni, yoksa None (eksik raporda hep None).
@@ -388,6 +390,7 @@ def build(part: str, out: str, history: str | None = None, arsivle: bool = True,
     partial: kar raporunda ağır kaynakların çoğu eksik; daha yeni tarihli tam bir rapor varsa üzerine yazılmamalı.
 
     gunluk35: klasör verilirse 35 günlük deneysel analiz oraya yazılır (havadrm/gunluk35.py); öteki belgeler ve bildirim aynı kalır.
+    gunluk35_gecmis: önceki sabahın deneysel kaydı; verilirse saklanacak yeni kayıt `gunluk35.belge` içinde döner, `files` içine girmez.
     """
     dst = Path(out)
     dst.mkdir(parents=True, exist_ok=True)
@@ -438,5 +441,5 @@ def build(part: str, out: str, history: str | None = None, arsivle: bool = True,
             "arsiv_hata": sorted(ensemble.ARSIV_HATA)}
     if ham is not None:                                        # bildirim kararı verildikten sonra: analiz yalnız okur, hatası raporu etkilemez
         from . import gunluk35 as g35
-        sonuc["gunluk35"] = g35.gunun_raporu(gunluk35, ham, {k: d for k, (_, d) in docs.items()}, partial, all_errors)
+        sonuc["gunluk35"] = g35.gunun_raporu(gunluk35, ham, {k: d for k, (_, d) in docs.items()}, partial, all_errors, gunluk35_gecmis)
     return sonuc

@@ -57,7 +57,7 @@ def build_report(ham: dict | None = None) -> dict:
     for code, name, ndays in (ECMWF, GEFS):                     # indirme ve günlük dönüşüm birlikte korunur: bir modelin bozuk alanı ötekini düşürmesin
         def oku(c=code, n=ndays):
             p = ensemble.load(c, forecast_days=n)
-            return p, snow.model_daily(p, deniz)
+            return p, snow.model_daily(p, deniz, ham is not None)
         pts, gun = _safe(oku, f"Ensemble {name}", errors) or (None, None)
         if gun:
             models_daily[name] = gun
@@ -66,7 +66,7 @@ def build_report(ham: dict | None = None) -> dict:
     for kod, ad, n in (AIFS, GEM):
         try:
             pts = ensemble.load(kod, forecast_days=n)
-            gun = snow.model_daily(pts, deniz)
+            gun = snow.model_daily(pts, deniz, ham is not None)
             uye = _safe(lambda: gunluk.uyeler(pts, deniz), f"Gün gün tahmin {ad}", errors) or {}
             bas = today + timedelta(days=AIFS_FROM if ad == AIFS[1] else senaryo.GEM_FROM)
             models_daily[ad], uye_gun[ad] = gun, {d: r for d, r in uye.items() if d >= bas}
@@ -114,7 +114,7 @@ def build_report(ham: dict | None = None) -> dict:
             vortex_ens[code] = v
     ob_models = {}
     for code, name, ndays in (ECMWF, GEFS):
-        o = _safe(lambda c=code, n=ndays: outbreak.load(c, n), f"Soğuk hava boşalması {name}", errors)
+        o = _safe(lambda c=code, n=ndays: outbreak.load(c, n, ham is not None), f"Soğuk hava boşalması {name}", errors)
         if o:
             ob_models[name] = o
     ob = outbreak.combine(ob_models)

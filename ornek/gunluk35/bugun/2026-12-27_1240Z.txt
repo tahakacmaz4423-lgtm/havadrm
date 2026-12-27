@@ -1,0 +1,151 @@
+İSTANBUL 35 GÜN · 27 Aralık 2026
+Deneme raporu. Hazırlanma 15.40 (İstanbul), veri kesimi 27.12.2026 12.40 UTC.
+YENİDEN KURULDU: 27 Aralık'ta indirilen gerçek veriden, saat 12.40 UTC'ye sabitlenerek kuruldu; sabah görevinin ürettiği rapor değildir.
+
+KISA ÖZET
+Önümüzdeki 35 günde izlemeye alınmış aktif aday yok.
+En yakın incelenen dönem 8–10 Ocak; en az bir gününde kar gösteren üye 32/153: GEFS 14/31, ECMWF IFS 6/50, ECMWF AIFS 7/51, GEM 5/21.
+Temel belirsizlik: yerel kar GEFS'te belirgin, ECMWF'de ve GEM'de daha zayıf.
+
+ANA SORU
+Hangi düzen? 35 günlük GEFS, 4–10 Ocak haftası: Ural bloğu, üyelerin %43 kadarı (olağanı %20) [K25]. Türkiye–Balkan oluğu, her modelin kendi en yüksek günü: GEFS 14/31 (8 Ocak) [K13]; ECMWF IFS 11/50 (8 Ocak) [K14]. Kuzeyde blokaj, her modelin kendi en yüksek günü: GEFS 9/31 (10 Ocak) [K17]; ECMWF IFS 18/50 (9 Ocak) [K18].
+Hangi yoldan? Dönem günlerinde bütün modellerde daha sık görülen kapı Balkanlar. Balkan: GEFS 4/31 (8 Ocak) [K28]; ECMWF IFS 6/50 (10 Ocak) [K29]. Kırım: GEFS 1/31 (9 Ocak) [K32]; ECMWF IFS 2/50 (10 Ocak) [K33]. Geçişi 6–48 saat içinde bu dönemde İstanbul'daki −8 °C'ye bağlanan üyeler: GEFS 7/31 [K40]; ECMWF IFS 2/50 [K41]. Bu bir zaman sırasıdır; hava kütlesinin rotası izlenmedi.
+Kar için ne aranıyor? Kar hesabı aynı üyede, aynı noktada ve yağışın düştüğü saatte 850 hPa ≤ −3 °C ve ıslak termometre ≤ 1 °C arar; sonucu modelin kendi karıyla ortalar. Kapı geçişi, −8 °C ve yerde birikim ayrı göstergelerdir; kar hesabının ön şartı değildir.
+
+İNCELENEN DÖNEM · 8–10 Ocak
+Olay değildir. 15 günlük tahminde en çok üyenin kar gösterdiği dönem; mevcut karar bölümünden okundu.
+Kalan süre: 12–14 gün.
+Yerel kar: GEFS'te belirgin, ECMWF'de ve GEM'de daha zayıf.
+Yerde birikim: hiçbir ailede belirgin değil; gösteren üye var. Yalnız model hesabı; zemin sıcaklığı ölçülmüyor.
+
+AYRI GÖSTERGELER · 8–10 Ocak
+Kapı geçişi, −8 °C ve yerde birikim ayrı göstergelerdir; kar hesabının ön şartı değildir.
+1. Balkan ya da Kırım kapısından soğuk geçiş: hiçbir ailede belirgin değil; gösteren üye var.
+   Aynı gün, 10 Ocak: GEFS 5/31, ECMWF IFS 7/50.
+   Her modelin kendi en yüksek günü: GEFS 5/31, 10 Ocak [K36]; ECMWF IFS 7/50, 10 Ocak [K37].
+   Günlük %25 ölçütünü geçen aile: yok.
+   Öncü günler, dönemin geçişi sayılmaz: 6 Ocak GEFS 3/31, ECMWF IFS 0/50; 7 Ocak GEFS 5/31, ECMWF IFS 2/50.
+   GEFS: 7/31 üyede geçişten 6–48 saat sonra bu dönemde İstanbul'da −8 °C var (öncü günlerden 4, dönem içinden 7; bir üye ikisinde de olabilir). Ölçülen geçiş günü 5/5. Öncü geçişten bağlanan günler: 6 Ocak → 8 Ocak 1 üye; 7 Ocak → 8 Ocak 3, 9 Ocak 3 üye.
+   ECMWF IFS: 2/50 üyede geçişten 6–48 saat sonra bu dönemde İstanbul'da −8 °C var (öncü günlerden 0, dönem içinden 2; bir üye ikisinde de olabilir). Ölçülen geçiş günü 5/5.
+2. İstanbul'da 850 hPa sıcaklığının −8 °C'ye inmesi: hiçbir ailede belirgin değil; gösteren üye var.
+   Aynı gün, 10 Ocak: GEFS 7/31, ECMWF IFS 1/50, ECMWF AIFS 6/51, GEM 4/21.
+   Her modelin kendi en yüksek günü: GEFS 7/31, 10 Ocak [K47]; ECMWF IFS 1/50, 8 Ocak [K48]; ECMWF AIFS 6/51, 10 Ocak [K49]; GEM 4/21, 8 Ocak [K50].
+   Günlük %25 ölçütünü geçen aile: yok.
+3. İstanbul'da en az 1 mm yağış: GEFS'te, ECMWF'de ve GEM'de aynı günde belirgin.
+   Aynı gün, 8 Ocak: GEFS 21/31, ECMWF IFS 30/50, ECMWF AIFS 33/51, GEM 14/21.
+   Her modelin kendi en yüksek günü: GEFS 21/31, 8 Ocak [K51]; ECMWF IFS 30/50, 8 Ocak [K52]; ECMWF AIFS 33/51, 8 Ocak [K53]; GEM 14/21, 8 Ocak [K54].
+   Günlük %25 ölçütünü geçen aile: GEFS (8 Ocak, %68), ECMWF (8 Ocak, %62), GEM (8 Ocak, %67).
+4. Aynı üyede ve aynı saatlerde soğuk ile yağış: hiçbir ailede belirgin değil; gösteren üye var.
+   Aynı gün, 10 Ocak: GEFS 3/31, ECMWF IFS 0/50, ECMWF AIFS 4/51, GEM 1/21.
+   Her modelin kendi en yüksek günü: GEFS 4/31, 9 Ocak [K55]; ECMWF IFS 1/50, 9 Ocak [K56]; ECMWF AIFS 4/51, 10 Ocak [K57]; GEM 1/21, 8 Ocak [K58].
+   Günlük %25 ölçütünü geçen aile: yok.
+5. İstanbul'un dört noktasından birinde en az 1 cm kar yağışı: GEFS'te belirgin, ECMWF'de ve GEM'de daha zayıf.
+   Aynı gün, 10 Ocak: GEFS 10/31, ECMWF IFS 4/50, ECMWF AIFS 2/51, GEM 3/21.
+   Her modelin kendi en yüksek günü: GEFS 10/31, 10 Ocak [K67]; ECMWF IFS 4/50, 9 Ocak [K68]; ECMWF AIFS 6/51, 9 Ocak [K69]; GEM 4/21, 9 Ocak [K70].
+   Günlük %25 ölçütünü geçen aile: GEFS (10 Ocak, %32).
+6. En az 1 cm karın yerde tutunması (model hesabı): hiçbir ailede belirgin değil; gösteren üye var.
+   Aynı gün, 10 Ocak: GEFS 2/31, ECMWF IFS 0/50, ECMWF AIFS 0/51, GEM 1/21.
+   Her modelin kendi en yüksek günü: GEFS 2/31, 10 Ocak [K71]; ECMWF IFS 1/50, 9 Ocak [K72]; ECMWF AIFS 0/51, 8 Ocak [K73]; GEM 1/21, 10 Ocak [K74].
+   Günlük %25 ölçütünü geçen aile: yok.
+Birlikte gerçekleşme hesaplanamadı. Geçiş kapıda ve 6 saatlik anlarda, soğuma ile yağış İstanbul merkezde, kar ise dört noktanın en karlısında ölçülüyor; hepsi aynı üye, nokta ve saate bağlanmadı.
+
+ÜYE HESABI · yerel kar, 8–10 Ocak
+Bir üye dönemde kaç gün gösterirse göstersin bir kez sayılır. Sayılar gerçekleşme yüzdesi ya da bağımsız oy değildir; ECMWF IFS ile AIFS aynı ailedir.
+• GEFS: bir günde en çok 10/31 (10 Ocak); en az bir gün 14/31, hiçbir gün 17, bilinmiyor 0.
+• ECMWF IFS: bir günde en çok 4/50 (9 Ocak); en az bir gün 6/50, hiçbir gün 0, bilinmiyor 44. 10 Ocak 23 saatle hesaplandı; o gün göstermeyen üye için sonuç söylenmedi.
+• ECMWF AIFS: bir günde en çok 6/51 (9 Ocak); en az bir gün 7/51, hiçbir gün 0, bilinmiyor 44. 10 Ocak 23 saatle hesaplandı; o gün göstermeyen üye için sonuç söylenmedi.
+• GEM: bir günde en çok 4/21 (9 Ocak); en az bir gün 5/21, hiçbir gün 16, bilinmiyor 0.
+Toplam 32/153: 14 + 6 + 7 + 5. Günlük en yüksek değerlerin toplamı 24; bu ayrı bir ölçüdür, çünkü aynı üye her gün göstermez.
+
+ÖLÇÜTLER
+• Soğuk geçiş: Balkan ≤ −8 °C ve 290–40°; Kırım ≤ −10 °C ve 330–100°; en az 5 m/s. 850 hPa sıcaklık, yön ve hız; aynı üye, nokta ve anda. Balkan 44,5°K 26°D ya da Kırım 46°K 34°D; günün 03, 09, 15, 21 anları.
+• İstanbul'da −8 °C: ≤ −8 °C. günün en düşük 850 hPa sıcaklığı, °C. İstanbul merkez; 00–23 saatleri.
+• Yağış: ≥ 1 mm. yağış, mm. İstanbul merkez; 01–24 damgalı saatlerin toplamı.
+• Soğuk ve yağış aynı saatte: ≥ 1 mm. yağış, mm; aynı üye ve saatte. İstanbul merkez; yalnız 850 hPa ≤ −8 °C olan saatlerin toplamı.
+• Kar: ≥ 1 cm. kar, cm: modelin kendi karı ile yağış saatinde 850 hPa ≤ −3 °C ve ıslak termometre ≤ 1 °C koşulunun ortalaması. Merkez, Çatalca, Şile, Sancaktepe; en karlı nokta; 01–24 damgalı saatlerin toplamı.
+• Yerde tutunma: ≥ 1 cm. aynı kar, cm. Aynı dört nokta; en yüksek nokta; yalnız 2 m sıcaklığı ≤ 0,5 °C olan saatler.
+Günler İstanbul günüdür. Yağış 6 saatlik toplamdan saatlere eşit bölünür, sıcaklık 6 ya da 12 saatlik anlardan ara değerdir.
+
+DÖRT ÖLÇEK
+KÜRESEL
+• AO tahmini 8–10 Ocak ortalaması −1,3 [K01, bağlam]
+• NAO tahmini 8–10 Ocak ortalaması +0,2 [K02, bağlam]
+• MJO 25 Aralık ölçümü: faz 4, genlik 0,5 [K03, bağlam]
+• Kutup girdabı 26 Aralık günü 37 m/s, normali 36 m/s [K04, bağlam]
+• SSW, 27 Aralık – 10 Ocak: gösteren GEFS üyesi yok [K05, bağlam]
+• ENSO · RONI: Eylül–Kasım 2026 · +2,15 °C · Üç aylık göreli Niño 3.4 sapması [K06, bağlam]
+• QBO · 30 hPa: Kasım 2026 · +14,57 m/s · Batılı ekvator rüzgârı [K07, bağlam]
+• QBO · 50 hPa: Kasım 2026 · +12,76 m/s · Batılı ekvator rüzgârı [K08, bağlam]
+• SCAND · İskandinavya: Kasım 2026 · −0,79 σ · Aylık atmosfer deseni, 1981–2010 referansı [K10, bağlam]
+• EA/WR · Doğu Atlantik ve Batı Rusya: Kasım 2026 · +0,71 σ · Aylık atmosfer deseni, 1981–2010 referansı [K11, bağlam]
+• EA · Doğu Atlantik: Kasım 2026 · +1,31 σ · Aylık atmosfer deseni, 1981–2010 referansı [K12, bağlam]
+KITASAL
+• Türkiye–Balkan üzerinde 500 hPa oluğu: GEFS 14/31 (8 Ocak) [K13, bağlam]; ECMWF IFS 11/50 (8 Ocak) [K14, bağlam]
+• 10–60° doğu boylamları arasında blokaj: GEFS 9/31 (10 Ocak) [K17, bağlam]; ECMWF IFS 18/50 (9 Ocak) [K18, bağlam]
+• Britanya–Norveç sırtı: GEFS 8/31 (9 Ocak) [K21, bağlam]; ECMWF IFS 5/50 (8 Ocak) [K22, bağlam]
+• 35 günlük GEFS, 4–10 Ocak haftası: Ural bloğu, üyelerin %43 kadarı (olağanı %20) [K25, karar]
+• EC46, 4–10 Ocak haftası (dönemle 3 gün ortak): Balkan soğuğu −0,5 σ, kuzeyli akış −0,6 σ [K26, karar]
+• Jet, 4–10 Ocak haftası: güneyde güçlü rüzgâr gösteren GEFS üyeleri %94, kuzeyde %48 [K27, bağlam]; dosyası alındı ama güncel destek sayılmadı: model başlangıcı bilinmiyor
+• Çıkarılamayan, ECMWF AIFS ve GEM: Türkiye–Balkan üzerinde 500 hPa oluğu, 10–60° doğu boylamları arasında blokaj, Britanya–Norveç sırtı. Neden: bu modelden bu bilgi okunmuyor.
+BÖLGESEL
+• Bölgesel kar örtüsü: 26.12.2026 20.00 UTC · Balkanlar %6,5, Karadeniz kuzeyi %1, Batı Rusya %86,1. Karla kaplı kara hücrelerinin payı. Kar kalınlığı ölçülmez [K09, bağlam]
+• Balkan kapısından soğuk geçiş: GEFS 4/31 (8 Ocak) [K28, bağlam]; ECMWF IFS 6/50 (10 Ocak) [K29, bağlam]
+• Kırım kapısından soğuk geçiş: GEFS 1/31 (9 Ocak) [K32, bağlam]; ECMWF IFS 2/50 (10 Ocak) [K33, bağlam]
+• Geçişten 6–48 saat sonra, dönemin günlerinde İstanbul'da 850 hPa ≤ −8 °C (aynı üye): GEFS 7/31 [K40, bağlam]; ECMWF IFS 2/50 [K41, bağlam]
+• GEFS: Balkanlar 850 hPa ortancası en düşük −6 °C (9 Ocak) [K42, bağlam]
+• GEFS: Kırım 850 hPa ortancası en düşük −5 °C (10 Ocak) [K43, bağlam]
+• ECMWF IFS: Balkanlar 850 hPa ortancası en düşük −4 °C (10 Ocak) [K44, bağlam]
+• ECMWF IFS: Kırım 850 hPa ortancası en düşük −4 °C (10 Ocak) [K45, bağlam]
+• Çıkarılamayan, ECMWF AIFS ve GEM: Balkan kapısından soğuk geçiş, Kırım kapısından soğuk geçiş, Balkan ya da Kırım kapısından soğuk geçiş. Neden: bu modelden bu bilgi okunmuyor.
+• Çıkarılamayan: Nem taşınımı (IVT). Neden: nem taşınımı verisi 29 Aralık günü bitiyor.
+YEREL
+• İstanbul'da 850 hPa rüzgârının deniz etkisi yönünde olması: GEFS 17/31 (10 Ocak) [K59, bağlam]; ECMWF IFS 24/50 (9 Ocak) [K60, bağlam]; ECMWF AIFS 23/51 (8 Ocak) [K61, bağlam]
+• Karadeniz üzerinden kar bandına uygun koşul: GEFS 3/31 (8 Ocak) [K63, bağlam]; ECMWF IFS 1/50 (8 Ocak) [K64, bağlam]; ECMWF AIFS 6/51 (10 Ocak) [K65, bağlam]
+• Karadeniz suyu 9,3 °C (Open-Meteo Marine (son 3 gün)) [K76, bağlam]
+• Çıkarılamayan, GEM: İstanbul'da 850 hPa rüzgârının deniz etkisi yönünde olması, Karadeniz üzerinden kar bandına uygun koşul. Neden: bu modelden bu bilgi okunmuyor.
+• Çıkarılamayan: Dikey sıcaklık ve nem profili. Neden: profil 29 Aralık günü bitiyor.
+• Çıkarılamayan: Zemin sıcaklığı ve yerdeki kar. Neden: veri akışında zemin sıcaklığı ve İstanbul'da yerdeki kar ölçümü yok.
+12/30: geçerli 30 üyeden 12'si, parantezdeki günde. “Karar” yazan bulgu mevcut hesapta kullanılıyor; “bağlam” yazan yalnız açıklama. Endeksten İstanbul yağışı çıkarılmadı.
+
+GÜNLER
+Bugün · 27 Aralık: 850 hPa −1 ile 0 °C arası; yağış 153/153 üye; kar 0/153 üye.
+1. gün · 28 Aralık: 850 hPa −2 ile 0 °C arası; yağış 153/153 üye; kar 0/153 üye.
+2. gün · 29 Aralık: 850 hPa −3 ile −2 °C arası; yağış GEFS 2/31, ECMWF IFS 15/50, ECMWF AIFS 39/51, GEM 2/21; kar 0/153 üye.
+3. gün · 30 Aralık: 850 hPa −1 °C; yağış GEFS 1/31, ECMWF IFS 0/50, ECMWF AIFS 0/51, GEM 0/21; kar 0/153 üye.
+4. gün · 31 Aralık: 850 hPa 3 ile 5 °C arası; yağış 0/153 üye; kar 0/153 üye.
+5. gün · 1 Ocak: 850 hPa 4 ile 7 °C arası; yağış GEFS 0/31, ECMWF IFS 3/50, ECMWF AIFS 5/51, GEM 0/21; kar 0/153 üye.
+6. gün · 2 Ocak: 850 hPa 4 ile 5 °C arası; yağış GEFS 5/31, ECMWF IFS 13/50, ECMWF AIFS 15/51, GEM 1/21; kar 0/153 üye.
+7. gün · 3 Ocak: 850 hPa 4 ile 5 °C arası; yağış GEFS 4/31, ECMWF IFS 5/50, ECMWF AIFS 4/51, GEM 2/21; kar 0/153 üye.
+8. gün · 4 Ocak: 850 hPa 4 ile 5 °C arası; yağış GEFS 10/31, ECMWF IFS 10/50, ECMWF AIFS 8/51, GEM 5/21; kar GEFS 1/31, ECMWF IFS 1/50, ECMWF AIFS 0/51, GEM 0/21.
+9. gün · 5 Ocak: 850 hPa 2 ile 5 °C arası; yağış GEFS 16/31, ECMWF IFS 21/50, ECMWF AIFS 19/51, GEM 11/21; kar GEFS 1/31, ECMWF IFS 1/50, ECMWF AIFS 0/51, GEM 0/21.
+10. gün · 6 Ocak: 850 hPa 1 ile 5 °C arası; yağış GEFS 20/31, ECMWF IFS 27/50, ECMWF AIFS 30/51, GEM 11/21; kar GEFS 1/31, ECMWF IFS 0/50, ECMWF AIFS 0/51, GEM 0/21.
+11–17. günler · 7–13 Ocak: 850 hPa −5 ile 3 °C arası; 7 günün 7 tanesinde günlük veri var; bir günde kar gösteren üye en çok GEFS 10/31, ECMWF IFS 4/50, ECMWF AIFS 6/51, GEM 5/21. EC46 haftası 4–10 Ocak (4 gün ortak): sıcaklık farkı +1,1 °C. EC46 haftası 11–17 Ocak (3 gün ortak): sıcaklık farkı +1,0 °C. Hareket puanı 4–10 Ocak: 2/16 (4 gün ortak). Hareket puanı 11–17 Ocak: 2/16 (3 gün ortak).
+18–24. günler · 14–20 Ocak: 850 hPa −1 ile 1 °C arası; 7 günün 7 tanesinde günlük veri var; bir günde kar gösteren üye en çok GEFS 3/31. EC46 haftası 11–17 Ocak (4 gün ortak): sıcaklık farkı +1,0 °C. EC46 haftası 18–24 Ocak (3 gün ortak): sıcaklık farkı +0,2 °C. Hareket puanı 11–17 Ocak: 2/16 (4 gün ortak). Hareket puanı 18–24 Ocak: 2/16 (3 gün ortak).
+25–31. günler · 21–27 Ocak: 850 hPa −3 ile 1 °C arası; 7 günün 7 tanesinde günlük veri var; bir günde kar gösteren üye en çok GEFS 5/31. EC46 haftası 18–24 Ocak (4 gün ortak): sıcaklık farkı +0,2 °C. EC46 haftası 25–31 Ocak (3 gün ortak): sıcaklık farkı +0,9 °C. Hareket puanı 18–24 Ocak: 2/16 (4 gün ortak).
+32–35. günler · 28–31 Ocak: 850 hPa −1 °C; 4 günün 2 tanesinde günlük veri var; bir günde kar gösteren üye en çok GEFS 5/31. EC46 haftası 25–31 Ocak (4 gün ortak): sıcaklık farkı +0,9 °C.
+
+DÜNDEN FARK
+26 Aralık raporu yok; dünle karşılaştırma yapılamadı.
+
+GERÇEKLEŞME YÜZDESİ
+Boş. Bu raporun dönemleri için doğrulanmış geçmiş yok (sonradan kurulan kayıt: 0 gün). Üye sayısı gerçekleşme yüzdesi değildir.
+
+VERİ
+Dosyanın alınması, koşunun doğrulanması ve karara uygunluk ayrı bilgilerdir. Saatler UTC.
+• 35 günlük GEFS koşusu. Dosya: saat sabitlenerek kuruldu, gerçek indirme saati kaydedilmedi. Yayın: bilinmiyor. Koşu: 26.12 00.00, doğrulandı. Karar: karar hesabında (erken takip puanı). Geçerli 31.12 – 30.01.
+• ECMWF 46 günlük tahmin (EC46). Dosya: saat sabitlenerek kuruldu, gerçek indirme saati kaydedilmedi. Yayın: 26.12 20.03. Koşu: 26.12 00.00, doğrulandı. Karar: karar hesabında (hafta çarpanı ve ECMWF ailesinin oyu). Geçerli 28.12 – 07.02.
+• ECMWF topluluğu (IFS ENS). Dosya: 27.12 11.48, kesimden önce indirildi. Yayın: 27.12 08.21. Koşu: 27.12 00.00, doğrulandı. Karar: karar hesabında (günlük kar olasılığı). Geçerli 26.12 00.00 – 10.01 21.00.
+   Parçalar: 26.12 00.00 – 26.12 06.00 arası 26.12 00.00 koşusu; 26.12 12.00 – 26.12 18.00 arası 26.12 12.00 koşusu; 27.12 00.00 – 11.01 00.00 arası 27.12 00.00 koşusu.
+• ECMWF yapay zekâ topluluğu (AIFS). Dosya: 27.12 11.48, kesimden önce indirildi. Yayın: 27.12 08.11. Koşu: 27.12 00.00, doğrulandı. Karar: karar hesabında (günlük kar olasılığı). Geçerli 26.12 21.00 – 10.01 20.00.
+   Koşudan önceki saatlerin hangi koşudan geldiğini kaynak bildirmiyor.
+• GEFS topluluğu. Dosya: 27.12 12.37, kesimden önce indirildi. Yayın: 27.12 12.05. Koşu: 27.12 06.00, doğrulandı. Karar: karar hesabında (günlük kar olasılığı). Geçerli 26.12 00.00 – 30.01 21.00.
+   Parçalar: 26.12 00.00 – 26.12 00.00 arası 26.12 00.00 koşusu; 26.12 06.00 – 26.12 06.00 arası 26.12 06.00 koşusu; 26.12 12.00 – 26.12 12.00 arası 26.12 12.00 koşusu; 26.12 18.00 – 26.12 18.00 arası 26.12 18.00 koşusu; 27.12 00.00 – 27.12 00.00 arası 27.12 00.00 koşusu; 27.12 06.00 – 12.01 00.00 arası 27.12 06.00 koşusu; 12.01 12.00 – 30.01 00.00 arası 26.12 00.00 koşusu.
+• Kanada topluluğu (GEM). Dosya: 27.12 11.48, kesimden önce indirildi. Yayın: 27.12 06.32. Koşu: 27.12 00.00, doğrulandı. Karar: karar hesabında (günlük kar olasılığı). Geçerli 26.12 21.00 – 11.01 20.00.
+   Koşudan önceki saatlerin hangi koşudan geldiğini kaynak bildirmiyor.
+• Jet ve Ege örneği (GEFS). Dosya: 27.12 11.48, kesimden önce indirildi. Yayın: bilinmiyor. Koşu: koşu başlangıcını kaynak bildirmiyor. Karar: yalnız bağlam (hiçbir karar formülüne girmiyor; koşusu doğrulanmadığı için güncel destek de sayılmaz). Geçerli 28.12 – 17.01.
+• Karadeniz su sıcaklığı. Dosya: 27.12 11.48, kesimden önce indirildi. Yayın: bilinmiyor. Koşu: koşu başlangıcını kaynak bildirmiyor. Karar: yalnız bağlam (hiçbir karar formülüne girmiyor; koşusu doğrulanmadığı için güncel destek de sayılmaz). Geçerli 24.12 – 27.12.
+• Yalnız bağlam için okunanlar: AO, Kutup rüzgarı (GFS 10 hPa), NAO, SSW senaryoları (GEFS 10 hPa), Bölgesel kar örtüsü, EA · Doğu Atlantik, EA/WR · Doğu Atlantik ve Batı Rusya, ENSO · RONI, MJO (RMM), QBO · 30 hPa, QBO · 50 hPa, SCAND · İskandinavya. Karar hesabına girmezler; zamanları JSON dosyasında.
+Kullanılmayan kaynakların zamanları JSON dosyasında.
+Eksik ya da sorunlu:
+• İstanbul · Nem taşınımı: kısmi: Model başlangıcını kaynak bildirmiyor.
+Doğrulanmış geçmiş sınavına girmez. Rapor sonradan kuruldu. Zamanı kanıtlanamayan ya da geç gelen: 35 günlük GEFS koşusu, Gerçekleşen kar (ERA5), Havalimanı gözlemleri (METAR).

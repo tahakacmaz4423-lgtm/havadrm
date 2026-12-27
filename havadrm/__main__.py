@@ -17,6 +17,7 @@ def main() -> None:
     u.add_argument("--gecmis", help="Önceki raporlar (history koleksiyonu, satır başına bir belge): bildirim kararı için")
     u.add_argument("--cikti", default="uygulama_veri", help="Çıktı klasörü")
     u.add_argument("--gunluk35", metavar="KLASÖR", help="Deneme: günde bir kez 35 günlük analiz raporunu bu klasöre yaz (kapalıysa hiçbir şey değişmez)")
+    u.add_argument("--gunluk35-gecmis", metavar="DOSYA", help="Deneme: önceki sabahın 35 günlük analiz kaydı; verilirse saklanacak yeni kayıt çıktıda bildirilir")
     a = sub.add_parser("gunluk35", help="Deneme: kayıtlı girdiden 35 günlük analizi üret ya da bugünün raporunu göster; ağ kullanmaz")
     a.add_argument("--klasor", required=True, help="Raporların, girdilerin ve deneysel geçmişin klasörü")
     a.add_argument("--girdi", help="Kayıtlı girdi dosyası; verilmezse yalnız bugünün raporu okunur")
@@ -28,7 +29,7 @@ def main() -> None:
 
     if args.cmd == "uygulama":
         from .app_data import build
-        json.dump(build(args.parca, args.cikti, args.gecmis, gunluk35=args.gunluk35), sys.stdout, ensure_ascii=False, indent=1)
+        json.dump(build(args.parca, args.cikti, args.gecmis, gunluk35=args.gunluk35, gunluk35_gecmis=args.gunluk35_gecmis), sys.stdout, ensure_ascii=False, indent=1)
         print()
         return
 

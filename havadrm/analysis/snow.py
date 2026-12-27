@@ -94,8 +94,8 @@ def member_day_stats(times: list[datetime], data: dict[str, np.ndarray], sst) ->
     return out
 
 
-def model_daily(points_data: dict[str, dict], sst) -> dict[date, dict]:
-    """Bir modelin tüm noktaları → günlük olasılıklar."""
+def model_daily(points_data: dict[str, dict], sst, uye: bool = False) -> dict[date, dict]:
+    """Bir modelin tüm noktaları → günlük olasılıklar. uye: her güne üye üye sonuçlar da eklenir (`_uye`; 35 günlük deneysel analiz okur), hesap değişmez."""
     ref = points_data[MAIN_POINT.key]
     for r in points_data.values():
         if r["times"] != ref["times"] or r["data"]["precipitation"].shape != ref["data"]["precipitation"].shape:
@@ -144,6 +144,13 @@ def model_daily(points_data: dict[str, dict], sst) -> dict[date, dict]:
         if "sea_hours" in m:
             sea_any = np.max([pp[d].get("sea_hours", np.zeros(n)) for pp in per_point.values()], axis=0)
             rec["p_sea_effect"] = float(np.mean(sea_any >= 6))
+        if uye:
+            def hepsi(x):                                     # sıra bütün üyelerin sırasıdır; geçersiz üye False kalır, `gecerli` ayrıca söyler
+                y = np.zeros(len(valid), bool)
+                y[valid] = x
+                return y
+            rec["_uye"] = {"gecerli": valid, "kar": hepsi(snow_any >= SNOW_EVENT_CM), "birikme": hepsi(accum_any >= SNOW_EVENT_CM), "soguma": hepsi(m["t850_min"] <= T850_COLD),
+                           "yagis": hepsi(m["precip_mm"] >= 1), "birlikte": hepsi(m["soguk_mm"] >= 1)}
         out[d] = rec
     return out
 

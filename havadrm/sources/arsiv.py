@@ -263,6 +263,37 @@ def plan(model: str, rs: list[tuple[datetime, int]], start: datetime, end: datet
 
 # --- küp ------------------------------------------------------------------------------
 
+def koken(model: str) -> dict | None:
+    """Kurulan küpün hangi koşulardan birleştiği: {"parca": [{kosu, ilk, son}], "gun": {İstanbul günü: [koşular]}}. Yalnız okur, istek göndermez.
+
+    Bir günün hesabına giren her değer sayılır: anlık alanlarda günün iki yanındaki anlar (ara değer onlardan), birikimlerde günle kesişen dönemler."""
+    pl = _plan.get(model)
+    if not pl:
+        return None
+    R, tz = [], ZoneInfo(config.TZ)
+    ana: dict[datetime, datetime] = {t: r for t, r, *_ in pl["t850"]}
+    for t in sorted(ana):
+        if R and R[-1]["kosu"] == ana[t]:
+            R[-1]["son"] = t
+        else:
+            R.append({"kosu": ana[t], "ilk": t, "son": t})
+    gun = {}
+    a, b = min(ana).astimezone(tz).date(), max(ana).astimezone(tz).date()
+    while a <= b:
+        lo = datetime.combine(a, datetime.min.time(), tz)
+        hi = lo + timedelta(days=1)
+        K = set()
+        for f in ("t850", "t2", "td", "rh", "tp", "sf", "cs", "u850", "v850"):
+            L = pl.get(f) or []
+            if f in ACCUM:
+                K |= {r for t, r, _, dt in L if t > lo and t - timedelta(hours=dt) < hi}
+            else:
+                K |= {r for i, (t, r, *_) in enumerate(L) if (i + 1 == len(L) or L[i + 1][0] > lo) and (i == 0 and t < hi or i and L[i - 1][0] < hi - H)}
+        gun[a.isoformat()] = sorted(kaynak.iso(r) for r in K)
+        a += timedelta(days=1)
+    return {"parca": [{k: kaynak.iso(v) for k, v in p.items()} for p in R], "gun": gun}
+
+
 def _window(days: int, tz: str) -> tuple[datetime, datetime]:
     a = datetime.combine(simdi().astimezone(ZoneInfo(tz)).date(), datetime.min.time(), ZoneInfo(tz))
     return a.astimezone(timezone.utc), (a + timedelta(days=days)).astimezone(timezone.utc)
@@ -270,6 +301,7 @@ def _window(days: int, tz: str) -> tuple[datetime, datetime]:
 
 _cube: dict[str, tuple] = {}
 _bilgi: dict[str, dict] = {}         # model → son kurulan küpün koşusu ve anları
+_plan: dict[str, dict] = {}          # model → alan başına hangi an hangi koşudan geldi
 AD = {"ecmwf_ifs025": "ECMWF topluluğu (IFS ENS)", "gfs05": "GEFS topluluğu"}
 
 
@@ -326,7 +358,7 @@ def _build(model: str) -> dict:
     rs = runs(model, now, start)
     if not rs:
         raise FetchError(f"{model} arşivi: tamamlanmış koşu yok")
-    pl = plan(model, rs, start, end)
+    _plan[model] = pl = plan(model, rs, start, end)
     pts = tuple(SNAP.get((model, p.lat, p.lon), (p.lat, p.lon)) for p in all_points())
     tag = f"{model}_{rs[0][0]:%Y%m%d%H}_{next((r for r, m in rs if m == 840), rs[0][0]):%Y%m%d%H}_{start:%Y%m%d}"
     globe = anomali.points()

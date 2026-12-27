@@ -1,6 +1,7 @@
 """35 günlük günlük analizin geriye dönük sınavı: seçilen sabahları (08:41 İstanbul) o ana kadar yayımlanmış ham dosyalarla yeniden kurar.
 
   python -W ignore araclar/gunluk35_prova.py KLASÖR GÜN [GÜN ...]      # günler sırayla; her biri ayrı süreç
+  python -W ignore araclar/gunluk35_prova.py tasima KLASÖR GÜN1 GÜN2      # yerel prova: her gün boş bir klasörde çalışır, aralarında yalnız saklanan kayıt taşınır
 
 Yalnız yayımlanma saati dosyanın kendisinden okunabilen kaynaklar açıktır: ECMWF IFS ENS ve GEFS ham GRIB arşivi (Last-Modified) ile EC46'nın
 Open-Meteo kopyası (created_at). Veri kesim anından sonra yayımlanmış dosya yok sayılır. Yayın saati kanıtlanamayan ya da yalnız son hâlini sunan
@@ -19,9 +20,11 @@ KOK = Path(__file__).resolve().parents[1]
 SAAT = "05:41:00+00:00"                   # sabah raporunun kayıtlı saati: 08:41 İstanbul
 
 
-def bir(klasor: str, gun: str) -> None:
+def bir(klasor: str, gun: str, tasinan: str | None = None) -> None:
     os.environ["HAVADRM_SIMDI"] = f"{gun}T{SAAT}"
     os.environ["HAVADRM_GUNLUK35_NOT"] = "o sabahın kesim anına kadar yayımlanmış ham model dosyalarından sonradan kuruldu; o gün üretilmiş rapor değildir."
+    if tasinan:                                                    # taşıma provası sabah görevinin yolunu izler; sonradan kurulan raporların ayrı klasörünü değil
+        os.environ.pop("HAVADRM_GUNLUK35_NOT")
     sys.path.insert(0, str(KOK))
     from havadrm import app_data, kaynak, net
     from havadrm.analysis import anomali, destek, diyagram, jet, karne, profil, uzman  # noqa: F401  kapatılacak işlevler yüklensin
@@ -83,23 +86,41 @@ def bir(klasor: str, gun: str) -> None:
     net.CACHE_DIR = KOK / ".cache/gunluk35/onbellek" / gun
     net.CACHE_DIR.mkdir(parents=True, exist_ok=True)
     ham = net.CACHE_DIR / "cikti"
-    onceki = Path(klasor) / "uygulama_gecmisi.jsonl" if klasor != "-" else None          # takip kaydı günden güne taşınır, kimlik değişmez
+    onceki = Path(tasinan or klasor + "/x").with_name("uygulama_gecmisi.jsonl") if klasor != "-" else None          # takip kaydı günden güne taşınır, kimlik değişmez
     if onceki and not onceki.exists():
         onceki.parent.mkdir(parents=True, exist_ok=True)
         onceki.write_text("")
     t = time.time()
-    ek = {"gunluk35": klasor} if klasor != "-" else {}
+    ek = {"gunluk35": klasor, "gunluk35_gecmis": tasinan} if klasor != "-" else {}
     r = app_data.build("kar", str(ham), str(onceki) if onceki else None, arsivle=False, **ek)
     if onceki and (ham / "history.json").exists():
         X = [x for x in onceki.read_text().splitlines() if json.loads(x)["data"]["date"] != gun]
         onceki.write_text("\n".join([*X, json.dumps({"data": json.loads((ham / "history.json").read_text())}, ensure_ascii=False)]) + "\n")
     print("bildirim kararı (gönderilmedi):", r["bildirim"])
+    if tasinan:
+        Path(tasinan).with_name("sonuc.json").write_text(json.dumps(r["gunluk35"], ensure_ascii=False))
     print(gun, round(time.time() - t), "sn; alınamayan:", r["errors"], "\n  ", r.get("gunluk35"), flush=True)
+
+
+def tasima(kok: str, *gunler: str) -> None:
+    """Depo yerine tek dosya: satır dökümü olarak okunur, yalnız çalıştırmanın verdiği belgeyle yazılır. Son gün üçüncü bir boş klasörde yinelenir."""
+    k = Path(kok).resolve()
+    k.mkdir(parents=True)                                           # dolu klasörde prova yapılmaz
+    depo = k / "depo.jsonl"
+    depo.write_text("")
+    for i, g in enumerate([*sorted(gunler), max(gunler)], 1):
+        subprocess.run([sys.executable, "-W", "ignore", __file__, "bir", str(k / f"makine{i}"), g, str(depo)], cwd=KOK, check=True)
+        r = json.loads((k / "sonuc.json").read_text())
+        print(f"makine{i}, {g}: {r['durum']}; kayıt {r['tasima']['hal']} {r['tasima']['gun']}", flush=True)
+        if r["belge"]:
+            depo.write_text(json.dumps({"id": "gecmis", "data": json.loads(Path(r["belge"]["file_path"]).read_text())}, ensure_ascii=False) + "\n")
 
 
 if __name__ == "__main__":
     if sys.argv[1] == "bir":
-        bir(*sys.argv[2:4])
+        bir(*sys.argv[2:5])
+    elif sys.argv[1] == "tasima":
+        tasima(*sys.argv[2:])
     else:
         for g in sorted(sys.argv[2:]):
             subprocess.run([sys.executable, "-W", "ignore", __file__, "bir", sys.argv[1], g], cwd=KOK, check=True)

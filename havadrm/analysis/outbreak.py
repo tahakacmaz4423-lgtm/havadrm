@@ -70,9 +70,10 @@ def member_days(pts: dict) -> tuple[list[date], dict[str, dict[str, np.ndarray]]
     return days, out
 
 
-def analyse(pts: dict) -> dict[date, dict]:
+def analyse(pts: dict, uye: bool = False) -> dict[date, dict]:
     days, m = member_days(pts)
     gecis = tasinim.scan(pts)
+    bag = tasinim.baglanti(pts) if uye else {}
     out = {}
     for i, d in enumerate(days):
         if d not in gecis:                                       # yeterli üyede ölçülemeyen gün "geçiş yok" sayılmaz
@@ -89,12 +90,13 @@ def analyse(pts: dict) -> dict[date, dict]:
             "source_t850": src_t,
             "coldest_source": min(src_t, key=src_t.get),
             "members": g["n"], "kapsam": [g["n"], g["n_ulas"], g["uye"]],
-        }
+        } | ({"_uye": bag[d]} if d in bag else {})
     return out
 
 
-def load(model: str, days: int) -> dict[date, dict]:
-    return analyse(ensemble.load(model, points=PTS, forecast_days=days, variables=VARS, six_hourly=True))
+def load(model: str, days: int, uye: bool = False) -> dict[date, dict]:
+    """uye: hangi üyenin geçişi İstanbul'da hangi gün soğumaya bağlanıyor, o da eklenir (`_uye`); günlük paylar değişmez."""
+    return analyse(ensemble.load(model, points=PTS, forecast_days=days, variables=VARS, six_hourly=True), uye)
 
 
 def combine(models: dict[str, dict[date, dict]]) -> dict[date, dict]:
