@@ -527,9 +527,8 @@ def eslesme(o: dict, W: dict | None) -> dict:
     """Takip kaydının son koşudaki yeri. Üç şey ayrı durur: kaydın gerçekten eşleştiği son pencerenin puanı, kaydın eski tarihlerinin bugünkü puanı ve eşleşme durumu.
 
     Eşleşme kaybı fiziksel zayıflama değildir: aynı tarihlerin puanı artmış, düşmüş ya da yakındaki pencere başka kayda yazılmış olabilir. W: `gunluk35.pencereler`."""
-    iz, kac, sahip = o["iz"], o.get("kacan", 0), o.get("sahip", "gefs35")
-    n = min(kac, len(iz) - 1)
-    son, simdi_ = iz[-1 - n], iz[-1]
+    (iz, kars), kac, sahip = uyari.izler(o), o.get("kacan", 0) or int(bool(o.get("devir"))), o.get("sahip", "gefs35")
+    son, simdi_ = iz[-1], kars[-1] if kac and kars else iz[-1]
     tur = "önceki kayıt" if kac else "başka kaynağın kaydı" if sahip != "gefs35" else "güncel"
     r = {"tur": tur, "sahip": KAYNAK[OY_KAYNAK.get(sahip, sahip)], "eslesmeyen_kosu": kac, "son_eslesen": {"kosu": son[0], "puan": son[1], "orta": son[2]},
          "ayni_tarihler": {"kosu": simdi_[0], "puan": simdi_[1], "orta": simdi_[2]}, "yakin": None}
@@ -549,23 +548,24 @@ def yon(o: dict, k: dict, e: dict) -> str:
     """Sistemin yönü. Eşleşme yoksa yön söylenmez; varsa takibin kendi eğilim kuralı okunur."""
     if e["eslesmeyen_kosu"]:
         return "belirsiz"
-    y = uyari.egilim(o["iz"])
-    return "güçleniyor" if y == uyari.GUCLU else "zayıflıyor" if y == uyari.ZAYIF or o["iz"][-1][1] < aile.ESIK else "henüz tek koşu" if len({x[0] for x in o["iz"]}) < 2 else "belirgin değişim yok"
+    iz = uyari.izler(o)[0]
+    return "güçleniyor" if uyari.GUCLU in k["haller"] else "zayıflıyor" if uyari.ZAYIF in k["haller"] else "henüz tek koşu" if len({x[0] for x in iz}) < 2 else "belirgin değişim yok"
 
 
 def gerekce(o: dict, k: dict) -> list[str]:
     """Haber kararının dayandığı değerler, `uyari.karar` sırasıyla. Karar yeniden verilmez; sonuç o işlevden okunur (`bildirim_karari`)."""
-    h, gor = o.get("hafta") or {}, {}
-    for x in o["iz"]:
+    h, gor, iz = o.get("hafta") or {}, {}, uyari.izler(o)[0]
+    for x in iz:
         if x[1] >= aile.ESIK:
             gor[x[0]] = x[1]
-    p = [x[1] for x in o["iz"] if (g(o["iz"][-1][0]) - g(x[0])).days <= 7]
-    e = uyari.egilim(o["iz"])
+    p = [x[1] for x in iz if (g(iz[-1][0]) - g(x[0])).days <= 7]
+    var = k["eslesme"]["durum"] == "güncel"
+    e = uyari.egilim(iz) if var else None
     return [f"Aileler: destek {_say([aile.KISA[a] for a in k['destek']]) if k['destek'] else 'yok'}; karşı {_say([aile.KISA[a] for a in k['karsi']]) if k['karsi'] else 'yok'} (gereken en az {uyari.EN_AZ} destek, karşı yok).",
             f"Dönemin takvim haftası: {h.get('duzey', 'bilinmiyor')}; kar getirebilen işaretlerin puanı {h.get('kar', 'bilinmiyor')} (gereken “hareketli” ve en az {uyari.KAR_PAYI})." if h else "Dönemin takvim haftası: kayıtta yok.",
-            f"Süreklilik: puanın {aile.ESIK} ve üstü olduğu ayrı koşular " + (", ".join(f"{_tarih(d)} ({v})" for d, v in gor.items()) or "yok") + " (gereken en az iki koşu; puanın artması gerekmez).",
-            (f"Son koşuda eşleşme: {'yok' if o.get('kacan') else 'var'}. Son yedi günün puanı {' → '.join(map(str, p))}; " if len(p) > 1 else "Eğilim: tek koşu var; ") +
-            (f"takip bunu “{e.lower()}” sayıyor." if e else "takip bunu güçlenme ya da zayıflama saymıyor." if len(p) > 1 else "karşılaştırılamıyor.")]
+            f"Süreklilik: eşleştiği ve puanının {aile.ESIK} ve üstü olduğu ayrı koşular " + (", ".join(f"{_tarih(d)} ({v})" for d, v in gor.items()) or "yok") + " (gereken en az iki koşu; puanın artması gerekmez).",
+            f"Son koşuda eşleşme: {'var' if var else 'yok'}. " + (f"{'Son' if var else 'Son eşleşmeye kadarki'} yedi günün puanı {' → '.join(map(str, p))}; " if len(p) > 1 else "Eğilim: tek eşleşme var; ") +
+            ("eşleşme olmadığı için yön söylenmiyor." if not var else f"takip bunu “{e.lower()}” sayıyor." if e else "takip bunu güçlenme ya da zayıflama saymıyor." if len(p) > 1 else "karşılaştırılamıyor.")]
 
 
 def olaylar(D: Defter) -> list[dict]:
@@ -585,8 +585,8 @@ def olaylar(D: Defter) -> list[dict]:
                      "neden": "veri kesiminden sonra yayımlandı" if L and len(gec) == len(L) else t.get("neden", "")}
         e = eslesme(o, D.G.get("pencereler"))
         out.append({"id": o["id"], "durum": o["durum"], "orta": o["orta"], "yon": yon(o, k, e), "eslesme": e, "puan": e["son_eslesen"]["puan"], "ayni_tarih_puani": e["ayni_tarihler"]["puan"],
-                    "teshis": {"makine_durumu": k["hal"], "haller": k["haller"], "haber": k["haber"], "neden": k["neden"], "kacan": o.get("kacan", 0), "iz": o["iz"]}, "gerekce": gerekce(o, k),
-                    "iz": o["iz"], "isaretler": o["p"], "desen": o["z"], "aileler": A,
+                    "teshis": {"makine_durumu": k["hal"], "haller": k["haller"], "haber": k["haber"], "neden": k["neden"], "kacan": o.get("kacan", 0), "eslesme": k["eslesme"], **dict(zip(("iz", "kars"), uyari.izler(o)))}, "gerekce": gerekce(o, k),
+                    "iz": uyari.izler(o)[0], "isaretler": o["p"], "desen": o["z"], "aileler": A,
                     "destek": [x for x in A if A[x]["oy"] == "destek"], "karsi": [x for x in A if A[x]["oy"] == "karşı"], "eksik": [x for x in A if A[x]["oy"] == "eksik"],
                     "bildirim_karari": {"haber": k["haber"], "neden": k["neden"], "verildi": o.get("haber")},
                     "takvim": {"ilk_sinyal_kosu": o["iz"][0][0], "ilk_gorulen_gun": o.get("gor"), "iki_aile": o.get("onay"), "bildirim": o.get("haber")}} | incele(D, a, b))
@@ -594,8 +594,8 @@ def olaylar(D: Defter) -> list[dict]:
     for o in out:
         for w in o["eslesme"]["yakin"] or []:
             w["kayit"] = sahibi.get(w["orta"])
-    # özet, ana soru ve metin en öndeki kaydı anlatır: mevcut durum sırası, destekleyen aile, puan, yakınlık
-    return sorted(out, key=lambda o: (-uyari.ONEM[o["teshis"]["makine_durumu"]], -len(o["destek"]), -o["puan"], o["start"]) if o["takvim"]["bildirim"] is None else (-99, 0, 0, o["start"]))
+    # özet, ana soru ve metin en öndeki kaydı anlatır: son koşuda eşleşen kayıt önce, sonra mevcut durum sırası, destekleyen aile, puan, yakınlık
+    return sorted(out, key=lambda o: (bool(o["eslesme"]["eslesmeyen_kosu"]), -uyari.ONEM[o["teshis"]["makine_durumu"]], -len(o["destek"]), -o["puan"], o["start"]) if o["takvim"]["bildirim"] is None else (False, -99, 0, 0, o["start"]))
 
 
 def iliskiler(OL: list[dict]) -> list[dict]:
@@ -983,7 +983,7 @@ def metin(A: dict) -> str:
             if t["bildirim"]:
                 L += ["Haber kararının dayanağı (mevcut kural, raporda değiştirilmedi):", *("   " + x for x in H["gerekce"])]
             else:
-                L.append(f"Haber yok: {H['bildirim_karari']['neden'] or 'koşullar tamam, bu rapor haber üretmez'}. {H['gerekce'][1]}" + (" Takip, eşleşme kaybını “zayıflıyor” diye kaydeder; bu fiziksel bir ölçüm değildir." if H["eslesme"]["eslesmeyen_kosu"] else ""))
+                L.append(f"Haber yok: {H['bildirim_karari']['neden'] or 'koşullar tamam, bu rapor haber üretmez'}. {H['gerekce'][1]}" + (" Eşleşme kaybı zayıflama sayılmadı; kayıt sessizce izleniyor." if H["eslesme"]["eslesmeyen_kosu"] else ""))
         else:
             L += [f"İNCELENEN DÖNEM · {H['ad']}", H["secim"], f"Kalan süre: {H['kalan']['metin']}."]
         L += [f"Yerel kar: {_hal(_gos(H, 'kar'))}. {H['sonuc']['kar']['neden']}".strip(), f"Yerde birikim: {_hal(_gos(H, 'birikme')) if H['sonuc']['birikme']['hal'] != 'belirsiz' else 'belirsiz'}. {H['sonuc']['birikme']['neden']}".strip()]

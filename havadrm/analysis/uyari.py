@@ -7,9 +7,12 @@ Haber koşulları, hepsi birden:
   1. en az iki güncel aile aynı dönemi (±3 gün), aynı bölgeyi ve aynı düzeni destekliyor (`aile.tutum`), hiçbiri karşı değil;
   2. dönemin düştüğü takvim haftası "hareketli" düzeyinde ve kar yağdıran düzenlerin payı en az 3 (önceki eşikler, değişmedi; eşikler takvim
      haftasıyla ölçüldüğü için kayan pencerenin en yüksek puanı onların yerine geçmez);
-  3. sistem daha önceki, ayrı bir koşuda da izleme eşiğindeydi ve zayıflamıyor;
+  3. sistem son koşuda ayrı bir pencereyle eşleşti, daha önceki, ayrı bir koşuda da izleme eşiğindeydi ve zayıflamıyor;
   4. bu sistem ya da 5 günden yakın bir dönem için daha önce haber verilmedi, kullanıcı dönemi susturmadı.
 Eksik, eski ya da başlangıcı bilinmeyen kaynak ne destek ne karşı oydur.
+
+Eğilim ve süreklilik yalnız gerçek eşleşmelerden (`iz`) okunur. Kaydın eşleşmediği koşuda aynı tarihlerin aldığı puan (`kars`) ayrı tutulur: o puan başka bir
+kaydın penceresine ait olabilir, sistem kaymış olabilir. Eşleşme yoksa yön söylenmez, haber verilmez; nedeni `eslesme` alanında ve kararın nedeninde yazar.
 """
 from __future__ import annotations
 
@@ -39,40 +42,62 @@ def egilim(iz: list[list]) -> str | None:
     return {"güçleniyor": GUCLU, "zayıflıyor": ZAYIF}.get(y)
 
 
+def izler(o: dict) -> tuple[list[list], list[list]]:
+    """(gerçek eşleşmeler, eşleşmeyen koşularda aynı tarihlerin puanı); ikisi de [[koşu, puan, orta], …]. İlk ayrı bir eşleşmedir, hiç silinmez.
+
+    7A.2'den önceki kayıtta ikisi tek dizideydi: son `kacan` satırın eşleşme olmadığı bilinir. Daha eskideki kayıpların yeri o kayıttan çıkarılamaz, oldukları gibi kalır."""
+    iz = list(o["iz"])
+    if "kars" in o:
+        return iz, list(o["kars"])
+    n = min(o.get("kacan", 0), len(iz) - 1)
+    return iz[:len(iz) - n], iz[len(iz) - n:]
+
+
+def eslesme(o: dict) -> dict:
+    """Kaydın son koşuda ayrı bir pencereyle eşleşip eşleşmediği: {durum: "güncel" | "belirsiz", neden}. Durum adlarından ayrıdır ve fiziksel zayıflama demek değildir."""
+    if not (o.get("kacan") or o.get("devir")):
+        return {"durum": "güncel", "neden": ""}
+    iz, kars = izler(o)
+    s, k = iz[-1], kars[-1] if kars else None
+    return {"durum": "belirsiz", "neden": "son koşuda ayrı eşleşme yok" + (f" (son eşleşme {_tarih(s[0])} koşusu, puan {s[1]}; aynı tarihlerin şimdiki puanı {k[1]})" if k else "") + ", sistemin yönü belirsiz"}
+
+
 def guncel(A: dict | None, bugun: date) -> dict[str, dict]:
     """Kayıttaki görüşler bugüne göre yeniden yaşlandırılır: dün güncel olan destek, koşusu eskidiyse artık sayılmaz."""
     return {a: t if t["oy"] == "eksik" or not (n := aile.yas_hali(t.get("baslangic"), bugun)) else t | {"oy": "eksik", "neden": n} for a, t in (A or {}).items()}
 
 
 def karar(o: dict, bugun: date) -> dict:
-    """o: {orta, p, iz, kacan, durum, aileler: {aile: tutum}} → {hal, haller, haber: bool, neden, destek, karsi, eksik, lead}"""
+    """o: {orta, p, iz, kacan, durum, aileler: {aile: tutum}} → {hal, haller, haber: bool, neden, destek, karsi, eksik, lead, eslesme}"""
     A = guncel(o.get("aileler"), bugun)
     destek = [a for a, t in A.items() if t["oy"] == "destek"]
     karsi = [a for a, t in A.items() if t["oy"] == "karşı"]
     eksik = [a for a, t in A.items() if t["oy"] == "eksik"]
-    iz, c = o["iz"], g(o["orta"])
+    (iz, _), c, e = izler(o), g(o["orta"]), eslesme(o)
     lead, puan = (c - bugun).days, iz[-1][1]
     gor = [g(x[0]) for x in iz if x[1] >= aile.ESIK]
     tekrar = len(set(gor)) > 1 and puan >= aile.ESIK
-    y = egilim(iz)
+    y = egilim(iz) if e["durum"] == "güncel" else None              # eşleşmeyen koşunun yönü bilinmez
+    zayif = e["durum"] == "güncel" and (puan < aile.ESIK or y == ZAYIF)
     if o.get("durum") == "kapandı" or c + timedelta(3) < bugun:
         haller = [SON]
     elif o.get("durum") == "yaklaştı" and o.get("haller"):          # 15 günlük tahmine devredildi: son durumu dönem geçene kadar korunur
         haller = [o["haller"][-1][1]]
     else:
         haller = [h for h, var in (
-            (AYRI, bool(destek and karsi)), (ZAYIF, o.get("kacan", 0) > 0 or puan < aile.ESIK or y == ZAYIF), (DESTEK, len(destek) >= EN_AZ and not karsi), (GUCLU, y == GUCLU),
+            (AYRI, bool(destek and karsi)), (ZAYIF, zayif), (DESTEK, len(destek) >= EN_AZ and not karsi), (GUCLU, y == GUCLU and not zayif),
             (TEKRAR, tekrar and (gor[-1] - gor[0]).days >= TEKRAR_GUN), (IZLEME, len({x[0] for x in iz}) > 1), (ILK, True)) if var]
     h = o.get("hafta") or {"duzey": hareket.duzey(o["p"], (c - g(iz[-1][0])).days), "kar": kar_payi(o["p"])}
     neden = ("sona erdi" if haller[0] == SON else
              "15 günlük tahmine devredildi" if o.get("durum") == "yaklaştı" else
+             e["neden"] if e["durum"] != "güncel" else
              "modeller ayrışıyor: " + _kim(karsi) + " aynı düzeni görmüyor" if AYRI in haller else
              "sinyal zayıflıyor" if ZAYIF in haller else
              (f"yalnız {_kim(destek)} destekliyor" if len(destek) == 1 else "güncel destek yok") + "".join(f"; {aile.KISA[a]}: {A[a]['neden']}" for a in A if a not in destek) if len(destek) < EN_AZ else
              "ilk kez görülüyor, ayrı bir koşuda tekrarlanması bekleniyor" if not tekrar else
              "hareket puanı haber eşiğinin altında" if h["duzey"] != "hareketli" else
              "kar yağdıran düzenler zayıf" if h["kar"] < KAR_PAYI else "")
-    return {"hal": haller[0], "haller": haller, "haber": not neden, "neden": neden, "destek": destek, "karsi": karsi, "eksik": eksik, "lead": lead}
+    return {"hal": haller[0], "haller": haller, "haber": not neden, "neden": neden, "destek": destek, "karsi": karsi, "eksik": eksik, "lead": lead, "eslesme": e}
 
 
 _kim = lambda L: hareket._say([aile.KISA[a] for a in L]) if L else ""
@@ -91,6 +116,8 @@ def destek_metni(k: dict, A: dict) -> str:
         out.append(f"{hareket._say([kos(a) for a in k['karsi']])} aynı düzeni görmüyor.")
     if kararsiz:
         out.append(f"{hareket._say([kos(a) for a in kararsiz])} kararsız.")
+    if n := k["eslesme"]["neden"]:
+        out.append(f"{n[0].upper()}{n[1:]}.")
     out += [f"{aile.KISA[a]} sayılmadı: {A[a]['neden']}." for a in k["eksik"]]
     return " ".join(out)
 
@@ -166,10 +193,10 @@ def kar_destegi(h: dict, gun: str) -> tuple[list[str], list[str]]:
 # --- ekran: haftalar sistemin kararını okur ---------------------------------------------------------------
 
 def sistem(S: dict | None, start: str, bugun: date) -> dict | None:
-    """Haftanın en az 4 gününü paylaşan açık sistemlerden kararı en önde olanı."""
+    """Haftanın en az 4 gününü paylaşan açık sistemlerden kararı en önde olanı; son koşuda eşleşen kayıt eşleşmeyenden önce gelir."""
     c = g(start) + timedelta(3)
     L = [(o, karar(o, bugun)) for o in (S or {}).get("olay", []) if o["durum"] != "kapandı" and abs((g(o["orta"]) - c).days) <= aile.KAYMA]
-    x = max(L, key=lambda x: (ONEM[x[1]["hal"]], -abs((g(x[0]["orta"]) - c).days)), default=None)
+    x = max(L, key=lambda x: (x[1]["eslesme"]["durum"] == "güncel", ONEM[x[1]["hal"]], -abs((g(x[0]["orta"]) - c).days)), default=None)
     return None if x is None else x[1] | {"id": x[0].get("id"), "metin": destek_metni(x[1], guncel(x[0].get("aileler"), bugun))}
 
 

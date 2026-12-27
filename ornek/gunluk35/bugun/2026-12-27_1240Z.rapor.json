@@ -16,7 +16,7 @@
  "aktif_aday": 0,
  "ozet": [
   "Önümüzdeki 35 günde izlemeye alınmış aktif aday yok.",
-  "En yakın incelenen dönem 8–10 Ocak; en az bir gününde kar gösteren üye 32/153: GEFS 14/31, ECMWF IFS 6/50, ECMWF AIFS 7/51, GEM 5/21.",
+  "En yakın incelenen dönem 8–10 Ocak; en az bir gününde kar gösteren üye 32/153 (32 gösteriyor, 33 göstermiyor, 88 bilinmiyor): GEFS 14/31, ECMWF IFS 6/50, ECMWF AIFS 7/51, GEM 5/21.",
   "Temel belirsizlik: yerel kar GEFS'te belirgin, ECMWF'de ve GEM'de daha zayıf."
  ],
  "ana_soru": {

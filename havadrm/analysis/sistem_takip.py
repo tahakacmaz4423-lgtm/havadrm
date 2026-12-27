@@ -2,6 +2,7 @@
 
 GEFS'in 35 günlük koşusu 7 günlük kayan pencerelerle taranır (`hareket.py` puanı). Puanı 4 ve üstü olan dönem aday olur; sonraki koşuda
 ortası en çok 3 gün kaymış, işaretleri benzeyen aday aynı kimlikte kalır. İki ayrı koşuda eşleşmeyen (puanı düşen, işaretleri değişen ya da tarihi çok kayan) kapanır; nedeni yazılır, kaydı silinmez.
+Eşleşmeler `iz`de, eşleşmeyen koşularda aynı tarihlerin aldığı puan `kars`ta durur: ikincisi eğilim ya da süreklilik kanıtı değildir (`uyari.karar`).
 Aynı koşu ikinci kez işlenmez: raporu tekrar almak süreklilik kanıtı sayılmaz. Kayıt `history` belgelerinde taşınır.
 
 Yalnız bir ailede görünen sistem de silinmez: sahibi o kaynaktır (`sahip`), sessizce izlenir. Öteki ailelerin aynı döneme bakışı `degerlendir` ile
@@ -83,6 +84,8 @@ _yuvarla = lambda z: [None if x is None else round(x, 1) for x in z]
 
 
 def _yaz(o: dict, run: date, w: dict) -> None:
+    """Gerçek eşleşme: kayıt pencerenin tarihini, desenini ve puanını alır."""
+    o.pop("devir", None)
     o |= {"orta": str(w["c"]), "z": _yuvarla(w["z"]), "p": {k: v for k, v in w["p"].items() if v}, "kacan": 0}
     o["iz"].append([str(run), toplam(w), str(w["c"])])
 
@@ -95,7 +98,7 @@ def guncelle(kayit: dict | None, run: date, P: list[dict], sahip: str = ANA, bas
     once = S["kosu"] if sahip == ANA else (S.get("kosular") or {}).get(sahip)
     if once and run <= g(once):
         return S
-    tum = [dict(o, iz=list(o["iz"])) for o in S["olay"]]
+    tum = [dict(o, **dict(zip(("iz", "kars"), uyari.izler(o)))) for o in S["olay"]]          # eski biçimli kayıt burada ayrılır
     olay = [o for o in tum if o.get("sahip", ANA) == sahip]
     for o in olay:
         if o["durum"] == "açık" and (g(o["orta"]) - run).days < YAKIN:
@@ -114,15 +117,14 @@ def guncelle(kayit: dict | None, run: date, P: list[dict], sahip: str = ANA, bas
     for i, o in enumerate(acik):
         if i in ei:
             _yaz(o, run, A[ei[i]])
-        else:                                                      # kaybolduysa yerindeki pencerenin puanı yazılır, gizlenmez
+        else:                                                      # kaybolduysa yerindeki pencerenin puanı ayrı yazılır: gizlenmez, ama kaydın eşleşmesi de sayılmaz
             w = min(P, key=lambda w: abs((w["c"] - g(o["orta"])).days), default=None)
             if w is None or abs((w["c"] - g(o["orta"])).days) > 1:
                 continue                                           # o günler bu koşuda yok: ne destek ne kayıp
-            o["iz"].append([str(run), toplam(w), o["orta"]])
-            o["p"] = {k: v for k, v in w["p"].items() if v}
+            o["kars"].append([str(run), toplam(w), o["orta"]])
             o["kacan"] += 1
             if o["kacan"] >= KACAN and (y := next(((a, x) for a, Q in (baska or {}).items() for x in adaylar(Q) if _uyar(o, x) is not None), None)):
-                o |= {"sahip": y[0], "kacan": 0}                   # sahibi kaybetti ama başkası görüyor: aynı kayıt onunla sürer
+                o |= {"sahip": y[0], "kacan": 0, "devir": True}    # sahibi kaybetti ama başkası görüyor: aynı kayıt onunla sürer; o kaynakla eşleşene kadar eşleşme belirsizdir
             elif o["kacan"] >= KACAN:
                 o["durum"], o["bitti"] = "kapandı", str(run)
                 yakin = [w for w in A if abs((w["c"] - g(o["orta"])).days) <= KAYMA]
@@ -141,7 +143,7 @@ def guncelle(kayit: dict | None, run: date, P: list[dict], sahip: str = ANA, bas
             continue
         n += 1
         o = {"id": n, "durum": "açık", "ilk": str(w["c"]), "orta": str(w["c"]), "z": _yuvarla(w["z"]),
-             "p": {k: v for k, v in w["p"].items() if v}, "iz": [[str(run), toplam(w), str(w["c"])]], "kacan": 0, "sahip": sahip}
+             "p": {k: v for k, v in w["p"].items() if v}, "iz": [[str(run), toplam(w), str(w["c"])]], "kars": [], "kacan": 0, "sahip": sahip}
         # tarihi çok kaydığı için kapanan sistemin devamı: kayıt ayrıdır ama haberi ikinci kez verilmez
         if x := next((x for x in tum if (x.get("neden") == "tarih" and (run - g(x["bitti"])).days <= GERI or x["durum"] == "açık" and x["kacan"])
                       and abs((w["c"] - g(x["orta"])).days) <= KAYMA + TOPLAM and _iliski(x["z"], w["z"]) >= BENZER), None):
@@ -225,12 +227,20 @@ def _ad(c: str) -> str:
 
 
 def _gidis(o: dict) -> str:
-    """Son değişim ve ilk kayda göre durum birlikte söylenir; aradaki düşüş gizlenmez."""
-    p = [x[1] for x in o["iz"]]
+    """Son değişim ve ilk kayda göre durum birlikte söylenir; aradaki düşüş ve eşleşmeyen koşu gizlenmez."""
+    iz, kars = uyari.izler(o)
+    p = [x[1] for x in iz]
+    if uyari.eslesme(o)["durum"] != "güncel":
+        return f"Son koşuda ayrı eşleşme yok; aynı tarihlerin puanı {kars[-1][1]}, son eşleşmede {p[-1]} idi. Yönü belirsiz." if kars else "Son koşuda ayrı eşleşme yok. Yönü belirsiz."
+    not_ = f" {_tarih(kars[-1][0])} koşusunda ayrı eşleşme yoktu, aynı tarihlerin puanı {kars[-1][1]} idi." if kars and (g(iz[-1][0]) - g(kars[-1][0])).days <= 7 else ""
+    return _degisim(p) + not_
+
+
+def _degisim(p: list[int], ne: str = "Son koşuda") -> str:
     if len(p) < 2:
         return "Yeni göründü."
     son, ilk = p[-1] - p[-2], p[-1] - p[0]
-    a = f"Son koşuda puanı {p[-2]}'{_den(p[-2])} {p[-1]}'{_e(p[-1])} {'çıktı' if son > 0 else 'indi'}" if son else f"Son koşuda puanı {p[-1]}'{_de(p[-1])} kaldı"
+    a = f"{ne} puanı {p[-2]}'{_den(p[-2])} {p[-1]}'{_e(p[-1])} {'çıktı' if son > 0 else 'indi'}" if son else f"{ne} puanı {p[-1]}'{_de(p[-1])} kaldı"
     if len(p) < 3:
         return a + "."
     b = f"ilk göründüğünden {abs(ilk)} puan {'yüksek' if ilk > 0 else 'düşük'}" if ilk else "ilk göründüğü düzeyde"
@@ -293,9 +303,9 @@ def belge(S: dict, ec: list[dict], bugun: date, mjo: dict | None = None) -> dict
     acik, biten = [], []
     for o in S["olay"]:
         k = uyari.karar(o, bugun)
-        c, iz = g(o["orta"]), o["iz"]
+        c, (iz, kars) = g(o["orta"]), uyari.izler(o)
         kay = (c - g(o["ilk"])).days
-        x = {"id": o["id"], "ad": _ad(o["orta"]), "start": str(c - timedelta(3)), "end": str(c + timedelta(3)), "puan": iz[-1][1], "iz": [i[:2] for i in iz][-8:], "hal": k["hal"], "haller": o.get("haller", [])[-6:], "onceki": o.get("onceki"),
+        x = {"id": o["id"], "ad": _ad(o["orta"]), "start": str(c - timedelta(3)), "end": str(c + timedelta(3)), "puan": iz[-1][1], "iz": [i[:2] for i in iz][-8:], "kars": [i[:2] for i in kars][-8:], "hal": k["hal"], "eslesme": k["eslesme"], "haller": o.get("haller", [])[-6:], "onceki": o.get("onceki"),
              "ilk": f"İlk işaret {_tarih(iz[0][0])} {KOSU[o.get('sahip', ANA) if len(iz) < 2 else ANA]}koşusunda, dönemin ilk gününe {(g(o['ilk']) - g(iz[0][0])).days - 3} gün kala" + (f"; o zaman {_ad(o['ilk'])} görünüyordu." if kay else ".")
              + (f" Uygulama bunu {_tarih(o['gor'])} günü eski koşulardan tamamladı." if o.get("gor") and (g(o["gor"]) - g(iz[0][0])).days > 2 else ""),
              "kayma": f"{abs(kay)} gün {'gecikti' if kay > 0 else 'öne geldi'}" if kay else ""}
@@ -308,20 +318,20 @@ def belge(S: dict, ec: list[dict], bugun: date, mjo: dict | None = None) -> dict
                   "haber": f"{_tarih(o['haber'])} günü verildi." if o.get("haber") else "Koşullar tamam." if k["haber"] else f"Verilmedi: {k['neden']}."}
             acik.append(x)
         else:
-            x["son"] = {"kapandı": KAPANIS.get(o.get("neden"), "Kapandı.").format(iz[-1][1]) + (f" {_gidis(o)}" if len(iz) > 2 else ""), "yaklaştı": "Yaklaştı: artık 15 günlük tahminin içinde."}.get(o["durum"], "Dönemi geçti.")
+            x["son"] = {"kapandı": KAPANIS.get(o.get("neden"), "Kapandı.").format((kars or iz)[-1][1]) + (f" {_degisim([i[1] for i in iz], 'Son eşleşmede')}" if len(iz) > 2 else ""), "yaklaştı": "Yaklaştı: artık 15 günlük tahminin içinde."}.get(o["durum"], "Dönemi geçti.")
             if "kar" in o:
                 x["son"] += " O dönemde İstanbul'da " + ("kar yağdı." if o["kar"] else "kar yağmadı.") + ("" if o["kar"] == o["kar_ilk"] else " İlk söylediğim aralıkta ise " + ("yağdı." if o["kar_ilk"] else "yağmadı."))
                 if o.get("ortak"):
                     x["son"] += f" Bu kar {o['ortak']} dönemine de düşüyor; tek kar sayılır."
             biten.append(x | {"_": o.get("bitti", S["kosu"])})
     sira = {a: i for i, (_, a) in enumerate(ASAMA)}
-    acik.sort(key=lambda x: (sira[x["asama"]], x["zayif"], -x["puan"]))
+    acik.sort(key=lambda x: (sira[x["asama"]], x["eslesme"]["durum"] != "güncel", x["zayif"], -x["puan"]))
     biten.sort(key=lambda x: (x.pop("_"), x["id"]), reverse=True)
-    one = [x for x in acik if x["asama"] != "tarama" and not x["zayif"]]
+    one = [x for x in acik if x["asama"] != "tarama" and not x["zayif"] and x["eslesme"]["durum"] == "güncel"]
     if one:
         b, t = f"İzlediğim dönem: {one[0]['ad']}", one[0]["gidis"]
     elif acik:
-        b, t = "İzlemeye değer belirgin bir dönem yok", "Aşağıdakiler zayıflıyor ya da çok uzakta; yalnız kaydını tutuyorum."
+        b, t = "İzlemeye değer belirgin bir dönem yok", "Aşağıdakiler zayıflıyor, son koşuda eşleşmedi ya da çok uzakta; yalnız kaydını tutuyorum."
     else:
         b, t = "İzlemeye değer belirgin bir dönem yok", "Önümüzdeki haftalarda hiçbir dönemin puanı 4'ü bulmuyor."
     return {"kosu": S["kosu"], "acik": acik, "biten": biten[:6], "ozet": {"b": b, "t": t}}

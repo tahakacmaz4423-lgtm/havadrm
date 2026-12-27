@@ -659,14 +659,16 @@ def test_eslesme_kaybi_ne_zayiflama_ne_guclenme():
     o, t = A["olaylar"][0], a35.metin(A)
     assert o["yon"] == "belirsiz" and o["puan"] == 6 and o["ayni_tarih_puani"] == 8 and o["eslesme"]["tur"] == "önceki kayıt"
     assert "Bu koşuda ayrı eşleşme yok. Aynı tarihlerdeki puan 6 → 8, arttı; son eşleşme 24 Aralık koşusu. Sistemin yönü belirsiz." in t
-    assert o["teshis"]["makine_durumu"] == uyari.ZAYIF and o["teshis"]["iz"] == iz and "sistemin yönü belirsiz" in A["ozet"][0] and "zayıflıyor" not in A["ozet"][0]
+    # 7A.2: motor da artık zayıflama yazmıyor; eşleşme ile aynı tarihlerin puanı ayrı
+    assert o["teshis"]["makine_durumu"] != uyari.ZAYIF and o["teshis"]["eslesme"]["durum"] == "belirsiz" and (o["teshis"]["iz"], o["teshis"]["kars"]) == (iz[:1], iz[1:]) and "sistemin yönü belirsiz" in A["ozet"][0] and "zayıflıyor" not in A["ozet"][0]
 
 
-def test_motorun_en_kucuk_ornegi_puani_artan_eslesmeyen_kayit_zayifliyor_yazilir():
-    """Karar motoru 7A.1'de değiştirilmedi; bulgu bu örnekle kayıt altındadır."""
+def test_motorun_en_kucuk_ornegi_puani_artan_eslesmeyen_kayit_zayifliyor_yazilmaz():
+    """7A.1'de bu kayıt hem “Zayıflıyor” hem “Güçleniyor” alıyordu; 7A.2'de yönü belirsizdir ve nedeni ayrı yazar."""
     o = olay(12, iz=[[gun(-3), 6, gun(12)], [gun(-1), 8, gun(12)]], kacan=1)
-    assert uyari.karar(o, date.fromisoformat(BUGUN))["hal"] == uyari.ZAYIF
-    assert uyari.karar(o | {"kacan": 0}, date.fromisoformat(BUGUN))["hal"] != uyari.ZAYIF
+    k = uyari.karar(o, date.fromisoformat(BUGUN))
+    assert not {uyari.ZAYIF, uyari.GUCLU} & set(k["haller"]) and not k["haber"] and "aynı tarihlerin şimdiki puanı 8" in k["neden"]
+    assert uyari.karar(o | {"kacan": 0}, date.fromisoformat(BUGUN))["haber"]
 
 
 def test_yakin_pencerenin_hangi_kayda_yazildigi_gosterilir():

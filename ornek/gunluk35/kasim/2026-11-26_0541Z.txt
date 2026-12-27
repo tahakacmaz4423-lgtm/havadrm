@@ -26,7 +26,7 @@ Takip: Son koşuda eşleşti (35 günlük GEFS koşusu); orta gün 4 Aralık →
 Haber kararının dayanağı (mevcut kural, raporda değiştirilmedi):
    Aileler: destek GEFS ve ECMWF; karşı yok (gereken en az 2 destek, karşı yok).
    Dönemin takvim haftası: hareketli; kar getirebilen işaretlerin puanı 5 (gereken “hareketli” ve en az 3).
-   Süreklilik: puanın 4 ve üstü olduğu ayrı koşular 24 Kasım (8), 25 Kasım (7) (gereken en az iki koşu; puanın artması gerekmez).
+   Süreklilik: eşleştiği ve puanının 4 ve üstü olduğu ayrı koşular 24 Kasım (8), 25 Kasım (7) (gereken en az iki koşu; puanın artması gerekmez).
    Son koşuda eşleşme: var. Son yedi günün puanı 8 → 7; takip bunu güçlenme ya da zayıflama saymıyor.
 Yerel kar: ECMWF'de belirgin, GEFS'te daha zayıf.
 Yerde birikim: hiçbir ailede belirgin değil; gösteren üye var. Yalnız model hesabı; zemin sıcaklığı ölçülmüyor.
@@ -57,7 +57,7 @@ Atmosfer düzeni: GEFS destek; ECMWF destek; GEM eksik (veri alınamadı). Kar o
 Takip: Bu koşuda ayrı eşleşme yok. Aynı tarihlerdeki puan 6 → 8, arttı; son eşleşme 24 Kasım koşusu. Sistemin yönü belirsiz.
    Yakındaki pencere: 11 Aralık ortalı, puan 9, 1 gün uzakta, desen benzerliği 0,90; ölçüleri tutuyor, 2 numaralı kayda yazıldı.
 İlk sinyal 24 Kasım koşusu. İki aile desteği: 25 Kasım. Bildirim: verilmedi.
-Haber yok: sinyal zayıflıyor. Dönemin takvim haftası: kıpırdanma; kar getirebilen işaretlerin puanı 7 (gereken “hareketli” ve en az 3). Takip, eşleşme kaybını “zayıflıyor” diye kaydeder; bu fiziksel bir ölçüm değildir.
+Haber yok: son koşuda ayrı eşleşme yok (son eşleşme 24 Kasım koşusu, puan 6; aynı tarihlerin şimdiki puanı 8), sistemin yönü belirsiz. Dönemin takvim haftası: kıpırdanma; kar getirebilen işaretlerin puanı 7 (gereken “hareketli” ve en az 3). Eşleşme kaybı zayıflama sayılmadı; kayıt sessizce izleniyor.
 Yerel kar: GEFS'te belirgin, ECMWF'de daha zayıf.
 Yerde birikim: hiçbir ailede belirgin değil; gösteren üye var. Yalnız model hesabı; zemin sıcaklığı ölçülmüyor.
 Öteki göstergeler: soğuk geçiş, GEFS'te belirgin, ECMWF'de daha zayıf; İstanbul'da −8 °C, GEFS'te belirgin, ECMWF'de daha zayıf; yağış, GEFS'te ve ECMWF'de aynı günde belirgin; soğuk ve yağış aynı saatte, hiçbir ailede belirgin değil; gösteren üye var. Sayıları JSON dosyasında.

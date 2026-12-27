@@ -172,7 +172,10 @@ def test_sekiz_durum():
     bulunan = [hal(iz((0, 4))), hal(iz((1, 4), (0, 4))), hal(iz((4, 4), (0, 4))), hal(iz((4, 4), (0, 4)), A(NCEP="destek", ECMWF="destek")), hal(iz((4, 4), (0, 6))),
                hal(iz((4, 8), (0, 6))), hal(iz((4, 4), (0, 6)), A(NCEP="destek", ECMWF="karşı")), hal(iz((4, 4)), durum="kapandı")]
     assert bulunan == list(uyari.HALLER)
-    assert hal(iz((4, 4), (0, 4)), kacan=1) == uyari.ZAYIF and uyari.karar({"orta": str(R - timedelta(4)), "p": GUC, "iz": iz((9, 4))}, R)["hal"] == uyari.SON
+    # 7A.2: eşleşme kaybı tek başına zayıflama değildir; durum eşleşmelerden, belirsizlik ayrı alandan okunur
+    k = uyari.karar({"orta": str(C), "p": GUC, "iz": iz((8, 4), (4, 4), (0, 4)), "aileler": A(NCEP="destek", ECMWF="destek"), "kacan": 1}, R)
+    assert hal(iz((4, 4), (0, 4)), kacan=1) == uyari.ILK and k["hal"] == uyari.DESTEK and k["eslesme"]["durum"] == "belirsiz" and not k["haber"] and k["neden"] == k["eslesme"]["neden"]
+    assert uyari.karar({"orta": str(R - timedelta(4)), "p": GUC, "iz": iz((9, 4))}, R)["hal"] == uyari.SON
 
 
 def test_durum_gecmisi_saklanir():
@@ -181,7 +184,9 @@ def test_durum_gecmisi_saklanir():
     S = rapor(S, R + timedelta(2), ifs={}, merkez=C + DAY)
     for i in (3, 4):
         S = rapor(S, R + timedelta(i), guc={}, merkez=C + DAY)
-    assert [h for _, h in olay(S)["haller"]] == [uyari.TEKRAR, uyari.DESTEK, uyari.AYRI, uyari.ZAYIF, uyari.SON] and olay(S)["onay"] == str(R + timedelta(1))
+        if i == 3:                                                  # ilk eşleşmeyen koşu: zayıflama değil belirsizlik; ikincisinde kayıt nedeniyle kapanır
+            assert uyari.karar(olay(S), R + timedelta(3))["eslesme"]["durum"] == "belirsiz" and "ayrı eşleşme yok" in st.belge(S, [], R + timedelta(3))["acik"][0]["haber"]
+    assert [h for _, h in olay(S)["haller"]] == [uyari.TEKRAR, uyari.DESTEK, uyari.AYRI, uyari.TEKRAR, uyari.SON] and olay(S)["neden"] == "puan" and olay(S)["onay"] == str(R + timedelta(1))
 
 
 # --- kimlik: kayma, geri gelme, sahip değişimi -------------------------------------------------------------

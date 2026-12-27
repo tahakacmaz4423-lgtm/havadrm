@@ -67,11 +67,12 @@ def test_dususu_gizlemez_iki_kosuda_kapanir():
     for i, p in enumerate((GUC, {}, {"balkan": 2, "ncp": 2, "sirt": 1})):
         S = st.guncelle(S, R + timedelta(i), pen(R + timedelta(i), p))
     o, = S["olay"]
-    assert [x[1] for x in o["iz"]] == [4, 0, 5] and o["durum"] == "açık"
-    assert st._gidis(o) == "Son koşuda puanı 0'dan 5'e çıktı; ilk göründüğünden 1 puan yüksek, arada 0'a kadar inmişti."
+    # 7A.2: eşleşmeyen koşunun puanı eşleşmelerden ayrı durur, metinde yine söylenir
+    assert [x[1] for x in o["iz"]] == [4, 5] and [x[1] for x in o["kars"]] == [0] and o["durum"] == "açık"
+    assert st._gidis(o) == "Son koşuda puanı 4'ten 5'e çıktı. 17 Aralık koşusunda ayrı eşleşme yoktu, aynı tarihlerin puanı 0 idi."
     for i in (3, 4):
         S = st.guncelle(S, R + timedelta(i), pen(R + timedelta(i), {}))
-    assert S["olay"][0]["durum"] == "kapandı" and len(S["olay"][0]["iz"]) == 5
+    assert S["olay"][0]["durum"] == "kapandı" and (len(S["olay"][0]["iz"]), len(S["olay"][0]["kars"])) == (2, 3)
     b = st.belge(S, [], R + timedelta(4))
     assert not b["acik"] and "Kapandı" in b["biten"][0]["son"] and b["ozet"]["b"].startswith("İzlemeye değer")
 

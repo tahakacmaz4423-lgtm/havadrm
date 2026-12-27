@@ -97,6 +97,8 @@ def duzey(h, kosu, today, lead, k):
         return "Yalnız izleme"+(f" · {k['hal']}" if k and h.get("karar") else ""),0
     if not k or (h.get("puan",ESIK)<ESIK and not h.get("karar")) or h.get("duzey") not in ("hareketli","kıpırdanma") and not h.get("karar"):
         return "İzleme eşiğinin altında",0
+    if (k.get("eslesme") or {}).get("durum")=="belirsiz":           # son koşuda ayrı eşleşmesi yok: durumu yazılır, öne çıkarılmaz
+        return f"{k['hal']} · eşleşme belirsiz",min(uyari.ONEM[k["hal"]],uyari.ONEM[uyari.IZLEME])
     return k["hal"],uyari.ONEM[k["hal"]]
 
 

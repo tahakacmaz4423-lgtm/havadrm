@@ -75,6 +75,10 @@
     "haber": true,
     "neden": "",
     "kacan": 0,
+    "eslesme": {
+     "durum": "güncel",
+     "neden": ""
+    },
     "iz": [
      [
       "2026-11-24",
@@ -86,12 +90,13 @@
       7,
       "2026-12-05"
      ]
-    ]
+    ],
+    "kars": []
    },
    "gerekce": [
     "Aileler: destek GEFS ve ECMWF; karşı yok (gereken en az 2 destek, karşı yok).",
     "Dönemin takvim haftası: hareketli; kar getirebilen işaretlerin puanı 5 (gereken “hareketli” ve en az 3).",
-    "Süreklilik: puanın 4 ve üstü olduğu ayrı koşular 24 Kasım (8), 25 Kasım (7) (gereken en az iki koşu; puanın artması gerekmez).",
+    "Süreklilik: eşleştiği ve puanının 4 ve üstü olduğu ayrı koşular 24 Kasım (8), 25 Kasım (7) (gereken en az iki koşu; puanın artması gerekmez).",
     "Son koşuda eşleşme: var. Son yedi günün puanı 8 → 7; takip bunu güçlenme ya da zayıflama saymıyor."
    ],
    "iz": [
@@ -980,6 +985,10 @@
     "haber": false,
     "neden": "hareket puanı haber eşiğinin altında",
     "kacan": 0,
+    "eslesme": {
+     "durum": "güncel",
+     "neden": ""
+    },
     "iz": [
      [
       "2026-11-24",
@@ -991,12 +1000,13 @@
       9,
       "2026-12-11"
      ]
-    ]
+    ],
+    "kars": []
    },
    "gerekce": [
     "Aileler: destek GEFS ve ECMWF; karşı yok (gereken en az 2 destek, karşı yok).",
     "Dönemin takvim haftası: kıpırdanma; kar getirebilen işaretlerin puanı 7 (gereken “hareketli” ve en az 3).",
-    "Süreklilik: puanın 4 ve üstü olduğu ayrı koşular 24 Kasım (8), 25 Kasım (9) (gereken en az iki koşu; puanın artması gerekmez).",
+    "Süreklilik: eşleştiği ve puanının 4 ve üstü olduğu ayrı koşular 24 Kasım (8), 25 Kasım (9) (gereken en az iki koşu; puanın artması gerekmez).",
     "Son koşuda eşleşme: var. Son yedi günün puanı 8 → 9; takip bunu güçlenme ya da zayıflama saymıyor."
    ],
    "iz": [
@@ -1825,19 +1835,24 @@
     "haber": false,
     "neden": "ilk kez görülüyor, ayrı bir koşuda tekrarlanması bekleniyor",
     "kacan": 0,
+    "eslesme": {
+     "durum": "güncel",
+     "neden": ""
+    },
     "iz": [
      [
       "2026-11-25",
       4,
       "2026-12-03"
      ]
-    ]
+    ],
+    "kars": []
    },
    "gerekce": [
     "Aileler: destek GEFS ve ECMWF; karşı yok (gereken en az 2 destek, karşı yok).",
     "Dönemin takvim haftası: hareketli; kar getirebilen işaretlerin puanı 5 (gereken “hareketli” ve en az 3).",
-    "Süreklilik: puanın 4 ve üstü olduğu ayrı koşular 25 Kasım (4) (gereken en az iki koşu; puanın artması gerekmez).",
-    "Eğilim: tek koşu var; karşılaştırılamıyor."
+    "Süreklilik: eşleştiği ve puanının 4 ve üstü olduğu ayrı koşular 25 Kasım (4) (gereken en az iki koşu; puanın artması gerekmez).",
+    "Son koşuda eşleşme: var. Eğilim: tek eşleşme var; karşılaştırılamıyor."
    ],
    "iz": [
     [
@@ -2687,23 +2702,26 @@
    "puan": 6,
    "ayni_tarih_puani": 8,
    "teshis": {
-    "makine_durumu": "Zayıflıyor",
+    "makine_durumu": "Bağımsız modellerle destekleniyor",
     "haller": [
-     "Zayıflıyor",
      "Bağımsız modellerle destekleniyor",
-     "Güçleniyor",
-     "İzlemede",
      "İlk işaret"
     ],
     "haber": false,
-    "neden": "sinyal zayıflıyor",
+    "neden": "son koşuda ayrı eşleşme yok (son eşleşme 24 Kasım koşusu, puan 6; aynı tarihlerin şimdiki puanı 8), sistemin yönü belirsiz",
     "kacan": 1,
+    "eslesme": {
+     "durum": "belirsiz",
+     "neden": "son koşuda ayrı eşleşme yok (son eşleşme 24 Kasım koşusu, puan 6; aynı tarihlerin şimdiki puanı 8), sistemin yönü belirsiz"
+    },
     "iz": [
      [
       "2026-11-24",
       6,
       "2026-12-12"
-     ],
+     ]
+    ],
+    "kars": [
      [
       "2026-11-25",
       8,
@@ -2714,18 +2732,13 @@
    "gerekce": [
     "Aileler: destek GEFS ve ECMWF; karşı yok (gereken en az 2 destek, karşı yok).",
     "Dönemin takvim haftası: kıpırdanma; kar getirebilen işaretlerin puanı 7 (gereken “hareketli” ve en az 3).",
-    "Süreklilik: puanın 4 ve üstü olduğu ayrı koşular 24 Kasım (6), 25 Kasım (8) (gereken en az iki koşu; puanın artması gerekmez).",
-    "Son koşuda eşleşme: yok. Son yedi günün puanı 6 → 8; takip bunu “güçleniyor” sayıyor."
+    "Süreklilik: eşleştiği ve puanının 4 ve üstü olduğu ayrı koşular 24 Kasım (6) (gereken en az iki koşu; puanın artması gerekmez).",
+    "Son koşuda eşleşme: yok. Eğilim: tek eşleşme var; eşleşme olmadığı için yön söylenmiyor."
    ],
    "iz": [
     [
      "2026-11-24",
      6,
-     "2026-12-12"
-    ],
-    [
-     "2026-11-25",
-     8,
      "2026-12-12"
     ]
    ],
@@ -2782,7 +2795,7 @@
    ],
    "bildirim_karari": {
     "haber": false,
-    "neden": "sinyal zayıflıyor",
+    "neden": "son koşuda ayrı eşleşme yok (son eşleşme 24 Kasım koşusu, puan 6; aynı tarihlerin şimdiki puanı 8), sistemin yönü belirsiz",
     "verildi": null
    },
    "takvim": {
@@ -13507,7 +13520,7 @@
      "iki_aile": "2026-11-25",
      "bildirim": null
     },
-    "makine_durumu": "Zayıflıyor",
+    "makine_durumu": "Bağımsız modellerle destekleniyor",
     "eslesti": false,
     "oy": {
      "NCEP": "destek",
