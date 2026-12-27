@@ -30,14 +30,13 @@ FIELDS = ("z500", "msl", "t850")
 LATS = np.arange(90, -60.1, -2.5)
 LONS = np.arange(0, 360, 2.5)
 SHAPE = (len(LATS), len(LONS))
-SCALE = {"z500": 4.0, "msl": 0.3, "t850": 0.2, "tmin": 0.25}     # belgede bir birimin karşılığı: m, hPa, °C
 YOK = -128                                         # belgede değersiz nokta (yüksek dağ)
+HARITA_M = 30                    # 500 hPa haritasının ilk renk sınırı (uygulama/anomali.js ile aynı), m
 ESIK = 0.5                                         # sd; üye bazında "sapma var" sayılan sınır
 KAR_VADESI = 11      # gün, hafta ortası. 11–17. günlerde desen uyumu 0,5'e, −8° uzaklığının becerisi sıfıra iniyor (araclar/harita_olcum.py)
 EGILIM, BELIRGIN = 0.45, 0.60                      # üyelerin payı
 
 GUNEY = -30.0                                      # belgede haritanın güney sınırı
-NORMAL_KOD = {"z500": (5400.0, 5.0), "msl": (1010.0, 0.5), "t850": (-10.0, 0.5), "tmin": (-15.0, 0.5)}   # kuzey yarıküre normali: (sıfır, adım), 5° ızgara
 
 # gösterge: (alan, [(işaret, (güney, kuzey, batı, doğu))], artı sapmanın anlamı)
 BOX = {
@@ -210,7 +209,12 @@ def azores(total: np.ndarray, norm: np.ndarray) -> dict:
         j, i = np.unravel_index(np.argmax(np.where(w, a, -np.inf)), a.shape)
         return float(LATS[j]), float((LONS[i] + 180) % 360 - 180), float(a[j, i]), not w[max(j - 1, 0):j + 2][:, [i - 1, i, (i + 1) % len(LONS)]].all()
     (la, lo, p, kenar), (nla, nlo, np_, _) = peak(total), peak(norm)
-    return {"lat": la, "lon": lo, "hpa": round(p), "nlat": nla, "nlon": nlo, "nhpa": round(np_), "kenar": kenar}     # kenar: en yüksek değer kutunun sınırında, merkez değil
+    # haritada Azor kutusunun hemen doğusunda (İspanya–Batı Akdeniz) daha güçlü ayrı bir merkez varsa metin de onu söyler
+    v = np.where(box_weight(LATS, LONS, (25, 50, -7.5, 5)) > 0, total, -np.inf)
+    j, i = np.unravel_index(np.argmax(v), v.shape)
+    doruk = total[j, i] > p and total[j, i] >= total[j - 1:j + 2][:, [i - 1, i, (i + 1) % len(LONS)]].max()
+    ek = {"dogu": [float(LATS[j]), float((LONS[i] + 180) % 360 - 180), round(float(total[j, i]))]} if doruk else {}
+    return ek | {"lat": la, "lon": lo, "hpa": round(p), "nlat": nla, "nlon": nlo, "nhpa": round(np_), "kenar": kenar}     # kenar: en yüksek değer kutunun sınırında, merkez değil
 
 
 def _shift(a: dict) -> str:
@@ -258,6 +262,8 @@ def comment(an: dict, i: int, az: dict, ec_uyum: float | None, vade: float = 0) 
     uz = float((agree * w).sum() / w.sum())
     guven = "yüksek" if uz >= 0.85 else "orta" if uz >= 0.70 else "düşük"
     yer = f"Merkezi {_where(az['lat'], az['lon'])}, {_shift(az)} ({az['hpa']} hPa)"
+    if az.get("dogu") and "Merkezi" in yer:
+        yer += f"; {_where(*az['dogu'][:2])} {az['dogu'][2]} hPa ile daha güçlü ikinci bir merkez var"
     sa, ga, pa = level("avrupa")
     sz = level("azor")[0]
     guc = {1: "normalden güçlü", -1: "normalden zayıf", 0: "normal güçte"}[sz]
@@ -285,6 +291,11 @@ def comment(an: dict, i: int, az: dict, ec_uyum: float | None, vade: float = 0) 
     st, sc = level("turkiye")[0], level("soguk")[0]
     rows.append(item("Türkiye ve Balkanlar", "turkiye", "Bölgesel 500 hPa yüksekliği normalin üzerinde", "Bölgesel 500 hPa yüksekliği normalin altında",
                      "Oluk ya da sırt belirgin değil."))
+    # haritada 30 m'nin altı "belirgin değil" boyanır: metin de o zaman sırt ya da oluk var demez
+    bm = float(index(m, "turkiye"))
+    az_fark = bool(st) and abs(bm) < HARITA_M
+    if az_fark:
+        rows[-1]["t"] = rows[-1]["t"].rstrip(".") + f"; bölge ortalaması {'+' if bm > 0 else '−'}{abs(bm):.0f} m, haritada belirgin değil."
     rows[-1].update(z500_yon=int(st), t850_yon=int(sc), guc=level("turkiye")[1])
     rows[-1]["t"] += {1: " Balkanlar ve Marmara'nın ortalaması normalden ılık.", -1: " Balkanlar ve Marmara'nın ortalaması normalden soğuk.", 0: " Balkanlar ve Marmara'nın ortalama sıcaklığı normale yakın."}[sc]
 
@@ -298,6 +309,8 @@ def comment(an: dict, i: int, az: dict, ec_uyum: float | None, vade: float = 0) 
     var = {(-1, -1): "oluk ve soğuk hava birlikte", (-1, 0): "üzerimizde oluk var", (-1, 1): "oluk var ama hava ılık",
            (0, -1): "hava soğuk", (0, 0): "belirgin oluk ve soğuk hava yok", (0, 1): "hava ılık",
            (1, -1): "sırt var ama hava soğuk", (1, 0): "üzerimizde sırt var", (1, 1): "üzerimizde sırt var ve hava ılık"}[st, sc]
+    if az_fark:
+        var = f"500 hPa yüksekliği normalin biraz {'üzerinde' if st > 0 else 'altında'}" + {-1: ", hava soğuk", 0: "", 1: ", hava ılık"}[sc]
     ist = {"lehine": f"Kar lehine: {var}. Geçmişte böyle haftalarda kar, normalin {kx} katı sıklıktaydı.",
            "aleyhine": f"Kar aleyhine: {var}. Geçmişte böyle haftalarda kar, normalin {kx} katı sıklıktaydı.",
            "nötr": "Kar açısından belirsiz: üyelerin deseni ne belirgin destek ne de engel veriyor."}[yon]
@@ -317,7 +330,8 @@ def comment(an: dict, i: int, az: dict, ec_uyum: float | None, vade: float = 0) 
     kesin, egilim = [], []                             # başlıkta eğilim, belirgin olandan ayrı söylenir
     for k, plus, minus in (("avrupa", "Azor yükseği Avrupa'ya uzanıyor", "Batı Avrupa alçak basınç altında"),
                            ("iskandinavya", "İskandinavya'da blok var", None), ("gronland", "Grönland'da blok var", None),
-                           ("turkiye", "Türkiye'de sırt var", "Türkiye oluk altında"),
+                           ("turkiye", *(f"Balkanlar ve batı Türkiye'de 500 hPa yüksekliği normalin biraz {y}" for y in ("üzerinde", "altında"))) if az_fark
+                           else ("turkiye", "Balkanlar ve batı Türkiye'de sırt var", "Balkanlar ve batı Türkiye oluk altında"),
                            ("soguk", "Balkanlar ve Marmara ılık", "Balkanlar ve Marmara soğuk")):
         s, g, _ = level(k)
         t = plus if s > 0 else minus if s < 0 else None
@@ -363,11 +377,6 @@ def ec46_msl(wk: list[tuple[date, date]], today: date) -> dict[int, np.ndarray]:
     from ..sources import om
     w, a = om.weekly_field("pressure_msl_anomaly", points(), today)
     return {i: a[:, w.index(s)].reshape(SHAPE) for i, (s, _) in enumerate(wk) if s in w and np.isfinite(a[:, w.index(s)]).all()}
-
-
-def normal_kod(n: dict[str, np.ndarray]) -> dict[str, str]:
-    """Haftanın normali, 0–90° K, 5° ızgara, int8; uygulama gerçek değeri (normal + sapma) bununla çizer."""
-    return {f: _b64(np.clip(np.rint((n[f][:37:2, ::2] - z) / a), -127, 127).astype("int8")) for f, (z, a) in NORMAL_KOD.items()}
 
 
 def _ortanca(models: dict[str, np.ndarray]) -> np.ndarray:
@@ -443,22 +452,44 @@ def istanbul850(an: dict, i: int, n: dict) -> dict:
     return {"ort": round(ort, 1), "fark": round(ort - nk, 1), "normal": round(nk, 1), "alt": round(float(q[0]), 1), "ust": round(float(q[1]), 1)}
 
 
+def harita_kod(a: np.ndarray, carp: float, dag=None) -> str:
+    """Küçük sonlu model değerleri. Eksik hücre -32768 ile kodlanır."""
+    v = np.rint(np.asarray(a, float) * carp)
+    valid = np.isfinite(v) & (np.abs(v) <= 32767)
+    if dag is not None:
+        valid &= ~np.asarray(dag, bool)
+    return _b64(np.where(valid, v, -32768).astype("<i2"))
+
+
+def sapma_kod(a: np.ndarray, dag: np.ndarray) -> dict:
+    """Sapma, int8; adım ("k") haftanın en büyük sapmasına göre 0,05–0,2 arasıdır: kaba adım zayıf eğimde haritada dikdörtgen lekeler bırakır."""
+    ok = np.isfinite(a) & ~np.asarray(dag, bool)
+    k = float(np.clip(np.ceil(np.abs(a[ok]).max(initial=0) / 127 * 100) / 100, 0.05, 0.2))
+    v = np.rint(np.where(ok, a, 0) / k).clip(-127, 127).astype("int8")
+    v[~ok] = YOK
+    return {"d": _b64(v), "k": k}
+
+
+def basinc_kod(p: np.ndarray, dag: np.ndarray) -> str:
+    """Merkezlerle aynı mutlak basınç, 0,1 hPa, little-endian uint16. Sıfır veri yok."""
+    valid = np.isfinite(p) & ~np.asarray(dag, bool) & (p > 0) & (p < 6553)
+    return _b64(np.rint(np.where(valid, p, 0.0) * 10).astype("<u2"))
+
+
 def katmanlar(an: dict, i: int, n: dict, mean: dict) -> dict:
-    """Haritanın okunur katmanları: sırt/oluk eksenleri, basınç merkezleri, akış okları ve Türkiye'ye gelen hava."""
+    """Haritanın okunur katmanları: basınç merkezleri, İstanbul'un 850 hPa özeti ve Türkiye'ye gelen hava."""
     top = {f: n[f] + mean[f] for f in FIELDS}
     u, v = akis.ruzgar(top["msl"], top["t850"])
     uye = [akis.ruzgar(n["msl"] + an["msl"][i][m], n["t850"] + an["t850"][i][m]) for m in an["msl"][i]]
     g = akis.gelen(uye, u, v, top["t850"], n["t850"])
-    iz = g.pop("iz", None)
-    return {"eksen": akis.eksenler(top["z500"], mean["z500"]), "basinc": akis.merkezler(top["msl"], _const()["dag"]),
-            "ok": akis.oklar(u, v, top["t850"], _const()["dag"], iz), "ist850": istanbul850(an, i, n), "gelen": {**g, "t": akis.gelen_cumle(g)}}
+    g.pop("iz", None)
+    return {"basinc": akis.merkezler(top["msl"], _const()["dag"]), "ist850": istanbul850(an, i, n), "gelen": {**g, "t": akis.gelen_cumle(g)}}
 
 
 def document(an: dict, wk: list[tuple[date, date]], ec46: dict[int, np.ndarray], today: date | None = None) -> dict:
     out, today = [], today or wk[0][0]
     eu = box_weight(LATS, LONS, (30, 75, -60, 60))
     kuzey = LATS >= GUNEY
-    normaller = []
     for i, (a, b) in enumerate(wk):
         if not all(an[f][i] for f in FIELDS):
             continue
@@ -475,7 +506,6 @@ def document(an: dict, wk: list[tuple[date, date]], ec46: dict[int, np.ndarray],
         nrm = {f: normal(f, var).mean(axis=0) for f in FIELDS}
         vade = ((a - today).days + (b - today).days) / 2
         sg = soguk_gun(an, i, len(tam))
-        normaller.append(normal_kod({**nrm, "tmin": sg["normal"] if sg else en_soguk(tam)[0]}))
         az = azores(nrm["msl"] + mean["msl"], nrm["msl"])
         rec = {"start": a.isoformat(), "end": b.isoformat(), "kapsam": [len(var), len(tam)], "erken": vade > KAR_VADESI, "vade": vade, "modeller": sorted(an["z500"][i]), "azor": az, "alan": {},
                "ec46": round(uyum, 2) if uyum is not None else None, "yorum": comment(an, i, az, uyum, vade),
@@ -488,27 +518,17 @@ def document(an: dict, wk: list[tuple[date, date]], ec46: dict[int, np.ndarray],
             if rec["erken"] and (k8 := kar_sogugu(an, i, vade, sg["normal"])):
                 rec["kar8"], rec["soguk"]["p"] = k8, k8["ist"]          # kart, çubuk ve harita aynı payı söyler
             if not rec["erken"]:
-                v = np.clip(np.rint((sg["alan"] - sg["normal"]) / SCALE["tmin"]), -127, 127).astype("int8")
-                v[_const()["dag"]] = YOK
-                rec["alan"]["tmin"] = {"d": _b64(v[LATS >= 0])}
-        for f in FIELDS if not rec["erken"] else ("t850",):       # uzak hafta "eg" ve "yon"dan çizilir; 850 hPa yalnız dağ maskesi için gider
-            m = _mean(an[f][i])
-            agree = np.mean([np.mean(np.sign(x) == np.sign(m), axis=0) for x in an[f][i].values()], axis=0)
-            if f == "msl" and i in ec46 and len(an["msl"][i]) == 1:                      # çizilen alan iki kaynağın karışımı: yönde ayrışıyorlarsa zayıf sayılır
-                agree = np.where(np.sign(m) == np.sign(ec46[i]), agree, 0.0)
-            v = np.clip(np.rint(mean[f] / SCALE[f]), -127, 127).astype("int8")
-            if f != "z500":
-                v[_const()["dag"]] = YOK
-            rec["alan"][f] = {"d": _b64(v[kuzey]),
-                              "uz": _b64(np.packbits(agree[kuzey][::2, ::2] >= 0.75)), "merkez": centres(mean[f], f)}
+                rec["alan"]["tmin"] = {"t10": harita_kod(sg["alan"][LATS >= 0], 10, _const()["dag"][LATS >= 0])}
+        if not rec["erken"]:                               # uzak hafta "kar8", "eg" ve "yon"dan çizilir; dağ maskesi belgede bir kez durur
+            rec["alan"]["t850"] = sapma_kod(mean["t850"][kuzey], _const()["dag"][kuzey])
+            rec["alan"]["z500"] = {"f1": harita_kod(mean["z500"][kuzey], 1), "z1": harita_kod((nrm["z500"] + mean["z500"])[kuzey], 1)}
+            rec["alan"]["msl"] = {"hpa10": basinc_kod((nrm["msl"] + mean["msl"])[kuzey], _const()["dag"][kuzey])}
         out.append(rec)
     if not out:
         raise FetchError("haftalık anomali: tam kapsanan hafta yok")
     return {"generated": now_local().isoformat(timespec="minutes"), "grid": {"lat0": 90, "lon0": 0, "d": 2.5, "ny": int(kuzey.sum()), "nx": SHAPE[1]},
-            "olcek": SCALE, "yon_bolge": [[b[0], b[1], *b[4]] for b in soguk_yon.BOLGE], "weeks": out,
-            "normal": {"kod": {f: list(k) for f, k in NORMAL_KOD.items()}, "ilk": normaller[0], "son": normaller[-1],
-                       # en soğuk günün normali haftanın gün sayısına bağlıdır: ilk hafta kısaysa ara değer alınamaz
-                       "hafta": {"tmin": [n["tmin"] for n in normaller]}}}
+            "yon_bolge": [[b[0], b[1], *b[4]] for b in soguk_yon.BOLGE], "weeks": out,
+            "dag": _b64(np.packbits(_const()["dag"][kuzey]))}
 
 
 def build(today: date) -> dict:

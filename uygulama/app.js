@@ -583,7 +583,7 @@ function haftaAnaliz(L) {
     + `<h4>Rapordan rapora olasılığı</h4><p class="num">${iz.length > 1 ? iz.join(" → ") : `<span class="soft">Bugünkü değer ${pct(w.hp)}. Yarından itibaren her raporda nasıl değiştiği burada birikecek; üst üste artıyorsa asıl işaret odur.</span>`}</p>`
     + `<p class="soft small" style="margin-top:16px">Bu analiz eğilim gösterir, söz vermez. Geçmiş sınamada 3. haftadan sonrası kar gününü takvimden daha iyi bilemedi.</p>`;
   if ($("dgit")) $("dgit").onclick = () => { DY.m = "gfs"; DY.s = 35; DY.gun = D.diyagram.gunler.findIndex((g) => g.date === w.peak); bolumSec("diyagram"); $("bolum").scrollIntoView({ block: "start" }); };
-  if (k >= 0) $("hgit").onclick = () => { AN.i = k; bolumSec("harita"); $("bolum").scrollIntoView({ block: "start" }); };
+  if (k >= 0) $("hgit").onclick = () => { AN.i = k; AN.manual=false;AN.g=agor(an[k],AN.f); bolumSec("harita"); $("bolum").scrollIntoView({ block: "start" }); };
 }
 function hafta(L) {
   if (!L.length) { $("hafta").innerHTML = ""; return; }
@@ -764,153 +764,118 @@ kaydir("dciz", (x) => {
   $("doku").innerHTML = `<b style="color:var(--ink)">${esc(tarih(t.slice(0, 10)))} ${t.slice(11, 16)}</b> ` + L.map((m) => `${esc(m.ad)}: ortalama ${n(m.ort)}°, en soğuk üye ${n(m.min)}°, en ılık ${n(m.max)}°; ${m.n} üyeden ${m.alt} tanesi −8° altında; yağış ${n(m.mm)} mm${m.kar != null ? `; kar yağdıran ${m.kar} üye (${pct(m.kar / m.uye)})${m.gun != null ? `, gün boyunca ${pct(m.gun)}` : ""}` : ""}${m.karma != null ? `; karla karışık da sayılınca gün boyunca ${pct(m.karma)}` : ""}.`).join(" ");
 });
 // --- haftalık anomali haritası -----------------------------------------------------------
-const AN = { i: 0, g: "yakin", f: "g850" }, BIRIM = { z500: "m", msl: "hPa", t850: "°C", g850: "°C" };
-const agor = (w, f) => (ANOMALI.erken(w) ? "avrupa" : AGOR[f]);                    // uzak haftanın dört haritası aynı çerçevede durur, yan yana karşılaştırılsın
-const AGOR = { g850: "yakin", t850: "yakin", z500: "yakin", msl: "avrupa" };   // her haritanın en iyi okunduğu görünüm
-const AAD = { g850: "Kar soğuğu", t850: "Normalden farkı", z500: "Sırt ve oluk", msl: "Basınç" }, HUK = { iyi: "✓ İyi", kotu: "✕ Kötü", arada: "Etkisiz" }, hukSoz = (k) => (k.soz ? k.soz : k.uz ? { iyi: "Belki iyi", kotu: "Belki kötü" }[k.h] : HUK[k.h]);
-const AKAT = {
-  g850: "Her noktada her üyenin haftadaki en düşük günlük ortalama 850 hPa sıcaklığı alınır. Harita bunların ortancasını gösterir. En soğuk gün her noktada farklı olabilir. −8 °C bir takip eşiğidir.",
-  t850: "Normalden farkı haritası, 1500 metredeki havanın 1991–2020 ortalamasından ne kadar soğuk ya da ılık olduğunu gösterir. Renk soluksa model üyeleri uzlaşmıyor demektir.",
-  z500: "Kalın çizgi, İstanbul’un haftalık normal 500 hPa yüksekliğine ait eş yükseklik eğrisidir. Kesikli çizgi normal konumu gösterir. Tek bir eğriden hava kütlesinin kesin rotası çıkarılamaz.",
-  msl: "Deniz seviyesine indirgenmiş basınç. Y yüksek ve A alçak basınç merkezidir. Çizgi aralığı 5 hPa. İstanbul yönündeki akış, sıcaklık ve basınçtan yaklaşık hesaplanır.",
-};
-const YUKARI = ["Türkiye ve Balkanlar", "İskandinavya", "Grönland"];   // 5,5 km yukarıdan okunur; ötekiler yer basıncından
-const aMadde = (w, ad) => w.yorum.maddeler.find((m) => m.ad === ad) || { d: "·", t: "" };
-const sogukH = (w) => { const s = w.soguk; return !s ? null : s.p >= 0.5 || (s.p >= 0.2 && s.p >= 1.3 * s.olagan) ? "iyi" : s.p <= 0.6 * s.olagan ? "kotu" : "arada"; }; // haftada en az bir gün −8° gören senaryoların payı
-const aHukum = (w) => { if (ANOMALI.erken(w)) return "arada"; const d = { lehine: "iyi", aleyhine: "kotu" }[w.yorum.yon] || "arada", s = sogukH(w); return (d === "iyi" && s === "kotu") || (d === "kotu" && s === "iyi") ? "arada" : d; };
-const aYon = { "+": "iyi", "−": "kotu", "·": "arada" };
-const kmy = (u) => (u ? (u.km < 1 ? "üzerimizde" : `${ANOMALI.fmtKm(u.km)} km`) : "çok uzakta");
-// her harita için: hüküm, karttaki kısa söz, başlık ve bir iki cümle
-function aKart(w) {
-  if (ANOMALI.erken(w)) return eKart(w);
-  const i = D.anomali.weeks.indexOf(w), u = ANOMALI.uzak(D.anomali, i), n = ANOMALI.uzak(D.anomali, i, true), t = w.ist850, f = t ? t.fark ?? t.ort - t.normal : 0, tr = aMadde(w, "Türkiye ve Balkanlar"), egilim = tr.guc === "eğilim" ? " Bu henüz yalnız bir eğilim." : "";
-  const O = {}, sg = w.soguk, sh = sogukH(w), en = u ? (u.km < 1 ? "" : ` Senaryoların ortasına göre en yakın geniş kar soğuğu ${u.yer ? `${u.yer} çevresinde: ` : ""}${kmy(u)}${n ? `, olağanı ${kmy(n)}` : ""}.`) : "";
-  if (sg) O.g850 = { h: sh, ...(sh === "iyi" && sg.p < 0.5 ? { uz: 1 } : {}), k: sg.p < 0.005 ? "Hiçbir senaryoda" : `Senaryoların ${pct(sg.p)} kadarında`, b: sg.p >= 0.5 ? "Kar soğuğu İstanbul'a uğruyor" : sh === "iyi" ? "Kar soğuğu İstanbul'a uğrayabilir" : sh === "kotu" ? "Kar soğuğu bizden uzak duruyor" : "Kar soğuğu ihtimali olağan kadar",
-    t: `${sg.p < 0.005 ? "Hiçbir senaryoda İstanbul −8° soğuğu görmüyor" : `Senaryoların ${pct(sg.p)} kadarında İstanbul en az bir gün −8° soğuğu görüyor`}; yılın bu haftasının olağanı ${pct(sg.olagan)}. Harita haftanın en soğuk gününü gösterir, koyu mavi kar soğuğudur.${en}${sg.p >= 0.5 ? " Kar için yağış da gerekir." : ""}` };
-  else O.g850 = { h: "arada", soz: "Belirsiz", k: `${kmy(u)} uzakta`, b: `Kar soğuğu İstanbul'a ${kmy(u)} uzakta`, t: "Koyu mavi, yağışı kara çevirecek kadar soğuk havadır." };
-  const y = ANOMALI.YERLER, M = [...w.alan.t850.merkez].filter((m) => m[2] <= -2 && m[0] > 28 && m[0] < 72 && m[1] > -15 && m[1] < 60).sort((a, b) => a[2] - b[2])[0], yer = M && y.map((q) => [Math.hypot(q[1] - M[0], (q[2] - M[1]) * Math.cos((M[0] * Math.PI) / 180)), q[0]]).sort((a, b) => a[0] - b[0])[0];
-  O.t850 = { h: f <= -2 ? "iyi" : f >= 1 ? "kotu" : "arada", k: Math.abs(f) < 0.5 ? "Normal" : `Bizde ${num(Math.abs(f)).replace(",0", "")}° ${f < 0 ? "soğuk" : "ılık"}`, b: Math.abs(f) < 0.5 ? "İstanbul normal sıcaklığında" : `İstanbul normalinden ${num(Math.abs(f)).replace(",0", "")}° ${f < 0 ? "soğuk" : "ılık"}`,
-    t: `Mavi yerler normalden soğuk, kırmızı yerler normalden ılık.${yer && yer[0] < 9 ? ` En belirgin soğuk ${yer[1]} çevresinde.` : ""} Yağış türü için günlük koşullara bakın.` };
-  const z = tr.z500_yon;
-  const zt = z === -1 ? "Bölgesel yükseklik normalin altında" : z === 1 ? "Bölgesel yükseklik normalin üzerinde" : z === 0 ? "Belirgin sapma yok" : "Yeni rapor bekleniyor";
-  O.z500 = {h:"arada", soz:"500 hPa", k:zt, b:zt, t:"Balkanlar ve Marmara çevresinin ortalaması. İstanbul’da yağış için günlük veriye bakın." + egilim};
-
-
-
-
-
-  const B = w.yorum.maddeler.filter((m) => !YUKARI.includes(m.ad)), al = (d) => B.filter((m) => m.d === d).map((m) => m.ad), art = al("+"), eks = al("−"), bk = B.reduce((x, m) => x * (m.d === "·" ? 1 : m.kat || 1), 1);
-  const ned = (m) => { const c = (m.t.match(/Avrupa'ya (?:doğru )?uzan.*$/) || [m.t.split(/[.;] /)[0]])[0].replace(/\.$/, ""); return `<span class="hr2" data-h="${aYon[m.d]}">${m.d === "+" ? "✓" : "✕"}</span> <b>${esc(m.ad)}:</b> ${metin(c.startsWith("Avrupa") ? c : c.charAt(0).toLocaleLowerCase("tr") + c.slice(1))}.`; }, ks = art.length && eks.length, mh = ks ? "arada" : bk >= 1.2 ? "iyi" : bk <= 0.8 ? "kotu" : "arada";
-  O.msl = { h: mh, soz: ks ? "Karışık" : "", k: art.length + eks.length ? [art.length && `${art.length} iyi`, eks.length && `${eks.length} kötü`].filter(Boolean).join(", ") + " işaret" : "Belirgin işaret yok",
-    b: ks ? "Basınç düzeni karışık" : mh === "iyi" ? "Basınç düzeni kar için iyi" : mh === "kotu" ? "Basınç düzeni kar için kötü" : "Basınç düzeni ne iyi ne kötü", h2: B.filter((m) => m.d !== "·").map((m) => `<span class="nd">${ned(m)}</span>`).join("") || "Bu hafta kar için iyi ya da kötü sayılacak bir basınç merkezi yok." };
-  return O;
+const AN = {i:0,g:"yakin",f:"g850"};
+const AAD={g850:"Kar soğuğu",t850:"Sıcaklık farkı",z500:"500 hPa",msl:"Basınç"};
+const agor=(w,f)=>ANOMALI.erken(w)||f==="msl"||f==="z500"?"avrupa":"yakin";
+const hukSoz=k=>k.soz;
+const eOzet=w=>w.kar8&&Number.isFinite(w.kar8.ist)?`İstanbul’da 850 hPa sıcaklığının −8 °C veya altına indiği senaryoların düzeltilmiş payı ${pct(w.kar8.ist)}. Yüzeyde kar için günlük koşullar ayrıca incelenir.`:"Bu vadede yalnızca haftalık eğilim değerlendirilebilir.";
+const uzakTerim={g850:["Soğuk sık","Belirgin değil","Soğuk seyrek"],t850:["Soğuk sık","Belirgin değil","Ilık sık"],z500:["Düşük değer sık","Belirgin değil","Yüksek değer sık"],msl:["Alçak basınç sık","Belirgin değil","Yüksek basınç sık"]};
+function basincKart(doc,i){
+  const L=ANOMALI.katman(doc,i,"msl"),v=L.V(29,41),b=Number.isFinite(v)?"İstanbul’da yaklaşık "+Math.round(v)+" hPa":"İstanbul için basınç verisi yok";
+  return {h:"arada",soz:"Ortalama",k:L.describe(29,41),b,t:"Deniz seviyesi basıncı. Y yüksek, A alçak basınç merkezini gösterir. Çizgi aralığı 5 hPa."+(L.old?" Eski rapor yaklaşık değerler içeriyor.":"")};
 }
-// uzak hafta: dört harita aynı ölçütle okunur (o hava senaryolarda olağandan sık mı), hüküm tektir. Söz geçmişteki başarıya göre zayıflar (araclar/egilim_olcum.py)
-const TUTAN = { t850: [[[37, 19], [51, 30]], [[26, 18], [42, 30]], [[24, 19], [37, 30]]], z500: [[[38, 18], [54, 28]], [[28, 17], [42, 29]], [[26, 18], [36, 29]]], msl: [[[68, 33], [43, 21]], [[53, 32], [38, 24]], [[44, 32], [42, 28]]] }; // [boyanan yerde öyle olma payı, olağanı] %: vade × yan
-const vadeNo = (v) => (v <= 17 ? 0 : v <= 24 ? 1 : 2), sonu = (v) => (v > 24 ? " Yalnız fikir verir." : v > 17 ? " Zayıf bir ipucudur." : "");
-const AVR = { "-1": "Avrupa'da alçak basınç varken bize güneybatının ılık havası gelir: geçmiş kışlarda böyle haftaların %51 kadarı bizde belirgin ılık, yalnız %2 kadarı soğuk geçti.", 1: "Avrupa'da yüksek basınç varken bize kuzeyin soğuk havası iner: geçmiş kışlarda böyle haftaların %57 kadarı bizde belirgin soğuk, %6 kadarı ılık geçti." }; // NCEP 1991–2020, araclar/egilim_olcum.py
-const isabet = (f, yan, v) => { const [a, b] = TUTAN[f][vadeNo(v)], ad = { t850: ["soğuk", "ılık"], z500: ["oluk", "sırt"], msl: ["alçak", "yüksek"] }[f];
-  return (yan ? ` Geçmişte bu kadar önden ${ad[yan < 0 ? 0 : 1]} diye boyanan yerlerin %${(yan < 0 ? a : b)[0]} kadarı öyle çıktı, olağanı %${(yan < 0 ? a : b)[1]}.` : ` Geçmişte bu kadar önden boyanan yerlerin %${Math.min(a[0], b[0])}–${Math.max(a[0], b[0])} kadarı tuttu.`) + sonu(v); };
-const yanBul = ([an, ak, un, uk]) => (ak >= 1.3 && ak > 1.15 * uk && an >= 5 ? -1 : uk >= 1.3 && uk > 1.15 * ak && un >= 5 ? 1 : 0), tane = (n) => (n ? `${n} tanesinde` : "hiçbirinde"); // iki yan başa başsa yön söylenmez
-function uzakSicak(w) { // bizim bölgede sıcaklık: [yan, hüküm]; soğuk −1, ılık 1
-  const [n, , k] = w.yon.b[0], [, , un, uk] = w.eg.biz.biz_t, d = yanBul([n, k, un, uk]), s = sogukH(w);
-  return [d, d < 0 && s !== "kotu" ? "iyi" : (d > 0 || (!d && k <= 0.6)) && s !== "iyi" ? "kotu" : "arada"];
-}
-// kart bölgenin bütününe, harita noktaya bakar: İstanbul'un boyası bölgeninkiyle aynı değilse kart bunu söyler
-function kenar(w, f, yan, ad) {
-  const p = ANOMALI.egilim(D.anomali, D.anomali.weeks.indexOf(w), f, 29, 41);
-  if (p === yan) return null;
-  if (!yan) return { k: `${ad[p < 0 ? 0 : 1]} kenarındayız`, b: `${ad[p < 0 ? 0 : 1]} kenarındayız`, t: " Boyalı alan İstanbul'a uzanıyor ama bölgemizin bütününde belirgin değil." };
-  return p ? { h: "arada", soz: "Belirsiz", uz: 0, b: "İki alanın sınırındayız", k: "İki alanın sınırındayız", t: " Bölgemizin çoğu bir yanda, İstanbul öteki yanda kalıyor." } : { t: " İstanbul'un kendisi boyalı alanın dışında kalıyor." };
-}
-function eKart(w) {
-  const O = {}, bil = { h: "arada", soz: "Belirsiz" }; if (!w.yon || !w.eg) { for (const f of Object.keys(AAD)) O[f] = { ...bil, k: "Henüz belli değil", b: "Bu hafta için eğilim hesabı yok", t: "Yeni kar raporu alınca dolar." }; return O; }
-  const v = w.vade || 14, Y = w.yon, B = D.anomali.yon_bolge, z = w.eg.biz.biz_z, m = w.eg.biz.avrupa || [0, 0, 0, 0], [d, sic] = uzakSicak(w), kati = (x) => `olağanın ${num(x)} katı`, hk = (h) => (v > 24 || h === "arada" ? bil : { h, uz: 1 });
-  const g = Y.b.map((x, r) => [r, ...x]).filter((x) => x[3] >= 1.3 && x[1] >= 5).sort((p, q) => q[3] - p[3]), n0 = Y.b[0][0], bizde = g.some((x) => x[0] === 0) ? "" : ` Balkanlar ve Marmara'ya ${n0 ? `${n0} senaryoda giriyor` : "hiçbir senaryoda girmiyor"}.`;
-  O.g850 = { ...hk(sic), k: g.length ? `${B[g[0][0]][1]} doğru` : sic === "kotu" ? "Bizden uzak duruyor" : "Belirgin bir yön yok",
-    b: g.length ? (v <= 17 ? `Soğuk ${B[g[0][0]][1]} sokuluyor` : `Senaryolarda öne çıkan: ${B[g[0][0]][0]}`) : sic === "kotu" ? "Soğuk bizden uzak duruyor" : "Soğuk belirgin bir yere sokulmuyor",
-    t: (g.length ? `Soğuk ${Y.n} senaryonun ${g[0][1]} tanesinde oraya giriyor, ${kati(g[0][3])}.${g[1] ? ` İkinci yer ${B[g[1][0]][0]}: ${g[1][1]} senaryo, ${kati(g[1][3])}.` : ""}` : "Avrupa'da hiçbir bölgeye olağandan belirgin sık girmiyor.") + bizde + (g.length ? [" Geçmişte bu kadar önden öne çıkan bölge olağanın 2 katı sık soğudu.", " Geçmişte bu kadar önden öne çıkan bölge olağanın 1,3 katı sık soğudu.", " Geçmişte bu kadar önden öne çıkan bölge olağandan sık soğumadı."] : [" Geçmişte bu kadar önden uzak görünen soğuk, olağanın yarısı kadar sık geldi.", " Geçmişte bu kadar önden uzak görünen soğuk, olağanın 0,7 katı sık geldi.", " Geçmişte bu kadar önden uzak görünen soğuk, olağanın 0,8 katı sık geldi."])[vadeNo(v)].repeat(g.length || sic === "kotu" ? 1 : 0) + sonu(v) };
-  if (w.kar8) { // harita bu haftanın kendi −8° sınırını çizer: önce onu söyle
-    const x = w.kar8, km = 100 * Math.round(Math.abs(x.kuzey) / 100), yer = km < 200 ? "olağan yerine yakın" : `olağan yerinden yaklaşık ${ANOMALI.fmtKm(km)} km ${x.kuzey > 0 ? "kuzeyde: soğuk geri çekilmiş" : "güneyde: soğuk bize doğru sarkmış"}`;
-    O.g850 = { ...O.g850, k: x.ist < 0.005 ? "Hiçbir senaryoda" : `Senaryoların ${pct(x.ist)} kadarında`, b: km < 200 ? O.g850.b : x.kuzey > 0 ? "Kar soğuğu kuzeyde kalıyor" : "Kar soğuğu güneye sarkıyor",
-      t: `Doğu Avrupa'da −8° sınırı ${yer}. İstanbul'da en az bir gün −8° gören senaryo ${pct(x.ist)}${w.soguk ? `, olağanı ${pct(w.soguk.olagan)}` : ""}. ${g.length ? O.g850.t.split(" Geçmişte")[0].replace(" oraya giriyor", ` ${B[g[0][0]][1]} giriyor`) : ""}${["Bu mesafede sınırın kaydığı yön geçmişte 10'da 7 tuttu.", "Bu mesafede sınırın kaydığı yön geçmişte 10'da 6 tuttu: zayıf bir ipucu.", "Bu mesafede sınırın kaydığı yön geçmişte yazı turaya yakındı: yalnız fikir verir."][vadeNo(v)].replace(/^/, " ")}`.replace(/  +/g, " ") };
+function aKart(w){
+  const doc=D.anomali,i=doc.weeks.indexOf(w),O={};
+  for(const f of Object.keys(AAD)){
+    const L=ANOMALI.katman(doc,i,f),v=L.V(29,41),b=L.B(29,41),n=L.index(v,b),k=L.describe(29,41);
+    let card={h:"arada",soz:L.er?"Eğilim":"Ortalama",k,b:"İstanbul’da "+k,t:""};
+    if(!L.ready)card={...card,soz:"Eksik",b:"Harita verisi eksik",t:"Bu hafta için gerekli alan yok. Yeni rapor bekleniyor."};
+    else if(L.k8) card={...card,soz:"850 hPa",b:"İstanbul’da −8 °C eşiği · "+k,t:"En az bir gün bu eşiğe inen senaryoların düzeltilmiş payı İstanbul çevresinde "+k+". Kalın çizgi %50 sınırıdır. Bu oran kar olasılığını göstermez."};
+    else if(L.er){
+      const names={g850:"soğuk hava",t850:"850 hPa sıcaklığı",z500:"500 hPa yüksekliği",msl:"deniz seviyesi basıncı"};
+      card={...card,k:uzakTerim[f][n],b:"İstanbul’da "+names[f]+" · "+(uzakTerim[f][n]||"veri yok").toLocaleLowerCase("tr"),t:k+". Oranlar modelin olağan sıklığına göredir. "+(w.vade>24?"Bu vadede belirsizlik çok yüksek.":"Bu vadede gün ve rota belirsiz.")};
+    }else if(f==="msl")card=basincKart(doc,i);
+    else if(f==="g850") {
+      const p=w.soguk?.p;
+      card={...card,soz:"850 hPa",b:"İstanbul’da en soğuk gün · "+k,t:"Haritadaki değer, senaryoların en soğuk günlük ortalamalarının ortancası. Kalın çizgi −8 °C eşiği."+(Number.isFinite(p)?" İstanbul’da eşiğe ulaşan senaryoların payı "+pct(p)+".":"")};
+    }else if(f==="t850")card={...card,soz:"850 hPa",b:"İstanbul’da sıcaklık farkı "+k,t:"850 hPa seviyesinde haftalık ortalamanın 1991–2020 normalinden farkı. Nötr renk, farkın 1 °C’den küçük olduğu alanları gösterir."};
+    else card={...card,soz:"500 hPa",b:"İstanbul’da yükseklik farkı "+k,t:"Renkler 500 hPa yüzeyinin haftalık ortalama yüksekliğinin normalden farkını gösterir."+(L.contour?" Çizgiler 60 m aralıklı eş yükseklik eğrileridir.":"")};
+    if(L.ready&&n<0)card={...card,k:"Veri yok",b:"İstanbul noktası için veri yok",t:"Gri alanlar hesap dışı. Diğer noktalar için haritaya dokun."};
+    const coverage=f==="g850"&&w.soguk?.gun||w.kapsam;
+    if(coverage&&coverage[0]<coverage[1])card={...card,soz:"Kısmi",t:`${coverage[1]} günün ${coverage[0]} günü mevcut. `+card.t};
+    if(L.old&&f!=="msl")card.t+=" Eski rapordaki çizim yaklaşık.";
+    O[f]=card;
   }
-  const un = w.eg.biz.biz_t[2];
-  O.t850 = { ...hk(sic), k: d < 0 ? "Bizde soğuk sık" : d > 0 ? "Bizde ılık sık" : sic === "kotu" ? "Bizde soğuk seyrek" : "Bizde belirgin değil", b: d < 0 ? "Bizde soğuk olağandan sık" : d > 0 ? "Bizde ılık hava olağandan sık" : sic === "kotu" ? "Bizde soğuk olağandan seyrek" : "Bizde belirgin soğuk ya da ılık yok",
-    t: `Bizim bölge ${Y.n} senaryonun ${tane(n0)} normalden belirgin soğuk, ${tane(un)} belirgin ılık. Mavi yerlerde soğuk, kırmızı yerlerde ılık hava olağandan sık.`, son: isabet("t850", d, v) };
-  const o = yanBul(z), k = avrYan(w), ters = (x) => (x < 0 ? (sic === "kotu" ? "arada" : "iyi") : x > 0 ? (sic === "iyi" ? "arada" : "kotu") : "arada");
-  O.z500 = { ...hk(ters(o)), k: o < 0 ? "Bizde oluk sık" : o > 0 ? "Bizde sırt sık" : "Bizde belirgin değil", b: o < 0 ? "Üzerimizde oluk olağandan sık" : o > 0 ? "Üzerimizde sırt olağandan sık" : "Üzerimizde belirgin sırt ya da oluk yok",
-    t: `Bizim üzerimizde ${Y.n} senaryonun ${tane(z[0])} oluk, ${tane(z[2])} sırt var.` + (o < 0 && sic === "kotu" ? " Oluk yağış getirebilir ama soğuk uzak durduğu için tek başına kar işareti değil." : o > 0 && sic === "iyi" ? " Soğuk da olağandan sık: ikisi birbirini tutmadığı için hüküm vermiyorum." : ""), son: isabet("z500", o, v) };
-  for (const [f, yan, ad] of [["t850", d, ["Soğuk alanın", "Ilık alanın"]], ["z500", o, ["Oluğun", "Sırtın"]]]) { const x = kenar(w, f, yan, ad); O[f] = { ...O[f], ...x, t: O[f].t + (x ? x.t : "") + O[f].son }; }
-  O.msl = {h:"arada", soz:v>24?"Belirsiz":"Basınç", k:k>0?"Avrupa’da yüksek":k<0?"Avrupa’da alçak":"Belirsiz", b:"Orta Avrupa basınç eğilimi",
-    t:`Orta Avrupa’da ${Y.n} senaryonun ${tane(m[0])} alçak, ${tane(m[2])} yüksek basınç var. İstanbul’daki sıcaklık eğilimi ayrı hesaplanır.` + isabet("msl",k,v) };
   return O;
 }
-// basınçla sıcaklık birbirini açıklıyor mu, yoksa ters mi: kullanıcı dört haritayı buradan bağlar
-function eBag(w) { const k = avrYan(w), s = uzakSicak(w)[1]; if (!k || s === "arada") return "";
-  return " Orta Avrupa’daki basınç tek başına İstanbul’a gelecek havanın yönünü belirlemez."; }
+function aLejant(koyu,er,k8,f=AN.f) {
+  const t=koyu?"koyu":"acik",A=ANOMALI;
+  const s=(c,ad)=>`<span><i style="--c:${c}"></i>${ad}</span>`;
+  const dis=s(koyu?"#555963":"#cdcdd2","Veri yok");
+  const key=(palette,labels)=>labels.map((v,i)=>s(palette[i],v)).join("")+dis;
+  if(er&&f==="g850"&&k8?.d)return key(A.PAYRENK[t],["≥ %50","%25 – &lt;%50","%10 – &lt;%25","&lt; %10"]);
+  if(er){
+    const p=f==="msl"?A.BASINC[t]:f==="z500"?A.ZRENK[t]:A.FARK[t];
+    return key([p[0],p[Math.floor(p.length/2)],p.at(-1)],uzakTerim[f]);
+  }
+  if(f==="g850")return key(A.BOLGE[t],["≤ −16 °C","−16 &lt; T ≤ −8","−8 &lt; T ≤ 0","&gt; 0 °C"]);
+  if(f==="t850")return key(A.FARK[t],["≤ −6 °C","−6 &lt; Δ ≤ −3","−3 &lt; Δ ≤ −1","−1 &lt; Δ &lt; 1","1 ≤ Δ &lt; 3","3 ≤ Δ &lt; 6","≥ 6 °C"]);
+  if(f==="z500")return key(A.ZRENK[t],["≤ −120 m","−120 &lt; Δ ≤ −60","−60 &lt; Δ ≤ −30","−30 &lt; Δ &lt; 30","30 ≤ Δ &lt; 60","60 ≤ Δ &lt; 120","≥ 120 m"]);
+  const e=A.BASINC.e;
+  return key(A.BASINC[t],[`≤ ${e[0]}`,...e.slice(1).map((x,i)=>`${e[i]+1}–${x}`),`≥ ${e.at(-1)+1}`].map(x=>x+" hPa"));
+}
+const anHafta=()=>((D.anomali?.weeks)||[]).filter(w=>w.end>=isoGun(new Date()));
+function anomali(){
+  const L=anHafta();$("haritab").hidden=!L.length;
+  if(!L.length){if(bolum==="harita")bolumSec("ozet");return;}
+  AN.i=Math.min(AN.i,L.length-1);
+  const d=t=>esc(tarih(t,{day:"numeric",month:"short"}));
+  $("ahafta").innerHTML=L.map((w,i)=>`<button data-i="${i}"><span>${d(w.start)}</span><span>${d(w.end)}</span></button>`).join("");
+  if(bolum==="harita") anomaliCiz();
+}
 
-// Avrupa'daki basınç: olağandan sık olması yetmez, öteki yandan da belirgin çok senaryo gerekir (8'e karşı 7 hüküm değildir)
-const avrYan = (w) => { const m = w.eg.biz.avrupa || [0, 0, 0, 0], k = yanBul(m); return k && Math.max(m[0], m[2]) < 1.3 * Math.min(m[0], m[2]) ? 0 : k; };
-const eOzet = (w) => (!w.yon || !w.eg ? "Bu hafta için eğilim hesabı henüz yok." : { iyi: "Senaryolar soğuğu bize olağandan sık getiriyor: bu haftayı izle.", kotu: "Senaryolarda soğuk bizden uzak duruyor.", arada: "Senaryolar bizim için belirgin bir yön göstermiyor." }[uzakSicak(w)[1]] + eBag(w) + (w.vade > 24 ? " Bu kadar önden harita yalnız fikir verir." : " Yer ve gün için henüz erken; hafta yaklaşınca harita ayrıntılanır."));
-function aLejant(koyu, er, k8) {
-  const t = koyu ? "koyu" : "acik", C = ANOMALI.CIZGI[t], s = (c, ad) => `<span><i style="--c:${c}"></i>${ad}</span>`, A = ANOMALI;
-  if (er) { const dis = `<span><i class="tara"></i>Hesap dışı</span>`; if (AN.f === "g850" && k8) return s(A.PAYRENK[t][0], "Senaryoların yarısı ve çoğunda −8°") + s(A.PAYRENK[t][1], "4'te 1'inden çoğunda") + s(A.PAYRENK[t][2], "10'da 1'inden çoğunda") + s(A.PAYRENK[t][3], "Daha azında") + `<span><i class="cz ince"></i>Bu haftanın −8° sınırı</span><span><i class="cz ol"></i>Olağan yeri</span>` + dis; if (AN.f === "g850") return s(A.YONRENK[t][1], "Soğuk olağandan sık giriyor") + (er > 17 ? "" : s(A.YONRENK[t][0], "Çok daha sık")) + s(A.YONRENK[t][2], "Soğuk uzak duruyor") + `<span><i class="cz ol"></i>−8° sınırının olağan yeri</span>` + dis; const [a, b] = A.EGRENK[AN.f](t), [p, q] = { t850: ["Soğuk olağandan sık", "Ilık olağandan sık"], z500: ["Oluk olağandan sık", "Sırt olağandan sık"], msl: ["Alçak basınç olağandan sık", "Yüksek basınç olağandan sık"] }[AN.f]; return s(a, p) + s(b, q) + s(koyu ? "#2b2e34" : "#f2f1ed", "Belirgin değil") + dis; }
-  if (AN.f === "g850") return s(A.BOLGE[t][0], "Çok soğuk, −16° ve altı") + s(A.BOLGE[t][1], "Kar soğuğu, −8° ve altı") + s(A.BOLGE[t][2], "Soğuk ama kar için yetmez") + s(A.BOLGE[t][3], "Sıfırın üstü");
-  if (AN.f === "t850") return `<div class="fs"><div>${A.FARK[t].map((c) => `<i style="--c:${c}"></i>`).join("")}</div><div><b>6° ve çok soğuk</b><b>normal</b><b>6° ve çok ılık</b></div></div><span class="soluk">Soluk renk: modeller anlaşamıyor</span>`;
-  if (AN.f === "z500") return s(A.YOL.dil[t][0], "Oluk: soğuk olağandan güneye inmiş") + s(A.YOL.dil[t][1], "Sırt: ılık hava olağandan kuzeye çıkmış") + `<span><i class="cz"></i>Bu haftanın hava yolu</span><span><i class="cz ol"></i>Olağan yol</span>`;
-  return s(C.iyi, "✓ kar için iyi") + s(C.kotu, "✕ kar için kötü") + s(C.sirt, "Y yüksek basınç") + s(C.alcak, "A alçak basınç");
-}
-const anHafta = () => { const b = isoGun(new Date()); // hafta İstanbul gece yarısında değişir
-  return ((D.anomali && D.anomali.weeks) || []).filter((w) => w.end >= b); };
-function anomali() {
-  const L = anHafta(); $("haritab").hidden = !L.length || !D.anomali.normal;
-  if ($("haritab").hidden) { if (bolum === "harita") bolumSec("ozet"); return; }
-  AN.i = Math.min(AN.i, L.length - 1);
-  const kisa = (iso) => tarih(iso, { day: "numeric", month: "short" });
-  $("ahafta").innerHTML = L.map((w, i) => `<button data-i="${i}" data-h="${aHukum(w)}" aria-label="${esc(tarih(w.start))} – ${esc(tarih(w.end))}, kar için ${{ iyi: "iyi", kotu: "kötü", arada: "belirsiz" }[aHukum(w)]}"><span>${esc(kisa(w.start))}</span><span>${esc(kisa(w.end))}</span></button>`).join("");
-  if (bolum === "harita") anomaliCiz();
-}
 // senaryolar soğuğu nereye sokuyor: bölge × hafta
 function yonTablo(L, w) {
   const B = D.anomali.yon_bolge; if (!B || L.some((q) => !q.yon)) return "";
   const gun = (iso) => tarih(iso, { day: "numeric", month: "short" });
   return `<h2 style="margin-top:28px">Hafta hafta: soğuk nereye sokuluyor?</h2><p class="soft small" style="margin-bottom:8px">Senaryoların kaçında soğuk o bölgeye giriyor. Mavi, olağandan sık demektir; altında olağanın kaç katı olduğu yazar.</p><table class="yt num"><thead><tr><th scope="col">Bölge</th>${L.map((q) => `<th scope="col"${q === w ? " data-s" : ""}>${esc(gun(q.start))}</th>`).join("")}</tr></thead><tbody>`
     + B.map((b, r) => `<tr${r ? "" : ' class="biz"'}><th scope="row">${esc(b[0])}</th>${L.map((q) => { const [n, p, k] = q.yon.b[r], m = k >= 1.3 && n >= 5; return `<td data-k="${m ? (k >= 1.7 && !(q.vade > 17) ? 2 : 1) : 0}">${pct(p)}${m ? `<small>${num(k)} kat</small>` : ""}</td>`; }).join("")}</tr>`).join("")
-    + `</tbody></table><p class="soft small" style="margin-top:8px">Son altı kışın eski tahminlerinde mavi görünen yer, 11–17 gün önceden olağanın 2 katı, 18–24 gün önceden 1,3 katı sık soğudu. Daha uzakta bölge adı tutmadı; ilk iki hafta ayrıca sınanmadı.</p>`;
+    + `</tbody></table><p class="soft small" style="margin-top:8px">Bölgesel eşikler İstanbul merkezindeki sıcaklık ve kar oranından farklı olabilir.</p>`;
 }
-function anomaliCiz() {
-  const L = anHafta(), w = L[AN.i]; if (!w || !D.anomali.normal) return;
-  const y = w.yorum, koyu = (document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme:dark)").matches ? "dark" : "light")) === "dark", h = aHukum(w), K = aKart(w); const g = ANOMALI.G[AN.g], k = K[AN.f], er = ANOMALI.erken(w), lj = er && (w.vade || 1);
-  $("ahukum").dataset.h = h;
-  $("ahukum").innerHTML = `<b>${h === "iyi" ? "Bu hafta kar için iyi" : h === "kotu" ? "Bu hafta kar için kötü" : er ? "Bu hafta için hüküm erken" : "Bu hafta kar için ne iyi ne kötü"}</b><span>${esc(er ? eOzet(w) : buyuk(y.istanbul.replace(/^(Kar aleyhine|Kar lehine)[:.] ?/, "")) + (y.guven === "yüksek" ? "" : ` Haritaya güven ${y.guven}; hafta yaklaştıkça değişebilir.`))}${!er && w.yorum.yon === "lehine" && sogukH(w) === "kotu" ? " Ama kar soğuğu senaryoların çoğunda bize ulaşmıyor." : !er && w.yorum.yon === "aleyhine" && sogukH(w) === "iyi" ? " Yine de bir iki günlük kar soğuğu uğrayabilir." : ""}${h === "kotu" && K.msl.h === "iyi" ? " Basınç düzeni uygun ama tek başına kar getirmez: soğuk ve oluk da gerekir." : ""}</span>`;
-  $("akat").innerHTML = Object.keys(AAD).map((f) => `<button data-f="${f}" data-h="${K[f].h}">${er && f === "g850" && !w.kar8 ? "Soğuğun yönü" : AAD[f]}<span class="hr2${K[f].uz ? " uz" : ""}">${hukSoz(K[f])}</span><small>${esc(K[f].k)}</small></button>`).join("");
-  for (const [id, a, v] of [["ahafta", "i", String(AN.i)], ["agor", "g", AN.g], ["akat", "f", AN.f]]) for (const b of $(id).children) b.setAttribute("aria-pressed", b.dataset[a] === v);
-  $("amap").style.aspectRatio = `${g.w}/${g.h}`;
-  ANOMALI.ciz($("acan"), $("asvg"), D.anomali, D.anomali.weeks.indexOf(w), AN.f, AN.g, koyu);
-  $("acan").setAttribute("aria-label", `${tarih(w.start)} – ${tarih(w.end)}, ${AAD[AN.f]} haritası. ${k.b}`);
-  $("aozet").textContent = k.b; $("aalt").innerHTML = k.h2 || metin(k.t); $("alej").innerHTML = aLejant(koyu, lj, w.kar8);
-  $("aoku").textContent = "Bir yerin değeri için haritaya dokun.";
-  // haftada en az bir gün kar soğuğu gören senaryolar, hafta hafta
-  const mx = 1.04 * Math.max(0.4, ...L.map((q) => (q.soguk ? Math.max(q.soguk.p, q.soguk.olagan) : 0))), yz = (x) => `${((100 * x) / mx).toFixed(1)}%`;
-  $("akm").innerHTML = AN.f !== "g850" ? "" : (L.every((q) => q.soguk) ? `<h2>Kar soğuğu İstanbul'a uğruyor mu?</h2><p class="soft small" style="margin-bottom:8px">Senaryoların kaçında haftanın en az bir günü −8° ya da altında. Dik çizgi o haftanın olağanıdır; çubuk çizgiyi geçerse soğuk olağandan olasıdır.</p>` + L.map((q) => `<div class="yk num"${q === w ? " data-s" : ""}${ANOMALI.erken(q) ? " data-e" : ""}><span>${esc(tarih(q.start, { day: "numeric", month: "short" }))}</span><i style="--p:${yz(q.soguk.p)};--n:${yz(q.soguk.olagan)}"></i><b>${pct(q.soguk.p)}</b></div>`).join("") + `<p class="soft small" style="margin-top:8px">Taralı haftalar uzaktır. Geçmişte bu haftalarda düşük çubuk çoğunlukla doğru çıktı, yüksek çubuk ise tek başına güvenilir olmadı.${L.filter((q) => q.yon && q.soguk.uye < q.yon.n).map((q) => ` ${esc(tarih(q.start))} haftasında yalnız haftanın tamamını gören ${q.soguk.uye} senaryo sayılır.`).join("")}</p>` : "") + yonTablo(L, w);
-  $("akatt").textContent = er && AN.f === "g850" && w.kar8 ? "Renk, haftanın en soğuk gününde 1500 metrede −8° ya da altını gören senaryoların payıdır. Düz çizgi bu payın yarıyı geçtiği yer, yani bu haftanın −8° sınırı; kesikli çizgi aynı sınırın yılın bu haftasındaki olağan yeridir ve haftadan haftaya az değişir. Modelin uzak vadede fazla soğuk göstermesi (İstanbul çevresinde yaklaşık 1°) düzeltilir. 2020–2025'in 66 tahmininde söylenen paylar tuttu: %25–50 denen yerlerin %35–36'sında, %50–75 denen yerlerin %65–68'inde oldu. Ama 18. günden sonra paylar takvimden daha iyi bilemedi. Gri yerler yüksek dağdır." : er ? "Yaklaşık 11 günden uzak haftalarda bu harita şu soruyu yanıtlar: o hava senaryolarda olağandan sık mı? Olağanın 1,3 katını geçen yer boyanır (en az 5 senaryoyla ve öteki yandan belirgin çoksa); 0,6 katının altı uzak duruyor demektir. Senaryo sayıları hamdır, oranlarda modeller eşit ağırlık alır. Hava yolu, basınç merkezleri, uzaklık ve dereceler çizilmez; altı kışın eski tahminlerinde bunlar tutmadı. Afrika'da soğuk kar anlamı taşımadığı için 30. enlemin güneyi ve 80. enlemin kuzeyi hesap dışıdır. Gri yerler yüksek dağdır." : AKAT[AN.f] + (AN.f === "g850" || AN.f === "t850" ? " Gri yerler yüksek dağdır." : "");
-  $("aist").innerHTML = `${w.ist850 ? `<p>İstanbul'da 1500 metrede haftanın ortalaması <b>${num(w.ist850.ort)}°C</b>, normali ${num(w.ist850.normal)}°C. Üyelerin çoğunda hafta ortalaması ${num(w.ist850.alt)}° ile ${num(w.ist850.ust)}° arasında.${w.soguk ? ` En az bir gün −8° ya da altını gören senaryo ${pct(w.soguk.p)}, olağanı ${pct(w.soguk.olagan)}.` : ""}</p>` : ""}${w.gelen && !er ? `<p>${metin(w.gelen.t)}</p>` : ""}${w.kapsam && w.kapsam[0] < w.kapsam[1] ? `<p><b>Kısmi hafta:</b> ${w.kapsam[1]} günün ${w.kapsam[0]} günü var; ortalama ve olağan değerler yalnız onlarındır.</p>` : ""}<p><b>Haritadaki desene güven ${esc(y.guven)}.</b> ${metin(y.guven_t)}</p>`;
-  $("aybas").hidden = $("ayorum").hidden = er; $("aybas").textContent = `${tarih(w.start)} – ${tarih(w.end)}: nerede ne var?`;
-  $("ayorum").innerHTML = `<p>${metin(y.ozet)}.</p>` + y.maddeler.map((m) => `<div class="nv"><h4>${esc(m.ad)}${m.ad !== YUKARI[0] && YUKARI.includes(m.ad) ? " (5,5 km yukarıda)" : ""} ${`<span class="hr2" data-h="${aYon[m.d] || "arada"}">${HUK[aYon[m.d] || "arada"]}</span>`}</h4>${metin(m.t)}${m.p != null ? ` <span class="soft">Üyelerin ${pct(m.p)} kadarı böyle.</span>` : ""}</div>`).join("");
-  $("anot").textContent = `İyi ve kötü, İstanbul'da geçmiş kar haftalarına göre söylenir. Harita ${w.modeller.length > 1 ? "Avrupa (50 üye) ve Amerikan (31 üye) modellerinin" : "Amerikan modelinin (31 üye)"} haftalık ortalaması; normal 1991–2020. Hafta uzaklaştıkça harita sadeleşir: bu, havanın sakin olacağını değil, tahminin zayıfladığını gösterir. ${saat(new Date(D.anomali.generated))}, ${tarih(D.anomali.generated.slice(0, 10))} hesabı.`;
+function anomaliCiz(){
+  const L=anHafta(),w=L[AN.i]; if(!w)return;
+  const doc=D.anomali,i=doc.weeks.indexOf(w),er=ANOMALI.erken(w),K=aKart(w),k=K[AN.f],g=ANOMALI.G[AN.g];
+  const koyu=(document.documentElement.dataset.theme||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"))==="dark";
+  $("ahukum").hidden=true;
+  $("akat").innerHTML=Object.keys(AAD).map(f=>`<button data-f="${f}" data-h="arada">${er&&f==="g850"&&!w.kar8?.d?"Soğuk sıklığı":AAD[f]}<small>${esc(K[f].k)}</small></button>`).join("");
+  for(const [id,a,v] of [["ahafta","i",String(AN.i)],["agor","g",AN.g],["akat","f",AN.f]])
+    for(const b of $(id).children)b.setAttribute("aria-pressed",b.dataset[a]===v);
+  $("amap").style.aspectRatio=`${g.w}/${g.h}`;
+  ANOMALI.ciz($("acan"),$("asvg"),doc,i,AN.f,AN.g,koyu);
+  $("acan").setAttribute("aria-label",`${tarih(w.start)} – ${tarih(w.end)}. ${AAD[AN.f]}. ${k.b}`);
+  $("aozet").textContent=k.b; $("aalt").textContent=k.t;
+  $("alej").innerHTML=aLejant(koyu,er,w.kar8);
+  $("aoku").textContent="Bir noktadaki değeri görmek için haritaya dokun.";
+  $("akatt").textContent=er&&AN.f==="g850"&&w.kar8?.d?"Uzak hafta. Renkler her noktada 850 hPa seviyesinde −8 °C eşiğine inen senaryoların düzeltilmiş payını gösterir.":er&&AN.f==="g850"?"Soğuk sıklığı olağanın 1,3 katına çıkarsa mavi, 0,6 katına inerse turuncu görünür.":er?"Uzak hafta. Renkli alanlar haftalık eğilimleri gösterir. Sıklık haritalarında bir yönün öne çıkması için olağanın en az 1,3 katı olması ve karşı yönden %15’ten fazla ayrışması gerekir.":"Haftalık model verileri 2,5° aralıklıdır. Ara noktalar komşu hücrelerden hesaplanır. Gri alanlar kapsam dışıdır.";
+  $("aist").textContent=AN.f==="g850"?"850 hPa sıcaklığı tek başına yerde kar yağacağını göstermez.":"";
+  $("anot").textContent=(w.modeller||[]).map(m=>({ecmwf_ifs025:"ECMWF",gfs05:"GEFS"})[m]||m).join(" + ")+" · "+hesap(doc.generated);
+  const details=w.yorum?.maddeler||[];
+  $("aybas").hidden=true;
+  $("ayorum").hidden=er||!details.length;
+  $("ayorum").innerHTML=er?"":`<details class="hayr"><summary>Haftanın bölgesel değerlendirmesi</summary>${details.map(m=>`<div class="nv"><h4>${esc(m.ad)}</h4>${esc(m.t)}</div>`).join("")}</details>`;
+  const bars=L.flatMap(q=>{
+    const p=ANOMALI.erken(q)&&q.kar8?.d ? ANOMALI.katman(doc,doc.weeks.indexOf(q),"g850").V(29,41):q.soguk?.p;
+    if(!Number.isFinite(p)||!Number.isFinite(q.soguk?.olagan))return [];
+    return [`<div class="yk num" ${q===w?"data-s":""} ${ANOMALI.erken(q)?"data-e":""}><span>${esc(tarih(q.start,{month:"short",day:"numeric"}))}</span><i style="--p:${100*p}%;--n:${100*q.soguk.olagan}%"></i><b>${pct(p)}</b></div>`];
+  });
+
+  $("akm").innerHTML=AN.f!=="g850"?"":(bars.length?`<h2>İstanbul’da −8 °C eşiği</h2><p class="soft small">Çubuk, haftada en az bir gün eşiğe inen senaryoların payını gösterir. Dikey çizgi olağan paydır. Uzak hafta payları düzeltme içerebilir.</p>${bars.join("")}`:"")+
+    (doc.yon_bolge&&L.every(q=>q.yon?.b?.length>=doc.yon_bolge.length)?yonTablo(L,w):"");
 }
-for (const [id, k] of [["ahafta", "i"], ["agor", "g"], ["akat", "f"]]) $(id).onclick = (e) => { const b = e.target.closest("button"); if (!b) return; AN[k] = k === "i" ? +b.dataset.i : b.dataset[k]; if (k !== "g" && AN.g === "yakin") AN.g = agor(anHafta()[AN.i], AN.f); for (const x of $(id).children) x.setAttribute("aria-pressed", x === b); requestAnimationFrame(() => setTimeout(anomaliCiz)); };
-$("amap").onclick = (e) => {
-  const w = anHafta()[AN.i], r = $("acan").getBoundingClientRect(); if (!w) return;
-  const { lo, la, v, top, eg, dis, kat, pay } = ANOMALI.oku($("asvg"), D.anomali, D.anomali.weeks.indexOf(w), AN.f, AN.g, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
-  const yr = `${Math.round(Math.abs(la))}°${la < 0 ? "G" : "K"} ${Math.round(Math.abs(lo))}°${lo < 0 ? "B" : "D"}`, n = AN.f === "z500" ? 0 : 1, sic = AN.f === "t850" || AN.f === "g850";
-  const ger = top == null || v !== v ? "" : sic ? ` ${AN.f === "g850" ? "Haftanın en soğuk günü" : "Haftanın ortalaması"} ${num(top)}°C.` : AN.f === "msl" ? ` Haftanın ortalaması ${Math.round(top)} hPa.` : "";
-  if (pay != null && v === v) { $("aoku").textContent = `${yr}: senaryoların ${pct(pay)} kadarında en az bir gün −8° ya da altı.`; return; }
-  if (eg != null) { const [p, q] = { g850: ["soğuk", "ılık hava"], t850: ["soğuk", "ılık hava"], z500: ["oluk", "sırt"], msl: ["alçak basınç", "yüksek basınç"] }[AN.f];
-    $("aoku").textContent = `${yr}: ` + (v !== v ? "yüksek dağ, değer gösterilmiyor." : dis || !kat ? "burada uzak dönem hesabı yapılmıyor." : `${p} olağanın ${num(kat[0])} katı, ${q} ${num(kat[1])} katı sık.${eg ? "" : kat[0] >= 1.3 && kat[1] >= 1.3 ? " İkisi de sık: senaryolar ikiye ayrılıyor." : " Belirgin bir yan yok."}`); return; }
-  $("aoku").textContent = (v !== v ? `${yr}: yüksek dağ, değer gösterilmiyor.` : Math.abs(v) < 0.5 * 10 ** -n ? `${yr}: normaline eşit.` : `${yr}: normalden ${num(Math.abs(v), n)} ${BIRIM[AN.f]} ${v > 0 ? (sic ? "ılık" : "yüksek") : sic ? "soğuk" : "alçak"}.`) + ger;
+for(const [id,key] of [["ahafta","i"],["agor","g"],["akat","f"]]) $(id).onclick=e=>{
+  const b=e.target.closest("button");if(!b)return;
+  AN[key]=key==="i"?+b.dataset.i:b.dataset[key];
+  if(key==="g") AN.manual=true;
+  else if(!AN.manual) AN.g=agor(anHafta()[AN.i],AN.f);
+  anomaliCiz();
 };
+$("amap").onclick=e=>{
+  const w=anHafta()[AN.i],r=$("acan").getBoundingClientRect();if(!w||!r.width||!r.height)return;
+  const {lo,la,text}=ANOMALI.oku($("asvg"),D.anomali,D.anomali.weeks.indexOf(w),AN.f,AN.g,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height);
+  const coord=`${num(Math.abs(la))}°${la<0?"G":"K"} ${num(Math.abs(lo))}°${lo<0?"B":"D"}`;
+  $("aoku").textContent=coord+" · "+text;
+};
+
 matchMedia("(prefers-color-scheme:dark)").addEventListener("change", () => { if (bolum === "harita") anomaliCiz(); });
 function gecikme(g) {
   if (!g) return "";
@@ -947,11 +912,42 @@ function gun() {
 const LCC = (() => { const r = Math.PI / 180, p1 = 45 * r, p2 = 70 * r, p0 = 55 * r, q = (p) => Math.tan(Math.PI / 4 + p / 2), n = Math.log(Math.cos(p1) / Math.cos(p2)) / Math.log(q(p2) / q(p1)), F = Math.cos(p1) * q(p1) ** n / n, r0 = F / q(p0) ** n;
   return (lat, lon) => { const o = F / q(lat * r) ** n, th = n * (lon - 40) * r; return [1000 * o * Math.sin(th), -1000 * (r0 - o * Math.cos(th))]; }; })();
 const CLS = { tamam: "tamam", "yaklaşıyor": "yakin", uzak: "uzak", "veri yok": "yok" };
-// yakın noktalar ve adları üst üste binmesin: nokta kayması, ad konumu
-const YER = { vorteks: [0, 20, 44, 12, "start", "Kutup vorteksi"], blok: [0, 0, 44, 12, "start", "İskandinavya"], sibirya: [0, 0, 44, 12, "start", "Sibirya"], kirim: [14, -22, 44, 8, "start", "Kırım"], balkan: [-24, -14, -44, 8, "end", "Balkanlar"], istanbul: [-36, 42, -44, 14, "end", "İstanbul"], karadeniz: [14, 16, 44, 16, "start", "Karadeniz"] };
+// Gerçek koordinat aynı kalır. Yazılar iki kenarda çakışmadan sıralanır.
+function takipCiz(w){
+  const ad={vorteks:"Kutup vorteksi",sibirya:"Sibirya",kirim:"Kırım",balkan:"Balkanlar",istanbul:"İstanbul",karadeniz:"Karadeniz"};
+  const P=w.steps.flatMap((s,i)=>{
+    if(!Number.isFinite(s.lat)||!Number.isFinite(s.lon)||Math.abs(s.lat)>=90||Math.abs(s.lon)>180)return [];
+    const [x,y]=LCC(s.lat,s.lon);
+    if(x < -550 || x>550 || y< -535 || y>325)return [];
+    const name=s.key==="blok"?s.name.replace(/ bloğu$/,""):ad[s.key]||s.name;
+    return [{s,i,x,y,c:CLS[s.state]||"yok",name,side:s.key==="karadeniz"||s.key==="kirim"?1:x<0?-1:1}];
+  });
+  for(const side of [-1,1]){
+    const R=P.filter(q=>q.side===side).sort((a,b)=>a.y-b.y);
+    let last=-580;
+    R.forEach((q,j)=>{
+      q.v=Math.min(282-86*(R.length-1-j),Math.max(last+86,q.y));
+      q.u=side*248;last=q.v;
+    });
+  }
+  const coast=`<path d="${MAP_WIDE.d}" fill="var(--takip-kara)" stroke="#c4dedc" stroke-width="1.8"/>`;
+  const links=P.map(({x,y,u,v})=>`<path d="M${x} ${y} L${u} ${v}" stroke="#d8eeec" stroke-width="2.6" fill="none"/>`).join("");
+  const dots=P.map(({s,x,y,c})=>`<circle data-place="${esc(s.key)}" cx="${x}" cy="${y}" r="7" fill="${FILL[c]}" stroke="#fff" stroke-width="3"/>`).join("");
+  const labels=P.map(({s,i,u,v,c,name,side})=>{
+    const focus=s.key===w.focus;
+    const fs=Math.min(35,376/Math.max(1,name.length));
+    return `<g><title>${esc(s.name)} · ${esc(s.state)}</title>${focus?`<circle cx="${u}" cy="${v}" r="39" fill="#fff" opacity=".35"/>`:""}
+    <circle cx="${u}" cy="${v}" r="28" stroke="#fff" stroke-width="4" fill="${FILL[c]}" ${c==="yok"?'stroke-dasharray="7 6"':""}/>
+    <text x="${u}" y="${v+11}" font-size="32" text-anchor="middle" fill="${c==="yakin"?"#0b5c66":"#fff"}">${i+1}</text>
+    <text x="${u+side*43}" y="${v+11}" text-anchor="${side>0?"start":"end"}" font-size="${fs}" fill="#fff" stroke="var(--alan-takip)" stroke-width="8">${esc(name)}</text></g>`;
+  }).join("");
+  $("tmap").innerHTML=coast+links+labels+dots;
+  $("tmap").setAttribute("aria-label","Takip noktaları. "+P.map(q=>(q.i+1)+" "+q.name+" "+q.s.state).join(", "));
+}
+
 const FILL = { tamam: "#1f43b8", yakin: "#fff", uzak: "var(--alan-takip)", yok: "none" };
 const kucuk = (t) => t.charAt(0).toLocaleLowerCase("tr") + t.slice(1);
-const DURUM = { tamam: "Koşul oluştu", "yaklaşıyor": "Yaklaşıyor", uzak: "Uzak", "veri yok": "Veri yok" };
+const DURUM = { tamam: "Tahminde oluşuyor", "yaklaşıyor": "Yaklaşıyor", uzak: "Uzak", "veri yok": "Veri yok" };
 const ASAMA = { "yakın takip": "tamam", izleme: "yakin", tarama: "" };
 // Susturulan dönemler history/sessiz belgesinde durur; sabah raporu okur, o dönemin uzaktan haberini göndermez
 // kural sunucudakiyle aynıdır (hareket.haber): aynı sistem ya da dönemin en az 4 günü
@@ -995,15 +991,16 @@ function mjo() {
 const sswCiz = SSW({ esc, metin, virgul, pct, tarih });
 function takip() {
   sistemler(); sswCiz(D.snow.ssw, $("ssw")); mjo(); yollar();
-  const w = D.snow.watch, o = w.steps.find((x) => x.key === w.focus);
+  const w = D.snow.watch;
+  if(!w?.steps?.length){
+    for(const id of ["tmap","adim","tbas2","gtt"]) $(id).textContent="";
+    $("tbas").textContent="Takip verisi yok";return;
+  }
+  const o = w.steps.find((x) => x.key === w.focus);
   $("tbas").textContent = o ? `Şu an izle: ${o.name}` : w.text;
   $("tbas2").textContent = w.ozet || (o ? `Şu an ${kucuk(o.now)}. Beklenen: ${kucuk(o.need)}.` : "");
   $("gtt").innerHTML = o ? `<b>Şu an izle: ${esc(o.name)}</b><span class="soft small">${esc(w.ozet || o.now)}</span>` : `<b>${esc(w.text)}</b>`;
-  const P = w.steps.map((s) => { const y = YER[s.key] || [0, 0, 44, 12, "start", s.name], [a, b] = LCC(s.lat, s.lon); return { s, y, x: a + y[0], z: b + y[1], c: CLS[s.state] }; });
-  $("tmap").innerHTML = `<path d="${MAP_WIDE.d}" fill="var(--takip-kara)"/>` + P.map(({ s, y, x, z, c }, i) => {
-    const f = s.key === w.focus;
-    return (f ? `<circle cx="${x}" cy="${z}" r="50" fill="#fff" opacity=".28"/>` : "") + `<circle cx="${x}" cy="${z}" r="31" fill="${FILL[c]}" stroke="#fff" stroke-width="4"${c === "yok" ? ' stroke-dasharray="8 7"' : ""}/><text x="${x}" y="${z + 12}" text-anchor="middle" font-size="34" style="font-weight:800" fill="${c === "yakin" ? "#0b5c66" : "#fff"}">${i + 1}</text><text x="${x + y[2] * (f ? 1.35 : 1)}" y="${z + y[3]}" text-anchor="${y[4]}" font-size="${f ? 44 : 37}" style="font-weight:${f ? 800 : 600}" fill="#fff" stroke="var(--alan-takip)" stroke-width="9">${esc(y[5])}</text>`;
-  }).join("");
+  takipCiz(w);
   $("adim").innerHTML = w.steps.map((s, i) => { const c = CLS[s.state]; return `<div class="adim"><span class="no ${c}">${i + 1}</span><div><div class="bs"><h3>${esc(s.name)}</h3><span class="etk ${c}">${esc(DURUM[s.state] || s.state)}</span></div><dl><dt>Şu an</dt><dd>${terim(esc(s.now))}</dd><dt>Gereken</dt><dd>${terim(esc(s.need))}</dd><dt>Zamanı</dt><dd>Kardan ${esc(s.when.toLocaleLowerCase("tr"))}</dd></dl><p class="soft small">${terim(esc(s.why))}</p></div></div>`; }).join("").replaceAll("Kardan aynı gün", "Karla aynı gün");
 }
 
@@ -1058,14 +1055,14 @@ $("yenile").onclick = $("rapor").onclick = guncelle;
 // --- görsel indirme ----------------------------------------------------------------------
 const metni = (e) => (e ? e.innerText.replace(/\s+/g, " ").trim() : "");
 const hRenk = { iyi: "#14703a", kotu: "#b8261a", arada: "#555b66" }, hesap = (g) => `${tarih(g.slice(0, 10))} ${saat(new Date(g))} hesabı`;
-const aBaslik = (w, f, k) => ({ ust: `${tarih(w.start)} – ${tarih(w.end)}, ${(f === "g850" && ANOMALI.erken(w) && !w.kar8 ? "Soğuğun yönü" : AAD[f]).toLocaleLowerCase("tr")}`, h: [hukSoz(k), k.uz ? hRenk.arada : hRenk[k.h]], bas: k.b, alt: hesap(D.anomali.generated) });
+const aBaslik = (w, f, k, doc=D.anomali) => ({ ust: `${tarih(w.start)} – ${tarih(w.end)}, ${(f === "g850" && ANOMALI.erken(w) && !w.kar8?.d ? "Soğuk sıklığı" : AAD[f]).toLocaleLowerCase("tr").replace("hpa", "hPa")}`, h: [hukSoz(k), k.uz ? hRenk.arada : hRenk[k.h]], bas: k.b, alt: hesap(doc.generated) });
 async function dortKart() { // dört harita görünmeyen bir kutuda çizilir, ekrandaki harita değişmez
-  const w = anHafta()[AN.i], K = aKart(w), koyu = (document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme:dark)").matches ? "dark" : "light")) === "dark", eski = AN.f, L = [];
+  const w = anHafta()[AN.i], K = aKart(w), koyu = (document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme:dark)").matches ? "dark" : "light")) === "dark", L = [], doc=D.anomali, selected=AN.g;
   for (const f of Object.keys(AAD)) {
-    const G = agor(w, f), g = ANOMALI.G[G], e = document.createElement("div"); e.style.cssText = "position:fixed;left:-2000px;top:0;width:390px"; e.innerHTML = `<div class="map amap" style="margin:0;aspect-ratio:${g.w}/${g.h}"><canvas></canvas><svg></svg></div><p>${K[f].h2 || esc(K[f].t)}</p>`;
-    AN.f = f; e.insertAdjacentHTML("beforeend", `<div class="alej small">${aLejant(koyu, ANOMALI.erken(w) && (w.vade || 1), w.kar8)}</div>`); AN.f = eski; document.body.append(e);
-    try { ANOMALI.ciz(e.querySelector("canvas"), e.querySelector("svg"), D.anomali, D.anomali.weeks.indexOf(w), f, G, koyu); const nd = [...e.querySelectorAll(".nd")];
-      L.push(await INDIR.kart({ ...aBaslik(w, f, K[f]), metin: nd.length ? nd.map(metni) : [metni(e.querySelector("p"))], el: e.querySelector(".map"), lej: e.querySelector(".alej") })); } finally { e.remove(); }
+    const G = selected, g = ANOMALI.G[G], e = document.createElement("div"); e.style.cssText = "position:fixed;left:-2000px;top:0;width:390px"; e.innerHTML = `<div class="map amap" style="margin:0;aspect-ratio:${g.w}/${g.h}"><canvas></canvas><svg></svg></div><p>${K[f].h2 || esc(K[f].t)}</p>`;
+    e.insertAdjacentHTML("beforeend", `<div class="alej small">${aLejant(koyu, ANOMALI.erken(w) && (w.vade || 1), w.kar8, f)}</div>`); document.body.append(e);
+    try { ANOMALI.ciz(e.querySelector("canvas"), e.querySelector("svg"), doc, doc.weeks.indexOf(w), f, G, koyu); const nd = [...e.querySelectorAll(".nd")];
+      L.push(await INDIR.kart({ ...aBaslik(w, f, K[f],doc), metin: nd.length ? nd.map(metni) : [metni(e.querySelector("p"))], el: e.querySelector(".map"), lej: e.querySelector(".alej") })); } finally { e.remove(); }
   }
   return INDIR.birlestir(L);
 }
@@ -1073,7 +1070,7 @@ const GORSEL = {
   hafta: () => { const w = anHafta()[AN.i], k = aKart(w)[AN.f], nd = [...$("aalt").querySelectorAll(".nd")]; $("asvg").querySelector("#aim").innerHTML = ""; return [`kar-${AAD[AN.f]}-${w.start}`, () => INDIR.kart({ ...aBaslik(w, AN.f, k), metin: nd.length ? nd.map(metni) : [metni($("aalt"))], el: $("amap"), lej: $("alej") })]; },
   dort: () => [`kar-haritalari-${anHafta()[AN.i].start}`, dortKart],
   radar: () => { const s = metni($("stamp").querySelector("b")), t = metni($("stamp")).slice(s.length).trim(); return [`radar-${s}`, () => INDIR.kart({ ust: "Marmara radarı, mm/saat", bas: `${s} ${t}`, metin: frames[fi] && frames[fi].u && ustAcik ? ["Çizgili yerlerde yağış havada, yere inmiyor görünüyor."] : [], el: $("rmap"), lej: $("skala"), alt: `radar görüntüsü ${saat(new Date(D.info.radar_time))}` })]; },
-  kar: (b) => { const k = b.closest("#karharita"); return ["kar-haritasi", () => INDIR.kart({ ust: metni(k.querySelector("h2")), bas: metni(k.querySelector('.ktur [aria-pressed="true"]')), metin: [metni(k.querySelector(".kdamga"))], el: k.querySelector(".kmap"), lej: k.querySelector(".klej"), alt: metni(k.querySelector("h2")).startsWith("Örnek") ? "Tahmin değil: Şubat 2025 fırtınası" : D.hourly ? hesap(D.hourly.generated) : "" })]; },
+  kar: (b) => { const k = b.closest("#karharita"); KARHARITA.dur(); return ["kar-haritasi", () => INDIR.kart({ ust: metni(k.querySelector("h2")), bas: metni(k.querySelector('.ktur [aria-pressed="true"]')), metin: [metni(k.querySelector(".kdamga")),metni(k.querySelector(".kacik"))], el: k.querySelector(".kmap"), lej: k.querySelector(".klej"), alt: metni(k.querySelector("h2")).startsWith("Örnek") ? "Tahmin değil: Şubat 2025 fırtınası" : D.kh?.generated ? hesap(D.kh.generated) : "" })]; },
   takip: () => ["takip-haritasi", () => INDIR.kart({ ust: "Takip haritası", bas: metni($("tbas")), metin: [metni($("tbas2"))], el: $("tharita"), lej: document.querySelector(".tlej"), alt: hesap(D.snow.generated) })],
   pay: () => ["soguk-uyeler", () => INDIR.kart({ ust: "İstanbul, 1500 metre", bas: "−8° altını gören üyelerin payı", metin: [metni($("dpoku"))], el: $("dpay"), kenar: 1, alt: hesap(D.diyagram.generated) })],
   diyagram: () => { const m = metni($("dmod").querySelector('[aria-pressed="true"]')); return [`diyagram-${m}`, () => INDIR.kart({ ust: "İstanbul diyagramı", bas: m === "Hepsi" ? "Bütün modeller" : `${m} modeli`, el: $("dciz"), lej: $("dlej"), kenar: 1, alt: hesap(D.diyagram.generated) })]; },
