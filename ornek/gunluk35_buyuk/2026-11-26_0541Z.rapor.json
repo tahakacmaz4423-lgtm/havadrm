@@ -34997,8 +34997,8 @@
   ],
   "ozet": [
    "2–8 Aralık için hava hareketi izleniyor; atmosfer düzenini GEFS ve ECMWF destekliyor; 4 takip kaydı var.",
-   "Geçişten 6–48 saat sonra İstanbul'da soğuma GEFS 14/31, ECMWF IFS 14/50 üyede; aynı gün kar da gösteren GEFS 9, ECMWF IFS 11.",
-   "En önemli belirsizlik: GEFS ile ECMWF IFS 2 Aralık gününde yerel karda ayrışıyor (3/31 ve 21/50 üye)."
+   "Gerekçe: en az bir noktada kar eşiği GEFS 13/31, ECMWF IFS 28/50; 2 Aralık günündeki farkı Çatalca / Arnavutköy taşıyor.",
+   "Yorumu değiştirecek ölçüm: Çatalca / Arnavutköy dışındaki noktalarda kar eşiği; 2 Aralık için şimdi GEFS 2/31, ECMWF IFS 7/50."
   ],
   "revizyon35": {
    "neden": "Dünün uyumlu üye kaydı yok."
@@ -35054,6 +35054,78 @@
     },
     "duyarli": [
      "catalca"
+    ],
+    "hucre": {
+     "gefs16": {
+      "adim_derece": 0.5,
+      "yer": {
+       "merkez": [
+        41.0,
+        29.0
+       ],
+       "catalca": [
+        41.0,
+        28.5
+       ],
+       "sile": [
+        41.0,
+        29.5
+       ],
+       "anadolu": [
+        41.0,
+        29.0
+       ]
+      }
+     },
+     "ifs_ens": {
+      "adim_derece": 0.25,
+      "yer": {
+       "merkez": [
+        41.0,
+        29.0
+       ],
+       "catalca": [
+        41.25,
+        28.5
+       ],
+       "sile": [
+        41.0,
+        29.5
+       ],
+       "anadolu": [
+        41.0,
+        29.25
+       ]
+      }
+     }
+    },
+    "ortak_hucre": [
+     {
+      "model": "gefs16",
+      "nokta": [
+       "merkez",
+       "anadolu"
+      ],
+      "haric": {
+       "gefs16": 3,
+       "ifs_ens": 20
+      },
+      "puan": 30.32,
+      "duyarli": false
+     }
+    ],
+    "fizik_puan": {
+     "yagis": -10.32,
+     "soguk_yagis": -4.45,
+     "faz": 4.77
+    },
+    "birlikte_degisen": [],
+    "degismeyen": [
+     "soguk_yagis",
+     "faz"
+    ],
+    "ters_degisen": [
+     "yagis"
     ]
    },
    "pencereler": [
@@ -35163,6 +35235,484 @@
       }
      ],
      "sessiz": false,
+     "oncul": {
+      "isaret": "rusya",
+      "birim": "°C",
+      "urun": {
+       "gefs16": {
+        "ornekleme": "desen",
+        "kosu": "2026-11-25T18:00+00:00",
+        "once": {
+         "olculen": [
+          14,
+          14
+         ],
+         "diger": 17,
+         "fark": -2.07,
+         "hata": 0.82,
+         "ayni_yon": 13,
+         "ters": 1,
+         "gunler": [
+          "2026-11-28",
+          "2026-12-06"
+         ]
+        },
+        "gecis_gunu": {
+         "olculen": [
+          14,
+          14
+         ],
+         "diger": 17,
+         "fark": -2.48,
+         "hata": 0.99,
+         "ayni_yon": 12,
+         "ters": 2,
+         "gunler": [
+          "2026-11-30",
+          "2026-12-07"
+         ]
+        },
+        "gecissiz_donem_ort": {
+         "olculen": [
+          7,
+          7
+         ],
+         "diger": 24,
+         "fark": 0.57,
+         "hata": 1.29,
+         "ayni_yon": 5,
+         "ters": 2,
+         "gunler": [
+          "2026-12-02",
+          "2026-12-08"
+         ]
+        }
+       },
+       "ifs_ens": {
+        "ornekleme": "desen",
+        "kosu": "2026-11-25T12:00+00:00",
+        "once": {
+         "olculen": [
+          14,
+          14
+         ],
+         "diger": 36,
+         "fark": -2.1,
+         "hata": 0.85,
+         "ayni_yon": 12,
+         "ters": 2,
+         "gunler": [
+          "2026-11-28",
+          "2026-12-06"
+         ]
+        },
+        "gecis_gunu": {
+         "olculen": [
+          14,
+          14
+         ],
+         "diger": 36,
+         "fark": -3.15,
+         "hata": 0.93,
+         "ayni_yon": 13,
+         "ters": 1,
+         "gunler": [
+          "2026-11-30",
+          "2026-12-07"
+         ]
+        },
+        "gecissiz_donem_ort": {
+         "olculen": [
+          12,
+          12
+         ],
+         "diger": 38,
+         "fark": 0.83,
+         "hata": 0.91,
+         "ayni_yon": 7,
+         "ters": 5,
+         "gunler": [
+          "2026-12-02",
+          "2026-12-08"
+         ]
+        }
+       }
+      },
+      "ortak": true,
+      "neden": ""
+     },
+     "yorum": {
+      "hal": "ayrisma",
+      "aciklama": {
+       "k": "ayrisma",
+       "onde": {
+        "gefs16": [
+         "yagis"
+        ],
+        "ifs_ens": [
+         "kar"
+        ]
+       }
+      },
+      "karsi": {
+       "k": "nokta"
+      },
+      "dengede": [],
+      "aileler": {
+       "NCEP": "gefs16",
+       "ECMWF": "ifs_ens"
+      },
+      "uyeler": {
+       "gefs16": {
+        "n": 31,
+        "bilinmiyor": 0,
+        "kar": 13,
+        "yagis": 18,
+        "soguk_kuru": 0,
+        "yagissiz": 0
+       },
+       "ifs_ens": {
+        "n": 50,
+        "bilinmiyor": 0,
+        "kar": 28,
+        "yagis": 20,
+        "soguk_kuru": 0,
+        "yagissiz": 2
+       }
+      },
+      "onde": {
+       "gefs16": [
+        "yagis"
+       ],
+       "ifs_ens": [
+        "kar"
+       ]
+      },
+      "ayiran": [],
+      "kosul": {
+       "gefs16": {
+        "yagis": [
+         31,
+         0
+        ],
+        "faz": [
+         5,
+         0
+        ],
+        "soguma": [
+         16,
+         0
+        ],
+        "birlikte": [
+         9,
+         0
+        ]
+       },
+       "ifs_ens": {
+        "yagis": [
+         48,
+         0
+        ],
+        "faz": [
+         13,
+         0
+        ],
+        "soguma": [
+         16,
+         0
+        ],
+        "birlikte": [
+         8,
+         0
+        ]
+       }
+      },
+      "nokta": {
+       "duyarli": {
+        "2026-12-02": [
+         "catalca"
+        ],
+        "2026-12-03": [
+         "catalca"
+        ]
+       },
+       "saglam": [
+        "2026-12-08"
+       ],
+       "ayni_yonde": [],
+       "ters": [
+        "2026-12-08"
+       ],
+       "tasiyan": true
+      },
+      "aile_ici_ayrilik": false,
+      "sonraki": {
+       "k": "faz",
+       "simdi": {
+        "gefs16": [
+         5,
+         31,
+         0
+        ],
+        "ifs_ens": [
+         13,
+         50,
+         0
+        ]
+       },
+       "ikinci_aile": false
+      },
+      "eksik": [
+       {
+        "urun": "aifs",
+        "neden": "girdisi yok",
+        "gunler": []
+       },
+       {
+        "urun": "gem",
+        "neden": "girdisi yok",
+        "gunler": []
+       }
+      ]
+     },
+     "kapsam": {
+      "ivt": [],
+      "profil": [],
+      "jet": null,
+      "deniz_gun": {
+       "gefs16": 7,
+       "ifs_ens": 7
+      }
+     },
+     "olcekler": {
+      "küresel": [],
+      "kıtasal": [
+       {
+        "kanit": "K06",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K07",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K08",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K09",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K10",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K11",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K14",
+        "kullanim": "bağlam",
+        "ortak_gun": 5
+       },
+       {
+        "kanit": "K15",
+        "kullanim": "bağlam",
+        "ortak_gun": 5
+       },
+       {
+        "kanit": "K16",
+        "kullanim": "bağlam",
+        "ortak_gun": 5
+       },
+       {
+        "kanit": "K19",
+        "kullanim": "bağlam",
+        "ortak_gun": 2
+       },
+       {
+        "kanit": "K20",
+        "kullanim": "bağlam",
+        "ortak_gun": 2
+       },
+       {
+        "kanit": "K21",
+        "kullanim": "bağlam",
+        "ortak_gun": 2
+       },
+       {
+        "kanit": "K22",
+        "kullanim": "bağlam",
+        "ortak_gun": 5
+       },
+       {
+        "kanit": "K23",
+        "kullanim": "bağlam",
+        "ortak_gun": 2
+       }
+      ],
+      "bölgesel": [
+       {
+        "kanit": "K12",
+        "kullanim": "bağlam",
+        "ortak_gun": 5
+       },
+       {
+        "kanit": "K13",
+        "kullanim": "bağlam",
+        "ortak_gun": 5
+       },
+       {
+        "kanit": "K17",
+        "kullanim": "bağlam",
+        "ortak_gun": 2
+       },
+       {
+        "kanit": "K18",
+        "kullanim": "bağlam",
+        "ortak_gun": 2
+       },
+       {
+        "kanit": "K25",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K26",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K27",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K28",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K29",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K30",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K31",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K32",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K33",
+        "kullanim": "bağlam",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K34",
+        "kullanim": "bağlam",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K35",
+        "kullanim": "bağlam",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K36",
+        "kullanim": "bağlam",
+        "ortak_gun": 7
+       }
+      ],
+      "yerel": [
+       {
+        "kanit": "K38",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K39",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K40",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K41",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K42",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K43",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K44",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K45",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K46",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K47",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K48",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K49",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K50",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K51",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       }
+      ]
+     },
      "duzen": {
       "destek": [
        "NCEP",
@@ -35251,6 +35801,411 @@
       }
      ],
      "sessiz": true,
+     "oncul": {
+      "isaret": "rusya",
+      "birim": "°C",
+      "urun": {
+       "gefs16": {
+        "ornekleme": "hareket",
+        "kosu": "2026-11-25T00:00+00:00",
+        "once": {
+         "olculen": [
+          10,
+          10
+         ],
+         "diger": 21,
+         "fark": -1.36,
+         "hata": 1.22,
+         "ayni_yon": 7,
+         "ters": 3,
+         "gunler": [
+          "2026-12-05",
+          "2026-12-13"
+         ]
+        },
+        "gecis_gunu": {
+         "olculen": [
+          10,
+          10
+         ],
+         "diger": 21,
+         "fark": -1.72,
+         "hata": 1.54,
+         "ayni_yon": 7,
+         "ters": 3,
+         "gunler": [
+          "2026-12-07",
+          "2026-12-14"
+         ]
+        },
+        "gecissiz_donem_ort": {
+         "olculen": [
+          13,
+          13
+         ],
+         "diger": 18,
+         "fark": 0.45,
+         "hata": 1.19,
+         "ayni_yon": 6,
+         "ters": 7,
+         "gunler": [
+          "2026-12-08",
+          "2026-12-14"
+         ]
+        }
+       }
+      },
+      "ortak": false,
+      "neden": "iki modelde birlikte ölçülemedi"
+     },
+     "yorum": {
+      "hal": "tek_aile",
+      "aciklama": {
+       "k": "yagis"
+      },
+      "karsi": {
+       "k": "kar",
+       "zayif": false,
+       "yakin": []
+      },
+      "dengede": [],
+      "aileler": {
+       "NCEP": "gefs16"
+      },
+      "uyeler": {
+       "gefs16": {
+        "n": 31,
+        "bilinmiyor": 0,
+        "kar": 12,
+        "yagis": 19,
+        "soguk_kuru": 0,
+        "yagissiz": 0
+       }
+      },
+      "onde": {
+       "gefs16": [
+        "yagis"
+       ]
+      },
+      "ayiran": [
+       {
+        "k": "faz",
+        "tanimin_parcasi": true,
+        "urun": {
+         "gefs16": {
+          "yagis": [
+           0,
+           19
+          ],
+          "kar": [
+           8,
+           12
+          ]
+         }
+        },
+        "sonuc": "ayırıyor"
+       },
+       {
+        "k": "soguma",
+        "tanimin_parcasi": false,
+        "urun": {
+         "gefs16": {
+          "yagis": [
+           2,
+           19
+          ],
+          "kar": [
+           9,
+           12
+          ]
+         }
+        },
+        "sonuc": "ayırıyor"
+       }
+      ],
+      "kosul": {
+       "gefs16": {
+        "yagis": [
+         31,
+         0
+        ],
+        "faz": [
+         8,
+         0
+        ],
+        "soguma": [
+         11,
+         0
+        ],
+        "birlikte": [
+         8,
+         0
+        ]
+       }
+      },
+      "nokta": {
+       "duyarli": {},
+       "saglam": [
+        "2026-12-08"
+       ],
+       "ayni_yonde": [],
+       "ters": [],
+       "tasiyan": false
+      },
+      "aile_ici_ayrilik": false,
+      "sonraki": {
+       "k": "faz",
+       "simdi": {
+        "gefs16": [
+         8,
+         31,
+         0
+        ]
+       },
+       "ikinci_aile": true
+      },
+      "eksik": [
+       {
+        "urun": "ifs_ens",
+        "neden": "dönemin 7 gününden 2 günü ölçüldü",
+        "gunler": [
+         "2026-12-10",
+         "2026-12-11",
+         "2026-12-12",
+         "2026-12-13",
+         "2026-12-14"
+        ]
+       },
+       {
+        "urun": "aifs",
+        "neden": "girdisi yok",
+        "gunler": []
+       },
+       {
+        "urun": "gem",
+        "neden": "girdisi yok",
+        "gunler": []
+       }
+      ]
+     },
+     "kapsam": {
+      "ivt": [],
+      "profil": [],
+      "jet": null,
+      "deniz_gun": {
+       "gefs16": 7,
+       "ifs_ens": 2
+      }
+     },
+     "olcekler": {
+      "küresel": [],
+      "kıtasal": [
+       {
+        "kanit": "K60",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K61",
+        "kullanim": "bağlam",
+        "ortak_gun": 2
+       },
+       {
+        "kanit": "K62",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K63",
+        "kullanim": "bağlam",
+        "ortak_gun": 2
+       },
+       {
+        "kanit": "K64",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K65",
+        "kullanim": "bağlam",
+        "ortak_gun": 2
+       },
+       {
+        "kanit": "K19",
+        "kullanim": "bağlam",
+        "ortak_gun": 6
+       },
+       {
+        "kanit": "K20",
+        "kullanim": "bağlam",
+        "ortak_gun": 6
+       },
+       {
+        "kanit": "K21",
+        "kullanim": "bağlam",
+        "ortak_gun": 6
+       },
+       {
+        "kanit": "K66",
+        "kullanim": "bağlam",
+        "ortak_gun": 1
+       },
+       {
+        "kanit": "K23",
+        "kullanim": "bağlam",
+        "ortak_gun": 6
+       },
+       {
+        "kanit": "K67",
+        "kullanim": "bağlam",
+        "ortak_gun": 1
+       }
+      ],
+      "bölgesel": [
+       {
+        "kanit": "K17",
+        "kullanim": "bağlam",
+        "ortak_gun": 6
+       },
+       {
+        "kanit": "K18",
+        "kullanim": "bağlam",
+        "ortak_gun": 6
+       },
+       {
+        "kanit": "K69",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K70",
+        "kullanim": "bağlam",
+        "ortak_gun": 2
+       },
+       {
+        "kanit": "K71",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K72",
+        "kullanim": "bağlam",
+        "ortak_gun": 2
+       },
+       {
+        "kanit": "K73",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K74",
+        "kullanim": "bağlam",
+        "ortak_gun": 2
+       },
+       {
+        "kanit": "K75",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K76",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K77",
+        "kullanim": "bağlam",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K78",
+        "kullanim": "bağlam",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K79",
+        "kullanim": "bağlam",
+        "ortak_gun": 2
+       },
+       {
+        "kanit": "K80",
+        "kullanim": "bağlam",
+        "ortak_gun": 2
+       }
+      ],
+      "yerel": [
+       {
+        "kanit": "K82",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K83",
+        "kullanim": "bağlam",
+        "ortak_gun": 2
+       },
+       {
+        "kanit": "K84",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K85",
+        "kullanim": "bağlam",
+        "ortak_gun": 2
+       },
+       {
+        "kanit": "K86",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K87",
+        "kullanim": "bağlam",
+        "ortak_gun": 2
+       },
+       {
+        "kanit": "K88",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K89",
+        "kullanim": "bağlam",
+        "ortak_gun": 2
+       },
+       {
+        "kanit": "K90",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K91",
+        "kullanim": "bağlam",
+        "ortak_gun": 2
+       },
+       {
+        "kanit": "K92",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K93",
+        "kullanim": "bağlam",
+        "ortak_gun": 2
+       },
+       {
+        "kanit": "K94",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K95",
+        "kullanim": "bağlam",
+        "ortak_gun": 2
+       }
+      ]
+     },
      "duzen": {
       "destek": [
        "NCEP",
@@ -35360,6 +36315,453 @@
       }
      ],
      "sessiz": false,
+     "oncul": {
+      "isaret": "rusya",
+      "birim": "°C",
+      "urun": {
+       "gefs16": {
+        "ornekleme": "desen",
+        "kosu": "2026-11-25T18:00+00:00",
+        "once": {
+         "olculen": [
+          12,
+          12
+         ],
+         "diger": 19,
+         "fark": -1.39,
+         "hata": 0.75,
+         "ayni_yon": 10,
+         "ters": 2,
+         "gunler": [
+          "2026-11-28",
+          "2026-12-05"
+         ]
+        },
+        "gecis_gunu": {
+         "olculen": [
+          12,
+          12
+         ],
+         "diger": 19,
+         "fark": -1.68,
+         "hata": 0.99,
+         "ayni_yon": 10,
+         "ters": 2,
+         "gunler": [
+          "2026-11-30",
+          "2026-12-06"
+         ]
+        },
+        "gecissiz_donem_ort": {
+         "olculen": [
+          9,
+          9
+         ],
+         "diger": 22,
+         "fark": 0.23,
+         "hata": 0.8,
+         "ayni_yon": 6,
+         "ters": 3,
+         "gunler": [
+          "2026-11-30",
+          "2026-12-06"
+         ]
+        }
+       },
+       "ifs_ens": {
+        "ornekleme": "desen",
+        "kosu": "2026-11-25T12:00+00:00",
+        "once": {
+         "olculen": [
+          10,
+          10
+         ],
+         "diger": 40,
+         "fark": -1.89,
+         "hata": 0.88,
+         "ayni_yon": 8,
+         "ters": 2,
+         "gunler": [
+          "2026-11-28",
+          "2026-12-05"
+         ]
+        },
+        "gecis_gunu": {
+         "olculen": [
+          10,
+          10
+         ],
+         "diger": 40,
+         "fark": -2.35,
+         "hata": 0.86,
+         "ayni_yon": 8,
+         "ters": 2,
+         "gunler": [
+          "2026-11-30",
+          "2026-12-06"
+         ]
+        },
+        "gecissiz_donem_ort": {
+         "olculen": [
+          13,
+          13
+         ],
+         "diger": 37,
+         "fark": 0.54,
+         "hata": 0.77,
+         "ayni_yon": 7,
+         "ters": 6,
+         "gunler": [
+          "2026-11-30",
+          "2026-12-06"
+         ]
+        }
+       }
+      },
+      "ortak": false,
+      "neden": "fark belirsizliğinden yeterince büyük değil"
+     },
+     "yorum": {
+      "hal": "ayrisma",
+      "aciklama": {
+       "k": "ayrisma",
+       "onde": {
+        "gefs16": [
+         "yagis"
+        ],
+        "ifs_ens": [
+         "kar"
+        ]
+       }
+      },
+      "karsi": {
+       "k": "nokta"
+      },
+      "dengede": [],
+      "aileler": {
+       "NCEP": "gefs16",
+       "ECMWF": "ifs_ens"
+      },
+      "uyeler": {
+       "gefs16": {
+        "n": 31,
+        "bilinmiyor": 0,
+        "kar": 11,
+        "yagis": 20,
+        "soguk_kuru": 0,
+        "yagissiz": 0
+       },
+       "ifs_ens": {
+        "n": 50,
+        "bilinmiyor": 0,
+        "kar": 28,
+        "yagis": 22,
+        "soguk_kuru": 0,
+        "yagissiz": 0
+       }
+      },
+      "onde": {
+       "gefs16": [
+        "yagis"
+       ],
+       "ifs_ens": [
+        "kar"
+       ]
+      },
+      "ayiran": [],
+      "kosul": {
+       "gefs16": {
+        "yagis": [
+         31,
+         0
+        ],
+        "faz": [
+         4,
+         0
+        ],
+        "soguma": [
+         16,
+         0
+        ],
+        "birlikte": [
+         9,
+         0
+        ]
+       },
+       "ifs_ens": {
+        "yagis": [
+         50,
+         0
+        ],
+        "faz": [
+         8,
+         0
+        ],
+        "soguma": [
+         11,
+         0
+        ],
+        "birlikte": [
+         4,
+         0
+        ]
+       }
+      },
+      "nokta": {
+       "duyarli": {
+        "2026-12-01": [
+         "catalca"
+        ],
+        "2026-12-02": [
+         "catalca"
+        ],
+        "2026-12-03": [
+         "catalca"
+        ]
+       },
+       "saglam": [],
+       "ayni_yonde": [],
+       "ters": [],
+       "tasiyan": true
+      },
+      "aile_ici_ayrilik": false,
+      "sonraki": {
+       "k": "faz",
+       "simdi": {
+        "gefs16": [
+         4,
+         31,
+         0
+        ],
+        "ifs_ens": [
+         8,
+         50,
+         0
+        ]
+       },
+       "ikinci_aile": false
+      },
+      "eksik": [
+       {
+        "urun": "aifs",
+        "neden": "girdisi yok",
+        "gunler": []
+       },
+       {
+        "urun": "gem",
+        "neden": "girdisi yok",
+        "gunler": []
+       }
+      ]
+     },
+     "kapsam": {
+      "ivt": [],
+      "profil": [],
+      "jet": null,
+      "deniz_gun": {
+       "gefs16": 7,
+       "ifs_ens": 7
+      }
+     },
+     "olcekler": {
+      "küresel": [],
+      "kıtasal": [
+       {
+        "kanit": "K144",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K145",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K146",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K147",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K148",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K149",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K14",
+        "kullanim": "bağlam",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K15",
+        "kullanim": "bağlam",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K16",
+        "kullanim": "bağlam",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K22",
+        "kullanim": "bağlam",
+        "ortak_gun": 7
+       }
+      ],
+      "bölgesel": [
+       {
+        "kanit": "K12",
+        "kullanim": "bağlam",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K13",
+        "kullanim": "bağlam",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K151",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K152",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K153",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K154",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K155",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K156",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K157",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K158",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K159",
+        "kullanim": "bağlam",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K160",
+        "kullanim": "bağlam",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K161",
+        "kullanim": "bağlam",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K162",
+        "kullanim": "bağlam",
+        "ortak_gun": 7
+       }
+      ],
+      "yerel": [
+       {
+        "kanit": "K164",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K165",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K166",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K167",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K168",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K169",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K170",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K171",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K172",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K173",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K174",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K175",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K176",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K177",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       }
+      ]
+     },
      "duzen": {
       "destek": [
        "NCEP",
@@ -35449,6 +36851,410 @@
       }
      ],
      "sessiz": true,
+     "oncul": {
+      "isaret": "rusya",
+      "birim": "°C",
+      "urun": {
+       "gefs16": {
+        "ornekleme": "hareket",
+        "kosu": "2026-11-25T00:00+00:00",
+        "once": {
+         "olculen": [
+          12,
+          12
+         ],
+         "diger": 19,
+         "fark": -1.01,
+         "hata": 1.24,
+         "ayni_yon": 8,
+         "ters": 4,
+         "gunler": [
+          "2026-12-05",
+          "2026-12-13"
+         ]
+        },
+        "gecis_gunu": {
+         "olculen": [
+          12,
+          12
+         ],
+         "diger": 19,
+         "fark": -2.32,
+         "hata": 1.3,
+         "ayni_yon": 10,
+         "ters": 2,
+         "gunler": [
+          "2026-12-07",
+          "2026-12-14"
+         ]
+        },
+        "gecissiz_donem_ort": {
+         "olculen": [
+          12,
+          12
+         ],
+         "diger": 19,
+         "fark": 0.78,
+         "hata": 1.18,
+         "ayni_yon": 6,
+         "ters": 6,
+         "gunler": [
+          "2026-12-09",
+          "2026-12-15"
+         ]
+        }
+       }
+      },
+      "ortak": false,
+      "neden": "iki modelde birlikte ölçülemedi"
+     },
+     "yorum": {
+      "hal": "tek_aile",
+      "aciklama": {
+       "k": "yagis"
+      },
+      "karsi": {
+       "k": "kar",
+       "zayif": false,
+       "yakin": []
+      },
+      "dengede": [],
+      "aileler": {
+       "NCEP": "gefs16"
+      },
+      "uyeler": {
+       "gefs16": {
+        "n": 31,
+        "bilinmiyor": 0,
+        "kar": 13,
+        "yagis": 17,
+        "soguk_kuru": 1,
+        "yagissiz": 0
+       }
+      },
+      "onde": {
+       "gefs16": [
+        "yagis"
+       ]
+      },
+      "ayiran": [
+       {
+        "k": "faz",
+        "tanimin_parcasi": true,
+        "urun": {
+         "gefs16": {
+          "yagis": [
+           0,
+           17
+          ],
+          "kar": [
+           7,
+           13
+          ]
+         }
+        },
+        "sonuc": "ayırıyor"
+       },
+       {
+        "k": "soguma",
+        "tanimin_parcasi": false,
+        "urun": {
+         "gefs16": {
+          "yagis": [
+           2,
+           17
+          ],
+          "kar": [
+           10,
+           13
+          ]
+         }
+        },
+        "sonuc": "ayırıyor"
+       }
+      ],
+      "kosul": {
+       "gefs16": {
+        "yagis": [
+         30,
+         0
+        ],
+        "faz": [
+         7,
+         0
+        ],
+        "soguma": [
+         13,
+         0
+        ],
+        "birlikte": [
+         7,
+         0
+        ]
+       }
+      },
+      "nokta": {
+       "duyarli": {},
+       "saglam": [],
+       "ayni_yonde": [],
+       "ters": [],
+       "tasiyan": false
+      },
+      "aile_ici_ayrilik": false,
+      "sonraki": {
+       "k": "faz",
+       "simdi": {
+        "gefs16": [
+         7,
+         31,
+         0
+        ]
+       },
+       "ikinci_aile": true
+      },
+      "eksik": [
+       {
+        "urun": "ifs_ens",
+        "neden": "dönemin 7 gününden 1 günü ölçüldü",
+        "gunler": [
+         "2026-12-10",
+         "2026-12-11",
+         "2026-12-12",
+         "2026-12-13",
+         "2026-12-14",
+         "2026-12-15"
+        ]
+       },
+       {
+        "urun": "aifs",
+        "neden": "girdisi yok",
+        "gunler": []
+       },
+       {
+        "urun": "gem",
+        "neden": "girdisi yok",
+        "gunler": []
+       }
+      ]
+     },
+     "kapsam": {
+      "ivt": [],
+      "profil": [],
+      "jet": null,
+      "deniz_gun": {
+       "gefs16": 7,
+       "ifs_ens": 1
+      }
+     },
+     "olcekler": {
+      "küresel": [],
+      "kıtasal": [
+       {
+        "kanit": "K103",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K104",
+        "kullanim": "bağlam",
+        "ortak_gun": 1
+       },
+       {
+        "kanit": "K105",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K106",
+        "kullanim": "bağlam",
+        "ortak_gun": 1
+       },
+       {
+        "kanit": "K107",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K108",
+        "kullanim": "bağlam",
+        "ortak_gun": 1
+       },
+       {
+        "kanit": "K19",
+        "kullanim": "bağlam",
+        "ortak_gun": 5
+       },
+       {
+        "kanit": "K20",
+        "kullanim": "bağlam",
+        "ortak_gun": 5
+       },
+       {
+        "kanit": "K21",
+        "kullanim": "bağlam",
+        "ortak_gun": 5
+       },
+       {
+        "kanit": "K66",
+        "kullanim": "bağlam",
+        "ortak_gun": 2
+       },
+       {
+        "kanit": "K23",
+        "kullanim": "bağlam",
+        "ortak_gun": 5
+       },
+       {
+        "kanit": "K67",
+        "kullanim": "bağlam",
+        "ortak_gun": 2
+       }
+      ],
+      "bölgesel": [
+       {
+        "kanit": "K17",
+        "kullanim": "bağlam",
+        "ortak_gun": 5
+       },
+       {
+        "kanit": "K18",
+        "kullanim": "bağlam",
+        "ortak_gun": 5
+       },
+       {
+        "kanit": "K110",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K111",
+        "kullanim": "bağlam",
+        "ortak_gun": 1
+       },
+       {
+        "kanit": "K112",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K113",
+        "kullanim": "bağlam",
+        "ortak_gun": 1
+       },
+       {
+        "kanit": "K114",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K115",
+        "kullanim": "bağlam",
+        "ortak_gun": 1
+       },
+       {
+        "kanit": "K116",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K117",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K118",
+        "kullanim": "bağlam",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K119",
+        "kullanim": "bağlam",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K120",
+        "kullanim": "bağlam",
+        "ortak_gun": 1
+       },
+       {
+        "kanit": "K121",
+        "kullanim": "bağlam",
+        "ortak_gun": 1
+       }
+      ],
+      "yerel": [
+       {
+        "kanit": "K123",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K124",
+        "kullanim": "bağlam",
+        "ortak_gun": 1
+       },
+       {
+        "kanit": "K125",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K126",
+        "kullanim": "bağlam",
+        "ortak_gun": 1
+       },
+       {
+        "kanit": "K127",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K128",
+        "kullanim": "bağlam",
+        "ortak_gun": 1
+       },
+       {
+        "kanit": "K129",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K130",
+        "kullanim": "bağlam",
+        "ortak_gun": 1
+       },
+       {
+        "kanit": "K131",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K132",
+        "kullanim": "bağlam",
+        "ortak_gun": 1
+       },
+       {
+        "kanit": "K133",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K134",
+        "kullanim": "bağlam",
+        "ortak_gun": 1
+       },
+       {
+        "kanit": "K135",
+        "kullanim": "aynı günlerin ölçümü",
+        "ortak_gun": 7
+       },
+       {
+        "kanit": "K136",
+        "kullanim": "bağlam",
+        "ortak_gun": 1
+       }
+      ]
+     },
      "duzen": {
       "destek": [
        "NCEP",
@@ -35512,7 +37318,134 @@
      "eksik": {},
      "bag_aileleri": [],
      "hafta_baglam": [],
-     "sessiz": false
+     "sessiz": false,
+     "oncul": null,
+     "yorum": {
+      "hal": "ortak",
+      "aciklama": {
+       "k": "yagissiz"
+      },
+      "karsi": {
+       "k": "kar",
+       "zayif": true,
+       "yakin": []
+      },
+      "dengede": [],
+      "aileler": {
+       "NCEP": "gefs16",
+       "ECMWF": "ifs_ens"
+      },
+      "uyeler": {
+       "gefs16": {
+        "n": 31,
+        "bilinmiyor": 0,
+        "kar": 0,
+        "yagis": 0,
+        "soguk_kuru": 0,
+        "yagissiz": 31
+       },
+       "ifs_ens": {
+        "n": 50,
+        "bilinmiyor": 0,
+        "kar": 0,
+        "yagis": 0,
+        "soguk_kuru": 0,
+        "yagissiz": 50
+       }
+      },
+      "onde": {
+       "gefs16": [
+        "yagissiz"
+       ],
+       "ifs_ens": [
+        "yagissiz"
+       ]
+      },
+      "ayiran": [],
+      "kosul": {
+       "gefs16": {
+        "yagis": [
+         0,
+         0
+        ],
+        "faz": [
+         0,
+         0
+        ],
+        "soguma": [
+         0,
+         0
+        ],
+        "birlikte": [
+         0,
+         0
+        ]
+       },
+       "ifs_ens": {
+        "yagis": [
+         0,
+         0
+        ],
+        "faz": [
+         0,
+         0
+        ],
+        "soguma": [
+         0,
+         0
+        ],
+        "birlikte": [
+         0,
+         0
+        ]
+       }
+      },
+      "nokta": {
+       "duyarli": {},
+       "saglam": [],
+       "ayni_yonde": [],
+       "ters": [],
+       "tasiyan": false
+      },
+      "aile_ici_ayrilik": false,
+      "sonraki": {
+       "k": "yagis",
+       "simdi": {
+        "gefs16": [
+         0,
+         31,
+         0
+        ],
+        "ifs_ens": [
+         0,
+         50,
+         0
+        ]
+       },
+       "ikinci_aile": false
+      },
+      "eksik": [
+       {
+        "urun": "aifs",
+        "neden": "girdisi yok",
+        "gunler": []
+       },
+       {
+        "urun": "gem",
+        "neden": "girdisi yok",
+        "gunler": []
+       }
+      ]
+     },
+     "kapsam": {
+      "ivt": [],
+      "profil": [],
+      "jet": null,
+      "deniz_gun": {
+       "gefs16": 1,
+       "ifs_ens": 1
+      }
+     }
     },
     {
      "tur": "gün",
@@ -35568,7 +37501,134 @@
      "eksik": {},
      "bag_aileleri": [],
      "hafta_baglam": [],
-     "sessiz": false
+     "sessiz": false,
+     "oncul": null,
+     "yorum": {
+      "hal": "ortak",
+      "aciklama": {
+       "k": "yagissiz"
+      },
+      "karsi": {
+       "k": "kar",
+       "zayif": true,
+       "yakin": []
+      },
+      "dengede": [],
+      "aileler": {
+       "NCEP": "gefs16",
+       "ECMWF": "ifs_ens"
+      },
+      "uyeler": {
+       "gefs16": {
+        "n": 31,
+        "bilinmiyor": 0,
+        "kar": 0,
+        "yagis": 0,
+        "soguk_kuru": 0,
+        "yagissiz": 31
+       },
+       "ifs_ens": {
+        "n": 50,
+        "bilinmiyor": 0,
+        "kar": 0,
+        "yagis": 0,
+        "soguk_kuru": 0,
+        "yagissiz": 50
+       }
+      },
+      "onde": {
+       "gefs16": [
+        "yagissiz"
+       ],
+       "ifs_ens": [
+        "yagissiz"
+       ]
+      },
+      "ayiran": [],
+      "kosul": {
+       "gefs16": {
+        "yagis": [
+         0,
+         0
+        ],
+        "faz": [
+         0,
+         0
+        ],
+        "soguma": [
+         0,
+         0
+        ],
+        "birlikte": [
+         0,
+         0
+        ]
+       },
+       "ifs_ens": {
+        "yagis": [
+         0,
+         0
+        ],
+        "faz": [
+         0,
+         0
+        ],
+        "soguma": [
+         0,
+         0
+        ],
+        "birlikte": [
+         0,
+         0
+        ]
+       }
+      },
+      "nokta": {
+       "duyarli": {},
+       "saglam": [],
+       "ayni_yonde": [],
+       "ters": [],
+       "tasiyan": false
+      },
+      "aile_ici_ayrilik": false,
+      "sonraki": {
+       "k": "yagis",
+       "simdi": {
+        "gefs16": [
+         0,
+         31,
+         0
+        ],
+        "ifs_ens": [
+         0,
+         50,
+         0
+        ]
+       },
+       "ikinci_aile": false
+      },
+      "eksik": [
+       {
+        "urun": "aifs",
+        "neden": "girdisi yok",
+        "gunler": []
+       },
+       {
+        "urun": "gem",
+        "neden": "girdisi yok",
+        "gunler": []
+       }
+      ]
+     },
+     "kapsam": {
+      "ivt": [],
+      "profil": [],
+      "jet": null,
+      "deniz_gun": {
+       "gefs16": 1,
+       "ifs_ens": 1
+      }
+     }
     },
     {
      "tur": "gün",
@@ -35624,7 +37684,134 @@
      "eksik": {},
      "bag_aileleri": [],
      "hafta_baglam": [],
-     "sessiz": false
+     "sessiz": false,
+     "oncul": null,
+     "yorum": {
+      "hal": "ortak",
+      "aciklama": {
+       "k": "yagissiz"
+      },
+      "karsi": {
+       "k": "yagis",
+       "zayif": true,
+       "yakin": []
+      },
+      "dengede": [],
+      "aileler": {
+       "NCEP": "gefs16",
+       "ECMWF": "ifs_ens"
+      },
+      "uyeler": {
+       "gefs16": {
+        "n": 31,
+        "bilinmiyor": 0,
+        "kar": 0,
+        "yagis": 2,
+        "soguk_kuru": 0,
+        "yagissiz": 29
+       },
+       "ifs_ens": {
+        "n": 50,
+        "bilinmiyor": 0,
+        "kar": 0,
+        "yagis": 1,
+        "soguk_kuru": 0,
+        "yagissiz": 49
+       }
+      },
+      "onde": {
+       "gefs16": [
+        "yagissiz"
+       ],
+       "ifs_ens": [
+        "yagissiz"
+       ]
+      },
+      "ayiran": [],
+      "kosul": {
+       "gefs16": {
+        "yagis": [
+         2,
+         0
+        ],
+        "faz": [
+         0,
+         0
+        ],
+        "soguma": [
+         0,
+         0
+        ],
+        "birlikte": [
+         0,
+         0
+        ]
+       },
+       "ifs_ens": {
+        "yagis": [
+         1,
+         0
+        ],
+        "faz": [
+         0,
+         0
+        ],
+        "soguma": [
+         0,
+         0
+        ],
+        "birlikte": [
+         0,
+         0
+        ]
+       }
+      },
+      "nokta": {
+       "duyarli": {},
+       "saglam": [],
+       "ayni_yonde": [],
+       "ters": [],
+       "tasiyan": false
+      },
+      "aile_ici_ayrilik": false,
+      "sonraki": {
+       "k": "yagis",
+       "simdi": {
+        "gefs16": [
+         2,
+         31,
+         0
+        ],
+        "ifs_ens": [
+         1,
+         50,
+         0
+        ]
+       },
+       "ikinci_aile": false
+      },
+      "eksik": [
+       {
+        "urun": "aifs",
+        "neden": "girdisi yok",
+        "gunler": []
+       },
+       {
+        "urun": "gem",
+        "neden": "girdisi yok",
+        "gunler": []
+       }
+      ]
+     },
+     "kapsam": {
+      "ivt": [],
+      "profil": [],
+      "jet": null,
+      "deniz_gun": {
+       "gefs16": 1,
+       "ifs_ens": 1
+      }
+     }
     },
     {
      "tur": "gün",
@@ -35680,7 +37867,134 @@
      "eksik": {},
      "bag_aileleri": [],
      "hafta_baglam": [],
-     "sessiz": false
+     "sessiz": false,
+     "oncul": null,
+     "yorum": {
+      "hal": "ortak",
+      "aciklama": {
+       "k": "yagis"
+      },
+      "karsi": {
+       "k": "yagissiz",
+       "zayif": true,
+       "yakin": []
+      },
+      "dengede": [],
+      "aileler": {
+       "NCEP": "gefs16",
+       "ECMWF": "ifs_ens"
+      },
+      "uyeler": {
+       "gefs16": {
+        "n": 31,
+        "bilinmiyor": 0,
+        "kar": 0,
+        "yagis": 31,
+        "soguk_kuru": 0,
+        "yagissiz": 0
+       },
+       "ifs_ens": {
+        "n": 50,
+        "bilinmiyor": 0,
+        "kar": 0,
+        "yagis": 49,
+        "soguk_kuru": 0,
+        "yagissiz": 1
+       }
+      },
+      "onde": {
+       "gefs16": [
+        "yagis"
+       ],
+       "ifs_ens": [
+        "yagis"
+       ]
+      },
+      "ayiran": [],
+      "kosul": {
+       "gefs16": {
+        "yagis": [
+         31,
+         0
+        ],
+        "faz": [
+         0,
+         0
+        ],
+        "soguma": [
+         0,
+         0
+        ],
+        "birlikte": [
+         0,
+         0
+        ]
+       },
+       "ifs_ens": {
+        "yagis": [
+         49,
+         0
+        ],
+        "faz": [
+         0,
+         0
+        ],
+        "soguma": [
+         0,
+         0
+        ],
+        "birlikte": [
+         0,
+         0
+        ]
+       }
+      },
+      "nokta": {
+       "duyarli": {},
+       "saglam": [],
+       "ayni_yonde": [],
+       "ters": [],
+       "tasiyan": false
+      },
+      "aile_ici_ayrilik": false,
+      "sonraki": {
+       "k": "yagis",
+       "simdi": {
+        "gefs16": [
+         31,
+         31,
+         0
+        ],
+        "ifs_ens": [
+         49,
+         50,
+         0
+        ]
+       },
+       "ikinci_aile": false
+      },
+      "eksik": [
+       {
+        "urun": "aifs",
+        "neden": "girdisi yok",
+        "gunler": []
+       },
+       {
+        "urun": "gem",
+        "neden": "girdisi yok",
+        "gunler": []
+       }
+      ]
+     },
+     "kapsam": {
+      "ivt": [],
+      "profil": [],
+      "jet": null,
+      "deniz_gun": {
+       "gefs16": 1,
+       "ifs_ens": 1
+      }
+     }
     },
     {
      "tur": "gün",
@@ -35745,7 +38059,162 @@
        "t_anom": -3.0999999046325684
       }
      ],
-     "sessiz": false
+     "sessiz": false,
+     "oncul": null,
+     "yorum": {
+      "hal": "ortak",
+      "aciklama": {
+       "k": "yagis"
+      },
+      "karsi": {
+       "k": "yagissiz",
+       "zayif": false,
+       "yakin": []
+      },
+      "dengede": [],
+      "aileler": {
+       "NCEP": "gefs16",
+       "ECMWF": "ifs_ens"
+      },
+      "uyeler": {
+       "gefs16": {
+        "n": 31,
+        "bilinmiyor": 0,
+        "kar": 0,
+        "yagis": 29,
+        "soguk_kuru": 1,
+        "yagissiz": 1
+       },
+       "ifs_ens": {
+        "n": 50,
+        "bilinmiyor": 0,
+        "kar": 1,
+        "yagis": 44,
+        "soguk_kuru": 0,
+        "yagissiz": 5
+       }
+      },
+      "onde": {
+       "gefs16": [
+        "yagis"
+       ],
+       "ifs_ens": [
+        "yagis"
+       ]
+      },
+      "ayiran": [
+       {
+        "k": "yagis",
+        "tanimin_parcasi": true,
+        "urun": {
+         "gefs16": {
+          "yagis": [
+           29,
+           29
+          ],
+          "yagissiz": [
+           0,
+           1
+          ]
+         },
+         "ifs_ens": {
+          "yagis": [
+           44,
+           44
+          ],
+          "yagissiz": [
+           0,
+           5
+          ]
+         }
+        },
+        "sonuc": "ayırıyor"
+       }
+      ],
+      "kosul": {
+       "gefs16": {
+        "yagis": [
+         29,
+         0
+        ],
+        "faz": [
+         0,
+         0
+        ],
+        "soguma": [
+         3,
+         0
+        ],
+        "birlikte": [
+         0,
+         0
+        ]
+       },
+       "ifs_ens": {
+        "yagis": [
+         45,
+         0
+        ],
+        "faz": [
+         0,
+         0
+        ],
+        "soguma": [
+         0,
+         0
+        ],
+        "birlikte": [
+         0,
+         0
+        ]
+       }
+      },
+      "nokta": {
+       "duyarli": {},
+       "saglam": [],
+       "ayni_yonde": [],
+       "ters": [],
+       "tasiyan": false
+      },
+      "aile_ici_ayrilik": false,
+      "sonraki": {
+       "k": "yagis",
+       "simdi": {
+        "gefs16": [
+         29,
+         31,
+         0
+        ],
+        "ifs_ens": [
+         45,
+         50,
+         0
+        ]
+       },
+       "ikinci_aile": false
+      },
+      "eksik": [
+       {
+        "urun": "aifs",
+        "neden": "girdisi yok",
+        "gunler": []
+       },
+       {
+        "urun": "gem",
+        "neden": "girdisi yok",
+        "gunler": []
+       }
+      ]
+     },
+     "kapsam": {
+      "ivt": [],
+      "profil": [],
+      "jet": null,
+      "deniz_gun": {
+       "gefs16": 1,
+       "ifs_ens": 1
+      }
+     }
     },
     {
      "tur": "gün",
@@ -35810,7 +38279,193 @@
        "t_anom": -3.0999999046325684
       }
      ],
-     "sessiz": false
+     "sessiz": false,
+     "oncul": null,
+     "yorum": {
+      "hal": "ortak",
+      "aciklama": {
+       "k": "yagis"
+      },
+      "karsi": {
+       "k": "kar",
+       "zayif": false,
+       "yakin": []
+      },
+      "dengede": [],
+      "aileler": {
+       "NCEP": "gefs16",
+       "ECMWF": "ifs_ens"
+      },
+      "uyeler": {
+       "gefs16": {
+        "n": 31,
+        "bilinmiyor": 0,
+        "kar": 2,
+        "yagis": 29,
+        "soguk_kuru": 0,
+        "yagissiz": 0
+       },
+       "ifs_ens": {
+        "n": 50,
+        "bilinmiyor": 0,
+        "kar": 12,
+        "yagis": 34,
+        "soguk_kuru": 0,
+        "yagissiz": 4
+       }
+      },
+      "onde": {
+       "gefs16": [
+        "yagis"
+       ],
+       "ifs_ens": [
+        "yagis"
+       ]
+      },
+      "ayiran": [
+       {
+        "k": "faz",
+        "tanimin_parcasi": true,
+        "urun": {
+         "gefs16": {
+          "yagis": [
+           0,
+           29
+          ],
+          "kar": [
+           0,
+           2
+          ]
+         },
+         "ifs_ens": {
+          "yagis": [
+           0,
+           34
+          ],
+          "kar": [
+           0,
+           12
+          ]
+         }
+        },
+        "sonuc": "ayırmıyor"
+       },
+       {
+        "k": "soguma",
+        "tanimin_parcasi": false,
+        "urun": {
+         "gefs16": {
+          "yagis": [
+           5,
+           29
+          ],
+          "kar": [
+           1,
+           2
+          ]
+         },
+         "ifs_ens": {
+          "yagis": [
+           0,
+           34
+          ],
+          "kar": [
+           0,
+           12
+          ]
+         }
+        },
+        "sonuc": "ayırmıyor"
+       }
+      ],
+      "kosul": {
+       "gefs16": {
+        "yagis": [
+         31,
+         0
+        ],
+        "faz": [
+         0,
+         0
+        ],
+        "soguma": [
+         6,
+         0
+        ],
+        "birlikte": [
+         3,
+         0
+        ]
+       },
+       "ifs_ens": {
+        "yagis": [
+         46,
+         0
+        ],
+        "faz": [
+         0,
+         0
+        ],
+        "soguma": [
+         0,
+         0
+        ],
+        "birlikte": [
+         0,
+         0
+        ]
+       }
+      },
+      "nokta": {
+       "duyarli": {
+        "2026-12-01": [
+         "catalca"
+        ]
+       },
+       "saglam": [],
+       "ayni_yonde": [],
+       "ters": [],
+       "tasiyan": true
+      },
+      "aile_ici_ayrilik": false,
+      "sonraki": {
+       "k": "faz",
+       "simdi": {
+        "gefs16": [
+         0,
+         31,
+         0
+        ],
+        "ifs_ens": [
+         0,
+         50,
+         0
+        ]
+       },
+       "ikinci_aile": false
+      },
+      "eksik": [
+       {
+        "urun": "aifs",
+        "neden": "girdisi yok",
+        "gunler": []
+       },
+       {
+        "urun": "gem",
+        "neden": "girdisi yok",
+        "gunler": []
+       }
+      ]
+     },
+     "kapsam": {
+      "ivt": [],
+      "profil": [],
+      "jet": null,
+      "deniz_gun": {
+       "gefs16": 1,
+       "ifs_ens": 1
+      }
+     }
     },
     {
      "tur": "gün",
@@ -35876,7 +38531,196 @@
        "t_anom": -3.0999999046325684
       }
      ],
-     "sessiz": false
+     "sessiz": false,
+     "oncul": null,
+     "yorum": {
+      "hal": "ortak",
+      "aciklama": {
+       "k": "yagis"
+      },
+      "karsi": {
+       "k": "kar",
+       "zayif": false,
+       "yakin": [
+        "ifs_ens"
+       ]
+      },
+      "dengede": [],
+      "aileler": {
+       "NCEP": "gefs16",
+       "ECMWF": "ifs_ens"
+      },
+      "uyeler": {
+       "gefs16": {
+        "n": 31,
+        "bilinmiyor": 0,
+        "kar": 3,
+        "yagis": 25,
+        "soguk_kuru": 1,
+        "yagissiz": 2
+       },
+       "ifs_ens": {
+        "n": 50,
+        "bilinmiyor": 0,
+        "kar": 21,
+        "yagis": 21,
+        "soguk_kuru": 0,
+        "yagissiz": 8
+       }
+      },
+      "onde": {
+       "gefs16": [
+        "yagis"
+       ],
+       "ifs_ens": [
+        "kar",
+        "yagis"
+       ]
+      },
+      "ayiran": [
+       {
+        "k": "faz",
+        "tanimin_parcasi": true,
+        "urun": {
+         "gefs16": {
+          "yagis": [
+           0,
+           25
+          ],
+          "kar": [
+           1,
+           3
+          ]
+         },
+         "ifs_ens": {
+          "yagis": [
+           0,
+           21
+          ],
+          "kar": [
+           4,
+           21
+          ]
+         }
+        },
+        "sonuc": "ayırıyor"
+       },
+       {
+        "k": "soguma",
+        "tanimin_parcasi": false,
+        "urun": {
+         "gefs16": {
+          "yagis": [
+           3,
+           25
+          ],
+          "kar": [
+           2,
+           3
+          ]
+         },
+         "ifs_ens": {
+          "yagis": [
+           0,
+           21
+          ],
+          "kar": [
+           4,
+           21
+          ]
+         }
+        },
+        "sonuc": "ayırıyor"
+       }
+      ],
+      "kosul": {
+       "gefs16": {
+        "yagis": [
+         28,
+         0
+        ],
+        "faz": [
+         1,
+         0
+        ],
+        "soguma": [
+         6,
+         0
+        ],
+        "birlikte": [
+         2,
+         0
+        ]
+       },
+       "ifs_ens": {
+        "yagis": [
+         40,
+         0
+        ],
+        "faz": [
+         4,
+         0
+        ],
+        "soguma": [
+         4,
+         0
+        ],
+        "birlikte": [
+         1,
+         0
+        ]
+       }
+      },
+      "nokta": {
+       "duyarli": {
+        "2026-12-02": [
+         "catalca"
+        ]
+       },
+       "saglam": [],
+       "ayni_yonde": [],
+       "ters": [],
+       "tasiyan": true
+      },
+      "aile_ici_ayrilik": false,
+      "sonraki": {
+       "k": "faz",
+       "simdi": {
+        "gefs16": [
+         1,
+         31,
+         0
+        ],
+        "ifs_ens": [
+         4,
+         50,
+         0
+        ]
+       },
+       "ikinci_aile": false
+      },
+      "eksik": [
+       {
+        "urun": "aifs",
+        "neden": "girdisi yok",
+        "gunler": []
+       },
+       {
+        "urun": "gem",
+        "neden": "girdisi yok",
+        "gunler": []
+       }
+      ]
+     },
+     "kapsam": {
+      "ivt": [],
+      "profil": [],
+      "jet": null,
+      "deniz_gun": {
+       "gefs16": 1,
+       "ifs_ens": 1
+      }
+     }
     },
     {
      "tur": "gün",
@@ -35942,7 +38786,197 @@
        "t_anom": -3.0999999046325684
       }
      ],
-     "sessiz": false
+     "sessiz": false,
+     "oncul": null,
+     "yorum": {
+      "hal": "ortak",
+      "aciklama": {
+       "k": "yagis"
+      },
+      "karsi": {
+       "k": "kar",
+       "zayif": false,
+       "yakin": [
+        "ifs_ens"
+       ]
+      },
+      "dengede": [],
+      "aileler": {
+       "NCEP": "gefs16",
+       "ECMWF": "ifs_ens"
+      },
+      "uyeler": {
+       "gefs16": {
+        "n": 31,
+        "bilinmiyor": 0,
+        "kar": 3,
+        "yagis": 22,
+        "soguk_kuru": 2,
+        "yagissiz": 4
+       },
+       "ifs_ens": {
+        "n": 50,
+        "bilinmiyor": 0,
+        "kar": 16,
+        "yagis": 17,
+        "soguk_kuru": 2,
+        "yagissiz": 15
+       }
+      },
+      "onde": {
+       "gefs16": [
+        "yagis"
+       ],
+       "ifs_ens": [
+        "kar",
+        "yagis",
+        "yagissiz"
+       ]
+      },
+      "ayiran": [
+       {
+        "k": "faz",
+        "tanimin_parcasi": true,
+        "urun": {
+         "gefs16": {
+          "yagis": [
+           0,
+           22
+          ],
+          "kar": [
+           1,
+           3
+          ]
+         },
+         "ifs_ens": {
+          "yagis": [
+           0,
+           17
+          ],
+          "kar": [
+           2,
+           16
+          ]
+         }
+        },
+        "sonuc": "ayırıyor"
+       },
+       {
+        "k": "soguma",
+        "tanimin_parcasi": false,
+        "urun": {
+         "gefs16": {
+          "yagis": [
+           0,
+           22
+          ],
+          "kar": [
+           1,
+           3
+          ]
+         },
+         "ifs_ens": {
+          "yagis": [
+           0,
+           17
+          ],
+          "kar": [
+           3,
+           16
+          ]
+         }
+        },
+        "sonuc": "ayırıyor"
+       }
+      ],
+      "kosul": {
+       "gefs16": {
+        "yagis": [
+         25,
+         0
+        ],
+        "faz": [
+         1,
+         0
+        ],
+        "soguma": [
+         3,
+         0
+        ],
+        "birlikte": [
+         1,
+         0
+        ]
+       },
+       "ifs_ens": {
+        "yagis": [
+         33,
+         0
+        ],
+        "faz": [
+         2,
+         0
+        ],
+        "soguma": [
+         5,
+         0
+        ],
+        "birlikte": [
+         1,
+         0
+        ]
+       }
+      },
+      "nokta": {
+       "duyarli": {
+        "2026-12-03": [
+         "catalca"
+        ]
+       },
+       "saglam": [],
+       "ayni_yonde": [],
+       "ters": [],
+       "tasiyan": true
+      },
+      "aile_ici_ayrilik": false,
+      "sonraki": {
+       "k": "faz",
+       "simdi": {
+        "gefs16": [
+         1,
+         31,
+         0
+        ],
+        "ifs_ens": [
+         2,
+         50,
+         0
+        ]
+       },
+       "ikinci_aile": false
+      },
+      "eksik": [
+       {
+        "urun": "aifs",
+        "neden": "girdisi yok",
+        "gunler": []
+       },
+       {
+        "urun": "gem",
+        "neden": "girdisi yok",
+        "gunler": []
+       }
+      ]
+     },
+     "kapsam": {
+      "ivt": [],
+      "profil": [],
+      "jet": null,
+      "deniz_gun": {
+       "gefs16": 1,
+       "ifs_ens": 1
+      }
+     }
     },
     {
      "tur": "gün",
@@ -36008,7 +39042,165 @@
        "t_anom": -3.0999999046325684
       }
      ],
-     "sessiz": false
+     "sessiz": false,
+     "oncul": null,
+     "yorum": {
+      "hal": "ortak",
+      "aciklama": {
+       "k": "yagissiz"
+      },
+      "karsi": {
+       "k": "yagis",
+       "zayif": false,
+       "yakin": [
+        "gefs16"
+       ]
+      },
+      "dengede": [],
+      "aileler": {
+       "NCEP": "gefs16",
+       "ECMWF": "ifs_ens"
+      },
+      "uyeler": {
+       "gefs16": {
+        "n": 31,
+        "bilinmiyor": 0,
+        "kar": 5,
+        "yagis": 13,
+        "soguk_kuru": 2,
+        "yagissiz": 11
+       },
+       "ifs_ens": {
+        "n": 50,
+        "bilinmiyor": 0,
+        "kar": 6,
+        "yagis": 18,
+        "soguk_kuru": 3,
+        "yagissiz": 23
+       }
+      },
+      "onde": {
+       "gefs16": [
+        "yagis",
+        "yagissiz"
+       ],
+       "ifs_ens": [
+        "yagissiz"
+       ]
+      },
+      "ayiran": [
+       {
+        "k": "yagis",
+        "tanimin_parcasi": true,
+        "urun": {
+         "gefs16": {
+          "yagissiz": [
+           0,
+           11
+          ],
+          "yagis": [
+           13,
+           13
+          ]
+         },
+         "ifs_ens": {
+          "yagissiz": [
+           0,
+           23
+          ],
+          "yagis": [
+           18,
+           18
+          ]
+         }
+        },
+        "sonuc": "ayırıyor"
+       }
+      ],
+      "kosul": {
+       "gefs16": {
+        "yagis": [
+         18,
+         0
+        ],
+        "faz": [
+         1,
+         0
+        ],
+        "soguma": [
+         4,
+         0
+        ],
+        "birlikte": [
+         2,
+         0
+        ]
+       },
+       "ifs_ens": {
+        "yagis": [
+         24,
+         0
+        ],
+        "faz": [
+         3,
+         0
+        ],
+        "soguma": [
+         4,
+         0
+        ],
+        "birlikte": [
+         1,
+         0
+        ]
+       }
+      },
+      "nokta": {
+       "duyarli": {},
+       "saglam": [],
+       "ayni_yonde": [],
+       "ters": [],
+       "tasiyan": false
+      },
+      "aile_ici_ayrilik": false,
+      "sonraki": {
+       "k": "yagis",
+       "simdi": {
+        "gefs16": [
+         18,
+         31,
+         0
+        ],
+        "ifs_ens": [
+         24,
+         50,
+         0
+        ]
+       },
+       "ikinci_aile": false
+      },
+      "eksik": [
+       {
+        "urun": "aifs",
+        "neden": "girdisi yok",
+        "gunler": []
+       },
+       {
+        "urun": "gem",
+        "neden": "girdisi yok",
+        "gunler": []
+       }
+      ]
+     },
+     "kapsam": {
+      "ivt": [],
+      "profil": [],
+      "jet": null,
+      "deniz_gun": {
+       "gefs16": 1,
+       "ifs_ens": 1
+      }
+     }
     },
     {
      "tur": "gün",
@@ -36074,7 +39266,165 @@
        "t_anom": -3.0999999046325684
       }
      ],
-     "sessiz": false
+     "sessiz": false,
+     "oncul": null,
+     "yorum": {
+      "hal": "ortak",
+      "aciklama": {
+       "k": "yagissiz"
+      },
+      "karsi": {
+       "k": "yagis",
+       "zayif": false,
+       "yakin": [
+        "gefs16"
+       ]
+      },
+      "dengede": [],
+      "aileler": {
+       "NCEP": "gefs16",
+       "ECMWF": "ifs_ens"
+      },
+      "uyeler": {
+       "gefs16": {
+        "n": 31,
+        "bilinmiyor": 0,
+        "kar": 3,
+        "yagis": 15,
+        "soguk_kuru": 0,
+        "yagissiz": 13
+       },
+       "ifs_ens": {
+        "n": 50,
+        "bilinmiyor": 0,
+        "kar": 6,
+        "yagis": 14,
+        "soguk_kuru": 1,
+        "yagissiz": 29
+       }
+      },
+      "onde": {
+       "gefs16": [
+        "yagis",
+        "yagissiz"
+       ],
+       "ifs_ens": [
+        "yagissiz"
+       ]
+      },
+      "ayiran": [
+       {
+        "k": "yagis",
+        "tanimin_parcasi": true,
+        "urun": {
+         "gefs16": {
+          "yagissiz": [
+           0,
+           13
+          ],
+          "yagis": [
+           15,
+           15
+          ]
+         },
+         "ifs_ens": {
+          "yagissiz": [
+           0,
+           29
+          ],
+          "yagis": [
+           14,
+           14
+          ]
+         }
+        },
+        "sonuc": "ayırıyor"
+       }
+      ],
+      "kosul": {
+       "gefs16": {
+        "yagis": [
+         18,
+         0
+        ],
+        "faz": [
+         2,
+         0
+        ],
+        "soguma": [
+         6,
+         0
+        ],
+        "birlikte": [
+         2,
+         0
+        ]
+       },
+       "ifs_ens": {
+        "yagis": [
+         19,
+         0
+        ],
+        "faz": [
+         2,
+         0
+        ],
+        "soguma": [
+         5,
+         0
+        ],
+        "birlikte": [
+         2,
+         0
+        ]
+       }
+      },
+      "nokta": {
+       "duyarli": {},
+       "saglam": [],
+       "ayni_yonde": [],
+       "ters": [],
+       "tasiyan": false
+      },
+      "aile_ici_ayrilik": false,
+      "sonraki": {
+       "k": "yagis",
+       "simdi": {
+        "gefs16": [
+         18,
+         31,
+         0
+        ],
+        "ifs_ens": [
+         19,
+         50,
+         0
+        ]
+       },
+       "ikinci_aile": false
+      },
+      "eksik": [
+       {
+        "urun": "aifs",
+        "neden": "girdisi yok",
+        "gunler": []
+       },
+       {
+        "urun": "gem",
+        "neden": "girdisi yok",
+        "gunler": []
+       }
+      ]
+     },
+     "kapsam": {
+      "ivt": [],
+      "profil": [],
+      "jet": null,
+      "deniz_gun": {
+       "gefs16": 1,
+       "ifs_ens": 1
+      }
+     }
     },
     {
      "tur": "gün",
@@ -36140,7 +39490,189 @@
        "t_anom": -3.0999999046325684
       }
      ],
-     "sessiz": false
+     "sessiz": false,
+     "oncul": null,
+     "yorum": {
+      "hal": "ortak",
+      "aciklama": {
+       "k": "yagissiz"
+      },
+      "karsi": {
+       "k": "kar",
+       "zayif": false,
+       "yakin": []
+      },
+      "dengede": [],
+      "aileler": {
+       "NCEP": "gefs16",
+       "ECMWF": "ifs_ens"
+      },
+      "uyeler": {
+       "gefs16": {
+        "n": 31,
+        "bilinmiyor": 0,
+        "kar": 4,
+        "yagis": 9,
+        "soguk_kuru": 3,
+        "yagissiz": 15
+       },
+       "ifs_ens": {
+        "n": 50,
+        "bilinmiyor": 0,
+        "kar": 7,
+        "yagis": 12,
+        "soguk_kuru": 2,
+        "yagissiz": 29
+       }
+      },
+      "onde": {
+       "gefs16": [
+        "yagissiz"
+       ],
+       "ifs_ens": [
+        "yagissiz"
+       ]
+      },
+      "ayiran": [
+       {
+        "k": "yagis",
+        "tanimin_parcasi": true,
+        "urun": {
+         "gefs16": {
+          "yagissiz": [
+           0,
+           15
+          ],
+          "kar": [
+           4,
+           4
+          ]
+         },
+         "ifs_ens": {
+          "yagissiz": [
+           0,
+           29
+          ],
+          "kar": [
+           6,
+           7
+          ]
+         }
+        },
+        "sonuc": "ayırıyor"
+       },
+       {
+        "k": "soguma",
+        "tanimin_parcasi": false,
+        "urun": {
+         "gefs16": {
+          "yagissiz": [
+           0,
+           15
+          ],
+          "kar": [
+           4,
+           4
+          ]
+         },
+         "ifs_ens": {
+          "yagissiz": [
+           0,
+           29
+          ],
+          "kar": [
+           3,
+           7
+          ]
+         }
+        },
+        "sonuc": "ayırıyor"
+       }
+      ],
+      "kosul": {
+       "gefs16": {
+        "yagis": [
+         13,
+         0
+        ],
+        "faz": [
+         2,
+         0
+        ],
+        "soguma": [
+         9,
+         0
+        ],
+        "birlikte": [
+         4,
+         0
+        ]
+       },
+       "ifs_ens": {
+        "yagis": [
+         18,
+         0
+        ],
+        "faz": [
+         2,
+         0
+        ],
+        "soguma": [
+         5,
+         0
+        ],
+        "birlikte": [
+         0,
+         0
+        ]
+       }
+      },
+      "nokta": {
+       "duyarli": {},
+       "saglam": [],
+       "ayni_yonde": [],
+       "ters": [],
+       "tasiyan": false
+      },
+      "aile_ici_ayrilik": false,
+      "sonraki": {
+       "k": "yagis",
+       "simdi": {
+        "gefs16": [
+         13,
+         31,
+         0
+        ],
+        "ifs_ens": [
+         18,
+         50,
+         0
+        ]
+       },
+       "ikinci_aile": false
+      },
+      "eksik": [
+       {
+        "urun": "aifs",
+        "neden": "girdisi yok",
+        "gunler": []
+       },
+       {
+        "urun": "gem",
+        "neden": "girdisi yok",
+        "gunler": []
+       }
+      ]
+     },
+     "kapsam": {
+      "ivt": [],
+      "profil": [],
+      "jet": null,
+      "deniz_gun": {
+       "gefs16": 1,
+       "ifs_ens": 1
+      }
+     }
     },
     {
      "tur": "dönem",
@@ -36213,7 +39745,202 @@
        "t_anom": -2.0
       }
      ],
-     "sessiz": true
+     "sessiz": true,
+     "oncul": {
+      "isaret": "rusya",
+      "birim": "°C",
+      "urun": {
+       "gefs16": {
+        "ornekleme": "hareket",
+        "kosu": "2026-11-25T00:00+00:00",
+        "once": {
+         "olculen": [
+          9,
+          9
+         ],
+         "diger": 22,
+         "fark": -0.9,
+         "hata": 1.28,
+         "ayni_yon": 5,
+         "ters": 4,
+         "gunler": [
+          "2026-12-05",
+          "2026-12-11"
+         ]
+        },
+        "gecis_gunu": {
+         "olculen": [
+          9,
+          9
+         ],
+         "diger": 22,
+         "fark": -1.66,
+         "hata": 1.65,
+         "ayni_yon": 6,
+         "ters": 3,
+         "gunler": [
+          "2026-12-07",
+          "2026-12-12"
+         ]
+        },
+        "gecissiz_donem_ort": {
+         "olculen": [
+          12,
+          12
+         ],
+         "diger": 19,
+         "fark": 1.03,
+         "hata": 1.15,
+         "ayni_yon": 8,
+         "ters": 4,
+         "gunler": [
+          "2026-12-07",
+          "2026-12-13"
+         ]
+        }
+       }
+      },
+      "ortak": false,
+      "neden": "iki modelde birlikte ölçülemedi"
+     },
+     "yorum": {
+      "hal": "tek_aile",
+      "aciklama": {
+       "k": "yagis"
+      },
+      "karsi": {
+       "k": "kar",
+       "zayif": false,
+       "yakin": []
+      },
+      "dengede": [],
+      "aileler": {
+       "NCEP": "gefs16"
+      },
+      "uyeler": {
+       "gefs16": {
+        "n": 31,
+        "bilinmiyor": 0,
+        "kar": 13,
+        "yagis": 18,
+        "soguk_kuru": 0,
+        "yagissiz": 0
+       }
+      },
+      "onde": {
+       "gefs16": [
+        "yagis"
+       ]
+      },
+      "ayiran": [
+       {
+        "k": "faz",
+        "tanimin_parcasi": true,
+        "urun": {
+         "gefs16": {
+          "yagis": [
+           0,
+           18
+          ],
+          "kar": [
+           8,
+           13
+          ]
+         }
+        },
+        "sonuc": "ayırıyor"
+       },
+       {
+        "k": "soguma",
+        "tanimin_parcasi": false,
+        "urun": {
+         "gefs16": {
+          "yagis": [
+           1,
+           18
+          ],
+          "kar": [
+           10,
+           13
+          ]
+         }
+        },
+        "sonuc": "ayırıyor"
+       }
+      ],
+      "kosul": {
+       "gefs16": {
+        "yagis": [
+         31,
+         0
+        ],
+        "faz": [
+         8,
+         0
+        ],
+        "soguma": [
+         11,
+         0
+        ],
+        "birlikte": [
+         9,
+         0
+        ]
+       }
+      },
+      "nokta": {
+       "duyarli": {},
+       "saglam": [
+        "2026-12-08"
+       ],
+       "ayni_yonde": [],
+       "ters": [],
+       "tasiyan": false
+      },
+      "aile_ici_ayrilik": false,
+      "sonraki": {
+       "k": "faz",
+       "simdi": {
+        "gefs16": [
+         8,
+         31,
+         0
+        ]
+       },
+       "ikinci_aile": true
+      },
+      "eksik": [
+       {
+        "urun": "ifs_ens",
+        "neden": "dönemin 7 gününden 3 günü ölçüldü",
+        "gunler": [
+         "2026-12-10",
+         "2026-12-11",
+         "2026-12-12",
+         "2026-12-13"
+        ]
+       },
+       {
+        "urun": "aifs",
+        "neden": "girdisi yok",
+        "gunler": []
+       },
+       {
+        "urun": "gem",
+        "neden": "girdisi yok",
+        "gunler": []
+       }
+      ]
+     },
+     "kapsam": {
+      "ivt": [],
+      "profil": [],
+      "jet": null,
+      "deniz_gun": {
+       "gefs16": 7,
+       "ifs_ens": 3
+      }
+     }
     },
     {
      "tur": "dönem",
@@ -36281,7 +40008,194 @@
        "t_anom": -0.6000000238418579
       }
      ],
-     "sessiz": true
+     "sessiz": true,
+     "oncul": {
+      "isaret": "rusya",
+      "birim": "°C",
+      "urun": {
+       "gefs16": {
+        "ornekleme": "hareket",
+        "kosu": "2026-11-25T00:00+00:00",
+        "once": {
+         "olculen": [
+          9,
+          9
+         ],
+         "diger": 22,
+         "fark": -1.68,
+         "hata": 1.32,
+         "ayni_yon": 7,
+         "ters": 2,
+         "gunler": [
+          "2026-12-10",
+          "2026-12-16"
+         ]
+        },
+        "gecis_gunu": {
+         "olculen": [
+          9,
+          9
+         ],
+         "diger": 22,
+         "fark": -3.42,
+         "hata": 1.44,
+         "ayni_yon": 7,
+         "ters": 2,
+         "gunler": [
+          "2026-12-12",
+          "2026-12-17"
+         ]
+        },
+        "gecissiz_donem_ort": {
+         "olculen": [
+          14,
+          14
+         ],
+         "diger": 17,
+         "fark": 2.12,
+         "hata": 1.3,
+         "ayni_yon": 9,
+         "ters": 5,
+         "gunler": [
+          "2026-12-14",
+          "2026-12-20"
+         ]
+        }
+       }
+      },
+      "ortak": false,
+      "neden": "iki modelde birlikte ölçülemedi"
+     },
+     "yorum": {
+      "hal": "tek_aile",
+      "aciklama": {
+       "k": "yagis"
+      },
+      "karsi": {
+       "k": "kar",
+       "zayif": false,
+       "yakin": []
+      },
+      "dengede": [],
+      "aileler": {
+       "NCEP": "gefs16"
+      },
+      "uyeler": {
+       "gefs16": {
+        "n": 31,
+        "bilinmiyor": 0,
+        "kar": 10,
+        "yagis": 18,
+        "soguk_kuru": 0,
+        "yagissiz": 3
+       }
+      },
+      "onde": {
+       "gefs16": [
+        "yagis"
+       ]
+      },
+      "ayiran": [
+       {
+        "k": "faz",
+        "tanimin_parcasi": true,
+        "urun": {
+         "gefs16": {
+          "yagis": [
+           0,
+           18
+          ],
+          "kar": [
+           6,
+           10
+          ]
+         }
+        },
+        "sonuc": "ayırıyor"
+       },
+       {
+        "k": "soguma",
+        "tanimin_parcasi": false,
+        "urun": {
+         "gefs16": {
+          "yagis": [
+           2,
+           18
+          ],
+          "kar": [
+           9,
+           10
+          ]
+         }
+        },
+        "sonuc": "ayırıyor"
+       }
+      ],
+      "kosul": {
+       "gefs16": {
+        "yagis": [
+         28,
+         0
+        ],
+        "faz": [
+         6,
+         0
+        ],
+        "soguma": [
+         11,
+         0
+        ],
+        "birlikte": [
+         5,
+         0
+        ]
+       }
+      },
+      "nokta": {
+       "duyarli": {},
+       "saglam": [],
+       "ayni_yonde": [],
+       "ters": [],
+       "tasiyan": false
+      },
+      "aile_ici_ayrilik": false,
+      "sonraki": {
+       "k": "faz",
+       "simdi": {
+        "gefs16": [
+         6,
+         31,
+         0
+        ]
+       },
+       "ikinci_aile": true
+      },
+      "eksik": [
+       {
+        "urun": "ifs_ens",
+        "neden": "bu dönem için yerel üye verisi yok",
+        "gunler": []
+       },
+       {
+        "urun": "aifs",
+        "neden": "girdisi yok",
+        "gunler": []
+       },
+       {
+        "urun": "gem",
+        "neden": "girdisi yok",
+        "gunler": []
+       }
+      ]
+     },
+     "kapsam": {
+      "ivt": [],
+      "profil": [],
+      "jet": null,
+      "deniz_gun": {
+       "gefs16": 7
+      }
+     }
     },
     {
      "tur": "dönem",
@@ -36349,7 +40263,194 @@
        "t_anom": 0.550000011920929
       }
      ],
-     "sessiz": true
+     "sessiz": true,
+     "oncul": {
+      "isaret": "rusya",
+      "birim": "°C",
+      "urun": {
+       "gefs16": {
+        "ornekleme": "hareket",
+        "kosu": "2026-11-25T00:00+00:00",
+        "once": {
+         "olculen": [
+          13,
+          13
+         ],
+         "diger": 18,
+         "fark": -3.04,
+         "hata": 1.43,
+         "ayni_yon": 10,
+         "ters": 3,
+         "gunler": [
+          "2026-12-19",
+          "2026-12-24"
+         ]
+        },
+        "gecis_gunu": {
+         "olculen": [
+          13,
+          13
+         ],
+         "diger": 18,
+         "fark": -6.73,
+         "hata": 1.35,
+         "ayni_yon": 13,
+         "ters": 0,
+         "gunler": [
+          "2026-12-21",
+          "2026-12-25"
+         ]
+        },
+        "gecissiz_donem_ort": {
+         "olculen": [
+          16,
+          16
+         ],
+         "diger": 15,
+         "fark": 5.32,
+         "hata": 1.14,
+         "ayni_yon": 16,
+         "ters": 0,
+         "gunler": [
+          "2026-12-21",
+          "2026-12-27"
+         ]
+        }
+       }
+      },
+      "ortak": false,
+      "neden": "iki modelde birlikte ölçülemedi"
+     },
+     "yorum": {
+      "hal": "tek_aile",
+      "aciklama": {
+       "k": "yagis"
+      },
+      "karsi": {
+       "k": "kar",
+       "zayif": false,
+       "yakin": []
+      },
+      "dengede": [],
+      "aileler": {
+       "NCEP": "gefs16"
+      },
+      "uyeler": {
+       "gefs16": {
+        "n": 31,
+        "bilinmiyor": 0,
+        "kar": 10,
+        "yagis": 16,
+        "soguk_kuru": 1,
+        "yagissiz": 4
+       }
+      },
+      "onde": {
+       "gefs16": [
+        "yagis"
+       ]
+      },
+      "ayiran": [
+       {
+        "k": "faz",
+        "tanimin_parcasi": true,
+        "urun": {
+         "gefs16": {
+          "yagis": [
+           0,
+           16
+          ],
+          "kar": [
+           9,
+           10
+          ]
+         }
+        },
+        "sonuc": "ayırıyor"
+       },
+       {
+        "k": "soguma",
+        "tanimin_parcasi": false,
+        "urun": {
+         "gefs16": {
+          "yagis": [
+           2,
+           16
+          ],
+          "kar": [
+           10,
+           10
+          ]
+         }
+        },
+        "sonuc": "ayırıyor"
+       }
+      ],
+      "kosul": {
+       "gefs16": {
+        "yagis": [
+         26,
+         0
+        ],
+        "faz": [
+         9,
+         0
+        ],
+        "soguma": [
+         13,
+         0
+        ],
+        "birlikte": [
+         9,
+         0
+        ]
+       }
+      },
+      "nokta": {
+       "duyarli": {},
+       "saglam": [],
+       "ayni_yonde": [],
+       "ters": [],
+       "tasiyan": false
+      },
+      "aile_ici_ayrilik": false,
+      "sonraki": {
+       "k": "faz",
+       "simdi": {
+        "gefs16": [
+         9,
+         31,
+         0
+        ]
+       },
+       "ikinci_aile": true
+      },
+      "eksik": [
+       {
+        "urun": "ifs_ens",
+        "neden": "bu dönem için yerel üye verisi yok",
+        "gunler": []
+       },
+       {
+        "urun": "aifs",
+        "neden": "girdisi yok",
+        "gunler": []
+       },
+       {
+        "urun": "gem",
+        "neden": "girdisi yok",
+        "gunler": []
+       }
+      ]
+     },
+     "kapsam": {
+      "ivt": [],
+      "profil": [],
+      "jet": null,
+      "deniz_gun": {
+       "gefs16": 7
+      }
+     }
     },
     {
      "tur": "dönem",
@@ -36382,10 +40483,589 @@
        "t_anom": 1.149999976158142
       }
      ],
-     "sessiz": true
+     "sessiz": true,
+     "oncul": null,
+     "yorum": {
+      "hal": "yetersiz",
+      "aciklama": null,
+      "karsi": null,
+      "dengede": [],
+      "aileler": {},
+      "uyeler": {},
+      "onde": {},
+      "ayiran": [],
+      "kosul": {},
+      "nokta": {
+       "duyarli": {},
+       "saglam": [],
+       "ayni_yonde": [],
+       "ters": [],
+       "tasiyan": false
+      },
+      "aile_ici_ayrilik": false,
+      "sonraki": {
+       "k": "eksik",
+       "simdi": {}
+      },
+      "eksik": [
+       {
+        "urun": "gefs16",
+        "neden": "dönemin 4 gününden 2 günü ölçüldü",
+        "gunler": [
+         "2026-12-30",
+         "2026-12-31"
+        ]
+       },
+       {
+        "urun": "ifs_ens",
+        "neden": "bu dönem için yerel üye verisi yok",
+        "gunler": []
+       },
+       {
+        "urun": "aifs",
+        "neden": "girdisi yok",
+        "gunler": []
+       },
+       {
+        "urun": "gem",
+        "neden": "girdisi yok",
+        "gunler": []
+       }
+      ]
+     },
+     "kapsam": {
+      "ivt": [],
+      "profil": [],
+      "jet": null,
+      "deniz_gun": {
+       "gefs16": 2
+      }
+     }
     }
    ],
+   "nokta_gunleri": {
+    "gunler": [
+     {
+      "gun": "2026-12-01",
+      "neden": "",
+      "urunler": {
+       "gefs16": {
+        "merkez_fizik": {
+         "yagis": 31,
+         "soguk_yagis": 3,
+         "faz": 0,
+         "merkez_kar_ve_faz": 0
+        },
+        "n": 31,
+        "kar": 2,
+        "kosu": "2026-11-25T18:00+00:00",
+        "merkez": 1,
+        "haric": {
+         "merkez": 2,
+         "catalca": 1,
+         "sile": 2,
+         "anadolu": 2
+        }
+       },
+       "ifs_ens": {
+        "merkez_fizik": {
+         "yagis": 46,
+         "soguk_yagis": 0,
+         "faz": 0,
+         "merkez_kar_ve_faz": 0
+        },
+        "n": 50,
+        "kar": 12,
+        "kosu": "2026-11-25T12:00+00:00",
+        "merkez": 1,
+        "haric": {
+         "merkez": 12,
+         "catalca": 3,
+         "sile": 12,
+         "anadolu": 12
+        }
+       }
+      },
+      "ifs_eksi_gefs_puan": 17.55,
+      "haric_puan": {
+       "merkez": 17.55,
+       "catalca": 2.77,
+       "sile": 17.55,
+       "anadolu": 17.55
+      },
+      "duyarli": [
+       "catalca"
+      ],
+      "hucre": {
+       "gefs16": {
+        "adim_derece": 0.5,
+        "yer": {
+         "merkez": [
+          41.0,
+          29.0
+         ],
+         "catalca": [
+          41.0,
+          28.5
+         ],
+         "sile": [
+          41.0,
+          29.5
+         ],
+         "anadolu": [
+          41.0,
+          29.0
+         ]
+        }
+       },
+       "ifs_ens": {
+        "adim_derece": 0.25,
+        "yer": {
+         "merkez": [
+          41.0,
+          29.0
+         ],
+         "catalca": [
+          41.25,
+          28.5
+         ],
+         "sile": [
+          41.0,
+          29.5
+         ],
+         "anadolu": [
+          41.0,
+          29.25
+         ]
+        }
+       }
+      },
+      "ortak_hucre": [
+       {
+        "model": "gefs16",
+        "nokta": [
+         "merkez",
+         "anadolu"
+        ],
+        "haric": {
+         "gefs16": 2,
+         "ifs_ens": 12
+        },
+        "puan": 17.55,
+        "duyarli": false
+       }
+      ],
+      "fizik_puan": {
+       "yagis": -8.0,
+       "soguk_yagis": -9.68,
+       "faz": 0.0
+      },
+      "birlikte_degisen": [],
+      "degismeyen": [
+       "yagis",
+       "soguk_yagis",
+       "faz"
+      ],
+      "ters_degisen": []
+     },
+     {
+      "gun": "2026-12-02",
+      "neden": "",
+      "urunler": {
+       "gefs16": {
+        "merkez_fizik": {
+         "yagis": 28,
+         "soguk_yagis": 2,
+         "faz": 1,
+         "merkez_kar_ve_faz": 1
+        },
+        "n": 31,
+        "kar": 3,
+        "kosu": "2026-11-25T18:00+00:00",
+        "merkez": 2,
+        "haric": {
+         "merkez": 3,
+         "catalca": 2,
+         "sile": 3,
+         "anadolu": 3
+        }
+       },
+       "ifs_ens": {
+        "merkez_fizik": {
+         "yagis": 40,
+         "soguk_yagis": 1,
+         "faz": 4,
+         "merkez_kar_ve_faz": 3
+        },
+        "n": 50,
+        "kar": 21,
+        "kosu": "2026-11-25T12:00+00:00",
+        "merkez": 3,
+        "haric": {
+         "merkez": 21,
+         "catalca": 7,
+         "sile": 21,
+         "anadolu": 20
+        }
+       }
+      },
+      "ifs_eksi_gefs_puan": 32.32,
+      "haric_puan": {
+       "merkez": 32.32,
+       "catalca": 7.55,
+       "sile": 32.32,
+       "anadolu": 30.32
+      },
+      "duyarli": [
+       "catalca"
+      ],
+      "hucre": {
+       "gefs16": {
+        "adim_derece": 0.5,
+        "yer": {
+         "merkez": [
+          41.0,
+          29.0
+         ],
+         "catalca": [
+          41.0,
+          28.5
+         ],
+         "sile": [
+          41.0,
+          29.5
+         ],
+         "anadolu": [
+          41.0,
+          29.0
+         ]
+        }
+       },
+       "ifs_ens": {
+        "adim_derece": 0.25,
+        "yer": {
+         "merkez": [
+          41.0,
+          29.0
+         ],
+         "catalca": [
+          41.25,
+          28.5
+         ],
+         "sile": [
+          41.0,
+          29.5
+         ],
+         "anadolu": [
+          41.0,
+          29.25
+         ]
+        }
+       }
+      },
+      "ortak_hucre": [
+       {
+        "model": "gefs16",
+        "nokta": [
+         "merkez",
+         "anadolu"
+        ],
+        "haric": {
+         "gefs16": 3,
+         "ifs_ens": 20
+        },
+        "puan": 30.32,
+        "duyarli": false
+       }
+      ],
+      "fizik_puan": {
+       "yagis": -10.32,
+       "soguk_yagis": -4.45,
+       "faz": 4.77
+      },
+      "birlikte_degisen": [],
+      "degismeyen": [
+       "soguk_yagis",
+       "faz"
+      ],
+      "ters_degisen": [
+       "yagis"
+      ]
+     },
+     {
+      "gun": "2026-12-03",
+      "neden": "",
+      "urunler": {
+       "gefs16": {
+        "merkez_fizik": {
+         "yagis": 25,
+         "soguk_yagis": 1,
+         "faz": 1,
+         "merkez_kar_ve_faz": 0
+        },
+        "n": 31,
+        "kar": 3,
+        "kosu": "2026-11-25T18:00+00:00",
+        "merkez": 1,
+        "haric": {
+         "merkez": 3,
+         "catalca": 2,
+         "sile": 2,
+         "anadolu": 3
+        }
+       },
+       "ifs_ens": {
+        "merkez_fizik": {
+         "yagis": 33,
+         "soguk_yagis": 1,
+         "faz": 2,
+         "merkez_kar_ve_faz": 1
+        },
+        "n": 50,
+        "kar": 16,
+        "kosu": "2026-11-25T12:00+00:00",
+        "merkez": 1,
+        "haric": {
+         "merkez": 16,
+         "catalca": 7,
+         "sile": 16,
+         "anadolu": 16
+        }
+       }
+      },
+      "ifs_eksi_gefs_puan": 22.32,
+      "haric_puan": {
+       "merkez": 22.32,
+       "catalca": 7.55,
+       "sile": 25.55,
+       "anadolu": 22.32
+      },
+      "duyarli": [
+       "catalca"
+      ],
+      "hucre": {
+       "gefs16": {
+        "adim_derece": 0.5,
+        "yer": {
+         "merkez": [
+          41.0,
+          29.0
+         ],
+         "catalca": [
+          41.0,
+          28.5
+         ],
+         "sile": [
+          41.0,
+          29.5
+         ],
+         "anadolu": [
+          41.0,
+          29.0
+         ]
+        }
+       },
+       "ifs_ens": {
+        "adim_derece": 0.25,
+        "yer": {
+         "merkez": [
+          41.0,
+          29.0
+         ],
+         "catalca": [
+          41.25,
+          28.5
+         ],
+         "sile": [
+          41.0,
+          29.5
+         ],
+         "anadolu": [
+          41.0,
+          29.25
+         ]
+        }
+       }
+      },
+      "ortak_hucre": [
+       {
+        "model": "gefs16",
+        "nokta": [
+         "merkez",
+         "anadolu"
+        ],
+        "haric": {
+         "gefs16": 2,
+         "ifs_ens": 16
+        },
+        "puan": 25.55,
+        "duyarli": false
+       }
+      ],
+      "fizik_puan": {
+       "yagis": -14.65,
+       "soguk_yagis": -1.23,
+       "faz": 0.77
+      },
+      "birlikte_degisen": [],
+      "degismeyen": [
+       "soguk_yagis",
+       "faz"
+      ],
+      "ters_degisen": [
+       "yagis"
+      ]
+     },
+     {
+      "gun": "2026-12-08",
+      "neden": "",
+      "urunler": {
+       "gefs16": {
+        "merkez_fizik": {
+         "yagis": 15,
+         "soguk_yagis": 6,
+         "faz": 3,
+         "merkez_kar_ve_faz": 3
+        },
+        "n": 31,
+        "kar": 7,
+        "kosu": "2026-11-25T18:00+00:00",
+        "merkez": 5,
+        "haric": {
+         "merkez": 7,
+         "catalca": 7,
+         "sile": 6,
+         "anadolu": 7
+        }
+       },
+       "ifs_ens": {
+        "merkez_fizik": {
+         "yagis": 17,
+         "soguk_yagis": 1,
+         "faz": 2,
+         "merkez_kar_ve_faz": 2
+        },
+        "n": 50,
+        "kar": 5,
+        "kosu": "2026-11-25T12:00+00:00",
+        "merkez": 2,
+        "haric": {
+         "merkez": 5,
+         "catalca": 4,
+         "sile": 3,
+         "anadolu": 5
+        }
+       }
+      },
+      "ifs_eksi_gefs_puan": -12.58,
+      "haric_puan": {
+       "merkez": -12.58,
+       "catalca": -14.58,
+       "sile": -13.35,
+       "anadolu": -12.58
+      },
+      "duyarli": [],
+      "hucre": {
+       "gefs16": {
+        "adim_derece": 0.5,
+        "yer": {
+         "merkez": [
+          41.0,
+          29.0
+         ],
+         "catalca": [
+          41.0,
+          28.5
+         ],
+         "sile": [
+          41.0,
+          29.5
+         ],
+         "anadolu": [
+          41.0,
+          29.0
+         ]
+        }
+       },
+       "ifs_ens": {
+        "adim_derece": 0.25,
+        "yer": {
+         "merkez": [
+          41.0,
+          29.0
+         ],
+         "catalca": [
+          41.25,
+          28.5
+         ],
+         "sile": [
+          41.0,
+          29.5
+         ],
+         "anadolu": [
+          41.0,
+          29.25
+         ]
+        }
+       }
+      },
+      "ortak_hucre": [
+       {
+        "model": "gefs16",
+        "nokta": [
+         "merkez",
+         "anadolu"
+        ],
+        "haric": {
+         "gefs16": 7,
+         "ifs_ens": 5
+        },
+        "puan": -12.58,
+        "duyarli": false
+       }
+      ],
+      "fizik_puan": {
+       "yagis": -14.39,
+       "soguk_yagis": -17.35,
+       "faz": -5.68
+      },
+      "birlikte_degisen": [
+       "yagis",
+       "soguk_yagis"
+      ],
+      "degismeyen": [
+       "faz"
+      ],
+      "ters_degisen": []
+     }
+    ],
+    "atlanan": [],
+    "farksiz": [
+     "2026-11-26",
+     "2026-11-27",
+     "2026-11-28",
+     "2026-11-29",
+     "2026-11-30",
+     "2026-12-04",
+     "2026-12-05",
+     "2026-12-06",
+     "2026-12-07",
+     "2026-12-09"
+    ]
+   },
    "esik_puan": 10.0,
+   "sonuclar": {
+    "kar": "dört noktanın en az birinde kar eşiği aşılıyor",
+    "yagis": "yağış var, hiçbir noktada kar eşiği aşılmıyor",
+    "soguk_kuru": "850 hPa −8 °C'ye iniyor, merkezde yağış eşiği aşılmıyor",
+    "yagissiz": "merkezde yağış eşiği de −8 °C de görülmüyor"
+   },
+   "olculer": {
+    "yagis": "merkezde günde en az 1 mm yağış",
+    "faz": "merkezde kar koşullarına (850 hPa ≤ −3 °C ve ıslak termometre ≤ 1 °C) denk gelen en az 1 mm yağış",
+    "soguma": "merkezde 850 hPa ≤ −8 °C",
+    "birlikte": "merkezde 850 hPa ≤ −8 °C saatlerinde en az 1 mm yağış"
+   },
    "aciklama": "Dört nokta İstanbul'un yüzölçümünü temsil etmez. Geçiş bağı zaman sırasını, aile listesi en az bir üyesinde bağ görülen kaynakları gösterir. Aile desteği yalnız mevcut düzen kararından gelir."
   }
  },

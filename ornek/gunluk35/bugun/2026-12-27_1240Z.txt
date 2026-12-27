@@ -4,8 +4,36 @@ YENİDEN KURULDU: 27 Aralık'ta indirilen gerçek veriden, saat 12.40 UTC'ye sab
 
 KISA ÖZET
 Önümüzdeki 35 günde izlemeye alınmış aktif aday yok; 8–10 Ocak yalnız inceleme penceresi.
-Geçişten 6–48 saat sonra İstanbul'da soğuma GEFS 5/31, ECMWF IFS 2/50 üyede; aynı gün kar da gösteren GEFS 4, ECMWF IFS 2.
-En önemli belirsizlik eksik veri: birikimde ECMWF AIFS tüm üyeler belirsiz (51).
+Gerekçe: ölçülen ailelerde öne çıkan sonuç karsız yağış; en az bir noktada kar eşiği GEFS 14/31, ECMWF IFS 6/50, GEM 5/21; GEFS içinde kar eşiği buna yakın.
+Yorumu değiştirecek ölçüm: merkezde kar koşullarına denk gelen yağış; şimdi GEFS 5/31, ECMWF IFS 2/50, GEM 1/21.
+
+METEOROLOJİK DEĞERLENDİRME
+8–10 Ocak bir inceleme aralığı. Aktif aday yok.
+• En iyi desteklenen açıklama: yağış var, hiçbir noktada kar eşiği aşılmıyor (GEFS 14/31, ECMWF IFS 34/50, GEM 13/21).
+• Karşı senaryo: dört noktanın en az birinde kar eşiği aşılıyor (GEFS 14/31, ECMWF IFS 6/50, GEM 5/21). GEFS içinde iki senaryo birbirine yakın.
+• İki senaryoyu ayıran ölçü, merkezde 850 hPa ≤ −8 °C. Kar eşiği üyelerinde GEFS 8/14, ECMWF IFS 2/6, GEM 4/5; karsız yağış üyelerinde GEFS 2/14, ECMWF IFS 0/34, GEM 1/13. İki senaryoyu ayırıyor; kar için ne gerekli ne yeterlidir.
+  Kar koşullarına denk gelen yağış: iki senaryoyu ayırıyor; kar hesabının girdisidir, ayrı kanıt sayılmaz.
+  Soğuma kar gösteren üyelerde daha sık, ama şu kadarı −8 °C'ye inmeden kar gösteriyor: GEFS 6/14, ECMWF IFS 4/6, GEM 1/5.
+• Yorumu değiştirecek ölçüm: merkezde kar koşullarına (850 hPa ≤ −3 °C ve ıslak termometre ≤ 1 °C) denk gelen en az 1 mm yağış; şimdi GEFS 5/31, ECMWF IFS 2/50, GEM 1/21.
+• Eksik veri: ECMWF AIFS: 44 üyenin kar sonucu bilinmiyor; nem taşınımı ve dikey sıcaklık ve nem profili bu günleri kapsamıyor.
+Günler ve dönemler, önde olan sonuç ve onu gösteren üyeler:
+• 27 Aralık: karsız yağış, GEFS 30/31, ECMWF IFS 50/50.
+• 28 Aralık: karsız yağış, GEFS 31/31, ECMWF IFS 50/50, GEM 21/21.
+• 29 Aralık: yağışsız, GEFS 29/31, ECMWF IFS 35/50, GEM 19/21. Karşı senaryo karsız yağış, GEFS 2/31, ECMWF IFS 15/50, GEM 2/21.
+• 30 Aralık: yağışsız, GEFS 30/31, ECMWF IFS 50/50, GEM 21/21.
+• 31 Aralık: yağışsız, GEFS 31/31, ECMWF IFS 50/50, GEM 21/21.
+• 1 Ocak: yağışsız, GEFS 31/31, ECMWF IFS 47/50, GEM 21/21.
+• 2 Ocak: yağışsız, GEFS 26/31, ECMWF IFS 37/50, GEM 20/21. Karşı senaryo karsız yağış, GEFS 5/31, ECMWF IFS 13/50, GEM 1/21.
+• 3 Ocak: yağışsız, GEFS 27/31, ECMWF IFS 45/50, GEM 19/21. Karşı senaryo karsız yağış, GEFS 4/31, ECMWF IFS 5/50, GEM 2/21.
+• 4 Ocak: yağışsız, GEFS 21/31, ECMWF IFS 40/50, GEM 16/21. Karşı senaryo karsız yağış, GEFS 9/31, ECMWF IFS 9/50, GEM 5/21.
+• 5 Ocak: yağışsız, GEFS 14/31, ECMWF IFS 29/50, GEM 10/21. Karşı senaryo karsız yağış, GEFS 15/31, ECMWF IFS 20/50, GEM 11/21.
+• 6 Ocak: karsız yağış, GEFS 19/31, ECMWF IFS 27/50, GEM 11/21. Karşı senaryo yağışsız, GEFS 9/31, ECMWF IFS 23/50, GEM 10/21.
+• 7–13 Ocak: yalnız GEFS ölçülebiliyor; karsız yağış, GEFS 21/31. Karşı senaryo kar eşiği, GEFS 10/31. Geçişe bağlanan soğuma 8 üyede; 5 tanesinde aynı gün kar eşiği de aşılıyor. Sessiz izleniyor.
+• 14–20 Ocak: yalnız GEFS ölçülebiliyor; karsız yağış, GEFS 15/31. Karşı senaryo kar eşiği, GEFS 9/31. Geçişe bağlanan soğuma 6 üyede; 5 tanesinde aynı gün kar eşiği de aşılıyor. Sessiz izleniyor.
+• 21–27 Ocak: yalnız GEFS ölçülebiliyor; karsız yağış, GEFS 16/31. Karşı senaryo kar eşiği, GEFS 11/31. Geçişe bağlanan soğuma 13 üyede; 7 tanesinde aynı gün kar eşiği de aşılıyor. Sessiz izleniyor.
+• 28–31 Ocak: açıklama seçilmedi, tam ölçüm yok; eksik günler 30–31 Ocak. Bu, sakin hava demek değildir.
+Nokta denetimi yapılamayan günler: 27 Aralık – 10 Ocak. Bu günlerde iki modelin dört noktası tam ölçülmedi.
+Sayılar model üyesidir, olasılık değildir. Aynı gün görülen soğuma, yağış ve kar aynı saat ya da aynı nokta demek değildir. Karsız yağış, dört noktada kar eşiğinin aşılmadığını söyler; yağmur olduğunu söylemez. AO, NAO, MJO ve stratosfer hiçbir açıklamanın dayanağı yapılmadı.
 
 ANA SORU
 Hangi düzen? 35 günlük GEFS, 4–10 Ocak haftası: Ural bloğu, üyelerin %43 kadarı (olağanı %20) [K25]. Türkiye–Balkan oluğu, her modelin kendi en yüksek günü: GEFS 14/31 (8 Ocak) [K13]; ECMWF IFS 11/50 (8 Ocak) [K14]. Kuzeyde blokaj, her modelin kendi en yüksek günü: GEFS 9/31 (10 Ocak) [K17]; ECMWF IFS 18/50 (9 Ocak) [K18].
@@ -106,13 +134,6 @@ YEREL
 • Çıkarılamayan: Dikey sıcaklık ve nem profili. Neden: profil 29 Aralık günü bitiyor.
 • Çıkarılamayan: Zemin sıcaklığı ve yerdeki kar. Neden: veri akışında zemin sıcaklığı ve İstanbul'da yerdeki kar ölçümü yok.
 12/30: geçerli 30 üyeden 12'si, parantezdeki günde. “Karar” yazan bulgu mevcut hesapta kullanılıyor; “bağlam” yazan yalnız açıklama. Endeksten İstanbul yağışı çıkarılmadı.
-
-METEOROLOJİK DEĞERLENDİRME
-8–10 Ocak bir inceleme aralığı. Aktif aday yok.
-7–13 Ocak için geçiş bağlantısını yalnız GEFS’te inceleyebiliyorum. Bağlantı görülen 8 üyenin 5 tanesinde soğuma gününde en az bir noktada kar eşiği de aşılıyor.
-14–20 Ocak için geçiş bağlantısını yalnız GEFS’te inceleyebiliyorum. Bağlantı görülen 6 üyenin 5 tanesinde soğuma gününde en az bir noktada kar eşiği de aşılıyor.
-21–27 Ocak için geçiş bağlantısını yalnız GEFS’te inceleyebiliyorum. Bağlantı görülen 13 üyenin 7 tanesinde soğuma gününde en az bir noktada kar eşiği de aşılıyor.
-28–31 Ocak için tam dönem hesabı yok. Eksik günler 30–31 Ocak.
 
 YEREL SONUÇLAR · TEKNİK
 Takip özeti: Önümüzdeki 35 günde izlemeye alınmış aktif aday yok. En yakın incelenen dönem 8–10 Ocak; en az bir gününde kar gösteren üye 32/153 (32 gösteriyor, 77 göstermiyor, 44 bilinmiyor): GEFS 14/31, ECMWF IFS 6/50, ECMWF AIFS 7/51, GEM 5/21. Temel belirsizlik: yerel kar GEFS'te belirgin, ECMWF'de ve GEM'de daha zayıf.

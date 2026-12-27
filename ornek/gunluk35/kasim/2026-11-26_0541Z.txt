@@ -4,8 +4,38 @@ YENİDEN KURULDU: o sabahın kesim anına kadar yayımlanmış ham model dosyala
 
 KISA ÖZET
 2–8 Aralık için hava hareketi izleniyor; atmosfer düzenini GEFS ve ECMWF destekliyor; 4 takip kaydı var.
-Dünden bugüne, aynı tarihlerde (2–8 Aralık): GEFS en az bir noktada kar eşiği 4/31 → 13/31.
-En önemli belirsizlik: GEFS ile ECMWF IFS 2 Aralık gününde yerel karda ayrışıyor (3/31 ve 21/50 üye).
+Gerekçe: en az bir noktada kar eşiği GEFS 13/31, ECMWF IFS 28/50; aileler ayrılıyor, kazanan seçilmedi.
+Yorumu değiştirecek ölçüm: merkezde kar koşullarına denk gelen yağış; şimdi GEFS 5/31, ECMWF IFS 13/50.
+
+METEOROLOJİK DEĞERLENDİRME
+2–8 Aralık için GEFS ve ECMWF genel düzeni destekliyor. Bu, İstanbul'da kar desteği değildir.
+• En iyi desteklenen açıklama: tek sonuç seçilmedi, aileler ayrılıyor. GEFS içinde önde olan karsız yağış 18/31; ECMWF IFS içinde önde olan kar eşiği 28/50. Hangisinin daha iyi bildiğini gösteren doğrulanmış geçmiş yok.
+• Karşı senaryo: sonraki koşularda ailelerden biri ötekinin sonucuna yaklaşabilir.
+• Dünden bugüne, aynı tarihlerde (2–8 Aralık): GEFS en az bir noktada kar eşiği 4/31 → 13/31.
+• Yorumu değiştirecek ölçüm: merkezde kar koşullarına (850 hPa ≤ −3 °C ve ıslak termometre ≤ 1 °C) denk gelen en az 1 mm yağış; şimdi GEFS 5/31, ECMWF IFS 13/50.
+• Eksik veri: ECMWF AIFS ve GEM: girdisi yok; nem taşınımı ve dikey sıcaklık ve nem profili bu günleri kapsamıyor.
+Öteki takip kayıtları. Günleri örtüşenlerin sayıları toplanmaz:
+• 8–14 Aralık: yalnız GEFS ölçülebiliyor; karsız yağış, GEFS 19/31. Karşı senaryo kar eşiği, GEFS 12/31. Sessiz izleniyor.
+• 30 Kasım – 6 Aralık: aileler ayrılıyor; GEFS karsız yağış 20/31, ECMWF IFS kar eşiği 28/50.
+• 9–15 Aralık: yalnız GEFS ölçülebiliyor; karsız yağış, GEFS 17/31. Karşı senaryo kar eşiği, GEFS 13/31. Sessiz izleniyor.
+Günler ve dönemler, önde olan sonuç ve onu gösteren üyeler:
+• 26 Kasım: yağışsız, GEFS 31/31, ECMWF IFS 50/50.
+• 27 Kasım: yağışsız, GEFS 31/31, ECMWF IFS 50/50.
+• 28 Kasım: yağışsız, GEFS 29/31, ECMWF IFS 49/50.
+• 29 Kasım: karsız yağış, GEFS 31/31, ECMWF IFS 49/50.
+• 30 Kasım: karsız yağış, GEFS 29/31, ECMWF IFS 44/50. Karşı senaryo yağışsız, GEFS 1/31, ECMWF IFS 5/50.
+• 1 Aralık: karsız yağış, GEFS 29/31, ECMWF IFS 34/50. Karşı senaryo kar eşiği, GEFS 2/31, ECMWF IFS 12/50.
+• 2 Aralık: karsız yağış, GEFS 25/31, ECMWF IFS 21/50. Karşı senaryo kar eşiği, GEFS 3/31, ECMWF IFS 21/50.
+• 3 Aralık: karsız yağış, GEFS 22/31, ECMWF IFS 17/50. Karşı senaryo kar eşiği, GEFS 3/31, ECMWF IFS 16/50.
+• 4 Aralık: yağışsız, GEFS 11/31, ECMWF IFS 23/50. Karşı senaryo karsız yağış, GEFS 13/31, ECMWF IFS 18/50.
+• 5 Aralık: yağışsız, GEFS 13/31, ECMWF IFS 29/50. Karşı senaryo karsız yağış, GEFS 15/31, ECMWF IFS 14/50.
+• 6 Aralık: yağışsız, GEFS 15/31, ECMWF IFS 29/50. Karşı senaryo kar eşiği, GEFS 4/31, ECMWF IFS 7/50.
+• 7–13 Aralık: yalnız GEFS ölçülebiliyor; karsız yağış, GEFS 18/31. Karşı senaryo kar eşiği, GEFS 13/31. Geçişe bağlanan soğuma 9 üyede; 9 tanesinde aynı gün kar eşiği de aşılıyor. Sessiz izleniyor.
+• 14–20 Aralık: yalnız GEFS ölçülebiliyor; karsız yağış, GEFS 18/31. Karşı senaryo kar eşiği, GEFS 10/31. Geçişe bağlanan soğuma 9 üyede; 7 tanesinde aynı gün kar eşiği de aşılıyor. Sessiz izleniyor.
+• 21–27 Aralık: yalnız GEFS ölçülebiliyor; karsız yağış, GEFS 16/31. Karşı senaryo kar eşiği, GEFS 10/31. Geçişe bağlanan soğuma 13 üyede; 10 tanesinde aynı gün kar eşiği de aşılıyor. Sessiz izleniyor.
+• 28–31 Aralık: açıklama seçilmedi, tam ölçüm yok; eksik günler 30–31 Aralık. Bu, sakin hava demek değildir.
+Nokta denetimi yapılamayan günler: 26 Kasım – 9 Aralık. Bu günlerde iki modelin dört noktası tam ölçülmedi.
+Sayılar model üyesidir, olasılık değildir. Aynı gün görülen soğuma, yağış ve kar aynı saat ya da aynı nokta demek değildir. Karsız yağış, dört noktada kar eşiğinin aşılmadığını söyler; yağmur olduğunu söylemez. AO, NAO, MJO ve stratosfer hiçbir açıklamanın dayanağı yapılmadı.
 
 ANA SORU
 Hangi düzen? 35 günlük GEFS, 30 Kasım – 6 Aralık haftası: Kuzeyli akış, üyelerin %51 kadarı (olağanı %17) [K14]. 35 günlük GEFS, 7–13 Aralık haftası: Batı Rusya'da soğuk, üyelerin %45 kadarı (olağanı %14) [K18]. Türkiye–Balkan oluğu, her modelin kendi en yüksek günü: GEFS 6/31 (8 Aralık) [K06]; ECMWF IFS 11/50 (3 Aralık) [K07]. Kuzeyde blokaj, her modelin kendi en yüksek günü: GEFS 12/31 (2 Aralık) [K08]; ECMWF IFS 26/50 (2 Aralık) [K09].
@@ -145,13 +175,6 @@ YEREL
 • Çıkarılamayan: Karadeniz su sıcaklığı. Neden: ölçüm yok; hesaplarda takvim ortalaması kullanıldı.
 • Çıkarılamayan: Zemin sıcaklığı ve yerdeki kar. Neden: veri akışında zemin sıcaklığı ve İstanbul'da yerdeki kar ölçümü yok.
 12/30: geçerli 30 üyeden 12'si, parantezdeki günde. “Karar” yazan bulgu mevcut hesapta kullanılıyor; “bağlam” yazan yalnız açıklama. Endeksten İstanbul yağışı çıkarılmadı.
-
-METEOROLOJİK DEĞERLENDİRME
-2–8 Aralık için iki veya daha fazla model ailesi genel düzeni destekliyor. Yerel kar için ayrıca sıcaklık ve yağışın nerede buluştuğuna bakıyorum.
-7–13 Aralık için geçiş bağlantısını yalnız GEFS’te inceleyebiliyorum. Bağlantı görülen 9 üyenin 9 tanesinde soğuma gününde en az bir noktada kar eşiği de aşılıyor.
-14–20 Aralık için geçiş bağlantısını yalnız GEFS’te inceleyebiliyorum. Bağlantı görülen 9 üyenin 7 tanesinde soğuma gününde en az bir noktada kar eşiği de aşılıyor.
-21–27 Aralık için geçiş bağlantısını yalnız GEFS’te inceleyebiliyorum. Bağlantı görülen 13 üyenin 10 tanesinde soğuma gününde en az bir noktada kar eşiği de aşılıyor.
-28–31 Aralık için tam dönem hesabı yok. Eksik günler 30–31 Aralık.
 
 YEREL SONUÇLAR · TEKNİK
 Takip özeti: 2–8 Aralık için hava hareketi izleniyor; atmosfer düzenini GEFS ve ECMWF destekliyor; 4 takip kaydı var. Yerel kar için en güçlü gün 2 Aralık, GEFS 3/31, ECMWF IFS 21/50 üye. Temel belirsizlik: yerel kar ECMWF'de belirgin, GEFS'te daha zayıf.

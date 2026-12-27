@@ -931,9 +931,9 @@ def analiz(G: dict, dun: dict | None = None, gecmis_gun: int = 0) -> dict:
     A["fark"] = fark(dun, S)
     if A["gelisim"]:
         A["gelisim"]["revizyon35"] = revizyon35.hesap(dun, S, A["gelisim"])
-        revizyon35.one_cikar(A["gelisim"])
         from . import sentez35
-        A["gelisim"]["sentez35"] = sentez35.analiz(G, A)
+        A["gelisim"]["sentez35"] = Z = sentez35.analiz(G, A)
+        A["gelisim"]["ozet"] = sentez35.ozet(A["gelisim"], Z)
     return A
 
 
@@ -1063,7 +1063,7 @@ def _kaynak(r: dict, A: dict) -> list[str]:
 
 def metin(A: dict) -> str:
     """Telefonda okunacak Türkçe metin. Bütün sayılar analizden gelir; köşeli parantez JSON'daki `kanitlar` numarasıdır."""
-    from . import gelisim
+    from . import gelisim, sentez35
     T, Y = {k["id"]: k for k in A["kanitlar"]}, A.get("gelisim")          # gelisim: 7B.1'den önce yazılmış raporda yoktur, metni değişmez
     ist = an(A["uretim"])
     L = [f"İSTANBUL 35 GÜN · {_tarih(A['gun'])} {A['gun'][:4]}", f"Deneme raporu. Hazırlanma {ist:%H.%M} (İstanbul), veri kesimi {an(A['kesim']):%d.%m.%Y %H.%M} UTC."]
@@ -1072,7 +1072,7 @@ def metin(A: dict) -> str:
     if not A["tam"]:
         L.append("EKSİK RAPOR: ana kaynakların bir bölümü yok. Eksiklik sakin hava demek değildir.")
     yeni = Y and "ayrinti" in Y                                 # 7B.1 raporunda özet ayrı bölümdü; kayıtlı raporun metni değişmez
-    L += ["", "KISA ÖZET", *(Y["ozet"] if yeni else A["ozet"]), *(["", "İSTANBUL'DA NASIL SONUÇLANABİLİR?", *Y["ozet"]] if Y and not yeni else []), "", "ANA SORU", "Hangi düzen? " + A["ana_soru"]["duzen"], "Hangi yoldan? " + A["ana_soru"]["yol"], "Kar için ne aranıyor? " + A["ana_soru"]["kosul"]]
+    L += ["", "KISA ÖZET", *(Y["ozet"] if yeni else A["ozet"]), *(["", "İSTANBUL'DA NASIL SONUÇLANABİLİR?", *Y["ozet"]] if Y and not yeni else []), *(sentez35.metin(Y) if Y else []), "", "ANA SORU", "Hangi düzen? " + A["ana_soru"]["duzen"], "Hangi yoldan? " + A["ana_soru"]["yol"], "Kar için ne aranıyor? " + A["ana_soru"]["kosul"]]
     if len(A["olaylar"]) > 1:
         L += ["", "TAKİP KAYITLARI", f"{len(A['olaylar'])} takip kaydı var; kaç ayrı sistem oldukları bilinmiyor. Tarih örtüşmesi tek başına birleştirme gerekçesi sayılmadı."]
         L += [f"• {x['kayit'][0]} ile {x['kayit'][1]}: {x['ortak_gun']} gün örtüşüyor, desen benzerliği {eksi(format(x['desen'], '.2f'))} (aynı sayılmak için en az {eksi(format(aile.BENZER, '.1f'))}). {buyuk('; '.join(x['neden']))}." for x in A["kayit_iliskileri"]]
@@ -1120,8 +1120,6 @@ def metin(A: dict) -> str:
                 L.append(f"• Çıkarılamayan{', ' + _say(U) if U[0] else ''}: {', '.join(X)}. Neden: {neden}.")
         L.append("12/30: geçerli 30 üyeden 12'si, parantezdeki günde. “Karar” yazan bulgu mevcut hesapta kullanılıyor; “bağlam” yazan yalnız açıklama. Endeksten İstanbul yağışı çıkarılmadı.")
     if Y:
-        from . import sentez35
-        L += sentez35.metin(Y)
         L += ["", *gelisim.teknik(Y)]
     L += ["", "GÜNLER"]
     for x in A["takvim"]:

@@ -36,7 +36,7 @@ def test_iki_kapi_tek_uye():
 def test_eksik_birikim_ve_ayri_kosu():
     G=json.loads(next((KOK/'bugun').glob('*.girdi.json')).read_text(encoding='utf8'))
     A=a.analiz(G)['gelisim']
-    assert 'AIFS tüm üyeler belirsiz (51)' in A['ozet'][-1]
+    assert any('AIFS tüm üyeler belirsiz (51)' in x for x in A['ayrinti'])          # 7B.4'ten beri telefon özetinde değil, ayrıntıda
     assert A['senaryolar'][0]['sonraki_olcum']['bilinmiyor']['aifs']==51
     x=A['ana'][0]
     assert x['bag']['gefs16']['kosu']!=x['modeller']['gefs16']['kosu']

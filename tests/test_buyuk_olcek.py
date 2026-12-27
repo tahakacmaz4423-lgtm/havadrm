@@ -260,7 +260,7 @@ def test_telefon_ozeti_kisa(ornek):
         assert 1 <= len(A["ozet"]) <= 3 and A["ayrinti"]
         for s in A["ozet"]:
             assert len(s) <= 160 and s.endswith(".") and not re.search(r"\. [A-ZÇĞİÖŞÜ]", s), s
-        assert re.search(r"\d+–\d+ (Aralık|Ocak)", A["ozet"][0]) and "belirsizlik" in A["ozet"][-1]
+        assert re.search(r"\d+–\d+ (Aralık|Ocak)", A["ozet"][0]) and A["ozet"][-1].startswith("Yorumu değiştirecek ölçüm: ")          # 7B.4: sonuç, gerekçe, sonraki ölçüm
 
 
 # --- YAPAY: üye değerlerinin toplandığı yer --------------------------------------------------------------------

@@ -435,13 +435,13 @@ def metin(R):
 
 
 def one_cikar(A):
-    """Telefon özetinin ikinci cümlesi: ilk dönemin aynı tarihlerdeki ana değişimi, varsa. Eksik üyeler ne gösterirse göstersin 10 puanı (`analiz35.FARK`) geçen fark aranır.
+    """İlk dönemin aynı tarihlerdeki ana değişimi, tek cümle; yoksa None. Eksik üyeler ne gösterirse göstersin 10 puanı (`analiz35.FARK`) geçen fark aranır.
 
-    Yerinden çıkan cümlenin sayıları teknik bölümde zaten durur. Özet üç cümleyi geçmez."""
-    R = A["revizyon35"]
+    Metin üretilirken okunur (`sentez35.metin`); rapora ve telefon özetine yazılmaz."""
+    R = A.get("revizyon35") or {}
     X = next((x for x in R.get("pencereler") or [] if x["tur"] in ("aday", "inceleme")), None)
-    if not X or len(A["ozet"]) != 3:
-        return
+    if not X:
+        return None
     P = []
     for k, U in X["urunler"].items():
         M = []
@@ -453,5 +453,4 @@ def one_cikar(A):
                     M.append(f"{ad} {_t(h['dun'])} → {_t(h['bugun'])}")
         if M:
             P.append(f"{g.kisa(k)} " + ", ".join(M))
-    if P:
-        A["ozet"] = [A["ozet"][0], f"Dünden bugüne, aynı tarihlerde ({X['ad']}): " + "; ".join(P) + ".", A["ozet"][2]]
+    return f"Dünden bugüne, aynı tarihlerde ({X['ad']}): " + "; ".join(P) + "." if P else None

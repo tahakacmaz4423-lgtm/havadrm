@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 from havadrm import gunluk35 as g35
-from havadrm.analysis import analiz35 as a35, buyuk, gelisim, revizyon35 as r35
+from havadrm.analysis import analiz35 as a35, buyuk, gelisim, revizyon35 as r35, sentez35
 from tests.test_gunluk35 import girdi, gun, iki_gun, olay
 
 KOK = Path(__file__).parents[1] / "ornek/gunluk35_cift"
@@ -357,18 +357,19 @@ def test_kaybolan_ve_gelen_model_yon_degildir_YAPAY():
 @pytest.mark.parametrize("ad", CIFT)
 def test_ozet_uc_cumle_ve_yalniz_kesin_ana_degisim(gercek, ad):
     A = gercek[ad]["A"]["gelisim"]
-    assert len(A["ozet"]) == 3 and A["ozet"][1].startswith("Dünden bugüne, aynı tarihlerde (") and all(len(x) <= 160 for x in A["ozet"])
-    assert "İstanbul genelinde" not in A["ozet"][1] and "en az bir noktada" in A["ozet"][1]
+    # 7B.4: dünün değişimi özetten çıktı; metin üretilirken `revizyon35`ten okunur
+    x = r35.one_cikar(A)
+    assert len(A["ozet"]) == 3 and "Dünden" not in " ".join(A["ozet"]) and all(len(s) <= 160 for s in A["ozet"])
+    assert x.startswith("Dünden bugüne, aynı tarihlerde (") and "en az bir noktada" in x and x in "\n".join(sentez35.metin(A)) and x not in json.dumps(A, ensure_ascii=False)
 
 
 def test_ozette_kucuk_ya_da_belirsiz_degisim_one_cikmaz_YAPAY():
     h = lambda p, q: {"dun": p, "bugun": q, "yon": r35.yon(p, q)}
     def dene(p, q):
-        A = {"ozet": ["a", "b", "c"], "revizyon35": {"pencereler": [{"tur": "aday", "ad": "x", "urunler": {"gefs16": {"gecis": h([1, 31, 0], [1, 31, 0]), "kar": h(p, q)}}}]}}
-        r35.one_cikar(A)
-        return A["ozet"]
-    assert dene([10, 31, 0], [12, 31, 0]) == ["a", "b", "c"] == dene([13, 31, 6], [20, 31, 0])
-    assert dene([4, 31, 0], [13, 31, 0])[1] == "Dünden bugüne, aynı tarihlerde (x): GEFS en az bir noktada kar eşiği 4/31 → 13/31."
+        A = {"revizyon35": {"pencereler": [{"tur": "aday", "ad": "x", "urunler": {"gefs16": {"gecis": h([1, 31, 0], [1, 31, 0]), "kar": h(p, q)}}}]}}
+        return r35.one_cikar(A)
+    assert dene([10, 31, 0], [12, 31, 0]) is None and dene([13, 31, 6], [20, 31, 0]) is None and r35.one_cikar({}) is None
+    assert dene([4, 31, 0], [13, 31, 0]) == "Dünden bugüne, aynı tarihlerde (x): GEFS en az bir noktada kar eşiği 4/31 → 13/31."
 
 
 def test_dunku_kayit_rapor_satirini_ve_kararlari_degistirmez():
@@ -377,7 +378,7 @@ def test_dunku_kayit_rapor_satirini_ve_kararlari_degistirmez():
         y, z = a35.analiz(copy.deepcopy(s), satir(d)), a35.analiz(copy.deepcopy(s), a35.analiz(copy.deepcopy(d))["satir"])
         assert "revizyon35" not in y["satir"]
         for A in (y, z):
-            A["gelisim"].pop("revizyon35"), A["gelisim"].pop("ozet"), A.pop("fark")
+            A["gelisim"].pop("revizyon35"), A.pop("fark")
         assert y == z
 
 
