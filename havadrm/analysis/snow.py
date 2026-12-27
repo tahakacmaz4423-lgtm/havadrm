@@ -189,7 +189,8 @@ def model_daily(points_data: dict[str, dict], sst, uye: bool = False) -> dict[da
                 return y
             rec["_no"] = ref.get("member_ids")                 # `_uye` sırasındaki kaynak üye numaraları
             rec["_uye"] = {"gecerli": valid, "kar": hepsi(snow_any >= SNOW_EVENT_CM), "birikme": hepsi(accum_any >= SNOW_EVENT_CM), "soguma": hepsi(m["t850_min"] <= T850_COLD),
-                           "yagis": hepsi(m["precip_mm"] >= 1), "birlikte": hepsi(m["soguk_mm"] >= 1), "faz": hepsi(m["faz_mm"] >= 1)}
+                           "yagis": hepsi(m["precip_mm"] >= 1), "birlikte": hepsi(m["soguk_mm"] >= 1), "faz": hepsi(m["faz_mm"] >= 1),
+                           "kar_yer": {k: hepsi(pp[d]["snow_cm"] >= SNOW_EVENT_CM) for k, pp in per_point.items()}}
         out[d] = rec
     return out
 

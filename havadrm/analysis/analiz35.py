@@ -902,7 +902,7 @@ def analiz(G: dict, dun: dict | None = None, gecmis_gun: int = 0) -> dict:
          "eksikler": [{"kaynak": r["ad"], "neden": r["erisim_not"]} for r in KL if r["erisim"] in ("yok", "kesimden sonra")] +
                      [{"kaynak": r["ad"], "neden": f"{r['durum']}: {r['not']}"} for r in KL if r["durum"] in ("eski", "yedek", "kısmi") and r["erisim"] not in ("yok", "kesimden sonra")]}
     from . import gelisim                                     # bu modülü okur; karara ve özete geri dönmez
-    A["gelisim"] = gelisim.analiz(G, D, OL, I)
+    A["gelisim"] = gelisim.analiz(G, D, OL, I, A["ozet"])
     A["satir"] = satir(G, A)
     A["fark"] = fark(dun, A["satir"])
     return A
@@ -1026,7 +1026,8 @@ def metin(A: dict) -> str:
         L.append("YENİDEN KURULDU: " + A["yeniden_kurulan"])
     if not A["tam"]:
         L.append("EKSİK RAPOR: ana kaynakların bir bölümü yok. Eksiklik sakin hava demek değildir.")
-    L += ["", "KISA ÖZET", *A["ozet"], *(["", "İSTANBUL'DA NASIL SONUÇLANABİLİR?", *Y["ozet"]] if Y else []), "", "ANA SORU", "Hangi düzen? " + A["ana_soru"]["duzen"], "Hangi yoldan? " + A["ana_soru"]["yol"], "Kar için ne aranıyor? " + A["ana_soru"]["kosul"]]
+    yeni = Y and "ayrinti" in Y                                 # 7B.1 raporunda özet ayrı bölümdü; kayıtlı raporun metni değişmez
+    L += ["", "KISA ÖZET", *(Y["ozet"] if yeni else A["ozet"]), *(["", "İSTANBUL'DA NASIL SONUÇLANABİLİR?", *Y["ozet"]] if Y and not yeni else []), "", "ANA SORU", "Hangi düzen? " + A["ana_soru"]["duzen"], "Hangi yoldan? " + A["ana_soru"]["yol"], "Kar için ne aranıyor? " + A["ana_soru"]["kosul"]]
     if len(A["olaylar"]) > 1:
         L += ["", "TAKİP KAYITLARI", f"{len(A['olaylar'])} takip kaydı var; kaç ayrı sistem oldukları bilinmiyor. Tarih örtüşmesi tek başına birleştirme gerekçesi sayılmadı."]
         L += [f"• {x['kayit'][0]} ile {x['kayit'][1]}: {x['ortak_gun']} gün örtüşüyor, desen benzerliği {eksi(format(x['desen'], '.2f'))} (aynı sayılmak için en az {eksi(format(aile.BENZER, '.1f'))}). {buyuk('; '.join(x['neden']))}." for x in A["kayit_iliskileri"]]

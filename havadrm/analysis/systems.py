@@ -123,9 +123,33 @@ def analyse(pts: dict, model: str | None = None, today: date | None = None) -> d
                 "p_isk": float((isk[i] >= 1.3).mean())} for i, d in enumerate(days)}
 
 
-def load(model: str, days: int) -> dict[date, dict]:
-    return analyse(ensemble.load(model, points=grid(), forecast_days=days, variables=list(FIELD_VAR.values()),
-                                 six_hourly=True), model, today_local())
+def uye_sapmalari(pts: dict) -> dict[date, dict]:
+    """{gün: {no, kosu, d: {gösterge: [üye] günün dört saatinin ortalaması − normal, ham birimle}}}. Günler arası yumuşatma yok: öncü gün sonraki günü görmez.
+
+    Bir saati eksik üye NaN kalır. Üye numarası yoksa, noktalar arasında tutmuyorsa ya da gün tek koşudan değilse gün yazılmaz. Yalnız 35 günlük deneysel analiz okur."""
+    c = coefficients()
+    spec = c["daily"]["index"] | {"blok": c["isk"]}
+    ilk = next(iter(pts.values()))
+    no = ilk.get("member_ids")
+    if no is None or any(r.get("member_ids") != no or r["times"] != ilk["times"] for r in pts.values()):
+        return {}
+    gun: dict[date, list[int]] = {}
+    for i, t in enumerate(ilk["times"]):
+        gun.setdefault(t.date(), []).append(i)
+    kosu, out = ensemble.gun_kosulari(ilk), {}
+    for d, ix in gun.items():
+        if len(ix) == 4 and kosu.get(d) and kosu[d] != ensemble.TEK:
+            ort = lambda la, lo, f: pts[_key(la, lo)]["data"][FIELD_VAR[f]][:, ix].mean(1)
+            out[d] = {"no": no, "kosu": kosu[d], "d": {k: sum(s * np.mean([ort(la, lo, x["field"]) for la, lo in ps], axis=0) for s, ps in x["terms"]) - x["clim"][_doy(d)] for k, x in spec.items()}}
+    return out
+
+
+def load(model: str, days: int, uye: dict | None = None) -> dict[date, dict]:
+    """uye verilirse üye değerleri (`uye_sapmalari`) aynı okumadan içine konur; dönen sonuç değişmez."""
+    pts = ensemble.load(model, points=grid(), forecast_days=days, variables=list(FIELD_VAR.values()), six_hourly=True)
+    if uye is not None:
+        uye[model] = uye_sapmalari(pts)
+    return analyse(pts, model, today_local())
 
 
 def combine(models: dict[str, dict[date, dict]]) -> dict[date, dict]:

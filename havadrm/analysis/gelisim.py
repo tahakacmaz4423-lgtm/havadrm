@@ -1,4 +1,4 @@
-"""Aynı sistem İstanbul'da nasıl farklı sonuçlanabilir (deneme, 7B.1): üyelerin yerel sonucu ve o sonuca giden atmosferik gelişim.
+"""Aynı sistem İstanbul'da nasıl farklı sonuçlanabilir (deneme, 7B.1 ve 7B.2): üyelerin yerel sonucu, ona giden geçiş ve o geçişin görüldüğü büyük ölçekli düzen.
 
 Yalnız 35 günlük raporun içinde çalışır; ağ, saat ve disk kullanmaz. Hiçbir karar, olasılık, puan ya da bildirim buradan okunmaz. Günlerin koşusu, eksik saat ve
 geçerli üye kuralları `analiz35`tekiyle aynı işlevlerden gelir (`seriler`, `uye_gunleri`); ikinci bir sayım yoktur.
@@ -15,7 +15,7 @@ from __future__ import annotations
 from zoneinfo import ZoneInfo
 
 from ..config import POINTS, T2M_ACCUM, T850_SNOW, TZ, WETBULB_SNOW
-from . import aile, analiz35 as a35
+from . import aile, analiz35 as a35, buyuk
 from .commentary import _aralik, _tarih
 
 # grup → (kısa ad, tam ad)
@@ -38,6 +38,10 @@ GECIS = {
     "gecis_yok": "iki kapıda da geçiş yok",
     "gecis_olculemedi": "geçişin olup olmadığı bilinmiyor",
 }
+# geçiş ve bağlantıya göre ayrık gruplar: her üye tam birinde
+AYRIK = {"yalniz_balkan": "yalnız Balkan", "yalniz_kirim": "yalnız Kırım", "iki_kapi": "iki kapı", "baglanmadi": "geçip bağlanmayan", "donem_disina": "yalnız dönem dışına bağlanan",
+         "baglanti_bilinmiyor": "süresi yetmeyen", "gecis_yok": "geçiş gözlenmeyen", "gecis_olculemedi": "ölçülemeyen"}
+ALTERNATIF = {"bagli": "Geçiş var, ardından İstanbul'da soğuma var", "baglanmadi": "Geçiş var, İstanbul'da 48 saat içinde soğuma yok", "gecis_yok": "İki kapıda da geçiş yok"}
 ISARET = {"yagis": "merkezde yağış ≥ 1 mm", "soguma": "İstanbul'da −8 °C", "birlikte": "−8 °C'de yağış ≥ 1 mm", "faz": "kar koşullarında yağış ≥ 1 mm", "bagli": "geçişe bağlanan soğuma"}
 # o senaryoda işaretin görülmesi mi (True) görülmemesi mi (False) sonuçla aynı yönde
 YONU = {"kar_ve_birikim": {"yagis": True, "faz": True, "soguma": True, "bagli": True}, "kar_birikim_esigi_alti": {"yagis": True, "faz": True, "soguma": True, "bagli": True},
@@ -78,6 +82,18 @@ def _kosu_gec(kosu: str | None, kesim: str) -> bool:
     return bool(k and k.tzinfo and k > a35.an(kesim))
 
 
+def noktalar(I: dict) -> dict | None:
+    """{nokta: [dönemde o noktada kar eşiğine ulaşan üye, bunlardan başka hiçbir noktada ulaşmayan]}. Noktaların üyeleri örtüşür, toplanmaz. Nokta satırı yoksa None."""
+    if not I or not all(r.get("kar_yer") for r in I.values()):
+        return None
+    Y: dict[str, frozenset] = {}
+    for r in I.values():
+        f = a35._cevir(r)[1]
+        for q, h in r["kar_yer"].items():
+            Y[q] = Y.get(q, frozenset()) | (f(h) & f(r["gecerli"]))
+    return {q: [len(u), len(u - frozenset().union(*(v for p, v in Y.items() if p != q)))] for q, u in Y.items()}
+
+
 def yerel(G: dict, kod: str, a: str, b: str) -> dict:
     """Bir modelin a–b dönemindeki altı grubu. Bütün günler tek ve bilinen koşudan gelmiyorsa grup kurulmaz: {"eksik": neden, "olculen": [gün, gün sayısı], "gosteren"}."""
     GN = a35.gunler(a, b)
@@ -89,14 +105,14 @@ def yerel(G: dict, kod: str, a: str, b: str) -> dict:
         return {"eksik": neden, "olculen": [len(I), len(GN)], "gosteren": None}
     M = a35.uye_gunleri(I, GN)
     if len(I) < len(GN):                                       # ölçülmeyen günü olan dönemde grup kurulmaz; görülen kar yalnız alt sınır olarak yazılır
-        return {"eksik": f"dönemin {len(GN)} gününden {len(I)} günü ölçüldü", "olculen": [len(I), len(GN)], "kosu": K[0],
+        return {"eksik": f"dönemin {len(GN)} gününden {len(I)} günü ölçüldü", "olculen": [len(I), len(GN)], "olculmeyen": [d for d in GN if d not in I], "kosu": K[0],
                 "gosteren": [len(frozenset().union(*(x["kar"] for x in M["gun"].values()))), len(M["evren"])]}
     X = _gruplar(M)
     if isinstance(X, str):
         return {"eksik": X, "olculen": [len(I), len(GN)], "gosteren": None}
     kismi = {d: r["saat"] for d, r in I.items() if r["saat"] < 24}
     return {"kosu": K[0], "n": len(M["evren"]), "kar": sum(len(X[k]) for k in KARLI), "kar_esigi_alti": len(X["kar_esigi_alti_merkez_yagisli"]) + len(X["iki_esik_de_alti"]),
-            **{k: len(v) for k, v in X.items()}} | ({"kismi_gun": kismi} if kismi else {})
+            **{k: len(v) for k, v in X.items()}} | ({"kismi_gun": kismi} if kismi else {}) | ({"nokta": N} if (N := noktalar(I)) else {})
 
 
 # --- gelişim: geçiş → soğuma → yerel sonuç ---------------------------------------------------------------
@@ -150,10 +166,26 @@ def _yollar(kapi, ici, M, ortak):
     return out
 
 
-def bag(G: dict, kod: str, a: str, b: str) -> dict:
+def _olay_gunu(K: dict, kapida: dict, a: str, b: str) -> dict[int, str]:
+    """Üye → karşılaştırmanın geçiş günü: geçişi döneme bağlananda bağlanan ilk geçiş, ötekilerde görülen ilk geçiş."""
+    out: dict[int, str] = {}
+    for d in sorted(K):
+        f = a35._cevir(K[d])[1]
+        for h, x in K[d]["hedef"].items():
+            if a <= h <= b:
+                for m in (f(x["nw"]) | f(x["ne"])) & kapida[d]:
+                    out.setdefault(m, d)
+    for d in sorted(kapida):
+        for m in kapida[d]:
+            out.setdefault(m, d)
+    return out
+
+
+def bag(G: dict, kod: str, a: str, b: str, derin: bool = False) -> dict:
     """Aynı üyenin geçişi, 6–48 saat sonraki soğuması ve yerel sonucu.
 
     Geçiş ve İstanbul kümeleri aynı koşudan ve aynı üye numarasıyla okunabiliyorsa bağlanır; yoksa `neden` dolar ve yalnız ayrı özetler kalır.
+    derin: geçiş gruplarının büyük ölçekli düzeni de karşılaştırılır (`buyuk`).
     `kosu` yerel sonucun ana koşusundan ayrı olabilir (`ayri_kosu`): geçiş ile sonrası koşu sınırını aşıyorsa ikisini de kapsayan eski koşu okunur."""
     GN = a35.gunler(a, b)
     ON = a35.gunler(a35.kaydir(a, -a35.ONCE), a35.kaydir(a, -1))
@@ -193,10 +225,13 @@ def bag(G: dict, kod: str, a: str, b: str) -> dict:
     saatli = frozenset().union(*(hedefte[h] & M["gun"][h]["birlikte"] for h in hedefte)) & ortak
     kapi = {k: frozenset().union(*(x[y] for x in ici.values())) & ortak for k, y in (("balkan", "nw"), ("kirim", "ne"))}
     no = lambda s: a35.numara_yaz(sorted(s))
+    Q = {"yalniz_balkan": kapi["balkan"] - kapi["kirim"], "yalniz_kirim": kapi["kirim"] - kapi["balkan"], "iki_kapi": kapi["balkan"] & kapi["kirim"]} | {k: D[k] for k in AYRIK if k in D}
+    ek = {"buyuk": buyuk.karsilastir(G, kod, kosu, a, b, {k: {"bagli": D["bagli"]}.get(k, Q.get(k, frozenset())) for k in buyuk.GRUPLAR}, _olay_gunu(K, kapida, a, b), ortak - D["gecis_olculemedi"])} if derin else {}
     T = _isaret_kumeleri(M) | {"bagli": D["bagli"]}
     return {"neden": "", "kosu": kosu, "ayri_kosu": IL[0][1] != kosu, "eslesen": len(ortak), "yerel_n": len(M["evren"]), "gecis_n": next(iter(K.values()))["n"],
             "oncu_gun": {d: len(kapida[d] & ortak) if d in kapida else None for d in ON},
             "gecis": {k: len(v) for k, v in D.items()}, "kapi": {"yalniz_balkan": len(kapi["balkan"] - kapi["kirim"]), "yalniz_kirim": len(kapi["kirim"] - kapi["balkan"]), "ikisi": len(kapi["balkan"] & kapi["kirim"])},
+            "ayrik": {k: len(Q[k]) for k in AYRIK}, **ek,
             "gecis_yollari": _yollar(kapi, ici, M, ortak),
             "capraz": {k: {g: len(v & Y[g]) for g in GRUP} for k, v in D.items()},
             "bagli_kar": {"ayni_gun": len(ayni), "sonraki_gun": len(sonra), "onceki_gun": len(kar & D["bagli"] - ayni - sonra), "yok_ya_da_belirsiz": len(D["bagli"] - kar)},
@@ -216,16 +251,16 @@ def isaretler(G: dict, kod: str, a: str, b: str) -> dict[str, dict[str, int]]:
 
 # --- dönem -----------------------------------------------------------------------------------------------
 
-def incele(G: dict, K, a: str, b: str) -> dict:
+def incele(G: dict, K, a: str, b: str, derin: bool = False) -> dict:
     """Bir gün ya da dönem: model model altı grup, geçiş bağı ve bütün modeller ölçtüyse ham toplam."""
     M = {k: yerel(G, k, a, b) for k in a35.URUN if (G.get("uyeler") or {}).get(k, {}).get("ist") and K.kullanilir(k)}
     var = [k for k, r in M.items() if "eksik" not in r]
     F = {a35.aile.KOKEN[k][0] for k in var}
     top = lambda q: sum(M[k][q] for k in var)
-    return {"start": a, "end": b, "ad": _aralik(a, b), "modeller": M, "bag": {k: bag(G, k, a, b) for k in var if G["uyeler"][k].get("kapi")},
+    return {"start": a, "end": b, "ad": _aralik(a, b), "modeller": M, "bag": {k: bag(G, k, a, b, derin) for k in var if G["uyeler"][k].get("kapi")},
             "toplam": {"n": top("n"), "kar": top("kar"), "kar_esigi_alti": top("kar_esigi_alti"), **{g: top(g) for g in GRUP}, "modeller": var} if var else None,
             "aile": sorted(F), "sessiz": len(F) < 2 or (a35.g(a) - K.bugun).days >= a35.SESSIZ,
-            "hafta": [{"start": w["start"], "end": w["end"], "ortak_gun": n, "t_anom": w.get("t_anom")} for w in G.get("ec46") or [] if K.kullanilir("ec46") and (n := a35.ortak(w["start"], w["end"], a, b))] if not var else []}
+            "hafta": [{"start": w["start"], "end": w["end"], "ortak_gun": n, "t_anom": w.get("t_anom")} for w in G.get("ec46") or [] if K.kullanilir("ec46") and (n := a35.ortak(w["start"], w["end"], a, b))]}
 
 
 def _bilinmeyen(G, kod, a, b):
@@ -282,7 +317,7 @@ def gun_farki(G: dict, H: dict) -> dict | None:
     kar = f("kar")
     L.pop("kar")
     r = {"gun": d, "kar": [A["kar"], B["kar"]], "gostergeler": L, "t850": [A.get("t850"), B.get("t850")], "islak": [A.get("islak"), B.get("islak")], "nokta": [A.get("kar_nokta"), B.get("kar_nokta")], "ayrisiyor": abs(kar) >= a35.FARK}
-    r |= {"birlikte_degisen": [], "ters_degisen": []}
+    r |= {"birlikte_degisen": [], "ters_degisen": [], "nokta_yalniz": {k: noktalar({d: I}) for k in S if (I := (G.get("uyeler") or {}).get(k, {}).get("ist", {}).get(d)) and I.get("kar_yer")}}
     for k in ("gefs16", "ifs_ens"):                            # kar gösteren üyelerin kaçında aynı gün merkez yağışı ve −8 °C var
         I = (G.get("uyeler") or {}).get(k, {}).get("ist", {}).get(d)
         if I:
@@ -309,12 +344,32 @@ def bugunun_kosusu(G: dict) -> dict[str, dict]:
     return out
 
 
-def analiz(G: dict, D, OL: list[dict], I: dict | None) -> dict | None:
-    """D: `analiz35.Defter`. Üye satırları hiç yoksa None: eski girdide bölüm açılmaz."""
+def alternatifler(X: dict) -> list[dict]:
+    """Dönemin üç gelişimi, yerel gruplardan ayrı: hangi üyeler, yerelde ne oluyor, büyük ölçekte neyi farklı, ne bilinmiyor, yarın ne ölçülecek.
+
+    Süresi yetmeyen ve ölçülemeyen üye hiçbir gelişimin kanıtı değildir; ayrı durur."""
+    out = []
+    B = {k: r for k, r in X["bag"].items() if not r["neden"]}
+    for g, ad in ALTERNATIF.items():
+        L = {}
+        for k, r in B.items():
+            c, b = r["capraz"][g], (r.get("buyuk") or {})
+            S = (b.get("gruplar") or {}).get(g, {})
+            z = "donem" if g == "gecis_yok" else "once"
+            one = buyuk.one_cikan(S.get(z, {}), 1)
+            L[k] = {"uye": [r["gecis"][g], r["eslesen"]], "kosu": r["kosu"], "kar": sum(c[q] for q in KARLI), "birikim": c["kar_ve_birikim"], "birikim_belirsiz": c["kar_birikim_belirsiz"], "kar_belirsiz": c["kar_belirsiz"],
+                    "belirsiz_uye": {q: r["gecis"][q] for q in ("baglanti_bilinmiyor", "gecis_olculemedi")},
+                    "yarin": {"isaret": one[0][0], "zaman": z, "fark": one[0][1]["fark"], "hata": one[0][1]["hata"]} if one else {"isaret": None, "neden": b.get("neden") or "bu grupta karşılaştırma yapılamadı"}}
+        out.append({"k": g, "ad": ad, "modeller": L})
+    return out
+
+
+def analiz(G: dict, D, OL: list[dict], I: dict | None, ozet35: list[str] = ()) -> dict | None:
+    """D: `analiz35.Defter`. ozet35: raporun mevcut özeti; telefon özetinin ilk cümlesi (dönem ve destek) oradan alınır. Üye satırları hiç yoksa None: eski girdide bölüm açılmaz."""
     if not any((x or {}).get("ist") for x in (G.get("uyeler") or {}).values()):
         return None
-    DL = [incele(G, D.K, x["ilk"], x["son"]) | {"tur": "gün" if x["gun"] == 1 else "dönem", "k": x["k"]} for x in a35.dilimler(G["bugun"])]
-    ANA = [incele(G, D.K, o["start"], o["end"]) | {"tur": "aday", "k": o["id"]} for o in OL] or ([incele(G, D.K, I["start"], I["end"]) | {"tur": "inceleme", "k": None}] if I else [])
+    DL = [incele(G, D.K, x["ilk"], x["son"], x["gun"] > 1) | {"tur": "gün" if x["gun"] == 1 else "dönem", "k": x["k"]} for x in a35.dilimler(G["bugun"])]
+    ANA = [incele(G, D.K, o["start"], o["end"], True) | {"tur": "aday", "k": o["id"]} for o in OL] or ([incele(G, D.K, I["start"], I["end"], True) | {"tur": "inceleme", "k": None}] if I else [])
     for x in ANA:
         for k, r in x["modeller"].items():
             if "eksik" not in r:
@@ -328,7 +383,11 @@ def analiz(G: dict, D, OL: list[dict], I: dict | None) -> dict | None:
                    "sayi": "Model üyesi sayısı; gerçekleşme yüzdesi ya da aile oyu değildir."},
          "gruplar": {k: v[1] for k, v in GRUP.items()}, "gecis_durumlari": GECIS, "ana": ANA, "dilimler": DL, "senaryolar": senaryolar(G, ANA[0]) if ANA else [],
          "gun_farki": gun_farki(G, H) if H else None, "destek": H.get("destek") if H else None, "bugun_kosusu": bugunun_kosusu(G)}
-    A["ozet"] = ozet(A)
+    for x in ANA:
+        x["alternatifler"] = alternatifler(x)
+        x["baglam"] = buyuk.baglam(G, D.K, x["start"], x["end"])
+    A["isaretler"] = {k: {"ad": v[0], "birim": v[1], "bolge": v[2]} for k, v in buyuk.ISARET.items()}
+    A["takip_ozeti"], A["ayrinti"], A["ozet"] = list(ozet35), ayrinti(A), ozet(A, list(ozet35))
     return A
 
 
@@ -361,8 +420,29 @@ def _model_sozu(k: str, r: dict) -> str:
     return f"{kisa(k)}, {r['n']} üye: " + "; ".join(P) + "."
 
 
-def ozet(A: dict) -> list[str]:
-    """Kısa bölüm: yerel sonuç, ona giden gelişim, asıl belirsizlik, sonraki raporda bakılacak sayı."""
+def ozet(A: dict, ozet35: list[str]) -> list[str]:
+    """Telefon özeti, en çok üç kısa cümle: dönem ve destek, geçişten yerel sonuca bağ, en önemli belirsizlik."""
+    ilk = ozet35[:1]
+    if not A["ana"]:
+        return [*ilk, "Aktif aday ya da incelenen dönem yok; yerel senaryo kurulmadı."]
+    X = A["ana"][0]
+    if X["tur"] == "inceleme":
+        ilk = [(ilk[0].rstrip(".") + "; " if ilk else "") + f"{X['ad']} yalnız inceleme penceresi."]
+    B = {k: r for k, r in X["bag"].items() if not r["neden"]}
+    if B:
+        say = lambda f: ", ".join(f(k, r) for k, r in B.items())
+        ilk.append("Geçişten 6–48 saat sonra İstanbul'da soğuma " + say(lambda k, r: f"{kisa(k)} {r['gecis']['bagli']}/{r['eslesen']}") + " üyede; aynı gün kar da gösteren " + say(lambda k, r: f"{kisa(k)} {r['bagli_kar']['ayni_gun']}") + ".")
+    else:
+        ilk += ozet35[1:2] or ["Bu dönemde geçiş ile yerel sonuç aynı üyelerde ölçülemedi."]
+    M = {k: r for k, r in X["modeller"].items() if "eksik" not in r}
+    b = {k: _grup_eksik("kar_ve_birikim", r) for k, r in M.items() if _grup_eksik("kar_ve_birikim", r)}
+    if b:
+        return [*ilk, "En önemli belirsizlik eksik veri: birikimde " + ", ".join(f"{kisa(k)} tüm üyeler belirsiz ({n})" if n == M[k]["n"] else f"{kisa(k)} {n} üye belirsiz" for k, n in b.items()) + "."]
+    return [*ilk, "En önemli belirsizlik: " + _belirsiz(A, X)]
+
+
+def ayrinti(A: dict) -> list[str]:
+    """Teknik bölümün girişi: yerel sonuç, ona giden gelişim, asıl belirsizlik, sonraki raporda bakılacak sayı."""
     if not A["ana"]:
         return ["Aktif aday ya da incelenen dönem yok; yerel senaryo kurulmadı. Gün gün sayılar aşağıda."]
     X = A["ana"][0]
@@ -400,12 +480,13 @@ def _nokta_sozu(f: dict) -> str:
 
 
 def _oran(S, eksik=None):
-    def say(k,x,n):
+    def say(k, x, n):
         e = (eksik or {}).get(k, 0)
         if e == n:
             return f"{kisa(k)} tüm üyeler belirsiz ({n})"
-        return f"{kisa(k)} {x}/{n-e}" + (f" bilinen, {e} belirsiz" if e else "")
-    return ", ".join(say(k,x,n) for k,(x,n) in S.items()) or "ölçülemedi"
+        # yarım ölçülen günde yalnız "gösteriyor" bilinebilir; bilinenlere bölmek her zaman tama yakın çıkar, pay verilmez
+        return f"{kisa(k)} {n} üyenin {x} tanesinde var, {n - e - x} tanesinde yok, {e} belirsiz" if e else f"{kisa(k)} {x}/{n}"
+    return ", ".join(say(k, x, n) for k, (x, n) in S.items()) or "ölçülemedi"
 
 
 def _olcum(s):
@@ -445,7 +526,8 @@ def _belirsiz(A: dict, X: dict) -> str:
         return "eksik veri; " + ", ".join(f"{de(k)} {n} üyenin kar sonucu bilinmiyor" for k, n in b.items()) + "."
     f = A["gun_farki"]
     if f and f["ayrisiyor"]:
-        return f"GEFS ile ECMWF IFS {_tarih(f['gun'])} gününde yerel karda ayrışıyor."
+        (x, n), (y, m) = f["kar"]
+        return f"GEFS ile ECMWF IFS {_tarih(f['gun'])} gününde yerel karda ayrışıyor ({x}/{n} ve {y}/{m} üye)."
     u = {k: r["gecis"]["baglanti_bilinmiyor"] for k, r in X["bag"].items() if not r["neden"] and r["gecis"]["baglanti_bilinmiyor"]}
     if u:
         return "geçişin İstanbul'a bağlanıp bağlanmadığı " + ", ".join(f"{de(k)} {n} üyede" for k, n in u.items()) + " bilinmiyor."
@@ -463,14 +545,67 @@ def _satir(r: dict) -> str:
     return " / ".join(str(r[g]) for g in GRUP)
 
 
+def _alternatif_sozu(X: dict) -> list[str]:
+    """Dönemin üç gelişimi: üyeler, yerel karşılık, büyük ölçekli fark, bilinmeyen, yarın."""
+    L = ["", f"GELİŞİM ALTERNATİFLERİ · {X['ad']}"]
+    B = {k: r for k, r in X["bag"].items() if not r["neden"]}
+    if not B:
+        return [*L, "Geçiş ile yerel sonuç aynı üyelerde ölçülemedi; alternatif kurulmadı."]
+    L.append("Üyeler geçişe ve İstanbul'daki soğumaya göre ayrılır; yerel kar ve birikim ayrı sayılır. İki kapının geçişi farklı günlerde olabilir. Hava kütlesinin izlediği yol kanıtlanmadı.")
+    for i, s in enumerate(X["alternatifler"], 1):
+        L.append(f"{i}. {s['ad']}: " + "; ".join(f"{kisa(k)} {r['uye'][0]}/{r['uye'][1]} üye, dönemde kar gösteren {r['kar']}, birikim gösteren {r['birikim']}" + (f", karı belirsiz {r['kar_belirsiz']}" if r["kar_belirsiz"] else "") +
+                                                  (f", birikimi belirsiz {r['birikim_belirsiz']}" if r["birikim_belirsiz"] else "") for k, r in s["modeller"].items()) + ".")
+        for k, r in s["modeller"].items():
+            S = ((B[k].get("buyuk") or {}).get("gruplar") or {}).get(s["k"])
+            if S:
+                L += [f"   {kisa(k)}, {buyuk.soz(S[z], z)}." for z in buyuk.ORAN if z in S]
+            if S and s["k"] == "bagli":
+                Q = B[k]["buyuk"]["gruplar"]
+                L += [f"     {ad} {Q[q]['n']} üye, {buyuk.soz(Q[q]['once'], 'once')}." for q, ad in buyuk.KAPILAR.items() if q in Q]
+    u = [f"{kisa(k)} {r['gecis']['baglanti_bilinmiyor']} üyede süre yetmiyor, {r['gecis']['donem_disina']} üye yalnız dönem dışına bağlanıyor, {r['gecis']['gecis_olculemedi']} üye ölçülemedi" for k, r in B.items()]
+    L.append("Hiçbirine yazılmayanlar: " + "; ".join(u) + ".")
+    if y := [f"{kisa(k)} ({X['bag'][k]['neden'] if k in X['bag'] else 'geçiş ölçüsü kayıtlı değil'})" for k in X["modeller"] if k not in B]:
+        L.append("Geçişi ölçülemeyen ürünler, karşı kanıt değildir: " + "; ".join(y) + ".")
+    for k, r in B.items():
+        b = r.get("buyuk") or {}
+        L.append(f"Büyük ölçek, {kisa(k)}: " + (f"üyelerle ilişkilendirilemedi, {b['neden']}." if b.get("neden") else
+                                                f"{buyuk.ZAMAN[b['kaynak']]}, {_z(b['kosu'])} UTC koşusu" + (f"; bu kaynakta olmayan: {', '.join(buyuk.ISARET[q][0] for q in b['olculemeyen'])}" if b["olculemeyen"] else "") + "."))
+    if any(not (r.get("buyuk") or {"neden": 1})["neden"] for r in B.values()):
+        L.append(buyuk.NOT)
+    y = [f"{kisa(k)} {buyuk.ISARET[r['yarin']['isaret']][0]}, “{ALTERNATIF[s['k']]}” grubu, {buyuk.ORAN[r['yarin']['zaman']]} (şimdi {buyuk._sayi(r['yarin']['isaret'], r['yarin']['fark'])})" for s in X["alternatifler"][:2] for k, r in s["modeller"].items() if r["yarin"]["isaret"]]
+    if y:
+        L.append("Yarın yeniden ölçülecek fark: " + "; ".join(y) + ". Üye numarası koşular arasında taşınmaz; gruplar yeni koşuda yeniden kurulur.")
+    if X["baglam"]:
+        L.append("Yalnız bağlam, üyelere bağlanamaz: " + "; ".join(f"{c['ad']} {_aralik(*c['donem'])}, dönemin {c['gun']} gününün {c['ortak_gun']} günüyle örtüşüyor ({c['neden']})" for c in X["baglam"]) + ".")
+    return L
+
+
+def _nokta_satiri(N: dict, n: int) -> str:
+    return ", ".join(f"{YER[q]} {x}/{n} (yalnız orada {y})" for q, (x, y) in N.items())
+
+
+def _gunler(L: list[str]) -> str:
+    """Tarihler; ardışık günler tek aralık olarak."""
+    P: list[list[str]] = []
+    for d in L:
+        if P and a35.kaydir(P[-1][1], 1) == d:
+            P[-1][1] = d
+        else:
+            P.append([d, d])
+    return ", ".join(_aralik(*p) for p in P)
+
+
 def teknik(A: dict) -> list[str]:
-    """Kanıtlı bölüm: tanımlar, model model gruplar, senaryolar, geçiş bağı, gün gün çizelge."""
-    L = ["YEREL SONUÇLAR · TEKNİK", f"Kar göstergesi: {A['tanim']['kar']}. Birikim: {A['tanim']['birikim']}. Yağış: {A['tanim']['yagis']}. Her üye bir dönemde tek gruptadır. {A['tanim']['sayi']}",
+    """Kanıtlı bölüm: tanımlar, model model gruplar, gelişim alternatifleri, senaryolar, geçiş bağı, gün gün çizelge."""
+    L = ["YEREL SONUÇLAR · TEKNİK", *(["Takip özeti: " + " ".join(A["takip_ozeti"])] if A.get("takip_ozeti") else []), *A.get("ayrinti", []), f"Kar göstergesi: {A['tanim']['kar']}. Birikim: {A['tanim']['birikim']}. Yağış: {A['tanim']['yagis']}. Her üye bir dönemde tek gruptadır. {A['tanim']['sayi']}",
          "Grup sırası: " + " / ".join(v[0] for v in GRUP.values()) + "."]
     for X in A["ana"]:
         L.append(("İnceleme penceresi" if X["tur"] == "inceleme" else f"Kayıt {X['k']}") + f", {X['ad']}:")
         for k, r in X["modeller"].items():
             L.append(f"• {kisa(k)}: " + (f"{_satir(r)}; {r['n']} üye, {_z(r['kosu'])} UTC koşusu [{r['kanit']}]." if "eksik" not in r else _model_sozu(k, r).split(": ", 1)[1]))
+        for k, r in X["modeller"].items():
+            if r.get("nokta"):
+                L.append(f"   {kisa(k)}, kar eşiği nokta nokta, dönem boyunca: {_nokta_satiri(r['nokta'], r['n'])}. Noktaların üyeleri örtüşür, toplanmaz.")
         if X["toplam"] and len(X["toplam"]["modeller"]) > 1:
             L.append(f"• Ham toplam: {_satir(X['toplam'])}; {X['toplam']['n']} üye.")
         for k, r in X["bag"].items():
@@ -482,7 +617,7 @@ def teknik(A: dict) -> list[str]:
             y = r["bagli_kar"]
             if r["gecis"]["bagli"]:
                 L.append(f"   Bağlanan {r['gecis']['bagli']} üye: kar soğumayla aynı gün {y['ayni_gun']}, aynı gün olmayıp daha sonraki bir gün {y['sonraki_gun']}, yalnız daha önceki günlerde {y['onceki_gun']}, kar yok ya da belirsiz {y['yok_ya_da_belirsiz']}. " +
-                         f"Aynı gün aynı saat demek değildir; O gün 850 hPa sıcaklığının −8 °C veya altında olduğu saatlerde toplam yağış {r['bagli_ayni_saatte_yagis']} üyede ≥ 1 mm. Kapı: yalnız Balkan {r['kapi']['yalniz_balkan']}, yalnız Kırım {r['kapi']['yalniz_kirim']}, ikisi {r['kapi']['ikisi']}.")
+                         f"Aynı gün aynı saat demek değildir; o gün 850 hPa sıcaklığının −8 °C veya altında olduğu saatlerde toplam yağış {r['bagli_ayni_saatte_yagis']} üyede ≥ 1 mm. Kapı: yalnız Balkan {r['kapi']['yalniz_balkan']}, yalnız Kırım {r['kapi']['yalniz_kirim']}, ikisi {r['kapi']['ikisi']}.")
                 for ad, y in r.get("gecis_yollari", {}).items():
                     if not y["n"]:
                         continue
@@ -490,6 +625,10 @@ def teknik(A: dict) -> list[str]:
                     L.append(f"     {isim} bağlantısı olan {y['n']} üye içinde soğuma gününde kar eşiğine ulaşan {y['ayni_gun_kar']}, altında kalan {y['kar_esigi_alti']}, belirsiz {y['kar_belirsiz']}.")
     if A["ana"]:
         X = A["ana"][0]
+        if "alternatifler" in X:
+            L += _alternatif_sozu(X)
+            if len(A["ana"]) > 1:
+                L.append("Öteki kayıtların aynı karşılaştırması JSON dosyasında.")
         L += ["", f"SENARYOLAR · {X['ad']}", "İşaretin yanındaki sayı, o gruptaki üyelerin kaçında bulunduğudur; bir yönde çoğunluk yoksa işaret belirsiz kalır. Bağ bir zaman sırasıdır, hava kütlesinin rotası izlenmedi."]
         for i, s in enumerate(A["senaryolar"], 1):
             L.append(f"{i}. {s['ad']}: " + _oran({k: (n, X["modeller"][k]["n"]) for k, n in s["uye"].items()}, {k: _grup_eksik(s["k"], X["modeller"][k]) for k in s["uye"]}) + ".")
@@ -509,19 +648,33 @@ def teknik(A: dict) -> list[str]:
         if h:
             L.append("Hipotez, kanıtlanmadı: " + ", ".join(f"{de(k)} {n}" for k, n in h.items()) + " karlı üyede iki kapıdan da geçiş ölçülmedi. Soğuk başka yoldan ya da dönemden daha önce gelmiş olabilir; bu kayıt bunu ayırt etmiyor.")
         L += _fark_sozu(A["gun_farki"])
-    L += ["", "YEREL SONUÇ, GÜN GÜN VE DÖNEM DÖNEM", "Grup sırası yukarıdakiyle aynı. Bütün gruplardaki üyeler toplanınca modelin üye sayısını verir."]
+    L += ["", "YEREL SONUÇ, GÜN GÜN VE DÖNEM DÖNEM", "Grup sırası yukarıdakiyle aynı. Bütün gruplardaki üyeler toplanınca modelin üye sayısını verir.",
+          "Geçiş grupları, sırayla: " + " / ".join(AYRIK.values()) + ". Dönemden önceki iki günün geçişleri de sayılır; o günlerin verisi yoksa üye ölçülemeyen sırasındadır. Farklı haftaların sayıları aynı sistemin güçlendiğini göstermez."]
     for x in A["dilimler"]:
         ad = "Bugün" if x["k"] == "bugün" else f"{x['k']}. gün" if x["tur"] == "gün" else f"{x['k']}. günler"
         var = {k: r for k, r in x["modeller"].items() if "eksik" not in r}
         yok = {k: r for k, r in x["modeller"].items() if "eksik" in r and r["olculen"][0]}
         s = "; ".join(f"{kisa(k)} {_satir(r)}" for k, r in var.items())
         if yok:
-            s += ("; " if s else "") + "; ".join(f"{kisa(k)} grup yok, {r['eksik']}" + (f" (en az {r['gosteren'][0]}/{r['gosteren'][1]} kar)" if r.get("gosteren") else "") for k, r in yok.items())
+            s += ("; " if s else "") + "; ".join(f"{kisa(k)} grup yok, {r['eksik']}" + (f", ölçülmeyen {_gunler(r['olculmeyen'])}" if r.get("olculmeyen") else "") + (f" (en az {r['gosteren'][0]}/{r['gosteren'][1]} kar)" if r.get("gosteren") else "") for k, r in yok.items())
         if not var:
             s = (s + "; " if s else "") + "yerel grup kurulamadı" + ("; yalnız hafta bilgisi: " + ", ".join(f"EC46 {_aralik(w['start'], w['end'])}" + (f" sıcaklık farkı {a35.eksi(format(w['t_anom'], '+.1f'))} °C" if w["t_anom"] is not None else "") for w in x["hafta"]) if x["hafta"] else "")
         elif x["sessiz"]:
             s += "; tek aile ya da uzak vade, sessiz izleniyor"
         L.append(f"{ad} · {_aralik(x['start'], x['end'])}: {s}.")
+        B = {k: r for k, r in x["bag"].items() if not r["neden"] and "ayrik" in r}
+        N = {k: r["neden"] for k, r in x["bag"].items() if r["neden"]}
+        if B:
+            L.append("   Geçiş grupları: " + "; ".join(f"{kisa(k)} {' / '.join(str(r['ayrik'][q]) for q in AYRIK)}" + (f" ({_z(r['kosu'])} UTC koşusu, yerel gruplar ayrı koşudan)" if r["ayri_kosu"] else "") for k, r in B.items()) + "".join(f"; {kisa(k)} kurulamadı, {n}" for k, n in N.items()) + ".")
+        else:
+            L.append("   Geçiş grupları kurulamadı: " + ("; ".join(f"{kisa(k)} {n}" for k, n in N.items()) or "dönemin bütün günlerini ölçen model yok") + ".")
+        if x["tur"] == "dönem":
+            for k, r in B.items():
+                S = ((r.get("buyuk") or {}).get("gruplar") or {}).get("bagli")
+                if S:
+                    L.append(f"   {kisa(k)}, bağlanan {S['n']} üye, {buyuk.soz(S['once'], 'once')}.")
+            if var and x["hafta"]:
+                L.append("   EC46 haftalık ortalaması, yalnız bağlam: " + "; ".join(f"{_aralik(w['start'], w['end'])}, {w['ortak_gun']} ortak gün" for w in x["hafta"]) + ".")
     return L
 
 
@@ -536,6 +689,11 @@ def _fark_sozu(f: dict | None) -> list[str]:
                  (f" 850 hPa ortancası {a35.eksi(format(f['t850'][0], '.1f'))} ve {a35.eksi(format(f['t850'][1], '.1f'))} °C." if None not in f["t850"] else ""))
         if None not in f["nokta"]:
             L.append("Kar göstergesi nokta nokta: " + "; ".join(f"{k} " + ", ".join(f"{YER[q]} {n(x)}" for q, x in N.items()) for k, N in zip(("GEFS", "ECMWF IFS"), f["nokta"])) + ". Bir üye birden çok noktada sayılabilir.")
+        for k, N in (f.get("nokta_yalniz") or {}).items():
+            q = max(N, key=lambda k: N[k][0])
+            kal = f["kar"][0 if k == "gefs16" else 1][0]
+            if kal:
+                L.append(f"{kisa(k)}: kar gösteren {kal} üyenin {N[q][1]} tanesi yalnız {YER[q]} noktasında eşiğe ulaşıyor; {kal - N[q][1]} üye öteki noktaların en az birinde de ulaşıyor. Bu sayı bütün şehre genellenemez.")
         if None not in f["islak"]:
             x, y = f["islak"]
             cok = "ECMWF IFS" if a35.pay(f["kar"][1]) > a35.pay(f["kar"][0]) else "GEFS"

@@ -35,12 +35,14 @@ def main(kesim: str, gun: str) -> None:
         sl = snow._day_slices(T, True)[d]
         enb = lambda f: np.max([f(r["data"])[:, sl].sum(1) for r in P.values()], axis=0)
         kar, faz, oz = enb(snow.member_snow), enb(lambda r: snow.member_snow({k: v for k, v in r.items() if k != "snowfall"})), enb(lambda r: np.nan_to_num(r["snowfall"]))
-        for p in P.values():
+        # rapordaki tanım: üye hangi noktalarda ≥ 1 cm; yalnız tek noktada kalan üye bütün şehri anlatmaz
+        Y = np.array([snow.member_snow(p["data"])[:, sl].sum(1) >= snow.SNOW_EVENT_CM for p in P.values()])
+        for i, p in enumerate(P.values()):
             r = p["data"]
             w, y = snow.wet_bulb(r["temperature_2m"], r["dew_point_2m"])[:, sl], r["precipitation"][:, sl]
             v = y.sum(1) >= 1
-            print(f"   {ad} {[k for k, q in P.items() if q is p][0]:<10} kar ≥ 1 cm {int((snow.member_snow(r)[:, sl].sum(1) >= 1).sum()):>2}, yağış ≥ 1 mm {int(v.sum()):>2}, yağış saatinde ıslak termometre ortancası {np.median((w * y).sum(1)[v] / y.sum(1)[v]):.1f} °C, "
-                  f"850 hPa {np.median((r['temperature_850hPa'][:, sl] * y).sum(1)[v] / y.sum(1)[v]):.1f} °C")
+            print(f"   {ad} {[k for k, q in P.items() if q is p][0]:<10} kar ≥ 1 cm {int((snow.member_snow(r)[:, sl].sum(1) >= 1).sum()):>2}, yağış ≥ 1 mm {int(v.sum()):>2}, yağış saatinde ıslak termometre ortancası {np.median((w * y).sum(1)[v] / y.sum(1)[v]):.2f} °C, "
+                  f"850 hPa {np.median((r['temperature_850hPa'][:, sl] * y).sum(1)[v] / y.sum(1)[v]):.1f} °C; yalnız bu noktada {int((Y[i] & (Y.sum(0) == 1)).sum())}, öteki üç noktanın birleşiminde {int(np.delete(Y, i, 0).any(0).sum())} üye")
         m = P[snow.MAIN_POINT.key]["data"]
         tw, yag = snow.wet_bulb(m["temperature_2m"], m["dew_point_2m"])[:, sl], m["precipitation"][:, sl]
         ag = lambda x: float(np.median((x * yag).sum(1)[yag.sum(1) >= 1] / yag.sum(1)[yag.sum(1) >= 1]))

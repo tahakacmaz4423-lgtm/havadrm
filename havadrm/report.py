@@ -93,8 +93,9 @@ def build_report(ham: dict | None = None) -> dict:
     # (istek sınırı dolarsa önce bağlam verileri eksilsin diye blok ve vorteksten önce çekilir)
     # --- Türkiye'ye sistem gelişi: bölgesel desen, 46 günlük tahmin, gecikmeli etkiler ---
     sy_models = {}
+    uyeli = lambda ad: () if ham is None else (ham.setdefault(ad, {}),)         # 35 günlük deneysel analiz aynı okumanın üye değerlerini de saklar
     for code, name, ndays in (ECMWF, GEFS):
-        v = _safe(lambda c=code, n=ndays: systems.load(c, n), f"Sistem deseni {name}", errors)
+        v = _safe(lambda c=code, n=ndays: systems.load(c, n, *uyeli("desen_uye")), f"Sistem deseni {name}", errors)
         if v:
             sy_models[name] = v
     sysd = systems.combine(sy_models)
@@ -103,7 +104,7 @@ def build_report(ham: dict | None = None) -> dict:
     # --- bloklama (Tibaldi–Molteni, 10–60°D) -----------------------------------
     blk_models = {}
     for code, name, ndays in (ECMWF, GEFS):
-        b = _safe(lambda c=code, n=ndays: blocking.load(c, n), f"Bloklama {name}", errors)
+        b = _safe(lambda c=code, n=ndays: blocking.load(c, n, *uyeli("blok_uye")), f"Bloklama {name}", errors)
         if b:
             blk_models[name] = b
     blk = blocking.combine(blk_models)  # ECMWF ufku içinde iki model ortalaması, sonrasında GEFS
@@ -235,7 +236,7 @@ def build_report(ham: dict | None = None) -> dict:
     }
     rep["karar"] = _safe(lambda: senaryo.build(today, lambda d: marine.outlook(sst["sst"], today, d), clim.base_rate,
                                               lambda d: systems.week_factor(weeks, d)), "Karar ve senaryo", errors)
-    rep["hareket"] = _safe(lambda: hareket.build(weeks), "Uzak hafta hareketi", errors)
+    rep["hareket"] = _safe(lambda: hareket.build(weeks) if ham is None else hareket.build(weeks, uye=ham.setdefault("hareket_uye", {})), "Uzak hafta hareketi", errors)
     hareket.basliga(rep["karar"], rep["hareket"])
     rep["ssw"] = _safe(lambda: ssw.topla(today, [(s["date"], s["u"]) for s in kis or strat], vortex_ens.get("ecmwf_ifs025"), rep["hareket"], errors,
                                          max((s["date"] for s in kis if not s["forecast"]), default=date.min)), "SSW yorumu", errors)

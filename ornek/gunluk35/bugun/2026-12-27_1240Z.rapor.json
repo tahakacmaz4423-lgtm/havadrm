@@ -6664,6 +6664,20 @@
        "yalniz_kirim": 0,
        "ikisi": 2
       },
+      "ayrik": {
+       "yalniz_balkan": 3,
+       "yalniz_kirim": 0,
+       "iki_kapi": 2,
+       "baglanmadi": 1,
+       "donem_disina": 2,
+       "baglanti_bilinmiyor": 0,
+       "gecis_yok": 23,
+       "gecis_olculemedi": 0
+      },
+      "buyuk": {
+       "neden": "üye değerleri bu girdide kayıtlı değil",
+       "kaynak": null
+      },
       "gecis_yollari": {
        "balkan": {
         "n": 3,
@@ -6834,6 +6848,20 @@
        "yalniz_kirim": 1,
        "ikisi": 0
       },
+      "ayrik": {
+       "yalniz_balkan": 1,
+       "yalniz_kirim": 1,
+       "iki_kapi": 0,
+       "baglanmadi": 2,
+       "donem_disina": 0,
+       "baglanti_bilinmiyor": 7,
+       "gecis_yok": 39,
+       "gecis_olculemedi": 0
+      },
+      "buyuk": {
+       "neden": "üye değerleri bu girdide kayıtlı değil",
+       "kaynak": null
+      },
       "gecis_yollari": {
        "balkan": {
         "n": 1,
@@ -7002,9 +7030,199 @@
      "NCEP"
     ],
     "sessiz": false,
-    "hafta": [],
+    "hafta": [
+     {
+      "start": "2027-01-04",
+      "end": "2027-01-10",
+      "ortak_gun": 3,
+      "t_anom": 1.100000023841858
+     }
+    ],
     "tur": "inceleme",
-    "k": null
+    "k": null,
+    "alternatifler": [
+     {
+      "k": "bagli",
+      "ad": "Geçiş var, ardından İstanbul'da soğuma var",
+      "modeller": {
+       "gefs16": {
+        "uye": [
+         5,
+         31
+        ],
+        "kosu": "2026-12-26T00:00+00:00",
+        "kar": 4,
+        "birikim": 2,
+        "birikim_belirsiz": 0,
+        "kar_belirsiz": 0,
+        "belirsiz_uye": {
+         "baglanti_bilinmiyor": 0,
+         "gecis_olculemedi": 0
+        },
+        "yarin": {
+         "isaret": null,
+         "neden": "üye değerleri bu girdide kayıtlı değil"
+        }
+       },
+       "ifs_ens": {
+        "uye": [
+         2,
+         50
+        ],
+        "kosu": "2026-12-27T00:00+00:00",
+        "kar": 2,
+        "birikim": 1,
+        "birikim_belirsiz": 0,
+        "kar_belirsiz": 0,
+        "belirsiz_uye": {
+         "baglanti_bilinmiyor": 7,
+         "gecis_olculemedi": 0
+        },
+        "yarin": {
+         "isaret": null,
+         "neden": "üye değerleri bu girdide kayıtlı değil"
+        }
+       }
+      }
+     },
+     {
+      "k": "baglanmadi",
+      "ad": "Geçiş var, İstanbul'da 48 saat içinde soğuma yok",
+      "modeller": {
+       "gefs16": {
+        "uye": [
+         1,
+         31
+        ],
+        "kosu": "2026-12-26T00:00+00:00",
+        "kar": 0,
+        "birikim": 0,
+        "birikim_belirsiz": 0,
+        "kar_belirsiz": 0,
+        "belirsiz_uye": {
+         "baglanti_bilinmiyor": 0,
+         "gecis_olculemedi": 0
+        },
+        "yarin": {
+         "isaret": null,
+         "neden": "üye değerleri bu girdide kayıtlı değil"
+        }
+       },
+       "ifs_ens": {
+        "uye": [
+         2,
+         50
+        ],
+        "kosu": "2026-12-27T00:00+00:00",
+        "kar": 0,
+        "birikim": 0,
+        "birikim_belirsiz": 0,
+        "kar_belirsiz": 0,
+        "belirsiz_uye": {
+         "baglanti_bilinmiyor": 7,
+         "gecis_olculemedi": 0
+        },
+        "yarin": {
+         "isaret": null,
+         "neden": "üye değerleri bu girdide kayıtlı değil"
+        }
+       }
+      }
+     },
+     {
+      "k": "gecis_yok",
+      "ad": "İki kapıda da geçiş yok",
+      "modeller": {
+       "gefs16": {
+        "uye": [
+         23,
+         31
+        ],
+        "kosu": "2026-12-26T00:00+00:00",
+        "kar": 3,
+        "birikim": 1,
+        "birikim_belirsiz": 0,
+        "kar_belirsiz": 0,
+        "belirsiz_uye": {
+         "baglanti_bilinmiyor": 0,
+         "gecis_olculemedi": 0
+        },
+        "yarin": {
+         "isaret": null,
+         "neden": "üye değerleri bu girdide kayıtlı değil"
+        }
+       },
+       "ifs_ens": {
+        "uye": [
+         39,
+         50
+        ],
+        "kosu": "2026-12-27T00:00+00:00",
+        "kar": 2,
+        "birikim": 0,
+        "birikim_belirsiz": 0,
+        "kar_belirsiz": 0,
+        "belirsiz_uye": {
+         "baglanti_bilinmiyor": 7,
+         "gecis_olculemedi": 0
+        },
+        "yarin": {
+         "isaret": null,
+         "neden": "üye değerleri bu girdide kayıtlı değil"
+        }
+       }
+      }
+     }
+    ],
+    "baglam": [
+     {
+      "ad": "35 günlük GEFS haftalık işaretleri",
+      "bolge": "işarete göre",
+      "donem": [
+       "2027-01-04",
+       "2027-01-10"
+      ],
+      "ortak_gun": 3,
+      "gun": 3,
+      "deger": [
+       "ural"
+      ],
+      "baslangic": "2026-12-26T00:00+00:00",
+      "neden": "haftanın topluluk ortalaması; üyeye inmez"
+     },
+     {
+      "ad": "300 hPa rüzgârı ve Ege'de alçak basınç",
+      "bolge": "34–43°K, 25°D",
+      "donem": [
+       "2027-01-04",
+       "2027-01-10"
+      ],
+      "ortak_gun": 3,
+      "gun": 3,
+      "deger": {
+       "south": 0.935,
+       "north": 0.484,
+       "low": 0.613
+      },
+      "baslangic": null,
+      "neden": "yalnız haftalık üye payı kayıtlı ve kaynak koşu başlangıcını bildirmiyor"
+     },
+     {
+      "ad": "EC46 haftalık ortalaması",
+      "bolge": "işarete göre",
+      "donem": [
+       "2027-01-04",
+       "2027-01-10"
+      ],
+      "ortak_gun": 3,
+      "gun": 3,
+      "deger": {
+       "t_anom": 1.100000023841858
+      },
+      "baslangic": "2026-12-26T00:00+00:00",
+      "neden": "haftalık topluluk ortalaması; günlük hava ya da belirli bir kapı için kanıt değil"
+     }
+    ]
    }
   ],
   "dilimler": [
@@ -7078,6 +7296,16 @@
        "yalniz_balkan": 0,
        "yalniz_kirim": 0,
        "ikisi": 0
+      },
+      "ayrik": {
+       "yalniz_balkan": 0,
+       "yalniz_kirim": 0,
+       "iki_kapi": 0,
+       "baglanmadi": 0,
+       "donem_disina": 0,
+       "baglanti_bilinmiyor": 0,
+       "gecis_yok": 0,
+       "gecis_olculemedi": 31
       },
       "gecis_yollari": {
        "balkan": {
@@ -7240,6 +7468,16 @@
        "yalniz_balkan": 0,
        "yalniz_kirim": 0,
        "ikisi": 0
+      },
+      "ayrik": {
+       "yalniz_balkan": 0,
+       "yalniz_kirim": 0,
+       "iki_kapi": 0,
+       "baglanmadi": 0,
+       "donem_disina": 0,
+       "baglanti_bilinmiyor": 0,
+       "gecis_yok": 0,
+       "gecis_olculemedi": 50
       },
       "gecis_yollari": {
        "balkan": {
@@ -7491,7 +7729,14 @@
      "NCEP"
     ],
     "sessiz": false,
-    "hafta": [],
+    "hafta": [
+     {
+      "start": "2026-12-28",
+      "end": "2027-01-03",
+      "ortak_gun": 1,
+      "t_anom": 0.949999988079071
+     }
+    ],
     "tur": "gün",
     "k": "1"
    },
@@ -7582,7 +7827,14 @@
      "NCEP"
     ],
     "sessiz": false,
-    "hafta": [],
+    "hafta": [
+     {
+      "start": "2026-12-28",
+      "end": "2027-01-03",
+      "ortak_gun": 1,
+      "t_anom": 0.949999988079071
+     }
+    ],
     "tur": "gün",
     "k": "2"
    },
@@ -7664,6 +7916,16 @@
        "yalniz_balkan": 0,
        "yalniz_kirim": 0,
        "ikisi": 0
+      },
+      "ayrik": {
+       "yalniz_balkan": 0,
+       "yalniz_kirim": 0,
+       "iki_kapi": 0,
+       "baglanmadi": 0,
+       "donem_disina": 0,
+       "baglanti_bilinmiyor": 0,
+       "gecis_yok": 31,
+       "gecis_olculemedi": 0
       },
       "gecis_yollari": {
        "balkan": {
@@ -7827,6 +8089,16 @@
        "yalniz_kirim": 0,
        "ikisi": 0
       },
+      "ayrik": {
+       "yalniz_balkan": 0,
+       "yalniz_kirim": 0,
+       "iki_kapi": 0,
+       "baglanmadi": 0,
+       "donem_disina": 0,
+       "baglanti_bilinmiyor": 0,
+       "gecis_yok": 50,
+       "gecis_olculemedi": 0
+      },
       "gecis_yollari": {
        "balkan": {
         "n": 0,
@@ -7989,7 +8261,14 @@
      "NCEP"
     ],
     "sessiz": false,
-    "hafta": [],
+    "hafta": [
+     {
+      "start": "2026-12-28",
+      "end": "2027-01-03",
+      "ortak_gun": 1,
+      "t_anom": 0.949999988079071
+     }
+    ],
     "tur": "gün",
     "k": "3"
    },
@@ -8071,6 +8350,16 @@
        "yalniz_balkan": 0,
        "yalniz_kirim": 0,
        "ikisi": 0
+      },
+      "ayrik": {
+       "yalniz_balkan": 0,
+       "yalniz_kirim": 0,
+       "iki_kapi": 0,
+       "baglanmadi": 0,
+       "donem_disina": 0,
+       "baglanti_bilinmiyor": 0,
+       "gecis_yok": 31,
+       "gecis_olculemedi": 0
       },
       "gecis_yollari": {
        "balkan": {
@@ -8233,6 +8522,16 @@
        "yalniz_balkan": 0,
        "yalniz_kirim": 0,
        "ikisi": 0
+      },
+      "ayrik": {
+       "yalniz_balkan": 0,
+       "yalniz_kirim": 0,
+       "iki_kapi": 0,
+       "baglanmadi": 0,
+       "donem_disina": 0,
+       "baglanti_bilinmiyor": 0,
+       "gecis_yok": 50,
+       "gecis_olculemedi": 0
       },
       "gecis_yollari": {
        "balkan": {
@@ -8396,7 +8695,14 @@
      "NCEP"
     ],
     "sessiz": false,
-    "hafta": [],
+    "hafta": [
+     {
+      "start": "2026-12-28",
+      "end": "2027-01-03",
+      "ortak_gun": 1,
+      "t_anom": 0.949999988079071
+     }
+    ],
     "tur": "gün",
     "k": "4"
    },
@@ -8478,6 +8784,16 @@
        "yalniz_balkan": 0,
        "yalniz_kirim": 0,
        "ikisi": 0
+      },
+      "ayrik": {
+       "yalniz_balkan": 0,
+       "yalniz_kirim": 0,
+       "iki_kapi": 0,
+       "baglanmadi": 0,
+       "donem_disina": 0,
+       "baglanti_bilinmiyor": 0,
+       "gecis_yok": 31,
+       "gecis_olculemedi": 0
       },
       "gecis_yollari": {
        "balkan": {
@@ -8641,6 +8957,16 @@
        "yalniz_kirim": 0,
        "ikisi": 0
       },
+      "ayrik": {
+       "yalniz_balkan": 0,
+       "yalniz_kirim": 0,
+       "iki_kapi": 0,
+       "baglanmadi": 0,
+       "donem_disina": 0,
+       "baglanti_bilinmiyor": 0,
+       "gecis_yok": 50,
+       "gecis_olculemedi": 0
+      },
       "gecis_yollari": {
        "balkan": {
         "n": 0,
@@ -8803,7 +9129,14 @@
      "NCEP"
     ],
     "sessiz": false,
-    "hafta": [],
+    "hafta": [
+     {
+      "start": "2026-12-28",
+      "end": "2027-01-03",
+      "ortak_gun": 1,
+      "t_anom": 0.949999988079071
+     }
+    ],
     "tur": "gün",
     "k": "5"
    },
@@ -8885,6 +9218,16 @@
        "yalniz_balkan": 0,
        "yalniz_kirim": 0,
        "ikisi": 0
+      },
+      "ayrik": {
+       "yalniz_balkan": 0,
+       "yalniz_kirim": 0,
+       "iki_kapi": 0,
+       "baglanmadi": 0,
+       "donem_disina": 0,
+       "baglanti_bilinmiyor": 0,
+       "gecis_yok": 31,
+       "gecis_olculemedi": 0
       },
       "gecis_yollari": {
        "balkan": {
@@ -9048,6 +9391,16 @@
        "yalniz_kirim": 0,
        "ikisi": 0
       },
+      "ayrik": {
+       "yalniz_balkan": 0,
+       "yalniz_kirim": 0,
+       "iki_kapi": 0,
+       "baglanmadi": 0,
+       "donem_disina": 0,
+       "baglanti_bilinmiyor": 0,
+       "gecis_yok": 50,
+       "gecis_olculemedi": 0
+      },
       "gecis_yollari": {
        "balkan": {
         "n": 0,
@@ -9210,7 +9563,14 @@
      "NCEP"
     ],
     "sessiz": false,
-    "hafta": [],
+    "hafta": [
+     {
+      "start": "2026-12-28",
+      "end": "2027-01-03",
+      "ortak_gun": 1,
+      "t_anom": 0.949999988079071
+     }
+    ],
     "tur": "gün",
     "k": "6"
    },
@@ -9292,6 +9652,16 @@
        "yalniz_balkan": 0,
        "yalniz_kirim": 0,
        "ikisi": 0
+      },
+      "ayrik": {
+       "yalniz_balkan": 0,
+       "yalniz_kirim": 0,
+       "iki_kapi": 0,
+       "baglanmadi": 0,
+       "donem_disina": 0,
+       "baglanti_bilinmiyor": 0,
+       "gecis_yok": 31,
+       "gecis_olculemedi": 0
       },
       "gecis_yollari": {
        "balkan": {
@@ -9455,6 +9825,16 @@
        "yalniz_kirim": 0,
        "ikisi": 0
       },
+      "ayrik": {
+       "yalniz_balkan": 0,
+       "yalniz_kirim": 0,
+       "iki_kapi": 0,
+       "baglanmadi": 0,
+       "donem_disina": 0,
+       "baglanti_bilinmiyor": 0,
+       "gecis_yok": 50,
+       "gecis_olculemedi": 0
+      },
       "gecis_yollari": {
        "balkan": {
         "n": 0,
@@ -9617,7 +9997,14 @@
      "NCEP"
     ],
     "sessiz": false,
-    "hafta": [],
+    "hafta": [
+     {
+      "start": "2026-12-28",
+      "end": "2027-01-03",
+      "ortak_gun": 1,
+      "t_anom": 0.949999988079071
+     }
+    ],
     "tur": "gün",
     "k": "7"
    },
@@ -9699,6 +10086,16 @@
        "yalniz_balkan": 0,
        "yalniz_kirim": 0,
        "ikisi": 0
+      },
+      "ayrik": {
+       "yalniz_balkan": 0,
+       "yalniz_kirim": 0,
+       "iki_kapi": 0,
+       "baglanmadi": 0,
+       "donem_disina": 0,
+       "baglanti_bilinmiyor": 0,
+       "gecis_yok": 31,
+       "gecis_olculemedi": 0
       },
       "gecis_yollari": {
        "balkan": {
@@ -9862,6 +10259,16 @@
        "yalniz_kirim": 0,
        "ikisi": 0
       },
+      "ayrik": {
+       "yalniz_balkan": 0,
+       "yalniz_kirim": 0,
+       "iki_kapi": 0,
+       "baglanmadi": 0,
+       "donem_disina": 0,
+       "baglanti_bilinmiyor": 0,
+       "gecis_yok": 50,
+       "gecis_olculemedi": 0
+      },
       "gecis_yollari": {
        "balkan": {
         "n": 0,
@@ -10024,7 +10431,14 @@
      "NCEP"
     ],
     "sessiz": false,
-    "hafta": [],
+    "hafta": [
+     {
+      "start": "2027-01-04",
+      "end": "2027-01-10",
+      "ortak_gun": 1,
+      "t_anom": 1.100000023841858
+     }
+    ],
     "tur": "gün",
     "k": "8"
    },
@@ -10106,6 +10520,16 @@
        "yalniz_balkan": 1,
        "yalniz_kirim": 0,
        "ikisi": 0
+      },
+      "ayrik": {
+       "yalniz_balkan": 1,
+       "yalniz_kirim": 0,
+       "iki_kapi": 0,
+       "baglanmadi": 0,
+       "donem_disina": 0,
+       "baglanti_bilinmiyor": 0,
+       "gecis_yok": 30,
+       "gecis_olculemedi": 0
       },
       "gecis_yollari": {
        "balkan": {
@@ -10271,6 +10695,16 @@
        "yalniz_kirim": 0,
        "ikisi": 0
       },
+      "ayrik": {
+       "yalniz_balkan": 0,
+       "yalniz_kirim": 0,
+       "iki_kapi": 0,
+       "baglanmadi": 0,
+       "donem_disina": 0,
+       "baglanti_bilinmiyor": 0,
+       "gecis_yok": 50,
+       "gecis_olculemedi": 0
+      },
       "gecis_yollari": {
        "balkan": {
         "n": 0,
@@ -10433,7 +10867,14 @@
      "NCEP"
     ],
     "sessiz": false,
-    "hafta": [],
+    "hafta": [
+     {
+      "start": "2027-01-04",
+      "end": "2027-01-10",
+      "ortak_gun": 1,
+      "t_anom": 1.100000023841858
+     }
+    ],
     "tur": "gün",
     "k": "9"
    },
@@ -10515,6 +10956,16 @@
        "yalniz_balkan": 2,
        "yalniz_kirim": 0,
        "ikisi": 0
+      },
+      "ayrik": {
+       "yalniz_balkan": 2,
+       "yalniz_kirim": 0,
+       "iki_kapi": 0,
+       "baglanmadi": 1,
+       "donem_disina": 0,
+       "baglanti_bilinmiyor": 0,
+       "gecis_yok": 28,
+       "gecis_olculemedi": 0
       },
       "gecis_yollari": {
        "balkan": {
@@ -10680,6 +11131,16 @@
        "yalniz_kirim": 0,
        "ikisi": 0
       },
+      "ayrik": {
+       "yalniz_balkan": 0,
+       "yalniz_kirim": 0,
+       "iki_kapi": 0,
+       "baglanmadi": 0,
+       "donem_disina": 0,
+       "baglanti_bilinmiyor": 0,
+       "gecis_yok": 50,
+       "gecis_olculemedi": 0
+      },
       "gecis_yollari": {
        "balkan": {
         "n": 0,
@@ -10842,7 +11303,14 @@
      "NCEP"
     ],
     "sessiz": false,
-    "hafta": [],
+    "hafta": [
+     {
+      "start": "2027-01-04",
+      "end": "2027-01-10",
+      "ortak_gun": 1,
+      "t_anom": 1.100000023841858
+     }
+    ],
     "tur": "gün",
     "k": "10"
    },
@@ -10869,6 +11337,11 @@
        4,
        7
       ],
+      "olculmeyen": [
+       "2027-01-11",
+       "2027-01-12",
+       "2027-01-13"
+      ],
       "kosu": "2026-12-27T00:00+00:00",
       "gosteren": [
        6,
@@ -10881,6 +11354,11 @@
        4,
        7
       ],
+      "olculmeyen": [
+       "2027-01-11",
+       "2027-01-12",
+       "2027-01-13"
+      ],
       "kosu": "2026-12-27T00:00+00:00",
       "gosteren": [
        7,
@@ -10892,6 +11370,10 @@
       "olculen": [
        5,
        7
+      ],
+      "olculmeyen": [
+       "2027-01-12",
+       "2027-01-13"
       ],
       "kosu": "2026-12-27T00:00+00:00",
       "gosteren": [
@@ -10924,6 +11406,20 @@
        "yalniz_balkan": 5,
        "yalniz_kirim": 1,
        "ikisi": 2
+      },
+      "ayrik": {
+       "yalniz_balkan": 5,
+       "yalniz_kirim": 1,
+       "iki_kapi": 2,
+       "baglanmadi": 2,
+       "donem_disina": 0,
+       "baglanti_bilinmiyor": 0,
+       "gecis_yok": 21,
+       "gecis_olculemedi": 0
+      },
+      "buyuk": {
+       "neden": "üye değerleri bu girdide kayıtlı değil",
+       "kaynak": null
       },
       "gecis_yollari": {
        "balkan": {
@@ -11098,7 +11594,20 @@
      "NCEP"
     ],
     "sessiz": true,
-    "hafta": [],
+    "hafta": [
+     {
+      "start": "2027-01-04",
+      "end": "2027-01-10",
+      "ortak_gun": 4,
+      "t_anom": 1.100000023841858
+     },
+     {
+      "start": "2027-01-11",
+      "end": "2027-01-17",
+      "ortak_gun": 3,
+      "t_anom": 1.0
+     }
+    ],
     "tur": "dönem",
     "k": "11–17"
    },
@@ -11168,6 +11677,20 @@
        "yalniz_balkan": 2,
        "yalniz_kirim": 1,
        "ikisi": 3
+      },
+      "ayrik": {
+       "yalniz_balkan": 2,
+       "yalniz_kirim": 1,
+       "iki_kapi": 3,
+       "baglanmadi": 1,
+       "donem_disina": 3,
+       "baglanti_bilinmiyor": 0,
+       "gecis_yok": 21,
+       "gecis_olculemedi": 0
+      },
+      "buyuk": {
+       "neden": "üye değerleri bu girdide kayıtlı değil",
+       "kaynak": null
       },
       "gecis_yollari": {
        "balkan": {
@@ -11340,7 +11863,20 @@
      "NCEP"
     ],
     "sessiz": true,
-    "hafta": [],
+    "hafta": [
+     {
+      "start": "2027-01-11",
+      "end": "2027-01-17",
+      "ortak_gun": 4,
+      "t_anom": 1.0
+     },
+     {
+      "start": "2027-01-18",
+      "end": "2027-01-24",
+      "ortak_gun": 3,
+      "t_anom": 0.20000000298023224
+     }
+    ],
     "tur": "dönem",
     "k": "18–24"
    },
@@ -11410,6 +11946,20 @@
        "yalniz_balkan": 5,
        "yalniz_kirim": 3,
        "ikisi": 5
+      },
+      "ayrik": {
+       "yalniz_balkan": 5,
+       "yalniz_kirim": 3,
+       "iki_kapi": 5,
+       "baglanmadi": 2,
+       "donem_disina": 1,
+       "baglanti_bilinmiyor": 0,
+       "gecis_yok": 15,
+       "gecis_olculemedi": 0
+      },
+      "buyuk": {
+       "neden": "üye değerleri bu girdide kayıtlı değil",
+       "kaynak": null
       },
       "gecis_yollari": {
        "balkan": {
@@ -11588,7 +12138,20 @@
      "NCEP"
     ],
     "sessiz": true,
-    "hafta": [],
+    "hafta": [
+     {
+      "start": "2027-01-18",
+      "end": "2027-01-24",
+      "ortak_gun": 4,
+      "t_anom": 0.20000000298023224
+     },
+     {
+      "start": "2027-01-25",
+      "end": "2027-01-31",
+      "ortak_gun": 3,
+      "t_anom": 0.949999988079071
+     }
+    ],
     "tur": "dönem",
     "k": "25–31"
    },
@@ -11602,6 +12165,10 @@
       "olculen": [
        2,
        4
+      ],
+      "olculmeyen": [
+       "2027-01-30",
+       "2027-01-31"
       ],
       "kosu": "2026-12-26T00:00+00:00",
       "gosteren": [
@@ -12251,6 +12818,7 @@
     "soguma"
    ],
    "ters_degisen": [],
+   "nokta_yalniz": {},
    "karli_uyede": {
     "gefs16": {
      "kar": 10,
@@ -12279,7 +12847,64 @@
     "onceki_gunden": true
    }
   },
-  "ozet": [
+  "isaretler": {
+   "oluk": {
+    "ad": "Türkiye–Balkan 500 hPa yüksekliği",
+    "birim": "m",
+    "bolge": "40°K, 20–30°D"
+   },
+   "blok": {
+    "ad": "İskandinavya 500 hPa yüksekliği",
+    "birim": "m",
+    "bolge": "60–65°K, 20–30°D"
+   },
+   "ural": {
+    "ad": "Ural 500 hPa yüksekliği",
+    "birim": "m",
+    "bolge": "55–65°K, 60°D"
+   },
+   "sirt": {
+    "ad": "Britanya–Norveç 500 hPa yüksekliği",
+    "birim": "m",
+    "bolge": "55°K 10°B ile 60°K 0°"
+   },
+   "gronland": {
+    "ad": "Grönland 500 hPa yüksekliği",
+    "birim": "m",
+    "bolge": "65–70°K, 40–60°B"
+   },
+   "ncp": {
+    "ad": "Kuzey Denizi–Hazar 500 hPa farkı",
+    "birim": "m",
+    "bolge": "55°K 0–10°D eksi 45°K 50–60°D"
+   },
+   "rusya": {
+    "ad": "Batı Rusya 850 hPa sıcaklığı",
+    "birim": "°C",
+    "bolge": "50°K 40°D ile 55°K 30°D"
+   },
+   "balkan": {
+    "ad": "Balkanlar 850 hPa sıcaklığı",
+    "birim": "°C",
+    "bolge": "45°K, 20–30°D"
+   },
+   "poyraz": {
+    "ad": "Ukrayna–Türkiye deniz seviyesi basınç farkı",
+    "birim": "hPa",
+    "bolge": "50°K 30°D eksi 40°K 30°D"
+   },
+   "tm": {
+    "ad": "Avrupa–Batı Rusya bloklaması",
+    "birim": "üye payı",
+    "bolge": "40–80°K, 10–60°D"
+   }
+  },
+  "takip_ozeti": [
+   "Önümüzdeki 35 günde izlemeye alınmış aktif aday yok.",
+   "En yakın incelenen dönem 8–10 Ocak; en az bir gününde kar gösteren üye 32/153 (32 gösteriyor, 77 göstermiyor, 44 bilinmiyor): GEFS 14/31, ECMWF IFS 6/50, ECMWF AIFS 7/51, GEM 5/21.",
+   "Temel belirsizlik: yerel kar GEFS'te belirgin, ECMWF'de ve GEM'de daha zayıf."
+  ],
+  "ayrinti": [
    "8–10 Ocak · inceleme penceresi; olay ya da aday değildir.",
    "GEFS, 31 üye: 14 üyede kar göstergesi (2 birikim eşiğini de geçiyor, 12 birikim eşiğinin altında); 14 üyede yalnız yağış eşiği; 3 üyede iki eşik de yok.",
    "ECMWF IFS, 50 üye: 6 üyede kar göstergesi (1 birikim eşiğini de geçiyor, 5 birikim eşiğinin altında); 34 üyede yalnız yağış eşiği; 10 üyede iki eşik de yok.",
@@ -12291,6 +12916,11 @@
    "ECMWF IFS'te gelişim: 2/50 üyede Balkan ya da Kırım geçişinden 6–48 saat sonra İstanbul −8 °C'ye iniyor; bunların 2 tanesinde soğumanın olduğu gün kar göstergesi de var. Geçiş olup bağlanmayan 2, bağlantısı bilinmeyen 7. Kar gösteren 6 üyenin 2 tanesinde bu iki kapıdan geçiş yok.",
    "En önemli belirsizlik: eksik veri; ECMWF AIFS'te 44 üyenin kar sonucu bilinmiyor.",
    "Sonraki raporda bakılacak: birikim eşiğini geçen üye (şimdi GEFS 2/31, ECMWF IFS 1/50, ECMWF AIFS tüm üyeler belirsiz (51), GEM 1/21)."
+  ],
+  "ozet": [
+   "Önümüzdeki 35 günde izlemeye alınmış aktif aday yok; 8–10 Ocak yalnız inceleme penceresi.",
+   "Geçişten 6–48 saat sonra İstanbul'da soğuma GEFS 5/31, ECMWF IFS 2/50 üyede; aynı gün kar da gösteren GEFS 4, ECMWF IFS 2.",
+   "En önemli belirsizlik eksik veri: birikimde ECMWF AIFS tüm üyeler belirsiz (51)."
   ]
  },
  "satir": {

@@ -30,6 +30,7 @@ from ..sources import arsiv, om
 from .commentary import _aralik, pct
 
 UYE = 31
+NO = tuple(range(UYE))             # `kosu` dizisinin üye ekseni: NOAA dosyasındaki üye numarası (0 kontrol: gec00, 1–30: gep01–gep30)
 ONCEKI = (3, 7)                    # karşılaştırılan eski koşular (gün)
 YAKIN, ORTA = 14.5, 21.5           # haftanın ortasına kalan gün: işe yarar | zayıf | yalnız izleme
 AD = {"balkan": ("Balkanlarda soğuk", "İstanbul'un soğuğu buradan girer"), "oluk": ("Türkiye üzerinde oluk", "500 hPa seviyesinde bölgesel alçak yükseklik"),
@@ -59,14 +60,14 @@ def _is(job):
 
 
 def kosu(run: datetime, adimlar: list[int], ex: ProcessPoolExecutor | None = None) -> dict[str, np.ndarray]:
-    """{işaret: dizi[üye, adım] ham gösterge}; eksik alan NaN."""
+    """{işaret: dizi[üye, adım] ham gösterge}; üye ekseni `NO`, eksik alan NaN."""
     T = tablo()["isaret"]
     a = arsiv.sakla(f"hareket_{run:%Y%m%d%H}_{hashlib.sha256(repr((adimlar, T)).encode()).hexdigest()[:12]}", lambda: np.stack(list(_kosu(run, adimlar, ex).values())))
     return dict(zip(T, a))
 
 
 def _kosu(run: datetime, adimlar: list[int], ex: ProcessPoolExecutor | None) -> dict[str, np.ndarray]:
-    liste = [(s, m) for s in adimlar for m in range(UYE)]
+    liste = [(s, m) for s in adimlar for m in NO]
     parca = [(run, liste[i::arsiv.PROCS]) for i in range(arsiv.PROCS)]
     if ex:
         R = [x for p in ex.map(_is, parca) for x in p]
@@ -222,17 +223,24 @@ def ozet(H: list[dict]) -> dict:
     return {"b": b, "t": f"Görünen: {ne}. {y}{a}", "hafta": en["start"]}
 
 
-def build(ec: list[dict], now: datetime | None = None) -> dict:
-    """ec: systems.load_weeks çıktısı (EC46 haftaları)."""
+def uye_sapmalari(ham: dict[str, np.ndarray], kosu_an: datetime, gunler: list[date]) -> dict:
+    """Ortalamaya inmeden önceki hâl: {kosu, no, gun: {gün: {işaret: [üye] 00 UTC anı − normal, ham birimle}}}; `hafta_puani` bu diziyi haftalık ortalamaya indirir.
+    Yalnız 35 günlük deneysel analiz okur."""
+    T = tablo()["isaret"]
+    return {"kosu": kaynak.iso(kosu_an), "no": list(NO), "gun": {d: {k: ham[k][:, i] - s["nrm"][_doy(d)] for k, s in T.items()} for i, d in enumerate(gunler)}}
+
+
+def build(ec: list[dict], now: datetime | None = None, uye: dict | None = None) -> dict:
+    """ec: systems.load_weeks çıktısı (EC46 haftaları). uye verilirse son koşunun üye değerleri içine konur; belge değişmez."""
     try:
-        return _build(ec, now or simdi())
+        return _build(ec, now or simdi(), uye)
     except (FetchError, KeyError, ValueError):
         raise
     except Exception as e:  # noqa: BLE001  alt süreç hatası raporu düşürmesin
         raise FetchError(f"GEFS 35 günlük: {type(e).__name__}: {e}") from e
 
 
-def _build(ec: list[dict], now: datetime) -> dict:
+def _build(ec: list[dict], now: datetime, uye: dict | None = None) -> dict:
     son = _son(now)
     H = haftalar(son.date())
     K = []
@@ -248,7 +256,9 @@ def _build(ec: list[dict], now: datetime) -> dict:
                 if not n:
                     kaynak.eksik("35 günlük GEFS koşusu", "NOAA AWS arşivi", e)
                     raise
-    r, _, g = K[0]
+    r, ham0, g = K[0]
+    if uye is not None:
+        uye.update(uye_sapmalari(ham0, son, g))
     kaynak.yaz("35 günlük GEFS koşusu", "eski" if (now.date() - r).days > 2 else "güncel", yer="NOAA AWS arşivi", baslangic=son, gecerli=(g[0], g[-1]), indirme=simdi(),
                not_=f"Karşılaştırılan önceki koşular: {', '.join(f'{x[0]:%d.%m}' for x in K[1:]) or 'yok'}.")
     from .sistem_takip import pencereler

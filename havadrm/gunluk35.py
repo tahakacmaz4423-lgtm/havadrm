@@ -25,7 +25,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from .analysis import aile, analiz35, sistem_takip
+from .analysis import aile, analiz35, buyuk, sistem_takip
 from .config import TZ, now_local, simdi
 from .sources import arsiv
 
@@ -102,7 +102,7 @@ def uyeler(ham: dict, bugun: date) -> dict:
     ufukta = lambda d: 0 <= (d - bugun).days <= analiz35.UFUK
     for kod, (ad, *_) in analiz35.URUN.items():
         no = lambda r, u: {"no": analiz35.numara_yaz(r["_no"])} if r.get("_no") is not None and len(r["_no"]) == len(u["gecerli"]) else {}
-        ist = lambda X: dict(sorted((str(d), {"n": len(u["gecerli"]), "saat": r["saat"], "kosu": r.get("kosu")} | no(r, u) | {k: _bit(v) for k, v in u.items()})
+        ist = lambda X: dict(sorted((str(d), {"n": len(u["gecerli"]), "saat": r["saat"], "kosu": r.get("kosu")} | no(r, u) | {k: {q: _bit(x) for q, x in v.items()} if isinstance(v, dict) else _bit(v) for k, v in u.items()})
                                     for d, r in X.items() if ufukta(d) and (u := r.get("_uye"))))
         kapi = lambda X: dict(sorted((str(d), {"n": len(u["gecerli"]), "kosu": r.get("kosu")} | no(r, u) | {k: _bit(u[k]) for k in ("gecerli", "ist_tam", "nw", "ne")}
                                       | {"hedef": {str(h): {k: _bit(v) for k, v in x.items()} for h, x in u["hedef"].items()}, "hedef_tam": {str(h): _bit(v) for h, v in u["hedef_tam"].items()}})
@@ -110,6 +110,29 @@ def uyeler(ham: dict, bugun: date) -> dict:
         I, K = ist((ham.get("kar") or {}).get(ad, {})), kapi((ham.get("gecis") or {}).get(ad, {}))
         if I or K:
             out[kod] = {"ist": I, "kapi": K, "ek": [{"ist": ist(X)} for X in (ham.get("kar_ek") or {}).get(ad, [])] + [{"kapi": kapi(X)} for X in (ham.get("gecis_ek") or {}).get(ad, [])]}
+    return out
+
+
+def buyuk_olcek(ham: dict, bugun: date) -> dict:
+    """Büyük ölçekli göstergelerin üye değerleri (`analysis.buyuk`): kaynak üye numarası ve koşusuyla, doğal yönünde, normalden sapma olarak.
+
+    hareket: 35 günlük GEFS 00 UTC koşusu, ortalamaya inmeden önceki dizi. desen: bölgesel ızgaranın günlük ortalaması; aynı koşu `hareket`te varsa yazılmaz.
+    tm: Tibaldi–Molteni blokajı. Yalnız GRIB arşivinden okunan modeller: üye numarasının iki okumada aynı üyeyi gösterdiği orada sınandı."""
+    out = {}
+    ufukta = lambda d: 0 <= (d - bugun).days <= analiz35.UFUK
+    for kod, model in ARSIV.items():
+        if not arsiv.koken(model):
+            continue
+        no = lambda r: {"n": len(r["no"]), "no": analiz35.numara_yaz(r["no"]), "kosu": r["kosu"]}
+        deger = lambda x: {k: [buyuk.yaz(k, buyuk.ISARET[k][3] * float(v)) for v in a] for k, a in x.items() if k in buyuk.ISARET}
+        h = ham.get("hareket_uye") if kod == "gefs16" else None
+        B = {"hareket": no(h) | {"gun": {str(d): deger(x) for d, x in h["gun"].items() if ufukta(d)}}} if h else {}
+        if X := {str(d): no(r) | {"d": deger(r["d"])} for d, r in (ham.get("desen_uye") or {}).get(model, {}).items() if ufukta(d) and not (h and r["kosu"] == h["kosu"])}:
+            B["desen"] = X
+        if X := {str(d): no(r) | {k: _bit(r[k]) for k in ("gecerli", "blok")} for d, r in (ham.get("blok_uye") or {}).get(model, {}).items() if ufukta(d)}:
+            B["tm"] = X
+        if B:
+            out[kod] = B
     return out
 
 
@@ -145,7 +168,7 @@ def girdi(ham: dict, docs: dict, partial: bool, hatalar: list[str]) -> dict:
     return {
         "sema": analiz35.SEMA, "bugun": str(bugun), "kesim": kesim.isoformat(timespec="seconds"), "uretim": now_local().isoformat(timespec="minutes"), "sabah_saati": saat(),
         "eksik_rapor": bool(partial), "yeniden_kurulan": os.environ.get("HAVADRM_GUNLUK35_NOT") or None, "hatalar": list(hatalar),
-        "urunler": urunler(ham, bugun), "uyeler": uyeler(ham, bugun), "koken": {k: x for k, m in ARSIV.items() if (x := arsiv.koken(m))}, "pencereler": pencereler(ham.get("pen")),
+        "urunler": urunler(ham, bugun), "uyeler": uyeler(ham, bugun), "buyuk": buyuk_olcek(ham, bugun), "koken": {k: x for k, m in ARSIV.items() if (x := arsiv.koken(m))}, "pencereler": pencereler(ham.get("pen")),
         "endeks": {k: {"tahmin": {x["date"]: round(x["v"], 2) for x in S[k].get("forecast") or []}} for k in ("ao", "nao") if S.get(k)},
         "mjo": m and {"gun": m[-1]["date"], "faz": m[-1]["phase"], "genlik": round(m[-1]["amp"], 2)},
         "vorteks": v and {"gun": v[-1]["date"], "u": round(v[-1]["u"], 1), "normal": v[-1]["clim"]} or None,
