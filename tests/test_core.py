@@ -532,13 +532,10 @@ def test_kar_sogugu_haftanin_en_soguk_gunune_bakar():
     d = anomali.document(an, wk, {}, today)["weeks"]
     assert d[0]["soguk"] == {"p": 0.7, "olagan": round(olagan, 3), "uye": 20, "gun": [7, 7]} and d[1]["soguk"]["p"] == 0
     assert "tmin" in d[0]["alan"] and [w["erken"] for w in d] == [False, False, True, True, True][:len(d)] and "tmin" not in d[-1]["alan"]
-    belge = anomali.document(an, wk, {}, today)["normal"]          # her haftanın en soğuk gün normali kendi gün sayısıyla gelir
-    k, h = belge["kod"]["tmin"], [np.frombuffer(base64.b64decode(x), "int8").reshape(19, 72) for x in belge["hafta"]["tmin"]]
-    assert len(h) == len(d) and abs(k[0] + k[1] * h[1][10, 6] - anomali.en_soguk([wk[1][0] + timedelta(days=q) for q in range(7)])[0][20, 12]) <= 0.26
     assert all(("kar8" in w) == (w["erken"] and "soguk" in w) for w in d)
     assert "eg" not in d[0] and all(set(w["eg"]["biz"]) == {"biz_t", "biz_z", "avrupa"} for w in d if w["erken"])
-    v = np.frombuffer(base64.b64decode(d[0]["alan"]["tmin"]["d"]), "int8").reshape(37, 144)[20, 12] * anomali.SCALE["tmin"]
-    assert abs(n[20, 12] + v + 10) < 0.2                    # ortanca üye −10°
+    t = [np.frombuffer(base64.b64decode(w["alan"]["tmin"]["t10"]), "<i2").reshape(37, 144)[20, 12] / 10 for w in d[:2]]
+    assert t[0] == -10 and abs(t[1] - anomali.en_soguk(g[1])[0][20, 12]) < 0.06      # ortanca üye −10°; ikinci hafta o haftanın olağanında
 
 
 def test_uzak_haftanin_dort_haritasi_tek_olcutle_boyanir():
@@ -605,6 +602,32 @@ def test_anomali_yorumu_esiklere_dayanir():
     assert z["guven"] == "düşük" and "zayıf bir eğilim" in z["guven_t"] and "seçilemiyor" in z["maddeler"][0]["t"]
 
 
+def test_oluk_yazisi_haritanin_rengiyle_celismez():
+    """Bölge ortalaması haritanın ilk renk sınırının (30 m) altındaysa metin "oluk altında" demez, sayıyı yazar."""
+    from havadrm.analysis import anomali
+    az = {"lat": 40.0, "lon": -15.0, "hpa": 1030, "nlat": 35.0, "nlon": -17.5, "nhpa": 1023}
+    an = _anomali_alan(anomali, turkiye=-2)
+    tam = float(anomali.index(anomali._mean(an["z500"][0]), "turkiye"))
+    assert tam < -30 and "oluk altında" in anomali.comment(an, 0, az, None)["ozet"]
+    an["z500"][0]["gfs05"][11:] *= -1                      # üyelerin 11'i oluk, 9'u sırt: ortalama −0,1 kat
+    y = anomali.comment(an, 0, az, None)
+    assert abs(tam * 0.1) < 30 and "biraz altında" in y["ozet"] and "oluk" not in y["ozet"] + y["istanbul"]
+    assert f"bölge ortalaması −{abs(tam) * 0.1:.0f} m, haritada belirgin değil" in y["maddeler"][-1]["t"]
+
+
+def test_azor_metni_haritadaki_guclu_merkezi_soyler():
+    from havadrm.analysis import anomali
+    la, lo = np.meshgrid(anomali.LATS, (anomali.LONS + 180) % 360 - 180, indexing="ij")
+    tepe = lambda a, b, h: h * np.exp(-((la - a) ** 2 + (lo - b) ** 2) / 40)
+    n = 1010 + tepe(35, -25, 12)
+    az = anomali.azores(1010 + tepe(37.5, -25, 15) + tepe(40, -5, 19), n)
+    assert (az["lat"], az["lon"], az["hpa"], az["dogu"]) == (37.5, -25.0, 1025, [40.0, -5.0, 1029])
+    t = anomali.comment(_anomali_alan(anomali), 0, az, None)["maddeler"][0]["t"]
+    assert "Azor Adaları çevresinde" in t and "İspanya üzerinde 1029 hPa ile daha güçlü ikinci bir merkez var, normal güçte" in t
+    assert "dogu" not in anomali.azores(1010 + tepe(37.5, -25, 15), n)                 # tek merkez
+    assert "dogu" not in anomali.azores(1010 + tepe(37.5, -20, 15) + tepe(40, -5, 9), n)   # ikincisi zayıf
+
+
 def test_anomali_belgesi_sinirda_ve_dag_bos():
     import base64
     from havadrm import app_data
@@ -615,13 +638,34 @@ def test_anomali_belgesi_sinirda_ve_dag_bos():
           for f, s in (("z500", 100), ("msl", 8), ("t850", 4))}
     d = anomali.document(an, wk, {1: an["msl"][1]["gfs05"].mean(axis=0)})
     assert len(json.dumps(d, ensure_ascii=False).encode()) < app_data.LIMIT and len(d["weeks"]) == 5
-    a = np.frombuffer(base64.b64decode(d["weeks"][0]["alan"]["msl"]["d"]), "int8").reshape(d["grid"]["ny"], d["grid"]["nx"])
-    assert d["grid"]["ny"] == 49 and ((a == anomali.YOK) == anomali._const()["dag"][:49]).all()                      # 30° G'ye kadar
-    z, k = d["normal"]["kod"]["t850"]
-    n = z + k * np.frombuffer(base64.b64decode(d["normal"]["ilk"]["t850"]), "int8").reshape(19, 72)[10, 6]            # 40 K, 30 D
-    assert abs(n - anomali.normal("t850", [date(2026, 12, 25)])[0][20, 12]) < 0.5
+    ny, nx = d["grid"]["ny"], d["grid"]["nx"]
+    coz = lambda f, k, t: np.frombuffer(base64.b64decode(d["weeks"][0]["alan"][f][k]), t).reshape(ny, nx).astype(float)
+    dag = anomali._const()["dag"][:49]
+    p = coz("msl", "hpa10", "<u2") / 10
+    assert ny == 49 and ((p == 0) == dag).all() and ((coz("t850", "d", "int8") == anomali.YOK) == dag).all()          # 30° G'ye kadar
+    assert (np.unpackbits(np.frombuffer(base64.b64decode(d["dag"]), "u1"))[:ny * nx].reshape(ny, nx) == dag).all()    # uzak haftanın maskesi
+    gun = [wk[0][0] + timedelta(days=k) for k in range((wk[0][1] - wk[0][0]).days + 1)]
+    m = lambda f: (anomali.normal(f, gun).mean(axis=0) + np.mean([a.mean(axis=0) for a in an[f][0].values()], axis=0))[:49]
+    assert np.abs(p - m("msl"))[~dag].max() < 0.051 and np.abs(coz("z500", "z1", "<i2") - m("z500")).max() <= 0.5     # çizilen mutlak alan, normal + sapma
+    assert np.abs(coz("z500", "z1", "<i2") - anomali.normal("z500", gun).mean(axis=0)[:49] - coz("z500", "f1", "<i2")).max() <= 1.01   # renk ile çizgi aynı alandan
+    t, k = coz("t850", "d", "int8"), d["weeks"][0]["alan"]["t850"]["k"]
+    assert k <= 0.2 and np.abs(k * t - np.mean([a.mean(axis=0) for a in an["t850"][0].values()], axis=0)[:49])[~dag].max() <= k / 2 + 1e-9
     assert abs(d["weeks"][0]["ist850"]["ort"] - d["weeks"][0]["ist850"]["normal"]) < 6 and len(d["weeks"][0]["gelen"]["t"]) > 20
     assert d["weeks"][1]["ec46"] > 0.2 and d["weeks"][0]["ec46"] is None
+
+
+def test_anomali_belgesi_en_uzun_takvimde_sigar():
+    """Cuma günü altı hafta sığar (ikisi yakın): belge veritabanının sınırını aşmamalı."""
+    from havadrm import app_data
+    from havadrm.analysis import anomali
+    today, r = date(2027, 1, 1), np.random.default_rng(4)
+    wk = anomali.weeks(today)
+    an = {f: [{"gfs05": r.normal(0, s, (6, *anomali.SHAPE))} for _ in wk] for f, s in (("z500", 100), ("msl", 8), ("t850", 4))}
+    g = [[a + timedelta(days=k) for k in range((b - a).days + 1)] for a, b in wk]
+    an["tmin"], an["model_gun"] = [{"gfs05": anomali.en_soguk(x)[0][None] + r.normal(0, 4, (6, *anomali.SHAPE))} for x in g], [{"gfs05": x} for x in g]
+    d = anomali.document(an, wk, {}, today)
+    assert len(wk) == 6 and [w["erken"] for w in d["weeks"]].count(False) == 2 and all("kar8" in w for w in d["weeks"][2:])
+    assert len(json.dumps(d, ensure_ascii=False).encode()) < app_data.LIMIT
 
 
 def test_anomali_merkezi_yamaci_saymaz():

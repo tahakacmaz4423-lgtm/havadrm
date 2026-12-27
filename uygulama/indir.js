@@ -33,14 +33,14 @@ const INDIR = (() => {
   function lejant(x, el, Y, ink, soft) {
     if (!el) return Y; const W = G - 2 * P, serit = el.matches(".skala") ? [...el.children].map((s) => [getComputedStyle(s, "::before").backgroundColor, s.textContent]) : [...el.querySelectorAll(".fs i")].map((i) => [getComputedStyle(i).backgroundColor, ""]);
     if (serit.length) {
-      const w = W / serit.length; Y += 26; serit.forEach(([c, t], i) => { x.fillStyle = c; x.fillRect(P + i * w, Y, w + 0.5, 28); x.fillStyle = soft; x.font = yazi(500, 30); x.fillText(t, P + i * w, Y + 64); });
+      const w = W / serit.length; Y += 26; serit.forEach(([c, t], i) => { x.fillStyle = c; x.fillRect(P + i * w, Y, w + 0.5, 28); x.fillStyle = soft; x.font = yazi(500, 30); x.fillText(t, P + i * w, Y + 64, w-4); });
       const B = [...el.querySelectorAll(".fs b")]; B.forEach((b, i) => { x.font = yazi(600, 30); x.textAlign = ["left", "center", "right"][i]; x.fillText(b.textContent, [P, G / 2, G - P][i], Y + 64); }); x.textAlign = "left"; return Y + 78;
     }
     let X = P; Y += 24;
     for (const s of el.querySelectorAll("span")) {
       const i = s.querySelector("i"), t = s.textContent.trim(); x.font = yazi(600, 32); const w = 62 + x.measureText(t).width + 36; if (X > P && X + w - 36 > G - P) { X = P; Y += 52; }
       if (i) { const c = getComputedStyle(i), b = parseFloat(c.borderTopWidth), h = i.offsetHeight > b + 2 ? 34 : 0;
-        if (h) { const y = c.borderRadius === "50%"; hap(x, X + (y ? 6 : 0), Y, y ? 34 : 46, h, y ? 17 : 9); x.fillStyle = zeminOf(i); x.fill(); x.lineWidth = b > 4 ? 8 : 2; x.strokeStyle = soft; x.stroke(); }
+        if (h) { const y = c.borderRadius === "50%"; hap(x, X + (y ? 6 : 0), Y, y ? 34 : 46, h, y ? 17 : 9); x.fillStyle = zeminOf(i); x.fill(); x.lineWidth = b > 4 ? 8 : 2; x.strokeStyle = soft; x.setLineDash(c.borderTopStyle === "dashed" ? [7, 6] : []); x.stroke(); x.setLineDash([]); }
         else { x.strokeStyle = c.borderTopColor; x.lineWidth = b * 2; x.setLineDash(c.borderTopStyle === "dashed" ? [11, 7] : []); x.beginPath(); x.moveTo(X, Y + 17); x.lineTo(X + 46, Y + 17); x.stroke(); x.setLineDash([]); } }
       x.fillStyle = ink; x.fillText(t, X + 60, Y + 28); X += w;
     }
@@ -50,7 +50,7 @@ const INDIR = (() => {
   async function kart(o) {
     const cs = getComputedStyle(document.body), ink = cs.color, soft = getComputedStyle(document.querySelector(".soft")).color, c = document.createElement("canvas"); c.width = G; c.height = 3000;
     const x = c.getContext("2d"); await Promise.all([500, 600, 800].map((k) => document.fonts.load(yazi(k, 40), "ışğİ"))).catch(() => {}); x.fillStyle = cs.backgroundColor; x.fillRect(0, 0, G, 3000); let Y = 84;
-    x.font = yazi(600, 34); x.fillStyle = soft; x.fillText(o.ust, P, Y);
+    x.font = yazi(600, 34); x.fillStyle = soft; x.fillText(o.ust, P, Y, G - 2*P - (o.h ? 80+x.measureText(o.h[0]).width : 0));
     if (o.h) { x.font = yazi(700, 32); const w = x.measureText(o.h[0]).width + 44; hap(x, G - P - w, Y - 39, w, 54, 27); x.fillStyle = o.h[1]; x.fill(); x.fillStyle = "#fff"; x.fillText(o.h[0], G - P - w + 22, Y - 1); }
     Y += 18; x.font = yazi(800, 56); x.fillStyle = ink; for (const s of satirla(x, o.bas, G - 2 * P)) x.fillText(s, P, (Y += 62));
     x.font = yazi(500, 36); Y += 8; for (const m of o.metin || []) { for (const s of satirla(x, m, G - 2 * P)) x.fillText(s, P, (Y += 48)); Y += 6; }

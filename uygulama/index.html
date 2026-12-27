@@ -253,6 +253,19 @@ nav span{display:grid;place-items:center;width:56px;height:30px;border-radius:15
 nav svg{width:23px;height:23px}
 nav a[aria-current]{color:var(--ink)}nav a[aria-current] span{background:var(--dolgu);color:#fff}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+/* Aynı koordinat kutusu hem ızgara hem kıyı çizgisinde kullanılır. */
+.amap svg,.amap canvas,.kmap svg,.kmap canvas,#tharita svg{inset:0;width:100%;height:100%}
+.amap,.kmap{isolation:isolate}
+.alej{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:9px;font-variant-numeric:tabular-nums}
+.alej span{font-size:13px}
+#akat small{overflow-wrap:anywhere}
+#akm{overflow-x:auto}
+#agor{overflow-x:auto}
+#agor button{flex-shrink:0}
+.tlej i.eksik{border-style:dashed}
+#ahafta button::after{display:none}
+#akat button{min-height:72px}
+#agor button{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -268,7 +281,7 @@ nav a[aria-current]{color:var(--ink)}nav a[aria-current] span{background:var(--d
   <div class="sahne" data-u="simdi"><div class="ic hava"><span class="der num" id="der"></span><p class="ne" id="ne">Yükleniyor</p><p class="ek" id="ek"></p><p class="ek karek" id="karek" hidden></p></div><svg id="cizim" viewBox="0 0 390 460" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg></div>
   <div data-u="radar" hidden><div class="map" id="rmap" style="aspect-ratio:1"><svg id="rland" viewBox="0 0 504 504" aria-hidden="true"></svg><canvas id="rcan" width="504" height="504" role="img" aria-label="Radar haritası"></canvas><svg id="rtop" viewBox="0 0 504 504" aria-hidden="true"></svg><div id="stamp" class="num"></div><button id="yakin" hidden></button></div></div>
   <div class="ic karust" data-u="kar" hidden><p class="ustad" id="hukum0" hidden>En potansiyel tarih</p><p class="buyuk" id="hukum" role="heading" aria-level="2"></p><p id="hukum2"></p><div class="uclu" id="uclu"></div><button class="rapor" id="rapor">Yeni kar raporu al</button><p id="raporalt"></p></div>
-  <div data-u="takip" hidden><div class="ic takust"><p class="buyuk" id="tbas" role="heading" aria-level="2"></p><p id="tbas2"></p></div><div class="map" id="tharita" style="aspect-ratio:1120/880"><svg id="tmap" viewBox="-560 -545 1120 880" role="img" aria-label="Takip noktaları haritası"></svg></div><div class="ic tlej"><span><i style="--c:#1f43b8"></i>koşul oluştu</span><span><i style="--c:#fff"></i>yaklaşıyor</span><span><i></i>henüz uzak</span><span><i class="hal"></i>şu an buraya bak</span></div><div class="ic ind"><button type="button" data-n="takip">Görseli indir</button></div></div>
+  <div data-u="takip" hidden><div class="ic takust"><p class="buyuk" id="tbas" role="heading" aria-level="2"></p><p id="tbas2"></p></div><div class="map" id="tharita" style="aspect-ratio:1120/880"><svg id="tmap" viewBox="-560 -545 1120 880" role="img" aria-label="Takip noktaları haritası"></svg></div><div class="ic tlej"><span><i style="--c:#1f43b8"></i>tahminde oluşuyor</span><span><i style="--c:#fff"></i>yaklaşıyor</span><span><i></i>henüz uzak</span><span><i class="hal"></i>öncelikli</span><span><i class="eksik"></i>veri yok</span><small>Küçük noktalar takip konumlarıdır. Çizgiler yalnız etiketleri bağlar.</small></div><div class="ic ind"><button type="button" data-n="takip">Görseli indir</button></div></div>
 </div>
 
 <section id="s-simdi" class="ic">
@@ -331,7 +344,7 @@ nav a[aria-current]{color:var(--ink)}nav a[aria-current] span{background:var(--d
   <h2>Hafta hafta hava haritası</h2>
   <div class="bolum hs num" id="ahafta" role="group" aria-label="Hafta"></div>
   <div class="hukum" id="ahukum" aria-live="polite"></div>
-  <p class="soft small" style="margin-top:16px">Nedeni dört haritada; yeşil ne kadar çoksa o kadar iyi. Birine dokun:</p>
+  <p class="soft small" style="margin-top:16px">Bir harita seç. Renklerin anlamı her haritanın altında yazıyor.</p>
   <div class="hk" id="akat" role="group" aria-label="Harita"></div>
   <p id="aozet" role="heading" aria-level="3" aria-live="polite"></p>
   <p id="aalt" style="margin-top:4px"></p>
@@ -339,7 +352,7 @@ nav a[aria-current]{color:var(--ink)}nav a[aria-current] span{background:var(--d
   <div class="alej small" id="alej"></div>
   <p class="soft small" id="aoku" aria-live="polite" style="margin-top:12px"></p>
   <div class="ind"><button type="button" data-n="hafta">Haritayı indir</button><button type="button" data-n="dort">Dördünü indir</button></div>
-  <div class="bolum" id="agor" role="group" aria-label="Görünüm"><button data-g="yakin">Yakından</button><button data-g="avrupa">Atlantik dahil</button><button data-g="dunya">Tüm dünya</button></div>
+  <div class="bolum" id="agor" role="group" aria-label="Görünüm"><button data-g="yakin">Yakından</button><button data-g="avrupa">Atlantik dahil</button><button data-g="dunya">Dünya</button></div>
   <div id="akm"></div>
   <h2 id="aybas"></h2>
   <div id="ayorum"></div>
