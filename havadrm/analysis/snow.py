@@ -13,6 +13,7 @@ from .climatology import SNOW_EVENT_CM
 from .thermo import in_sector, vector_mean_direction, wet_bulb
 
 HEAVY_SNOW_CM = 5.0
+KAPSAM = .8                      # bir günün ya da dönemin payı için sonucu bilinen üyelerin en az oranı
 TAM_GUN = 24                     # saat: birikim ya da anlık saatleri bundan az olan gün tam gün değildir; o günde göstermeyen üye için söz söylenmez
 
 
@@ -112,6 +113,26 @@ def member_day_stats(times: list[datetime], data: dict[str, np.ndarray], sst, bi
     return out
 
 
+def gun_uyeleri(per_point: dict[str, dict], d: date) -> tuple[np.ndarray, np.ndarray, np.ndarray] | None:
+    """Bir günün üyeleri: ([üye] dört noktada da geçerli mi, [üye] en karlı noktanın karı cm, [üye] sonuç: 1 kar var, 0 yok, −1 bilinmiyor). Asgari kapsam yoksa None.
+
+    Eksik alanı olan üye ne oy ne karşı oydur. Günün saati eksikse (`TAM_GUN`) yalnız kar gösteren üye bilinir."""
+    if not all(d in pp for pp in per_point.values()):
+        return None
+    valid = np.logical_and.reduce([pp[d]["gecerli"] for pp in per_point.values()])
+    if not valid.any() or valid.mean() < KAPSAM:
+        return None
+    kar = np.max([pp[d]["snow_cm"] for pp in per_point.values()], axis=0)
+    tam = min(int(pp[d]["saat"][0]) for pp in per_point.values()) >= TAM_GUN
+    return valid, kar, np.where(~valid, -1, np.where(kar >= SNOW_EVENT_CM, 1, 0 if tam else -1))
+
+
+def donem_uyeleri(gunler: list[np.ndarray]) -> np.ndarray:
+    """Günlerin [üye] sonuçlarından dönemin sonucu: bir geçerli günde kar varsa 1 (bir kez), bütün günler tam ve karsızsa 0, yoksa −1. Satırlar aynı koşunun aynı üyeleri olmalı."""
+    a = np.array(gunler)
+    return np.where((a == 1).any(axis=0), 1, np.where((a == 0).all(axis=0), 0, -1))
+
+
 def model_daily(points_data: dict[str, dict], sst, uye: bool = False) -> dict[date, dict]:
     """Bir modelin tüm noktaları → günlük olasılıklar; `saat` 24'ten azsa paylar yalnız o saatlerindir ve `combine_models` onları kullanmaz. uye: her güne üye üye sonuçlar da eklenir (`_uye`; 35 günlük deneysel analiz okur), hesap değişmez."""
     ref = points_data[MAIN_POINT.key]
@@ -123,15 +144,13 @@ def model_daily(points_data: dict[str, dict], sst, uye: bool = False) -> dict[da
     main = per_point[MAIN_POINT.key]
     out = {}
     for d in main:
-        if not all(d in pp for pp in per_point.values()):
+        if (g := gun_uyeleri(per_point, d)) is None:
             continue
-        valid = np.logical_and.reduce([pp[d]["gecerli"] for pp in per_point.values()])
-        if not valid.any() or valid.mean() < .8:
-            continue
+        valid, snow_any, _ = g
         for pp in per_point.values():
             pp[d] = {k: v[valid] for k, v in pp[d].items()}
         n = len(main[d]["snow_cm"])
-        snow_any = np.max([pp[d]["snow_cm"] for pp in per_point.values()], axis=0)
+        snow_any = snow_any[valid]
         accum_any = np.max([pp[d]["accum_cm"] for pp in per_point.values()], axis=0)
         m = main[d]
         rec = {

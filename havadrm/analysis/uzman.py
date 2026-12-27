@@ -12,6 +12,7 @@ from ..config import T850_COLD, T850_MIXED, sea_effect_t850
 from ..sources.marine import NOT, yedek_mi
 from . import ssw
 from .commentary import GUN_VADESI, _aralik, _g, _tarih, en_cok, pct, ulasma
+from .senaryo import eksik_uye
 
 GUNEY = (110.0, 290.0)                   # 850 hPa rüzgarı bu yönler arasından esiyorsa hava güneyden ya da batıdan gelir: ılık
 TAMAM, SINIR, EKSIK = "tamam", "sınırda", "eksik"
@@ -223,7 +224,7 @@ def _yanilma(rep: dict, k: dict, days: list[dict]) -> list[dict]:
         if r.get("deniz") is not None and r["deniz"] >= .5:
             out.append({"b": "Miktar şaşırtabilir", "t": "Karadeniz bantları dardır: aynı gün bir ilçe 15 cm alırken komşusu 2 cm alabilir. Bandın yerini ancak radar gösterir."})
     elif r and r["uye"][0]:
-        out.append({"b": "Yakında sürpriz olur mu", "t": f"{r['uye'][1]} üyenin {r['uye'][0]} tanesi {r['ad']} arasında kar gösteriyor. Tutması için soğuğun beklediğimden güneye inmesi gerekir; "
+        out.append({"b": "Yakında sürpriz olur mu", "t": f"{r['uye'][1]} üyenin {r['uye'][0]} tanesi {r['ad']} arasında kar gösteriyor{eksik_uye(r)}. Tutması için soğuğun beklediğimden güneye inmesi gerekir; "
                     + ("ihtimal küçük, gözüm orada." if r["pay"] < .15 else "bu payı küçümsemiyorum, bir sonraki raporda artarsa kararım değişir.")})
     u = k.get("uzak")
     if u and k.get("hedef") == "uzak":
@@ -309,7 +310,7 @@ def build(rep: dict, anomali: dict | None = None, gecmis: list[dict] = ()) -> di
     if kar_var:
         ozet.append(f"{y['ad']} arasında İstanbul'da kar bekliyorum." if y["isabet"] >= .45 else f"{y['ad']} arasında kar ihtimali ciddi, ama kesin değil.")
         if y["uye"][0]:
-            ozet.append(f"{y['uye'][1]} model üyesinin {'tamamı' if y['uye'][0] == y['uye'][1] else str(y['uye'][0]) + ' tanesi'} bu dönemde kar yağdırıyor; kar veren üyelerin ortası {y['cm'][1]:.0f} cm.")
+            ozet.append(f"{y['uye'][1]} model üyesinin {'tamamı' if y['uye'][0] == y['uye'][1] else str(y['uye'][0]) + ' tanesi'} bu dönemde kar yağdırıyor{eksik_uye(y)}; kar veren üyelerin ortası {y['cm'][1]:.0f} cm.")
         if k.get("ayrica"):
             ozet.append(k["ayrica"])
     else:
