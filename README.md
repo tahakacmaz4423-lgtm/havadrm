@@ -197,8 +197,8 @@ Uygulama her zaman bir **potansiyel tarih** verir (`analysis/candidate.py`): en 
 5. **Gerekçe:** Her gün için destekleyen (+) ve sınırlayan (−) etkenler Türkçe olarak yazılır.
 6. **Kutup dinamiği:**
    - Polar vorteks: her üyede vorteks momentleri (Seviour vd. 2013). Merkez < 66°K ise kayma, en/boy oranı > 2.4 ise bölünme; 60°K zonal rüzgar < 0 ise SSW. Kaymanın yönü (Avrupa/Batı Rusya, Sibirya, Pasifik, Kanada) raporlanır.
-   - Soğuk hava boşalması: kaynak (Sibirya, Urallar, Barents, Batı Rusya) → kapı (Kırım KD kapısı, Balkan kapısı) → hedef (İstanbul/Ankara 850 hPa). KD kapısı + Sibirya yüksek basıncı batı uzantısı ≥ 1035 hPa = Sibirya atağı; Balkan kapısı = kutup kaçağı.
-   - Bloklama: Tibaldi–Molteni ölçütü, 10–60°D; Hovmöller diyagramıyla bloğun hareketi izlenir.
+   - Soğuk hava boşalması: kaynak (Sibirya, Urallar, Barents, Batı Rusya) → kapı (Kırım KD kapısı, Balkan kapısı) → hedef (İstanbul 850 hPa ≤ −8°, Ankara ayrıca). Tek geçiş hesabı `tasinim.py` içindedir (aşağıda). KD kapısı + Sibirya yüksek basıncı batı uzantısı ≥ 1035 hPa = Sibirya atağı; Balkan kapısı = kutup kaçağı.
+   - Bloklama: Tibaldi–Molteni ölçütü, 10–60°D. Eksik üye "blok yok" oyu değildir: sayıma girmez, geçerli üye %80'in altındaysa o gün sonuç verilmez; Hovmöller diyagramıyla bloğun hareketi izlenir.
 7. **Yedek klimatoloji:** ERA5 indirilemezse uygulama literatüre dayalı yaklaşık değerlere geçer ve bunu açıkça belirtir.
 
 ## Test
@@ -246,7 +246,7 @@ Metinler kurallarla, raporu üreten koşunun sayılarından yazılır; kar yüzd
 - `yorum.py`: 16 günün her biri ve 6 hafta. Merkezde yağış (≥ 1 mm), kar koşulu (850 hPa ≤ −3°, ıslak termometre ≤ 1°) ve il genelinde kar (dört noktadan biri ≥ 1 cm) ayrı sayılır.
   Haftalık pay aynı üyeyi yedi gün izler ve ham üye payıdır; takvimdeki yüzde ayrıca mevsim normalini ve vadeyi hesaba katar, bu yüzden ikisi aynı çıkmaz.
 - `erken.py`: 7–21 gün ötede aynı işaret iki GEFS koşusunda sürüyor mu, EC46 destekliyor mu. AO/NAO/MJO yalnız bağlamdır.
-- `tasinim.py` geçitteki soğuğun 6–48 saatte İstanbul'a varışına, `jet.py` 25° D boyunca 300 hPa rüzgarı ile Ege alçağına, `profil.py` üç günün en yağışlı saatinin dikey kesitine bakar.
+- `tasinim.py` kapılardaki soğuk hava geçişine ve 6–48 saatte İstanbul'a varışına, `jet.py` 25° D boyunca 300 hPa rüzgarı ile Ege alçağına, `profil.py` üç günün en yağışlı saatinin dikey kesitine bakar.
 - AIFS'in kuru saatlerdeki −0,05 mm'ye varan yağış gürültüsü sıfır sayılır (`sources/ensemble.py`); yoksa kuru üyeler bozuk veri diye elenir ve model yağışlı tarafa kayar.
 - `history` → `yorum1`: Karne'de Brier puanıyla sınanacak günlük, haftalık ve EC46 olasılıkları.
 
@@ -360,7 +360,7 @@ kanıtlanmış değildir. 1500 m gerçeği IFS çözümlemesidir. Her modelin g�
 ## Soğuğun yolu (`forecast/snow` → `yollar`)
 
 `analysis/yollar.py` önümüzdeki 14 günde IFS, AIFS ve GEFS üyelerini tek tek beş gruba ayırır: Kırım üzerinden, Balkanlar üzerinden, başka yoldan İstanbul'a inen;
-yola çıkıp İstanbul'a inmeyen; kapının hiç açılmadığı. Kapı ve soğuk eşikleri `outbreak.py` ile aynıdır. Modeller eşit ağırlıklıdır. Olasılığa ayrıca eklenmez.
+yola çıkıp İstanbul'a inmeyen; kapının hiç açılmadığı. İstanbul'a iniş ilk 48 saatteyse ve öncesinde kapı görülmediyse "yolu ölçülemiyor" denir. Kapı geçişi `tasinim.py` ile aynıdır. Modeller eşit ağırlıklıdır. Olasılığa ayrıca eklenmez.
 
 **Sessize alma:** Takip sayfasındaki düğme dönemi `history/sessiz` belgesine yazar; sabah raporu en az 4 günü o döneme düşen haftanın uzaktan hareket haberini vermez.
 Dönem sistemin kimliğiyle saklanır: sistem kayarsa sessizlik de onunla gider. Düğmenin gösterdiği durum aynı kuralla bulunur (`app.js: susar`, `hareket.haber`).

@@ -10,7 +10,7 @@ from datetime import date, timedelta
 
 from ..config import T850_COLD, T850_MIXED, sea_effect_t850
 from . import ssw
-from .commentary import GUN_VADESI, _aralik, _g, _tarih, pct
+from .commentary import GUN_VADESI, _aralik, _g, _tarih, en_cok, pct, ulasma
 
 GUNEY = (110.0, 290.0)                   # 850 hPa rüzgarı bu yönler arasından esiyorsa hava güneyden ya da batıdan gelir: ılık
 TAMAM, SINIR, EKSIK = "tamam", "sınırda", "eksik"
@@ -48,8 +48,8 @@ def malzeme(days: list[dict], lo: int, hi: int, sst: float | None) -> list[dict]
              "Batıdan gelen ılık akışı keser. Tek başına yetmez; soğuğun doğru yere inmesi de gerekir.")
     k, kd = _ust(ds, "outbreak", "p_gate")
     if kd:
-        ekle("Soğuğun Karadeniz'in kuzeyine inmesi", _durum(k, .15, .35), _en(k, kd), "Üyelerin en az %35'i",
-             "İstanbul'un soğuğu Kırım'dan ya da Balkanlar'dan girer. Kapı açılmazsa soğuk doğuya ya da batıya kayar.")
+        ekle("Soğuğun Kırım ya da Balkan kapısından geçmesi", _durum(k, .15, .35), _en(k, kd) + (f"; {ulasma(en_cok(ds, 'p_reach_ist'))}" if k > 0 else ""), "Üyelerin en az %35'i",
+             "Aynı üyede, aynı saatte soğuk ve en az 5 m/s kuzeyli rüzgâr aranır. Kapı açılmazsa soğuk doğuya ya da batıya kayar.")
     if ens:
         c, cd = _ust(ens, "ens", "p_cold")
         t = min(ens, key=lambda d: _g(d["ens"], "t850_min_mean", 99))
@@ -99,7 +99,11 @@ def _neden(rep: dict, anomali: dict | None, ufuk: int) -> list[str]:
             if b >= .4:
                 sebep.append(f"Bunu mümkün kılan, kuzeydeki blok ({pct(b)}, {_tarih(bd['date'])}): batıdan gelen ılık havanın önünü kesiyor.")
         else:
-            if b >= .4:
+            if not bd:
+                sebep.append("Blok verisi alınamadı.")
+            elif b >= .4 and not kd:
+                sebep.append(f"Kuzeyde blok bekleniyor ({pct(b)}, {_tarih(bd['date'])}), bu ilk koşul. Kırım ve Balkan kapısının verisi alınamadı.")
+            elif b >= .4:
                 sebep.append(f"Kuzeyde blok bekleniyor ({pct(b)}, {_tarih(bd['date'])}), bu ilk koşul. Ama soğuk bizim tarafa akmıyor: Kırım ve Balkan kapısı "
                               + ("kapalı kalıyor." if k <= 0 else f"en çok {pct(k)} olasılıkla açılıyor."))
             else:
@@ -142,10 +146,11 @@ def _kisa(rep: dict, ufuk: int) -> list[dict]:
     yakin, out = [d for d in rep["days"] if 1 <= d["lead"] <= ufuk and d.get("ens")], []
     if yakin:
         t = min(yakin, key=lambda d: _g(d["ens"], "t850_min_mean", 99))
-        tm, (b, _), (k, kd) = _g(t["ens"], "t850_min_mean", 99), _ust(yakin, "block", "p_block"), _ust(yakin, "outbreak", "p_gate")
+        tm, (b, bd), (k, kd) = _g(t["ens"], "t850_min_mean", 99), _ust(yakin, "block", "p_block"), _ust(yakin, "outbreak", "p_gate")
         out.append({"d": "−", "t": f"Soğuk yetmiyor: 1500 metrede en düşük {_d(tm)} ({_tarih(t['date'])}), kar için genellikle −8° gerekir."} if tm > T850_COLD else
                    {"d": "+", "t": f"Soğuk yeterli: 1500 metre {_d(tm)} ({_tarih(t['date'])}), sınır −8°."})
         out.append({"d": "+", "t": f"Soğuğun yolu açılıyor: Kırım ya da Balkan kapısı {pct(k)} olasılıkla açık ({_tarih(kd['date'])})."} if k >= .35 else
+                   {"d": "·", "t": "Blok ya da kapı verisi alınamadı; soğuğun yolu için bir şey söylemiyorum."} if not (bd and kd) else
                    {"d": "−", "t": "Kuzeyde blok bekleniyor ama soğuk Karadeniz'e inmiyor." if b >= .4 else "Batıdan ılık hava geliyor; önünü kesecek bir blok yok."})
     S = {s["key"]: s for s in rep.get("signals") or []}
     v, ao = (S.get("vortex") or S.get("polar") or {}).get("value"), (S.get("ao") or {}).get("value")

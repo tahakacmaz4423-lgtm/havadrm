@@ -7,7 +7,8 @@ Ensemble üyeleriyle, kaynak → kapı → hedef zinciri izlenir:
       Sibirya yüksek basıncının batı uzantısıyla birlikteyse "Sibirya atağı".
     - Kuzey / Balkan kapısı (Romanya–Bulgaristan, 44.5°K 26°D): Skandinavya/Polonya üzerinden inen K/KB akış,
       Arktik kökenli "kutup kaçağı"nın Trakya'ya giriş yolu.
-  Hedef: İstanbul (T850 ≤ −8°C) veya Ankara (T850 ≤ −12°C), kapı olayından 0–2 gün sonra.
+  Hedef: İstanbul (T850 ≤ −8°C) veya Ankara (T850 ≤ −12°C), kapı geçişinden 6–48 saat sonra.
+Geçiş ve ulaşma `tasinim.py` içinde, aynı üye, nokta ve saatte hesaplanır; burada yalnız günlük kayda yazılır.
 Sibirya yüksek basıncı: merkez (50°K 95°D) ve batı uzantısı (50°K 50°D) deniz seviyesi basıncı.
 """
 from __future__ import annotations
@@ -17,8 +18,8 @@ from datetime import date, timedelta
 
 import numpy as np
 
-from ..config import T850_COLD, Point
-from .thermo import in_sector, vector_mean_direction
+from ..config import Point
+from . import tasinim
 from ..sources import ensemble
 
 PTS = [
@@ -36,14 +37,9 @@ PTS = [
 SOURCES = ("sibirya", "ural", "barents", "batirusya")
 VARS = ["temperature_850hPa", "wind_direction_850hPa", "wind_speed_850hPa", "pressure_msl"]
 
-NE_T850 = -10.0
-NE_SECTOR = (330.0, 100.0)   # K → D
-NW_T850 = -8.0
-NW_SECTOR = (290.0, 40.0)    # KB → KD
-IST_T850 = T850_COLD
-ANK_T850 = -12.0
-SH_WEST_STRONG = 1035.0
-REACH_DAYS = 2
+# günlük kaydın alanı ← tasinim.scan alanı
+GECIS = {"p_ne": "ne", "p_nw": "nw", "p_gate": "gate", "p_siberian": "siberian", "p_reach": "tr", "p_reach_ist": "both",
+         "p_reach_ist_ne": "ne_ist", "p_reach_ist_nw": "nw_ist", "p_turkey_cold": "tr_cold", "p_ist": "ist"}
 
 
 def _daily(times, arr, how):
@@ -59,85 +55,62 @@ def _daily(times, arr, how):
 
 
 def member_days(pts: dict) -> tuple[list[date], dict[str, dict[str, np.ndarray]]]:
-    """{nokta: {alan: dizi[gün, üye]}}"""
+    """{nokta: {alan: dizi[gün, üye]}}: günün en düşük 850 hPa sıcaklığı ve ortalama basıncı. Kapı geçişi bunlardan hesaplanmaz."""
     res: dict[str, dict[str, np.ndarray]] = {}
     days_sets = []
     for p in PTS:
         rec = pts[p.key]
         t, d = rec["times"], rec["data"]
-        tmin = _daily(t, d["temperature_850hPa"], lambda b: np.nanmin(b, axis=1))
-        wdir = _daily(t, d["wind_direction_850hPa"], lambda b: vector_mean_direction(b, axis=1))
-        mslp = _daily(t, d["pressure_msl"], lambda b: np.nanmean(b, axis=1))
-        days_sets.append(set(tmin) & set(wdir) & set(mslp))
-        res[p.key] = {"tmin": tmin, "wdir": wdir, "mslp": mslp}
+        tmin = _daily(t, d["temperature_850hPa"], lambda b: np.where(np.isfinite(b).all(1), b.min(1), np.nan))
+        mslp = _daily(t, d["pressure_msl"], lambda b: b.mean(1))
+        days_sets.append(set(tmin) & set(mslp))
+        res[p.key] = {"tmin": tmin, "mslp": mslp}
     days = sorted(set.intersection(*days_sets))
-    out = {k: {f: np.array([v[f][d] for d in days]) for f in ("tmin", "wdir", "mslp")} for k, v in res.items()}
+    out = {k: {f: np.array([v[f][d] for d in days]) for f in ("tmin", "mslp")} for k, v in res.items()}
     return days, out
 
 
 def analyse(pts: dict) -> dict[date, dict]:
     days, m = member_days(pts)
-    if not days:
-        return {}
-    ne = (m["kirim"]["tmin"] <= NE_T850) & in_sector(m["kirim"]["wdir"], NE_SECTOR)
-    nw = (m["balkan"]["tmin"] <= NW_T850) & in_sector(m["balkan"]["wdir"], NW_SECTOR)
-    gate = ne | nw
-    tr_cold = (m["istanbul"]["tmin"] <= IST_T850) | (m["ankara"]["tmin"] <= ANK_T850)
-    n_days = len(days)
-    ist_cold = m["istanbul"]["tmin"] <= IST_T850
-    ulas = lambda c: np.array([gate[i] & c[[j for j in range(i, n_days) if (days[j] - days[i]).days <= REACH_DAYS]].any(axis=0) for i in range(n_days)])
-    reach, reach_ist = ulas(tr_cold), ulas(ist_cold)
-    sh_w = m["sh_bati"]["mslp"]
-    siberian = ne & (sh_w >= SH_WEST_STRONG)
+    gecis = tasinim.scan(pts)
     out = {}
     for i, d in enumerate(days):
-        g = gate[i]
-        src_t = {s: float(np.median(m[s]["tmin"][i])) for s in SOURCES}
-        out[d] = {
-            "p_ne": float(ne[i].mean()),
-            "p_nw": float(nw[i].mean()),
-            "p_gate": float(g.mean()),
-            "p_siberian": float(siberian[i].mean()),
-            "p_reach": float(reach[i].mean()),
-            "p_reach_given_gate": float(reach[i].sum() / g.sum()) if g.sum() else None,
-            "p_turkey_cold": float(tr_cold[i].mean()),
-            "p_ist": float(ist_cold[i].mean()),                 # yalnız İstanbul; Ankara'nın soğuğu İstanbul'un kar göstergesine girmez
-            "p_reach_ist": float(reach_ist[i].mean()),
-            "kirim_t850": float(np.median(m["kirim"]["tmin"][i])),
-            "balkan_t850": float(np.median(m["balkan"]["tmin"][i])),
-            "sh_center": float(np.median(m["sh_merkez"]["mslp"][i])),
-            "sh_west": float(np.median(sh_w[i])),
+        if d not in gecis:                                       # yeterli üyede ölçülemeyen gün "geçiş yok" sayılmaz
+            continue
+        g = gecis[d]
+        orta = lambda k, f: float(np.nanmedian(m[k][f][i]))
+        src_t = {s: orta(s, "tmin") for s in SOURCES}
+        out[d] = {k: g[v] for k, v in GECIS.items()} | {
+            "p_reach_given_gate": min(1.0, g["tr"] / g["gate"]) if g["gate"] and g["tr"] is not None else None,
+            "kirim_t850": orta("kirim", "tmin"),
+            "balkan_t850": orta("balkan", "tmin"),
+            "sh_center": orta("sh_merkez", "mslp"),
+            "sh_west": orta("sh_bati", "mslp"),
             "source_t850": src_t,
             "coldest_source": min(src_t, key=src_t.get),
-            "members": int(g.shape[0]),
+            "members": g["n"], "kapsam": [g["n"], g["n_ulas"], g["uye"]],
         }
     return out
 
 
 def load(model: str, days: int) -> dict[date, dict]:
-    pts = ensemble.load(model, points=PTS, forecast_days=days, variables=VARS, six_hourly=True)
-    out = analyse(pts)
-    from .tasinim import scan
-    for d,r in scan(pts).items():
-        if d in out:
-            out[d]["passage"] = r
-    return out
+    return analyse(ensemble.load(model, points=PTS, forecast_days=days, variables=VARS, six_hourly=True))
 
 
 def combine(models: dict[str, dict[date, dict]]) -> dict[date, dict]:
-    keys_avg = ("p_ne", "p_nw", "p_gate", "p_siberian", "p_reach", "p_reach_ist", "p_turkey_cold", "p_ist", "kirim_t850", "balkan_t850",
-                "sh_center", "sh_west")
+    """Modellerin eşit ağırlıklı ortalaması. Bir pay o günün bütün modellerinde ölçülemediyse None kalır: yoksa ulaşma ile geçiş
+    farklı modellerden gelir ve karşılaştırılamaz."""
+    keys_avg = (*GECIS, "p_reach_given_gate", "kirim_t850", "balkan_t850", "sh_center", "sh_west")
     out = {}
     for d in sorted({d for m in models.values() for d in m}):
         recs = {k: m[d] for k, m in models.items() if d in m}
-        rec = {k: float(np.mean([r[k] for r in recs.values()])) for k in keys_avg}
-        cg = [r["p_reach_given_gate"] for r in recs.values() if r["p_reach_given_gate"] is not None]
-        rec["p_reach_given_gate"] = float(np.mean(cg)) if cg else None
+        v = {k: [r[k] for r in recs.values() if r[k] is not None] for k in keys_avg}
+        rec = {k: float(np.mean(x)) if len(x) == len(recs) or (x and k == "p_reach_given_gate") else None for k, x in v.items()}
         srcs = next(iter(recs.values()))["source_t850"].keys()
         rec["source_t850"] = {s: float(np.mean([r["source_t850"][s] for r in recs.values()])) for s in srcs}
         rec["coldest_source"] = min(rec["source_t850"], key=rec["source_t850"].get)
         rec["models"] = {k: r["p_gate"] for k, r in recs.items()}
-        rec["passage"] = {k:r["passage"] for k,r in recs.items() if "passage" in r}
+        rec["kapsam"] = {k: r["kapsam"] for k, r in recs.items()}
         out[d] = rec
     return out
 
@@ -163,11 +136,12 @@ def events(comb: dict[date, dict], threshold: float = 0.25) -> list[dict]:
         recs = [comb[d] for d in e["days"]]
         peak = max(e["days"], key=lambda d: comb[d]["p_gate"])
         pr = comb[peak]
-        kind = ("Sibirya atağı" if pr["p_siberian"] >= 0.5 * pr["p_ne"] and pr["p_ne"] >= pr["p_nw"]
+        kind = ("Sibirya atağı" if (pr["p_siberian"] or 0) >= 0.5 * pr["p_ne"] and pr["p_ne"] >= pr["p_nw"]
                 else "Kuzeydoğu (Rusya) girişi" if pr["p_ne"] >= pr["p_nw"] else "Kutup kaçağı (Balkan kapısı)")
         out.append({
             "start": e["start"].isoformat(), "end": e["end"].isoformat(), "peak": peak.isoformat(),
-            "p_gate": pr["p_gate"], "p_reach": max(r["p_reach"] for r in recs),
+            "p_gate": pr["p_gate"], "p_reach": max((r["p_reach"] for r in recs if r["p_reach"] is not None), default=None),
+            "p_reach_ist": max((r["p_reach_ist"] for r in recs if r["p_reach_ist"] is not None), default=None),
             "p_reach_given_gate": pr["p_reach_given_gate"], "kind": kind,
             "source": SOURCE_NAMES[pr["coldest_source"]], "source_t850": pr["source_t850"][pr["coldest_source"]],
             "sh_west": pr["sh_west"],

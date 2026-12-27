@@ -5,6 +5,9 @@ Blok: GHGS > 0 (güneyde ters gradyan → doğulu akış) ve GHGN < −10 m/°en
 Sektör bloklu sayılır: komşu en az iki boylam aynı anda bloklu.
 İstanbul için önemli sektör 10–60°D'dir: Skandinavya / Batı Rusya bloğunun doğu kenarındaki kuzeyli–kuzeydoğulu
 akış, soğuk havayı Karadeniz üzerinden Türkiye'ye taşır.
+
+Eksik veri "blok yok" oyu değildir. Bir üyenin noktası, günün saatlerinin %80'inden çoğu varsa geçerlidir. Boylam payı o boylamın üç
+enlemi, sektör payı on sekiz noktanın hepsi geçerli üyelerle hesaplanır; böyle üye %80'den azsa o gün sonuç verilmez.
 """
 from __future__ import annotations
 
@@ -24,20 +27,26 @@ VAR = "geopotential_height_500hPa"
 GRID = [Point(f"{int(lat)}_{int(lon)}", f"{lat}K {lon}D", lat, lon) for lon in LONS for lat in LATS]
 
 
+KAPSAM = 0.8
+
+
 def _daily_means(times, arr: np.ndarray) -> "OrderedDict[date, np.ndarray]":
+    """{gün: [üye]}; günün saatlerinin %80'i ya da azı bulunan üye NaN kalır."""
     idx: OrderedDict[date, list[int]] = OrderedDict()
     for i, t in enumerate(times):
         idx.setdefault(t.date(), []).append(i)
     out = OrderedDict()
     for d, ix in idx.items():
-        block = arr[:, ix]
-        if len(ix) >= 20 and np.isfinite(block).mean() > 0.8:
-            out[d] = np.nanmean(block, axis=1)
+        if len(ix) >= 20:
+            block = arr[:, ix]
+            var = np.isfinite(block)
+            n = var.sum(1)
+            out[d] = np.where(n > KAPSAM * len(ix), np.where(var, block, 0.0).sum(1) / np.maximum(n, 1), np.nan)
     return out
 
 
 def daily_blocking(points_data: dict[str, dict]) -> dict[date, dict]:
-    """{gün: {p_block, p_lon{boylam: p}, members}}."""
+    """{gün: {p_block, p_lon{boylam: pay}, members: geçerli üye, uye: toplam üye}}. Kapsamı yetersiz gün yazılmaz."""
     z = {}
     for p in GRID:
         rec = points_data.get(p.key)
@@ -47,18 +56,20 @@ def daily_blocking(points_data: dict[str, dict]) -> dict[date, dict]:
     days = set.intersection(*(set(v) for v in z.values()))
     out = {}
     for d in sorted(days):
-        per_lon = []
-        for lon in LONS:
-            z40, z60, z80 = (z[(lat, lon)][d] for lat in LATS)
-            ghgs = (z60 - z40) / 20.0
-            ghgn = (z80 - z60) / 20.0
-            per_lon.append((ghgs > 0) & (ghgn < GHGN_MAX))
-        b = np.array(per_lon)                      # [boylam, üye]
+        a = np.array([[z[(lat, lon)][d] for lat in LATS] for lon in LONS])       # [boylam, enlem, üye]
+        ghgs = (a[:, 1] - a[:, 0]) / 20.0
+        ghgn = (a[:, 2] - a[:, 1]) / 20.0
+        b = (ghgs > 0) & (ghgn < GHGN_MAX)          # [boylam, üye]
+        var = np.isfinite(a).all(1)                 # boylamın üç enlemi de geçerli
+        tam = var.all(0)
+        if tam.mean() < KAPSAM:
+            continue
         sector = np.any(b[:-1] & b[1:], axis=0)     # komşu iki boylam
         out[d] = {
-            "p_block": float(sector.mean()),
-            "p_lon": {int(lon): float(b[i].mean()) for i, lon in enumerate(LONS)},
-            "members": int(b.shape[1]),
+            "p_block": float(sector[tam].mean()),
+            "p_lon": {int(lon): float(b[i, var[i]].mean()) for i, lon in enumerate(LONS)},
+            "members": int(tam.sum()),
+            "uye": int(tam.size),
         }
     return out
 
@@ -78,5 +89,6 @@ def combine(models: dict[str, dict[date, dict]]) -> dict[date, dict]:
             "p_block": float(np.mean([r["p_block"] for r in recs.values()])),
             "p_lon": {lon: float(np.mean([r["p_lon"][lon] for r in recs.values()])) for lon in lons},
             "models": {k: r["p_block"] for k, r in recs.items()},
+            "kapsam": {k: [r["members"], r["uye"]] for k, r in recs.items()},        # [geçerli, toplam] üye
         }
     return out

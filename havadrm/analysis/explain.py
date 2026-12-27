@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from ..config import POINTS, SEA_EFFECT_DT, T850_COLD, T850_MIXED, sea_effect_t850
+from .commentary import ulasma
 from .thermo import compass_tr
 
 POINT_NAMES = {p.key: p.name for p in POINTS}
@@ -201,7 +202,9 @@ def blocking_card(blk: dict, today) -> dict:
     d, r = max(first, key=lambda x: x[1]["p_block"])
     lon = max(r["p_lon"], key=r["p_lon"].get)
     p = r["p_block"]
-    models = ", ".join(f"{k} {pct(v)}" for k, v in r.get("models", {}).items())
+    kapsam = r.get("kapsam", {})
+    eksik = lambda k: f" ({kapsam[k][1]} üyeden verisi tam {kapsam[k][0]} üyede)" if k in kapsam and kapsam[k][0] < kapsam[k][1] else ""
+    models = ", ".join(f"{k} {pct(v)}{eksik(k)}" for k, v in r.get("models", {}).items())
     if p >= 0.4:
         txt = (f"{d:%d.%m} civarında 10–60°D sektöründe blok görülen üye oranı {pct(p)} (en sık {lon}°D; {models}). "
                f"Skandinavya/Batı Rusya bloğu, İstanbul'a kuzeydoğudan soğuk hava girişinin klasik ön koşuludur; "
@@ -279,11 +282,11 @@ def outbreak_reasons(o: dict) -> list[dict]:
     if o["p_gate"] < 0.15:
         return []
     k = "+" if o["p_gate"] >= 0.3 else "~"
-    txt = (f"Soğuk hava boşalması: soğuk havanın kapıdan geçtiği üye oranı {pct(o['p_gate'])} "
+    txt = (f"Soğuk hava boşalması: aynı saatte hem yeterli soğuğu hem kuzeyli rüzgârı kapıda gösteren üye oranı {pct(o['p_gate'])} "
            f"(Kırım/KD kapısı {pct(o['p_ne'])}, Balkan kapısı {pct(o['p_nw'])})")
-    if o["p_siberian"] >= 0.1:
+    if (o["p_siberian"] or 0) >= 0.1:
         txt += f"; Sibirya yüksek basıncının batı uzantısıyla birlikte olanlar (Sibirya atağı) {pct(o['p_siberian'])}"
-    txt += f". 0–2 gün içinde Türkiye'ye ulaşma {pct(o['p_reach'])}."
+    txt += f". {ulasma(o.get('p_reach_ist'))}."
     return [{"k": k, "t": txt}]
 
 
@@ -295,7 +298,7 @@ def outbreak_card(ob: dict, events: list[dict], today) -> dict:
                 "text": "Veri yok."}
     d0, r0 = recs[0]
     dg, pg = _peak(recs, "p_gate")
-    dr, prc = _peak(recs, "p_reach")
+    dr, prc = _peak(recs, "p_reach_ist")
     sh_max_d, sh_max = max(((d, r["sh_west"]) for d, r in recs), key=lambda x: x[1])
     src = r0["coldest_source"]
     parts = [f"Sibirya yüksek basıncı merkezi {r0['sh_center']:.0f} hPa; batı uzantısı (50°K 50°D) en fazla "
@@ -303,12 +306,12 @@ def outbreak_card(ob: dict, events: list[dict], today) -> dict:
              f"(850 hPa medyan {r0['source_t850'][src]:.0f}°C)."]
     if events:
         evs = "; ".join(f"{e['kind']} {_dm(e['start'])}–{_dm(e['end'])} (kapı {pct(e['p_gate'])}, "
-                        f"Türkiye'ye ulaşma {pct(e['p_reach'])})" for e in events[:3])
+                        f"{ulasma(e['p_reach_ist'])})" for e in events[:3])
         parts.append("Olaylar: " + evs + ".")
-        status = "destekliyor" if max(e["p_reach"] for e in events) >= 0.25 else "nötr"
+        status = "destekliyor" if max(e["p_reach_ist"] or 0 for e in events) >= 0.25 else "nötr"
     else:
         parts.append(f"Kapılarda belirgin boşalma yok: en yüksek kapı olasılığı {pct(pg)}"
-                     + (f" ({dg:%d.%m})" if pg >= 0.05 else "") + f", Türkiye'ye ulaşma en fazla {pct(prc)}.")
+                     + (f" ({dg:%d.%m})" if pg >= 0.05 else "") + f", {ulasma(prc if dr else None)}.")
         status = "aleyhte" if pg < 0.1 else "nötr"
     parts.append("Sibirya atağı kuru ve çok soğuk hava getirir; Karadeniz üzerinden geçerken nem alırsa İstanbul'da "
                  "deniz etkili kar üretir. Balkan kapısından gelen kutup havası Trakya'yı önce etkiler.")

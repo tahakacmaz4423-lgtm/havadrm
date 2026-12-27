@@ -90,13 +90,13 @@ def build(rep: dict) -> dict:
 
     k = _best(days, 0, 12, ob("p_ne"))
     kt = _best(days, 0, 12, ob("kirim_t850"), high=False)
-    add("kirim", "Kırım (kuzeydoğu kapısı)", 46.0, 34.0, "2–5 gün önce", "850 hPa −10°C altı ve rüzgar kuzey–doğu arası", k,
+    add("kirim", "Kırım (kuzeydoğu kapısı)", 46.0, 34.0, "2–5 gün önce", "Aynı saatte 850 hPa −10°C altı ve kuzey–doğu arası en az 5 m/s rüzgar", k,
         _state(k and k[0], .15, .35), f"{_olasi('Kapının açılma', k) if k[0] > 0 else 'Kapı kapalı'}; en soğuk {_t(kt[0])}" if k else "Veri alınamadı",
         "İstanbul'un en kuvvetli karları genelde bu kapıdan gelir.")
 
     n = _best(days, 0, 12, ob("p_nw"))
     nt = _best(days, 0, 12, ob("balkan_t850"), high=False)
-    add("balkan", "Romanya–Bulgaristan (Balkan kapısı)", 44.5, 26.0, "1–3 gün önce", "850 hPa −8°C altı ve rüzgar kuzeybatı–kuzeydoğu arası", n,
+    add("balkan", "Romanya–Bulgaristan (Balkan kapısı)", 44.5, 26.0, "1–3 gün önce", "Aynı saatte 850 hPa −8°C altı ve kuzeybatı–kuzeydoğu arası en az 5 m/s rüzgar", n,
         _state(n and n[0], .15, .35), f"{_olasi('Kapının açılma', n) if n[0] > 0 else 'Kapı kapalı'}; en soğuk {_t(nt[0])}" if n else "Veri alınamadı",
         "Soğuk hava Trakya'ya buradan girer.")
 

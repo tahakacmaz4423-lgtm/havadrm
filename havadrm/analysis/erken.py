@@ -47,18 +47,22 @@ def regional(report, start, ob):
         if v:
             lines.append(f"{name} için en yüksek günlük üye payı {label(date.fromisoformat(v[1]))} günü {pct(v[0])}." if v[0] > 0
                          else f"{name}: model verisi olan günlerde hiçbir üyede yok.")
-    pool = [(d,r["passage"]) for d,r in ob.items() if start<=d<=end and r.get("passage")]
-    if pool and days and len(days)==7 and days[-1]["lead"]<=13:
-        def avg(m,k):
-            return sum(t[k] for t in m.values())/len(m)
-        d,m=max(pool,key=lambda x:(avg(x[1],"both"),avg(x[1],"gate")))
-        if avg(m,"gate")<=0:
-            lines.append(f"Balkanlar ve Kırım geçitlerinde soğuk ve uygun rüzgâr {len(pool)} günde hiçbir üyede birlikte görünmüyor.")
+    # Geçiş sayıları günlük kayıttakilerin aynısıdır (tasinim.py); burada yalnız haftanın en yüksek günleri seçilir.
+    week = [(r["p_gate"],d,r) for d,r in ob.items() if start<=d<=end]
+    if week and days and len(days)==7 and days[-1]["lead"]<=13:
+        p,d,r = max(week,key=lambda x:(x[0],-x[1].toordinal()))
+        if p<=0:
+            lines.append(f"Balkanlar ve Kırım geçitlerinde soğuk ve uygun rüzgâr {len(week)} günde hiçbir üyede aynı saatte görünmüyor.")
         else:
-            lines.append(f"{len(pool)} gün içinde geçiş sinyalinin en yüksek olduğu gün {label(d)}. "
-                         f"{len(m)} modelde geçit koşullarını gösteren ortalama üye payı {pct(avg(m,'gate'))}. "
-                         f"Hem geçidi hem sonraki 6–48 saatte İstanbul’da 850 hPa düzeyinde −8 °C veya altını gösterenler {pct(avg(m,'both'))} "
-                         f"(Balkanlar {pct(avg(m,'nw'))}, Kırım {pct(avg(m,'ne'))}). Aynı üye iki yolda da görülebilir.")
+            lines.append(f"Soğuk geçişi için en güçlü gün {label(d)}: üyelerin {pct(p)} kadarında geçitte aynı saatte hem yeterli soğuk hem kuzeyli rüzgâr var "
+                         f"(Balkanlar {pct(r['p_nw'])}, Kırım {pct(r['p_ne'])}). Aynı üye iki yolda da görülebilir.")
+            reach = [(x["p_reach_ist"],e,x) for _,e,x in week if x["p_reach_ist"] is not None]
+            if reach:
+                p,d,r = max(reach,key=lambda x:(x[0],-x[1].toordinal()))
+                lines.append(f"Geçişten 6–48 saat sonra İstanbul’da 850 hPa düzeyinde −8 °C veya altını gösterenler en çok {pct(p)}"
+                             + (f" ({label(d)} geçişi; Balkanlar {pct(r['p_reach_ist_nw'])}, Kırım {pct(r['p_reach_ist_ne'])})." if p>0 else "."))
+            if len(reach)<len(week):
+                lines.append(f"{len(week)-len(reach)} günün sonraki 48 saati tahminin sonunu aşıyor ya da eksik; o günlerde ulaşmayı ölçmedim.")
     ssw=report.get("ssw") or {}
     for r in ssw.get("ihtimal",[]) or []:
         if r["start"]<=str(end) and r["end"]>=str(start) and ok(r.get("p")):

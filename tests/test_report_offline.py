@@ -46,6 +46,8 @@ def _fake_ensemble(model, forecast_days=15, points=POINTS, variables=None, six_h
                 "wind_direction_850hPa": np.full((n, H), 30.0),
                 "wind_speed_850hPa": np.full((n, H), 10.0),
                 "pressure_msl": np.full((n, H), mslp)}}
+            if six_hourly:                                  # gerçek kaynak gibi 6 saatte bir
+                out[p.key] = {"times": times[3::6], "data": {k: v[:, 3::6] for k, v in out[p.key]["data"].items()}}
         return out
     if variables == ["geopotential_height_500hPa"]:
         day = np.arange(H) / 24

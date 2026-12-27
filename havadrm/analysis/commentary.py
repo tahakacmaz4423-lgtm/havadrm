@@ -59,6 +59,16 @@ def pct(x: float) -> str:
     return "%1'den az" if 0 < x < .005 else f"%{round(100 * x)}"
 
 
+def ulasma(p: float | None, hedef: str = "İstanbul'a") -> str:
+    """Geçişten sonraki 6–48 saat. None: pencere tahminin sonunu aşıyor ya da üye eksik; sıfır demek değildir."""
+    return f"{hedef} 6–48 saatte ulaşma " + ("ölçülemiyor" if p is None else pct(p))
+
+
+def en_cok(ds: list[dict], k: str) -> float | None:
+    """Dönemin en yüksek değeri; hiçbir günde ölçülemediyse None."""
+    return max((o[k] for d in ds if (o := d.get("outbreak")) and o.get(k) is not None), default=None)
+
+
 def components(days: list[dict]) -> list[dict]:
     """Her gün için bileşenler, 3 günlük ortalama olasılık ve normale oranı."""
     out = []
@@ -130,7 +140,7 @@ def _window_text(w: dict, days_by: dict, comp_by: dict) -> dict:
     pmax = max(_g(d, "p") for d in ds)
     cold = max(max(_g(d.get("ens"), "p_cold"), _g(d.get("outbreak"), "p_ist")) for d in ds)
     gate = max(_g(d.get("outbreak"), "p_gate") for d in ds)
-    reach = max(_g(d.get("outbreak"), "p_reach_ist") for d in ds)
+    reach = en_cok(ds, "p_reach_ist")
     sib = max(_g(d.get("outbreak"), "p_siberian") for d in ds)
     ne = max(_g(d.get("outbreak"), "p_ne") for d in ds)
     nw = max(_g(d.get("outbreak"), "p_nw") for d in ds)
@@ -147,8 +157,8 @@ def _window_text(w: dict, days_by: dict, comp_by: dict) -> dict:
         yok.append(f"soğuk hava zayıf (en fazla {pct(cold)})")
     if gate >= 0.25:
         tur = "Sibirya atağı" if sib >= 0.5 * max(ne, 1e-6) and ne >= nw else ("kuzeydoğu (Kırım) girişi" if ne >= nw else "Balkan kapısından kutup havası")
-        var.append(f"{tur} (kapı {pct(gate)}, İstanbul'a ulaşma {pct(reach)})")
-    else:
+        var.append(f"{tur} (kapıdan geçiş {pct(gate)}, {ulasma(reach)})")
+    elif any(d.get("outbreak") for d in ds):
         yok.append("belirgin soğuk hava boşalması yok")
     if blk >= 0.3:
         var.append(f"öncesinde Avrupa–Batı Rusya bloğu (en fazla {pct(blk)})")
@@ -180,7 +190,7 @@ def _period_text(name: str, ds: list[dict]) -> str | None:
     best = max(ds, key=lambda d: _g(d, "p"))
     ens = [d["ens"] for d in ds if d.get("ens")]
     t850 = min((_g(e, "t850_min_mean", 99) for e in ens), default=None)
-    gate = max((_g(d.get("outbreak"), "p_gate") for d in ds), default=0.0)
+    gate, ulas = en_cok(ds, "p_gate") or 0.0, en_cok(ds, "p_reach_ist")
     blk = max((_g(d.get("block"), "p_block") for d in ds), default=0.0)
     parts = [f"En yüksek kar olasılığı {pct(_g(best, 'p'))} ({_tarih(best['date'])}, klimatoloji {pct(_g(best, 'base'))})."]
     if t850 is not None and t850 < 90:
@@ -193,7 +203,7 @@ def _period_text(name: str, ds: list[dict]) -> str | None:
     if blk >= 0.3:
         parts.append(f"Avrupa–Batı Rusya bloğu var (üyelerin en fazla {pct(blk)} kadarı).")
     if gate >= 0.25:
-        parts.append(f"Soğuk hava boşalması sinyali var (kapı olasılığı en fazla {pct(gate)}).")
+        parts.append(f"Soğuk hava boşalması sinyali var (kapıdan geçiş en fazla {pct(gate)}, {ulasma(ulas)}).")
     elif gate > 0:
         parts.append(f"Soğuk hava boşalması zayıf (kapı olasılığı en fazla {pct(gate)}).")
     return f"{name}: " + " ".join(parts)
@@ -230,12 +240,12 @@ def _watch(days: list[dict], signals: list[dict], windows: list[dict], sst: floa
     by = {s["key"]: s for s in signals}
     out = []
     blk_days = [d for d in days if _g(d.get("block"), "p_block") >= 0.4]
-    gate_max = max((_g(d.get("outbreak"), "p_gate") for d in days), default=0.0)
-    if blk_days and gate_max < 0.25:
+    gate_max = en_cok(days, "p_gate")
+    if blk_days and gate_max is not None and gate_max < 0.25:
         out.append(f"{_tarih(blk_days[0]['date'])} civarında blok bekleniyor ama soğuk hava kapılara inmiyor. "
                    "Kar için bloğun doğuya (40–60°D) kayıp Kırım üzerinden kuzeydoğulu akış başlatması gerekir: "
-                   "Kırım'da 850 hPa ≤ −10°C ve K/KD rüzgar görülürse potansiyel hızla artar.")
-    elif not blk_days:
+                   "Kırım'da 850 hPa ≤ −10°C ve K/KD rüzgar aynı saatte görülürse potansiyel hızla artar.")
+    elif not blk_days and any(d.get("block") for d in days):
         out.append("Skandinavya / Batı Rusya üzerinde blok yok: batılı (zonal) akış sürdükçe soğuk hava İstanbul'a inemez. "
                    "İlk izlenecek şey bu sektörde blok olasılığının %40'ı geçmesi.")
     if by.get("ao", {}).get("value", 0) >= 0.5:

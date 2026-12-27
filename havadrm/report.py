@@ -177,7 +177,8 @@ def build_report() -> dict:
             "block": b,
             "system": sy,
             "p_prior": p_prior,
-            "outbreak": {k: o[k] for k in ("p_gate", "p_ne", "p_nw", "p_siberian", "p_reach", "p_reach_ist", "p_turkey_cold", "p_ist",
+            "outbreak": {k: o[k] for k in ("p_gate", "p_ne", "p_nw", "p_siberian", "p_reach", "p_reach_ist", "p_reach_ist_ne",
+                                           "p_reach_ist_nw", "p_turkey_cold", "p_ist",
                                            "kirim_t850", "balkan_t850", "sh_west")} if o else None,
         })
 
@@ -210,7 +211,7 @@ def build_report() -> dict:
         "polar": {code: [{"date": d.isoformat(), **r, "clim": stratosphere.climatology(d)[0] if r["level"] == 10 else None}
                          for d, r in v.items()] for code, v in vortex_ens.items()},
         "outbreak": {"days": [{"date": d.isoformat(), **{k: r[k] for k in ("p_gate", "p_ne", "p_nw", "p_siberian",
-                                                                           "p_reach", "p_turkey_cold", "sh_center",
+                                                                           "p_reach", "p_reach_ist", "p_turkey_cold", "sh_center",
                                                                            "sh_west", "kirim_t850", "balkan_t850")}}
                               for d, r in ob.items()],
                      "events": ob_events},
@@ -346,9 +347,9 @@ METHOD_NOTES = [
     "Nihai olasılık = w·ensemble + (1−w)·normal değer; w 1. günde 0.97, 13. günde 0.67, 15. günde 0.30, 16. günden sonra 0.10'dur; 2000–2019 kışlarının 257 eski GEFS tahmininde ölçüldü. GEFS'in uzak vadede Balkanları olduğundan soğuk gösteren kayması desenden çıkarılır.",
     "Deniz etkili kar kriteri: SST − T850 ≥ 13°C ve T850 ≤ −8°C (daha ılıkta bant yağmur getirir), 850 hPa rüzgarı KKB–DKD sektöründe ve ≥ 5 m/s, günde ≥ 6 saat.",
     "Polar vorteks geometrisi: vorteks momentleri (Seviour vd. 2013) — ECMWF ENS 10 hPa (15 gün) ve GEFS 50 hPa (35 gün) üyelerinde merkez enlemi < 66°K kayma, en/boy oranı > 2.4 bölünme; SSW = 60°K jeostrofik zonal rüzgar < 0. Kaba ızgara (10°×20°) nedeniyle yaklaşık tanıdır.",
-    "Soğuk hava boşalması: kaynak (Sibirya, Urallar, Barents, Batı Rusya) → kapı (Kırım KD kapısı: T850 ≤ −10°C ve K–D akış; Balkan kapısı: T850 ≤ −8°C ve KB–KD akış) → hedef (İstanbul T850 ≤ −8°C veya Ankara ≤ −12°C, 0–2 gün içinde). KD kapısı + Sibirya yüksek basıncının batı uzantısı ≥ 1035 hPa = Sibirya atağı.",
+    "Soğuk hava boşalması: kaynak (Sibirya, Urallar, Barents, Batı Rusya) → kapı (Kırım KD kapısı: T850 ≤ −10°C ve K–D akış; Balkan kapısı: T850 ≤ −8°C ve KB–KD akış; sıcaklık, yön ve en az 5 m/s hız aynı üyede, aynı saatte) → hedef (geçişten 6–48 saat sonra İstanbul T850 ≤ −8°C; Ankara ≤ −12°C ayrıca izlenir). KD kapısı + Sibirya yüksek basıncının batı uzantısı ≥ 1035 hPa = Sibirya atağı.",
     "Uzman değerlendirmesi: 3 günlük ortalama kar olasılığı o tarihin normalinin en az 1.5 katı ve en az %12 olan ardışık günler potansiyel penceresidir (≥ %30 orta, ≥ %50 güçlü). Model verisi olmayan günlerde pencere aranmaz.",
-    "Bloklama: Tibaldi–Molteni ölçütü, her ensemble üyesinin günlük 500 hPa yüksekliklerinden 10–60°D boylamlarında (40/60/80°K); komşu iki boylam bloklu ise sektör bloklu sayılır. Olasılığa doğrudan eklenmez (ensemble zaten içerir), gerekçe ve senaryo analizinde kullanılır.",
+    "Bloklama: Tibaldi–Molteni ölçütü, her ensemble üyesinin günlük 500 hPa yüksekliklerinden 10–60°D boylamlarında (40/60/80°K); komşu iki boylam bloklu ise sektör bloklu sayılır. Verisi eksik üye sayıma girmez; geçerli üye %80'in altındaysa o gün sonuç verilmez. Olasılığa doğrudan eklenmez (ensemble zaten içerir), gerekçe ve senaryo analizinde kullanılır.",
 ]
 
 
