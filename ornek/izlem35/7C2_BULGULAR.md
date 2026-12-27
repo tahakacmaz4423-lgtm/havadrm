@@ -5,7 +5,7 @@
 ## Sonuç
 
 - Günlük IFS serisi bittikten sonra da analiz sürüyor. GEFS'in aynı üyesinde iki önceki an ile üç hedef an birlikte okunuyor; beş tarih de çıktıda yazıyor. Hazır kodun üç metni birebir üretildi ve teste bağlandı.
-- **27 Aralık (canlı girdi), 14–20 Ocak:** 31 üyeden 7'si sırayı en az bir kez gösteriyor, 24'ü göstermiyor. Model kayması çıkarılırsa 5'e iniyor. 26 Aralık koşusunun tuttuğu sayı 2'ydi; aradaki fark üye oynamasından ayırt edilemiyor.
+- **27 Aralık (canlı girdi), 14–20 Ocak:** 31 üyeden 7'si sırayı en az bir kez gösteriyor, 24'ü göstermiyor. Model kayması çıkarılırsa 5'e iniyor. Bir önceki koşuda (25 Aralık) aynı tarihlerde 2'ydi; aradaki fark üye oynamasından ayırt edilemiyor.
 - **26 Kasım (sonradan kurulan girdi), 14–20 Aralık:** 31 üyeden 13'ü gösteriyor, 18'i göstermiyor. Kayma çıkarılırsa 11.
 - Bu sayılar olasılık değildir, tek model ailesinden gelir. Hava gözlemiyle karşılaştırılmadı; kar ya da soğuk için başarısı bilinmiyor.
 
@@ -41,7 +41,7 @@ Kayma tablosu model koşusunun başından sayılarak ölçülmüş (`araclar/vad
 
 ## Karşı örnekler ve duyarlılık
 
-- 111'in yanında 011, 101 ve 110 da yazılıyor. Örnek, 15–17 Ocak: 3, 1, 3, 2. Sıranın yalnız bir halkası eksik üyeler çoğu zaman tam sırayı gösterenler kadar.
+- 111'in yanında 011, 101 ve 110 da yazılıyor. Örnek, 15–17 Ocak: 3, 1, 3, 2. Tam sırayı 3 üye gösterirken 6 üyede yalnız bir halka eksik.
 - 0, koşulun en az bir günde sağlanmadığını söyler. Teknik ek, hangi tarihte hangi alanın kaç üyede koşulu bozduğunu yazar; `--json` tek değer yüzünden dışarıda kalan üyenin değerini de verir.
 - **Yuvarlanmış sıfır.** Girdi başına bütün pencerelerde 17–32 değer sıfır görünüyor (örtüşen pencerelerde yinelenir). Hepsi gerçekte eksi olsaydı 111 sayıları pencerelerin toplamında en çok 5 artardı; 27 Aralık'ta hiç değişmezdi.
 - **Kayma** çok daha etkili: 15 pencerede üye-pencerelerin %13–19'u grup değiştiriyor.
@@ -86,9 +86,13 @@ python -m araclar.izlem35 ornek/gunluk35_canli/2026-12-27_1848Z.girdi.json --vad
 python -m pytest -q tests/test_uzak35.py tests/test_izlem35.py
 ```
 
+## Değişen eski test
+
+7C.1'in yalıtım testi yeni modülü üretim dosyası saydığı için ilk koşuda kaldı. İzin listesine yalnız `izlem35.py` eklendi; onu hiçbir üretim dosyasının çağırmadığını yeni test denetliyor. Başka eski test ve hiçbir eski modül değişmedi.
+
 ## Sınırlar
 
-- Beş girdi, dört koşu, iki kış dönemi. Kış dışına ve başka yıllara genellenemez. Kayma tablosu Aralık–Şubat koşularından; Kasım örneklerinde bu sınır metinde yazıyor.
+- Beş girdi, dört koşu, aynı kışın iki dönemi. Kış dışına ve başka yıllara genellenemez. Kayma tablosu Aralık–Şubat koşularından; Kasım örneklerinde bu sınır metinde yazıyor.
 - Haftalık kaymanın tek ana uygulanması sınanmadı; yalnız duyarlılık.
 - "Arttı" ve "azaldı" üyeleri bağımsız sayan kaba bir süzgeçtir.
 - Sıra, havanın Batı Rusya'dan Balkanlar'a taşındığını göstermez; yalnız koşulların ardışık günlerde birlikte görüldüğünü sayar.
