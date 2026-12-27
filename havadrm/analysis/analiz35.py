@@ -932,6 +932,8 @@ def analiz(G: dict, dun: dict | None = None, gecmis_gun: int = 0) -> dict:
     if A["gelisim"]:
         A["gelisim"]["revizyon35"] = revizyon35.hesap(dun, S, A["gelisim"])
         revizyon35.one_cikar(A["gelisim"])
+        from . import sentez35
+        A["gelisim"]["sentez35"] = sentez35.analiz(G, A)
     return A
 
 
@@ -1118,6 +1120,8 @@ def metin(A: dict) -> str:
                 L.append(f"• Çıkarılamayan{', ' + _say(U) if U[0] else ''}: {', '.join(X)}. Neden: {neden}.")
         L.append("12/30: geçerli 30 üyeden 12'si, parantezdeki günde. “Karar” yazan bulgu mevcut hesapta kullanılıyor; “bağlam” yazan yalnız açıklama. Endeksten İstanbul yağışı çıkarılmadı.")
     if Y:
+        from . import sentez35
+        L += sentez35.metin(Y)
         L += ["", *gelisim.teknik(Y)]
     L += ["", "GÜNLER"]
     for x in A["takvim"]:

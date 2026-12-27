@@ -93,6 +93,15 @@ YEREL
 • Çıkarılamayan: Zemin sıcaklığı ve yerdeki kar. Neden: veri akışında zemin sıcaklığı ve İstanbul'da yerdeki kar ölçümü yok.
 12/30: geçerli 30 üyeden 12'si, parantezdeki günde. “Karar” yazan bulgu mevcut hesapta kullanılıyor; “bağlam” yazan yalnız açıklama. Endeksten İstanbul yağışı çıkarılmadı.
 
+METEOROLOJİK DEĞERLENDİRME
+7–9 Ocak bir inceleme aralığı. Aktif aday yok.
+7–13 Ocak için GEFS’te geçişten sonra soğuma gösteren üye sayısı 4/31 → 8/31. Dönem içinde kar eşiğini geçenlerin sayısı ise 7/31 → 10/31.
+Soğuma günü kar eşiğine de ulaşan üye sayısı 3 → 5. Bu bağlantı yalnız GEFS’te ölçülebildi. İkinci bir aileden doğrulama bekleniyor.
+14–20 Ocak için geçiş bağlantısını yalnız GEFS’te inceleyebiliyorum. Bağlantı görülen 6 üyenin 5 tanesinde soğuma gününde en az bir noktada kar eşiği de aşılıyor.
+21–27 Ocak için GEFS’te geçişten sonra soğuma gösteren üye sayısı 5/31 (1 belirsiz) → 13/31. Dönem içinde kar eşiğini geçenlerin sayısı ise 10/31 → 11/31.
+Soğuma günü kar eşiğine de ulaşan üye sayısı 2 → 7. Bu bağlantı yalnız GEFS’te ölçülebildi. İkinci bir aileden doğrulama bekleniyor.
+28–31 Ocak için tam dönem hesabı yok. Eksik günler 30–31 Ocak.
+
 YEREL SONUÇLAR · TEKNİK
 Takip özeti: Önümüzdeki 35 günde izlemeye alınmış aktif aday yok. En yakın incelenen dönem 7–9 Ocak; en az bir gününde kar gösteren üye 14/81: GEFS 10/31, ECMWF IFS 4/50. Temel belirsizlik: yerel kar GEFS'te belirgin, ECMWF'de daha zayıf.
 7–9 Ocak · inceleme penceresi; olay ya da aday değildir.

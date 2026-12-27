@@ -26717,6 +26717,1183 @@
     }
    ],
    "tanim": "Gösteren, toplam, belirsiz. Yön yalnız aynı tarihlerin model üye sayısına aittir. Öncü farkları her koşunun kendi geçiş günlerine göre hesaplanır."
+  },
+  "sentez35": {
+   "gun_farki": {
+    "gun": "2026-12-02",
+    "neden": "İki modelde tam ve doğrulanmış dört nokta yok."
+   },
+   "pencereler": [
+    {
+     "tur": "aday",
+     "k": 1,
+     "start": "2026-12-02",
+     "end": "2026-12-08",
+     "ad": "2–8 Aralık",
+     "yerel": {
+      "gefs16": {
+       "kosu": "2026-11-25T18:00+00:00",
+       "n": 31,
+       "kar": 13,
+       "kar_belirsiz": 0,
+       "kar_ve_birikim": 2,
+       "kar_birikim_belirsiz": 0
+      },
+      "ifs_ens": {
+       "kosu": "2026-11-25T12:00+00:00",
+       "n": 50,
+       "kar": 28,
+       "kar_belirsiz": 0,
+       "kar_ve_birikim": 19,
+       "kar_birikim_belirsiz": 0
+      }
+     },
+     "bag": {
+      "gefs16": {
+       "kosu": "2026-11-25T18:00+00:00",
+       "n": 31,
+       "bagli": 14,
+       "eksik": 0,
+       "ayni_gun_kar": 9,
+       "ayni_gun_kar_belirsiz": 0,
+       "ayni_gun_birikim": 2,
+       "ayni_gun_birikim_belirsiz": 0,
+       "gecissiz_kar": 0,
+       "ayri_kosu": false
+      },
+      "ifs_ens": {
+       "kosu": "2026-11-25T12:00+00:00",
+       "n": 50,
+       "bagli": 14,
+       "eksik": 2,
+       "ayni_gun_kar": 11,
+       "ayni_gun_kar_belirsiz": 0,
+       "ayni_gun_birikim": 9,
+       "ayni_gun_birikim_belirsiz": 0,
+       "gecissiz_kar": 1,
+       "ayri_kosu": false
+      }
+     },
+     "rusya": {},
+     "eksik": {},
+     "bag_aileleri": [
+      "ECMWF",
+      "NCEP"
+     ],
+     "hafta_baglam": [
+      {
+       "start": "2026-11-30",
+       "end": "2026-12-06",
+       "ortak_gun": 5,
+       "t_anom": -3.0999999046325684
+      },
+      {
+       "start": "2026-12-07",
+       "end": "2026-12-13",
+       "ortak_gun": 2,
+       "t_anom": -2.0
+      }
+     ],
+     "sessiz": false,
+     "duzen": {
+      "destek": [
+       "NCEP",
+       "ECMWF"
+      ],
+      "karsi": []
+     },
+     "ayri_eslesme": true
+    },
+    {
+     "tur": "aday",
+     "k": 2,
+     "start": "2026-12-08",
+     "end": "2026-12-14",
+     "ad": "8–14 Aralık",
+     "yerel": {
+      "gefs16": {
+       "kosu": "2026-11-25T00:00+00:00",
+       "n": 31,
+       "kar": 12,
+       "kar_belirsiz": 0,
+       "kar_ve_birikim": 5,
+       "kar_birikim_belirsiz": 0
+      }
+     },
+     "bag": {
+      "gefs16": {
+       "kosu": "2026-11-25T00:00+00:00",
+       "n": 31,
+       "bagli": 10,
+       "eksik": 0,
+       "ayni_gun_kar": 8,
+       "ayni_gun_kar_belirsiz": 0,
+       "ayni_gun_birikim": 3,
+       "ayni_gun_birikim_belirsiz": 0,
+       "gecissiz_kar": 2,
+       "ayri_kosu": false
+      }
+     },
+     "rusya": {},
+     "eksik": {
+      "ifs_ens": {
+       "neden": "dönemin 7 gününden 2 günü ölçüldü",
+       "gunler": [
+        "2026-12-10",
+        "2026-12-11",
+        "2026-12-12",
+        "2026-12-13",
+        "2026-12-14"
+       ]
+      }
+     },
+     "bag_aileleri": [
+      "NCEP"
+     ],
+     "hafta_baglam": [
+      {
+       "start": "2026-12-07",
+       "end": "2026-12-13",
+       "ortak_gun": 6,
+       "t_anom": -2.0
+      },
+      {
+       "start": "2026-12-14",
+       "end": "2026-12-20",
+       "ortak_gun": 1,
+       "t_anom": -0.6000000238418579
+      }
+     ],
+     "sessiz": true,
+     "duzen": {
+      "destek": [
+       "NCEP",
+       "ECMWF"
+      ],
+      "karsi": []
+     },
+     "ayri_eslesme": true
+    },
+    {
+     "tur": "aday",
+     "k": 4,
+     "start": "2026-11-30",
+     "end": "2026-12-06",
+     "ad": "30 Kasım – 6 Aralık",
+     "yerel": {
+      "gefs16": {
+       "kosu": "2026-11-25T18:00+00:00",
+       "n": 31,
+       "kar": 11,
+       "kar_belirsiz": 0,
+       "kar_ve_birikim": 1,
+       "kar_birikim_belirsiz": 0
+      },
+      "ifs_ens": {
+       "kosu": "2026-11-25T12:00+00:00",
+       "n": 50,
+       "kar": 28,
+       "kar_belirsiz": 0,
+       "kar_ve_birikim": 17,
+       "kar_birikim_belirsiz": 0
+      }
+     },
+     "bag": {
+      "gefs16": {
+       "kosu": "2026-11-25T18:00+00:00",
+       "n": 31,
+       "bagli": 12,
+       "eksik": 0,
+       "ayni_gun_kar": 7,
+       "ayni_gun_kar_belirsiz": 0,
+       "ayni_gun_birikim": 1,
+       "ayni_gun_birikim_belirsiz": 0,
+       "gecissiz_kar": 1,
+       "ayri_kosu": false
+      },
+      "ifs_ens": {
+       "kosu": "2026-11-25T12:00+00:00",
+       "n": 50,
+       "bagli": 10,
+       "eksik": 0,
+       "ayni_gun_kar": 9,
+       "ayni_gun_kar_belirsiz": 0,
+       "ayni_gun_birikim": 7,
+       "ayni_gun_birikim_belirsiz": 0,
+       "gecissiz_kar": 1,
+       "ayri_kosu": false
+      }
+     },
+     "rusya": {},
+     "eksik": {},
+     "bag_aileleri": [
+      "ECMWF",
+      "NCEP"
+     ],
+     "hafta_baglam": [
+      {
+       "start": "2026-11-30",
+       "end": "2026-12-06",
+       "ortak_gun": 7,
+       "t_anom": -3.0999999046325684
+      }
+     ],
+     "sessiz": false,
+     "duzen": {
+      "destek": [
+       "NCEP",
+       "ECMWF"
+      ],
+      "karsi": []
+     },
+     "ayri_eslesme": true
+    },
+    {
+     "tur": "aday",
+     "k": 3,
+     "start": "2026-12-09",
+     "end": "2026-12-15",
+     "ad": "9–15 Aralık",
+     "yerel": {
+      "gefs16": {
+       "kosu": "2026-11-25T00:00+00:00",
+       "n": 31,
+       "kar": 13,
+       "kar_belirsiz": 0,
+       "kar_ve_birikim": 6,
+       "kar_birikim_belirsiz": 0
+      }
+     },
+     "bag": {
+      "gefs16": {
+       "kosu": "2026-11-25T00:00+00:00",
+       "n": 31,
+       "bagli": 12,
+       "eksik": 0,
+       "ayni_gun_kar": 9,
+       "ayni_gun_kar_belirsiz": 0,
+       "ayni_gun_birikim": 4,
+       "ayni_gun_birikim_belirsiz": 0,
+       "gecissiz_kar": 2,
+       "ayri_kosu": false
+      }
+     },
+     "rusya": {},
+     "eksik": {
+      "ifs_ens": {
+       "neden": "dönemin 7 gününden 1 günü ölçüldü",
+       "gunler": [
+        "2026-12-10",
+        "2026-12-11",
+        "2026-12-12",
+        "2026-12-13",
+        "2026-12-14",
+        "2026-12-15"
+       ]
+      }
+     },
+     "bag_aileleri": [
+      "NCEP"
+     ],
+     "hafta_baglam": [
+      {
+       "start": "2026-12-07",
+       "end": "2026-12-13",
+       "ortak_gun": 5,
+       "t_anom": -2.0
+      },
+      {
+       "start": "2026-12-14",
+       "end": "2026-12-20",
+       "ortak_gun": 2,
+       "t_anom": -0.6000000238418579
+      }
+     ],
+     "sessiz": true,
+     "duzen": {
+      "destek": [
+       "NCEP",
+       "ECMWF"
+      ],
+      "karsi": []
+     },
+     "ayri_eslesme": false
+    },
+    {
+     "tur": "gün",
+     "k": "bugün",
+     "start": "2026-11-26",
+     "end": "2026-11-26",
+     "ad": "26 Kasım",
+     "yerel": {
+      "gefs16": {
+       "kosu": "2026-11-25T18:00+00:00",
+       "n": 31,
+       "kar": 0,
+       "kar_belirsiz": 0,
+       "kar_ve_birikim": 0,
+       "kar_birikim_belirsiz": 0
+      },
+      "ifs_ens": {
+       "kosu": "2026-11-25T12:00+00:00",
+       "n": 50,
+       "kar": 0,
+       "kar_belirsiz": 0,
+       "kar_ve_birikim": 0,
+       "kar_birikim_belirsiz": 0
+      }
+     },
+     "bag": {
+      "gefs16": {
+       "kosu": "2026-11-25T18:00+00:00",
+       "n": 31,
+       "bagli": 0,
+       "eksik": 31,
+       "ayni_gun_kar": 0,
+       "ayni_gun_kar_belirsiz": 0,
+       "ayni_gun_birikim": 0,
+       "ayni_gun_birikim_belirsiz": 0,
+       "gecissiz_kar": 0,
+       "ayri_kosu": false
+      },
+      "ifs_ens": {
+       "kosu": "2026-11-25T12:00+00:00",
+       "n": 50,
+       "bagli": 0,
+       "eksik": 50,
+       "ayni_gun_kar": 0,
+       "ayni_gun_kar_belirsiz": 0,
+       "ayni_gun_birikim": 0,
+       "ayni_gun_birikim_belirsiz": 0,
+       "gecissiz_kar": 0,
+       "ayri_kosu": false
+      }
+     },
+     "rusya": {},
+     "eksik": {},
+     "bag_aileleri": [],
+     "hafta_baglam": [],
+     "sessiz": false
+    },
+    {
+     "tur": "gün",
+     "k": "1",
+     "start": "2026-11-27",
+     "end": "2026-11-27",
+     "ad": "27 Kasım",
+     "yerel": {
+      "gefs16": {
+       "kosu": "2026-11-25T18:00+00:00",
+       "n": 31,
+       "kar": 0,
+       "kar_belirsiz": 0,
+       "kar_ve_birikim": 0,
+       "kar_birikim_belirsiz": 0
+      },
+      "ifs_ens": {
+       "kosu": "2026-11-25T12:00+00:00",
+       "n": 50,
+       "kar": 0,
+       "kar_belirsiz": 0,
+       "kar_ve_birikim": 0,
+       "kar_birikim_belirsiz": 0
+      }
+     },
+     "bag": {
+      "gefs16": {
+       "kosu": "2026-11-25T18:00+00:00",
+       "n": 31,
+       "bagli": 0,
+       "eksik": 31,
+       "ayni_gun_kar": 0,
+       "ayni_gun_kar_belirsiz": 0,
+       "ayni_gun_birikim": 0,
+       "ayni_gun_birikim_belirsiz": 0,
+       "gecissiz_kar": 0,
+       "ayri_kosu": false
+      },
+      "ifs_ens": {
+       "kosu": "2026-11-25T12:00+00:00",
+       "n": 50,
+       "bagli": 0,
+       "eksik": 50,
+       "ayni_gun_kar": 0,
+       "ayni_gun_kar_belirsiz": 0,
+       "ayni_gun_birikim": 0,
+       "ayni_gun_birikim_belirsiz": 0,
+       "gecissiz_kar": 0,
+       "ayri_kosu": false
+      }
+     },
+     "rusya": {},
+     "eksik": {},
+     "bag_aileleri": [],
+     "hafta_baglam": [],
+     "sessiz": false
+    },
+    {
+     "tur": "gün",
+     "k": "2",
+     "start": "2026-11-28",
+     "end": "2026-11-28",
+     "ad": "28 Kasım",
+     "yerel": {
+      "gefs16": {
+       "kosu": "2026-11-25T18:00+00:00",
+       "n": 31,
+       "kar": 0,
+       "kar_belirsiz": 0,
+       "kar_ve_birikim": 0,
+       "kar_birikim_belirsiz": 0
+      },
+      "ifs_ens": {
+       "kosu": "2026-11-25T12:00+00:00",
+       "n": 50,
+       "kar": 0,
+       "kar_belirsiz": 0,
+       "kar_ve_birikim": 0,
+       "kar_birikim_belirsiz": 0
+      }
+     },
+     "bag": {
+      "gefs16": {
+       "kosu": "2026-11-25T18:00+00:00",
+       "n": 31,
+       "bagli": 0,
+       "eksik": 0,
+       "ayni_gun_kar": 0,
+       "ayni_gun_kar_belirsiz": 0,
+       "ayni_gun_birikim": 0,
+       "ayni_gun_birikim_belirsiz": 0,
+       "gecissiz_kar": 0,
+       "ayri_kosu": false
+      },
+      "ifs_ens": {
+       "kosu": "2026-11-25T12:00+00:00",
+       "n": 50,
+       "bagli": 0,
+       "eksik": 0,
+       "ayni_gun_kar": 0,
+       "ayni_gun_kar_belirsiz": 0,
+       "ayni_gun_birikim": 0,
+       "ayni_gun_birikim_belirsiz": 0,
+       "gecissiz_kar": 0,
+       "ayri_kosu": false
+      }
+     },
+     "rusya": {},
+     "eksik": {},
+     "bag_aileleri": [],
+     "hafta_baglam": [],
+     "sessiz": false
+    },
+    {
+     "tur": "gün",
+     "k": "3",
+     "start": "2026-11-29",
+     "end": "2026-11-29",
+     "ad": "29 Kasım",
+     "yerel": {
+      "gefs16": {
+       "kosu": "2026-11-25T18:00+00:00",
+       "n": 31,
+       "kar": 0,
+       "kar_belirsiz": 0,
+       "kar_ve_birikim": 0,
+       "kar_birikim_belirsiz": 0
+      },
+      "ifs_ens": {
+       "kosu": "2026-11-25T12:00+00:00",
+       "n": 50,
+       "kar": 0,
+       "kar_belirsiz": 0,
+       "kar_ve_birikim": 0,
+       "kar_birikim_belirsiz": 0
+      }
+     },
+     "bag": {
+      "gefs16": {
+       "kosu": "2026-11-25T18:00+00:00",
+       "n": 31,
+       "bagli": 0,
+       "eksik": 0,
+       "ayni_gun_kar": 0,
+       "ayni_gun_kar_belirsiz": 0,
+       "ayni_gun_birikim": 0,
+       "ayni_gun_birikim_belirsiz": 0,
+       "gecissiz_kar": 0,
+       "ayri_kosu": false
+      },
+      "ifs_ens": {
+       "kosu": "2026-11-25T12:00+00:00",
+       "n": 50,
+       "bagli": 0,
+       "eksik": 0,
+       "ayni_gun_kar": 0,
+       "ayni_gun_kar_belirsiz": 0,
+       "ayni_gun_birikim": 0,
+       "ayni_gun_birikim_belirsiz": 0,
+       "gecissiz_kar": 0,
+       "ayri_kosu": false
+      }
+     },
+     "rusya": {},
+     "eksik": {},
+     "bag_aileleri": [],
+     "hafta_baglam": [],
+     "sessiz": false
+    },
+    {
+     "tur": "gün",
+     "k": "4",
+     "start": "2026-11-30",
+     "end": "2026-11-30",
+     "ad": "30 Kasım",
+     "yerel": {
+      "gefs16": {
+       "kosu": "2026-11-25T18:00+00:00",
+       "n": 31,
+       "kar": 0,
+       "kar_belirsiz": 0,
+       "kar_ve_birikim": 0,
+       "kar_birikim_belirsiz": 0
+      },
+      "ifs_ens": {
+       "kosu": "2026-11-25T12:00+00:00",
+       "n": 50,
+       "kar": 1,
+       "kar_belirsiz": 0,
+       "kar_ve_birikim": 0,
+       "kar_birikim_belirsiz": 0
+      }
+     },
+     "bag": {
+      "gefs16": {
+       "kosu": "2026-11-25T18:00+00:00",
+       "n": 31,
+       "bagli": 1,
+       "eksik": 0,
+       "ayni_gun_kar": 0,
+       "ayni_gun_kar_belirsiz": 0,
+       "ayni_gun_birikim": 0,
+       "ayni_gun_birikim_belirsiz": 0,
+       "gecissiz_kar": 0,
+       "ayri_kosu": false
+      },
+      "ifs_ens": {
+       "kosu": "2026-11-25T12:00+00:00",
+       "n": 50,
+       "bagli": 0,
+       "eksik": 0,
+       "ayni_gun_kar": 0,
+       "ayni_gun_kar_belirsiz": 0,
+       "ayni_gun_birikim": 0,
+       "ayni_gun_birikim_belirsiz": 0,
+       "gecissiz_kar": 0,
+       "ayri_kosu": false
+      }
+     },
+     "rusya": {},
+     "eksik": {},
+     "bag_aileleri": [
+      "NCEP"
+     ],
+     "hafta_baglam": [
+      {
+       "start": "2026-11-30",
+       "end": "2026-12-06",
+       "ortak_gun": 1,
+       "t_anom": -3.0999999046325684
+      }
+     ],
+     "sessiz": false
+    },
+    {
+     "tur": "gün",
+     "k": "5",
+     "start": "2026-12-01",
+     "end": "2026-12-01",
+     "ad": "1 Aralık",
+     "yerel": {
+      "gefs16": {
+       "kosu": "2026-11-25T18:00+00:00",
+       "n": 31,
+       "kar": 2,
+       "kar_belirsiz": 0,
+       "kar_ve_birikim": 0,
+       "kar_birikim_belirsiz": 0
+      },
+      "ifs_ens": {
+       "kosu": "2026-11-25T12:00+00:00",
+       "n": 50,
+       "kar": 12,
+       "kar_belirsiz": 0,
+       "kar_ve_birikim": 1,
+       "kar_birikim_belirsiz": 0
+      }
+     },
+     "bag": {
+      "gefs16": {
+       "kosu": "2026-11-25T18:00+00:00",
+       "n": 31,
+       "bagli": 4,
+       "eksik": 0,
+       "ayni_gun_kar": 1,
+       "ayni_gun_kar_belirsiz": 0,
+       "ayni_gun_birikim": 0,
+       "ayni_gun_birikim_belirsiz": 0,
+       "gecissiz_kar": 0,
+       "ayri_kosu": false
+      },
+      "ifs_ens": {
+       "kosu": "2026-11-25T12:00+00:00",
+       "n": 50,
+       "bagli": 0,
+       "eksik": 0,
+       "ayni_gun_kar": 0,
+       "ayni_gun_kar_belirsiz": 0,
+       "ayni_gun_birikim": 0,
+       "ayni_gun_birikim_belirsiz": 0,
+       "gecissiz_kar": 0,
+       "ayri_kosu": false
+      }
+     },
+     "rusya": {},
+     "eksik": {},
+     "bag_aileleri": [
+      "NCEP"
+     ],
+     "hafta_baglam": [
+      {
+       "start": "2026-11-30",
+       "end": "2026-12-06",
+       "ortak_gun": 1,
+       "t_anom": -3.0999999046325684
+      }
+     ],
+     "sessiz": false
+    },
+    {
+     "tur": "gün",
+     "k": "6",
+     "start": "2026-12-02",
+     "end": "2026-12-02",
+     "ad": "2 Aralık",
+     "yerel": {
+      "gefs16": {
+       "kosu": "2026-11-25T18:00+00:00",
+       "n": 31,
+       "kar": 3,
+       "kar_belirsiz": 0,
+       "kar_ve_birikim": 0,
+       "kar_birikim_belirsiz": 0
+      },
+      "ifs_ens": {
+       "kosu": "2026-11-25T12:00+00:00",
+       "n": 50,
+       "kar": 21,
+       "kar_belirsiz": 0,
+       "kar_ve_birikim": 8,
+       "kar_birikim_belirsiz": 0
+      }
+     },
+     "bag": {
+      "gefs16": {
+       "kosu": "2026-11-25T18:00+00:00",
+       "n": 31,
+       "bagli": 3,
+       "eksik": 0,
+       "ayni_gun_kar": 2,
+       "ayni_gun_kar_belirsiz": 0,
+       "ayni_gun_birikim": 0,
+       "ayni_gun_birikim_belirsiz": 0,
+       "gecissiz_kar": 0,
+       "ayri_kosu": false
+      },
+      "ifs_ens": {
+       "kosu": "2026-11-25T12:00+00:00",
+       "n": 50,
+       "bagli": 4,
+       "eksik": 0,
+       "ayni_gun_kar": 4,
+       "ayni_gun_kar_belirsiz": 0,
+       "ayni_gun_birikim": 3,
+       "ayni_gun_birikim_belirsiz": 0,
+       "gecissiz_kar": 1,
+       "ayri_kosu": false
+      }
+     },
+     "rusya": {},
+     "eksik": {},
+     "bag_aileleri": [
+      "ECMWF",
+      "NCEP"
+     ],
+     "hafta_baglam": [
+      {
+       "start": "2026-11-30",
+       "end": "2026-12-06",
+       "ortak_gun": 1,
+       "t_anom": -3.0999999046325684
+      }
+     ],
+     "sessiz": false
+    },
+    {
+     "tur": "gün",
+     "k": "7",
+     "start": "2026-12-03",
+     "end": "2026-12-03",
+     "ad": "3 Aralık",
+     "yerel": {
+      "gefs16": {
+       "kosu": "2026-11-25T18:00+00:00",
+       "n": 31,
+       "kar": 3,
+       "kar_belirsiz": 0,
+       "kar_ve_birikim": 0,
+       "kar_birikim_belirsiz": 0
+      },
+      "ifs_ens": {
+       "kosu": "2026-11-25T12:00+00:00",
+       "n": 50,
+       "kar": 16,
+       "kar_belirsiz": 0,
+       "kar_ve_birikim": 4,
+       "kar_birikim_belirsiz": 0
+      }
+     },
+     "bag": {
+      "gefs16": {
+       "kosu": "2026-11-25T18:00+00:00",
+       "n": 31,
+       "bagli": 1,
+       "eksik": 0,
+       "ayni_gun_kar": 1,
+       "ayni_gun_kar_belirsiz": 0,
+       "ayni_gun_birikim": 0,
+       "ayni_gun_birikim_belirsiz": 0,
+       "gecissiz_kar": 0,
+       "ayri_kosu": false
+      },
+      "ifs_ens": {
+       "kosu": "2026-11-25T12:00+00:00",
+       "n": 50,
+       "bagli": 5,
+       "eksik": 0,
+       "ayni_gun_kar": 3,
+       "ayni_gun_kar_belirsiz": 0,
+       "ayni_gun_birikim": 1,
+       "ayni_gun_birikim_belirsiz": 0,
+       "gecissiz_kar": 1,
+       "ayri_kosu": false
+      }
+     },
+     "rusya": {},
+     "eksik": {},
+     "bag_aileleri": [
+      "ECMWF",
+      "NCEP"
+     ],
+     "hafta_baglam": [
+      {
+       "start": "2026-11-30",
+       "end": "2026-12-06",
+       "ortak_gun": 1,
+       "t_anom": -3.0999999046325684
+      }
+     ],
+     "sessiz": false
+    },
+    {
+     "tur": "gün",
+     "k": "8",
+     "start": "2026-12-04",
+     "end": "2026-12-04",
+     "ad": "4 Aralık",
+     "yerel": {
+      "gefs16": {
+       "kosu": "2026-11-25T18:00+00:00",
+       "n": 31,
+       "kar": 5,
+       "kar_belirsiz": 0,
+       "kar_ve_birikim": 0,
+       "kar_birikim_belirsiz": 0
+      },
+      "ifs_ens": {
+       "kosu": "2026-11-25T12:00+00:00",
+       "n": 50,
+       "kar": 6,
+       "kar_belirsiz": 0,
+       "kar_ve_birikim": 3,
+       "kar_birikim_belirsiz": 0
+      }
+     },
+     "bag": {
+      "gefs16": {
+       "kosu": "2026-11-25T18:00+00:00",
+       "n": 31,
+       "bagli": 2,
+       "eksik": 0,
+       "ayni_gun_kar": 2,
+       "ayni_gun_kar_belirsiz": 0,
+       "ayni_gun_birikim": 0,
+       "ayni_gun_birikim_belirsiz": 0,
+       "gecissiz_kar": 1,
+       "ayri_kosu": false
+      },
+      "ifs_ens": {
+       "kosu": "2026-11-25T12:00+00:00",
+       "n": 50,
+       "bagli": 4,
+       "eksik": 0,
+       "ayni_gun_kar": 1,
+       "ayni_gun_kar_belirsiz": 0,
+       "ayni_gun_birikim": 0,
+       "ayni_gun_birikim_belirsiz": 0,
+       "gecissiz_kar": 0,
+       "ayri_kosu": false
+      }
+     },
+     "rusya": {},
+     "eksik": {},
+     "bag_aileleri": [
+      "ECMWF",
+      "NCEP"
+     ],
+     "hafta_baglam": [
+      {
+       "start": "2026-11-30",
+       "end": "2026-12-06",
+       "ortak_gun": 1,
+       "t_anom": -3.0999999046325684
+      }
+     ],
+     "sessiz": false
+    },
+    {
+     "tur": "gün",
+     "k": "9",
+     "start": "2026-12-05",
+     "end": "2026-12-05",
+     "ad": "5 Aralık",
+     "yerel": {
+      "gefs16": {
+       "kosu": "2026-11-25T18:00+00:00",
+       "n": 31,
+       "kar": 3,
+       "kar_belirsiz": 0,
+       "kar_ve_birikim": 1,
+       "kar_birikim_belirsiz": 0
+      },
+      "ifs_ens": {
+       "kosu": "2026-11-25T12:00+00:00",
+       "n": 50,
+       "kar": 6,
+       "kar_belirsiz": 0,
+       "kar_ve_birikim": 4,
+       "kar_birikim_belirsiz": 0
+      }
+     },
+     "bag": {
+      "gefs16": {
+       "kosu": "2026-11-25T18:00+00:00",
+       "n": 31,
+       "bagli": 3,
+       "eksik": 0,
+       "ayni_gun_kar": 2,
+       "ayni_gun_kar_belirsiz": 0,
+       "ayni_gun_birikim": 1,
+       "ayni_gun_birikim_belirsiz": 0,
+       "gecissiz_kar": 0,
+       "ayri_kosu": false
+      },
+      "ifs_ens": {
+       "kosu": "2026-11-25T12:00+00:00",
+       "n": 50,
+       "bagli": 4,
+       "eksik": 0,
+       "ayni_gun_kar": 4,
+       "ayni_gun_kar_belirsiz": 0,
+       "ayni_gun_birikim": 3,
+       "ayni_gun_birikim_belirsiz": 0,
+       "gecissiz_kar": 1,
+       "ayri_kosu": false
+      }
+     },
+     "rusya": {},
+     "eksik": {},
+     "bag_aileleri": [
+      "ECMWF",
+      "NCEP"
+     ],
+     "hafta_baglam": [
+      {
+       "start": "2026-11-30",
+       "end": "2026-12-06",
+       "ortak_gun": 1,
+       "t_anom": -3.0999999046325684
+      }
+     ],
+     "sessiz": false
+    },
+    {
+     "tur": "gün",
+     "k": "10",
+     "start": "2026-12-06",
+     "end": "2026-12-06",
+     "ad": "6 Aralık",
+     "yerel": {
+      "gefs16": {
+       "kosu": "2026-11-25T18:00+00:00",
+       "n": 31,
+       "kar": 4,
+       "kar_belirsiz": 0,
+       "kar_ve_birikim": 1,
+       "kar_birikim_belirsiz": 0
+      },
+      "ifs_ens": {
+       "kosu": "2026-11-25T12:00+00:00",
+       "n": 50,
+       "kar": 7,
+       "kar_belirsiz": 0,
+       "kar_ve_birikim": 4,
+       "kar_birikim_belirsiz": 0
+      }
+     },
+     "bag": {
+      "gefs16": {
+       "kosu": "2026-11-25T18:00+00:00",
+       "n": 31,
+       "bagli": 6,
+       "eksik": 0,
+       "ayni_gun_kar": 3,
+       "ayni_gun_kar_belirsiz": 0,
+       "ayni_gun_birikim": 1,
+       "ayni_gun_birikim_belirsiz": 0,
+       "gecissiz_kar": 1,
+       "ayri_kosu": false
+      },
+      "ifs_ens": {
+       "kosu": "2026-11-25T12:00+00:00",
+       "n": 50,
+       "bagli": 4,
+       "eksik": 0,
+       "ayni_gun_kar": 3,
+       "ayni_gun_kar_belirsiz": 0,
+       "ayni_gun_birikim": 3,
+       "ayni_gun_birikim_belirsiz": 0,
+       "gecissiz_kar": 0,
+       "ayri_kosu": false
+      }
+     },
+     "rusya": {},
+     "eksik": {},
+     "bag_aileleri": [
+      "ECMWF",
+      "NCEP"
+     ],
+     "hafta_baglam": [
+      {
+       "start": "2026-11-30",
+       "end": "2026-12-06",
+       "ortak_gun": 1,
+       "t_anom": -3.0999999046325684
+      }
+     ],
+     "sessiz": false
+    },
+    {
+     "tur": "dönem",
+     "k": "11–17",
+     "start": "2026-12-07",
+     "end": "2026-12-13",
+     "ad": "7–13 Aralık",
+     "yerel": {
+      "gefs16": {
+       "kosu": "2026-11-25T00:00+00:00",
+       "n": 31,
+       "kar": 13,
+       "kar_belirsiz": 0,
+       "kar_ve_birikim": 4,
+       "kar_birikim_belirsiz": 0
+      }
+     },
+     "bag": {
+      "gefs16": {
+       "kosu": "2026-11-25T00:00+00:00",
+       "n": 31,
+       "bagli": 9,
+       "eksik": 0,
+       "ayni_gun_kar": 9,
+       "ayni_gun_kar_belirsiz": 0,
+       "ayni_gun_birikim": 2,
+       "ayni_gun_birikim_belirsiz": 0,
+       "gecissiz_kar": 1,
+       "ayri_kosu": false
+      }
+     },
+     "rusya": {},
+     "eksik": {
+      "ifs_ens": {
+       "neden": "dönemin 7 gününden 3 günü ölçüldü",
+       "gunler": [
+        "2026-12-10",
+        "2026-12-11",
+        "2026-12-12",
+        "2026-12-13"
+       ]
+      }
+     },
+     "bag_aileleri": [
+      "NCEP"
+     ],
+     "hafta_baglam": [
+      {
+       "start": "2026-12-07",
+       "end": "2026-12-13",
+       "ortak_gun": 7,
+       "t_anom": -2.0
+      }
+     ],
+     "sessiz": true
+    },
+    {
+     "tur": "dönem",
+     "k": "18–24",
+     "start": "2026-12-14",
+     "end": "2026-12-20",
+     "ad": "14–20 Aralık",
+     "yerel": {
+      "gefs16": {
+       "kosu": "2026-11-25T00:00+00:00",
+       "n": 31,
+       "kar": 10,
+       "kar_belirsiz": 0,
+       "kar_ve_birikim": 4,
+       "kar_birikim_belirsiz": 0
+      }
+     },
+     "bag": {
+      "gefs16": {
+       "kosu": "2026-11-25T00:00+00:00",
+       "n": 31,
+       "bagli": 9,
+       "eksik": 0,
+       "ayni_gun_kar": 7,
+       "ayni_gun_kar_belirsiz": 0,
+       "ayni_gun_birikim": 4,
+       "ayni_gun_birikim_belirsiz": 0,
+       "gecissiz_kar": 0,
+       "ayri_kosu": false
+      }
+     },
+     "rusya": {},
+     "eksik": {
+      "ifs_ens": {
+       "neden": "bu dönem için yerel üye verisi yok",
+       "gunler": []
+      }
+     },
+     "bag_aileleri": [
+      "NCEP"
+     ],
+     "hafta_baglam": [
+      {
+       "start": "2026-12-14",
+       "end": "2026-12-20",
+       "ortak_gun": 7,
+       "t_anom": -0.6000000238418579
+      }
+     ],
+     "sessiz": true
+    },
+    {
+     "tur": "dönem",
+     "k": "25–31",
+     "start": "2026-12-21",
+     "end": "2026-12-27",
+     "ad": "21–27 Aralık",
+     "yerel": {
+      "gefs16": {
+       "kosu": "2026-11-25T00:00+00:00",
+       "n": 31,
+       "kar": 10,
+       "kar_belirsiz": 0,
+       "kar_ve_birikim": 8,
+       "kar_birikim_belirsiz": 0
+      }
+     },
+     "bag": {
+      "gefs16": {
+       "kosu": "2026-11-25T00:00+00:00",
+       "n": 31,
+       "bagli": 13,
+       "eksik": 0,
+       "ayni_gun_kar": 10,
+       "ayni_gun_kar_belirsiz": 0,
+       "ayni_gun_birikim": 7,
+       "ayni_gun_birikim_belirsiz": 0,
+       "gecissiz_kar": 0,
+       "ayri_kosu": false
+      }
+     },
+     "rusya": {},
+     "eksik": {
+      "ifs_ens": {
+       "neden": "bu dönem için yerel üye verisi yok",
+       "gunler": []
+      }
+     },
+     "bag_aileleri": [
+      "NCEP"
+     ],
+     "hafta_baglam": [
+      {
+       "start": "2026-12-21",
+       "end": "2026-12-27",
+       "ortak_gun": 7,
+       "t_anom": 0.550000011920929
+      }
+     ],
+     "sessiz": true
+    },
+    {
+     "tur": "dönem",
+     "k": "32–35",
+     "start": "2026-12-28",
+     "end": "2026-12-31",
+     "ad": "28–31 Aralık",
+     "yerel": {},
+     "bag": {},
+     "rusya": {},
+     "eksik": {
+      "gefs16": {
+       "neden": "dönemin 4 gününden 2 günü ölçüldü",
+       "gunler": [
+        "2026-12-30",
+        "2026-12-31"
+       ]
+      },
+      "ifs_ens": {
+       "neden": "bu dönem için yerel üye verisi yok",
+       "gunler": []
+      }
+     },
+     "bag_aileleri": [],
+     "hafta_baglam": [
+      {
+       "start": "2026-12-28",
+       "end": "2027-01-03",
+       "ortak_gun": 4,
+       "t_anom": 1.149999976158142
+      }
+     ],
+     "sessiz": true
+    }
+   ],
+   "esik_puan": 10.0,
+   "aciklama": "Dört nokta İstanbul'un yüzölçümünü temsil etmez. Geçiş bağı zaman sırasını, aile listesi en az bir üyesinde bağ görülen kaynakları gösterir. Aile desteği yalnız mevcut düzen kararından gelir."
   }
  },
  "satir": {

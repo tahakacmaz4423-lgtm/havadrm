@@ -146,6 +146,19 @@ YEREL
 • Çıkarılamayan: Zemin sıcaklığı ve yerdeki kar. Neden: veri akışında zemin sıcaklığı ve İstanbul'da yerdeki kar ölçümü yok.
 12/30: geçerli 30 üyeden 12'si, parantezdeki günde. “Karar” yazan bulgu mevcut hesapta kullanılıyor; “bağlam” yazan yalnız açıklama. Endeksten İstanbul yağışı çıkarılmadı.
 
+METEOROLOJİK DEĞERLENDİRME
+2–8 Aralık için iki veya daha fazla model ailesi genel düzeni destekliyor. Yerel kar için ayrıca sıcaklık ve yağışın nerede buluştuğuna bakıyorum.
+İstanbul’da soğumayla eşleşen geçişlerden önceki iki günde Batı Rusya’da 850 hPa sıcaklığı diğer üyelere göre GEFS’te 2,1 °C, IFS’te 2,1 °C daha düşük. Bu model içi farkın tahmin gücü henüz ölçülmedi.
+2 Aralık için dört noktadan en az birinde kar eşiğine GEFS’te 3/31, IFS’te 21/50 üye ulaşıyor.
+Çatalca / Arnavutköy noktası çıkarılınca sayılar 2/31 ve 7/50 oluyor. Bu yüzden model ayrışmasını İstanbul geneline yaymıyorum.
+Merkezde sayılar GEFS’te 2/31, IFS’te 3/50.
+Merkezde günlük yağışı en az 1 mm olan üye sayıları sırasıyla 28/31 ve 40/50. Yalnız 850 hPa sıcaklığının −8 °C veya altında olduğu saatlerin yağışı toplandığında bu sayılar 2/31 ve 1/50 oluyor. Bu eşik tek başına yağış türünü belirlemez.
+7–13 Aralık için geçiş bağlantısını yalnız GEFS’te inceleyebiliyorum. Bağlantı görülen 9 üyenin 9 tanesinde soğuma gününde en az bir noktada kar eşiği de aşılıyor.
+14–20 Aralık için geçiş bağlantısını yalnız GEFS’te inceleyebiliyorum. Bağlantı görülen 9 üyenin 7 tanesinde soğuma gününde en az bir noktada kar eşiği de aşılıyor.
+21–27 Aralık için geçiş bağlantısını yalnız GEFS’te inceleyebiliyorum. Bağlantı görülen 13 üyenin 10 tanesinde soğuma gününde en az bir noktada kar eşiği de aşılıyor.
+28–31 Aralık için tam dönem hesabı yok. Eksik günler 30–31 Aralık.
+Sonraki kontrolde aynı gün için merkezdeki yağış ve sıcaklık farkının sürüp sürmediğine bakılacak.
+
 YEREL SONUÇLAR · TEKNİK
 Takip özeti: 2–8 Aralık için hava hareketi izleniyor; atmosfer düzenini GEFS ve ECMWF destekliyor; 4 takip kaydı var. Yerel kar için en güçlü gün 2 Aralık, GEFS 3/31, ECMWF IFS 21/50 üye. Temel belirsizlik: yerel kar ECMWF'de belirgin, GEFS'te daha zayıf.
 2–8 Aralık · takipteki 1 numaralı kaydın dönemi.

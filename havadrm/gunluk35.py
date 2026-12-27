@@ -265,7 +265,17 @@ _sik = lambda x: {"z": base64.b64encode(zlib.compress(_json(x).encode(), 9)).dec
 
 def _gevset(x: dict) -> dict:
     d = zlib.decompressobj()
-    return json.loads(d.decompress(base64.b64decode(x["z"], validate=True), 8 << 20)) if set(x) == {"z"} else x
+    if not isinstance(x, dict):
+        raise ValueError("geçmiş dilimi sözlük olmalı")
+    if set(x) != {"z"}:
+        return x
+    ham = d.decompress(base64.b64decode(x["z"], validate=True), (8 << 20) + 1)
+    if not d.eof or d.unused_data or d.unconsumed_tail or len(ham) > (8 << 20):
+        raise ValueError("eksik, ekli veya sınırı aşan geçmiş dilimi")
+    veri = json.loads(ham)
+    if not isinstance(veri, dict):
+        raise ValueError("geçmiş dilimi sözlük olmalı")
+    return veri
 
 
 def _paket(r: dict) -> dict:
@@ -396,6 +406,9 @@ def belge(klasor: str | Path, yukleme: dict | None) -> dict | None:
     """Saklanacak kayıt: {path, file_path, bytes}. Taşıma istenmediyse ya da önceki kayıt okunamadıysa None: eldeki tek günle eski kaydın üzerine yazılmasın."""
     p = Path(klasor) / "gecmis.json"
     if not yukleme or yukleme["hal"] == "okunamadı" or not p.exists():
+        return None
+    if p.stat().st_size > BELGE_SINIR:
+        log.warning("Geçmiş aktarım sınırını aşıyor. Dosya yerelde korundu.")
         return None
     return {"path": BELGE, "file_path": str(p.resolve()), "bytes": p.stat().st_size}
 
