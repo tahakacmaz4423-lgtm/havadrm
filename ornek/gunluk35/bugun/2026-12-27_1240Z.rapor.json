@@ -5405,6 +5405,204 @@
    "guncel": false,
    "eski_not": null,
    "celisen": []
+  },
+  {
+   "id": "K78",
+   "olcek": "yerel",
+   "konu": "yerel_grup",
+   "ad": "Dönemin yerel sonuç grupları",
+   "deger": 0.452,
+   "birim": "dönem üye payı",
+   "uye": [
+    14,
+    31
+   ],
+   "gun": null,
+   "seri": {},
+   "aile": "NCEP",
+   "urun": "gefs16",
+   "kaynak": "GEFS topluluğu",
+   "baslangic": "2026-12-27T06:00+00:00",
+   "erisim": "kanıtlı",
+   "bolge": "İstanbul",
+   "gecerli": [
+    "2027-01-08",
+    "2027-01-10"
+   ],
+   "kapsam": null,
+   "tur": "tahmin",
+   "rol": "bağlam",
+   "karar_yeri": null,
+   "bulgu": "GEFS: kar ve birikim 2, kar, birikim eşiğinin altında 12, kar, birikim belirsiz 0, yalnız yağış eşiği 14, iki eşik de yok 3, kar belirsiz 0",
+   "eksik": null,
+   "guncel": true,
+   "eski_not": null,
+   "celisen": []
+  },
+  {
+   "id": "K79",
+   "olcek": "yerel",
+   "konu": "yerel_grup",
+   "ad": "Dönemin yerel sonuç grupları",
+   "deger": 0.12,
+   "birim": "dönem üye payı",
+   "uye": [
+    6,
+    50
+   ],
+   "gun": null,
+   "seri": {},
+   "aile": "ECMWF",
+   "urun": "ifs_ens",
+   "kaynak": "ECMWF topluluğu (IFS ENS)",
+   "baslangic": "2026-12-27T00:00+00:00",
+   "erisim": "kanıtlı",
+   "bolge": "İstanbul",
+   "gecerli": [
+    "2027-01-08",
+    "2027-01-10"
+   ],
+   "kapsam": null,
+   "tur": "tahmin",
+   "rol": "bağlam",
+   "karar_yeri": null,
+   "bulgu": "ECMWF IFS: kar ve birikim 1, kar, birikim eşiğinin altında 5, kar, birikim belirsiz 0, yalnız yağış eşiği 34, iki eşik de yok 10, kar belirsiz 0",
+   "eksik": null,
+   "guncel": true,
+   "eski_not": null,
+   "celisen": []
+  },
+  {
+   "id": "K80",
+   "olcek": "yerel",
+   "konu": "yerel_grup",
+   "ad": "Dönemin yerel sonuç grupları",
+   "deger": 0.137,
+   "birim": "dönem üye payı",
+   "uye": [
+    7,
+    51
+   ],
+   "gun": null,
+   "seri": {},
+   "aile": "ECMWF",
+   "urun": "aifs",
+   "kaynak": "ECMWF yapay zekâ topluluğu (AIFS)",
+   "baslangic": "2026-12-27T00:00+00:00",
+   "erisim": "kanıtlı",
+   "bolge": "İstanbul",
+   "gecerli": [
+    "2027-01-08",
+    "2027-01-10"
+   ],
+   "kapsam": null,
+   "tur": "tahmin",
+   "rol": "bağlam",
+   "karar_yeri": null,
+   "bulgu": "ECMWF AIFS: kar ve birikim 0, kar, birikim eşiğinin altında 0, kar, birikim belirsiz 7, yalnız yağış eşiği 0, iki eşik de yok 0, kar belirsiz 44",
+   "eksik": null,
+   "guncel": true,
+   "eski_not": null,
+   "celisen": []
+  },
+  {
+   "id": "K81",
+   "olcek": "yerel",
+   "konu": "yerel_grup",
+   "ad": "Dönemin yerel sonuç grupları",
+   "deger": 0.238,
+   "birim": "dönem üye payı",
+   "uye": [
+    5,
+    21
+   ],
+   "gun": null,
+   "seri": {},
+   "aile": "ECCC",
+   "urun": "gem",
+   "kaynak": "Kanada topluluğu (GEM)",
+   "baslangic": "2026-12-27T00:00+00:00",
+   "erisim": "kanıtlı",
+   "bolge": "İstanbul",
+   "gecerli": [
+    "2027-01-08",
+    "2027-01-10"
+   ],
+   "kapsam": null,
+   "tur": "tahmin",
+   "rol": "bağlam",
+   "karar_yeri": null,
+   "bulgu": "GEM: kar ve birikim 1, kar, birikim eşiğinin altında 4, kar, birikim belirsiz 0, yalnız yağış eşiği 13, iki eşik de yok 3, kar belirsiz 0",
+   "eksik": null,
+   "guncel": true,
+   "eski_not": null,
+   "celisen": []
+  },
+  {
+   "id": "K82",
+   "olcek": "yerel",
+   "konu": "gelisim_bagi",
+   "ad": "Aynı üyede geçiş, soğuma ve yerel kar",
+   "deger": 0.129,
+   "birim": "dönem üye payı",
+   "uye": [
+    4,
+    31
+   ],
+   "gun": null,
+   "seri": {},
+   "aile": "NCEP",
+   "urun": "gefs16",
+   "kaynak": "GEFS topluluğu",
+   "baslangic": "2026-12-26T00:00+00:00",
+   "erisim": "kanıtlı",
+   "bolge": "İstanbul",
+   "gecerli": [
+    "2027-01-08",
+    "2027-01-10"
+   ],
+   "kapsam": null,
+   "tur": "tahmin",
+   "rol": "bağlam",
+   "karar_yeri": null,
+   "bulgu": "GEFS: geçişe bağlanan soğuma 5, aynı üyede aynı gün kar 4",
+   "eksik": null,
+   "guncel": true,
+   "eski_not": null,
+   "celisen": []
+  },
+  {
+   "id": "K83",
+   "olcek": "yerel",
+   "konu": "gelisim_bagi",
+   "ad": "Aynı üyede geçiş, soğuma ve yerel kar",
+   "deger": 0.04,
+   "birim": "dönem üye payı",
+   "uye": [
+    2,
+    50
+   ],
+   "gun": null,
+   "seri": {},
+   "aile": "ECMWF",
+   "urun": "ifs_ens",
+   "kaynak": "ECMWF topluluğu (IFS ENS)",
+   "baslangic": "2026-12-27T00:00+00:00",
+   "erisim": "kanıtlı",
+   "bolge": "İstanbul",
+   "gecerli": [
+    "2027-01-08",
+    "2027-01-10"
+   ],
+   "kapsam": null,
+   "tur": "tahmin",
+   "rol": "bağlam",
+   "karar_yeri": null,
+   "bulgu": "ECMWF IFS: geçişe bağlanan soğuma 2, aynı üyede aynı gün kar 2",
+   "eksik": null,
+   "guncel": true,
+   "eski_not": null,
+   "celisen": []
   }
  ],
  "kaynaklar": [
@@ -5416,8 +5614,8 @@
    "yayin": null,
    "indirme": "2026-12-27T10:07+00:00",
    "gecerli": [
-    "2026-12-27T15:00+00:00",
-    "2026-12-29T14:00+00:00"
+    "2026-12-27T16:00+00:00",
+    "2026-12-29T15:00+00:00"
    ],
    "not": "Model başlangıcını kaynak bildirmiyor.",
    "erisim": "kanıtlı",
@@ -6356,6 +6554,4952 @@
    "neden": "kısmi: Model başlangıcını kaynak bildirmiyor."
   }
  ],
+ "gelisim": {
+  "tanim": {
+   "kar": "dört İstanbul noktasının en az birinde, dönemin en az bir gününde ≥ 1 cm",
+   "birikim": "aynı tanımda model birikimi",
+   "yagis": "merkezde günde ≥ 1 mm",
+   "sayi": "Model üyesi sayısı; gerçekleşme yüzdesi ya da aile oyu değildir."
+  },
+  "gruplar": {
+   "kar_ve_birikim": "Kar ve model birikimi eşikleri karşılandı",
+   "kar_birikim_esigi_alti": "Kar eşiği görüldü, tam veride birikim eşiği görülmedi",
+   "kar_birikim_belirsiz": "Kar eşiği görüldü, birikim eksik veri yüzünden belirsiz",
+   "kar_esigi_alti_merkez_yagisli": "Kar eşiği görülmedi, merkezde yağış eşiği görüldü",
+   "iki_esik_de_alti": "Kar eşiği de merkezde yağış eşiği de görülmedi",
+   "kar_belirsiz": "Kar eşiğinin aşılıp aşılmadığı belirlenemiyor"
+  },
+  "gecis_durumlari": {
+   "bagli": "geçişten 6–48 saat sonra bu dönemde İstanbul'da −8 °C var",
+   "baglanti_bilinmiyor": "geçiş var, sonraki 48 saatin verisi eksik; bağlantı bilinmiyor",
+   "donem_disina": "geçiş var, −8 °C yalnız dönemin dışındaki bir günde",
+   "baglanmadi": "geçiş var, 48 saat içinde İstanbul'da −8 °C yok",
+   "gecis_yok": "iki kapıda da geçiş yok",
+   "gecis_olculemedi": "geçişin olup olmadığı bilinmiyor"
+  },
+  "ana": [
+   {
+    "start": "2027-01-08",
+    "end": "2027-01-10",
+    "ad": "8–10 Ocak",
+    "modeller": {
+     "gefs16": {
+      "kosu": "2026-12-27T06:00+00:00",
+      "n": 31,
+      "kar": 14,
+      "kar_esigi_alti": 17,
+      "kar_ve_birikim": 2,
+      "kar_birikim_esigi_alti": 12,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 14,
+      "iki_esik_de_alti": 3,
+      "kar_belirsiz": 0,
+      "kanit": "K78"
+     },
+     "ifs_ens": {
+      "kosu": "2026-12-27T00:00+00:00",
+      "n": 50,
+      "kar": 6,
+      "kar_esigi_alti": 44,
+      "kar_ve_birikim": 1,
+      "kar_birikim_esigi_alti": 5,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 34,
+      "iki_esik_de_alti": 10,
+      "kar_belirsiz": 0,
+      "kanit": "K79"
+     },
+     "aifs": {
+      "kosu": "2026-12-27T00:00+00:00",
+      "n": 51,
+      "kar": 7,
+      "kar_esigi_alti": 0,
+      "kar_ve_birikim": 0,
+      "kar_birikim_esigi_alti": 0,
+      "kar_birikim_belirsiz": 7,
+      "kar_esigi_alti_merkez_yagisli": 0,
+      "iki_esik_de_alti": 0,
+      "kar_belirsiz": 44,
+      "kismi_gun": {
+       "2027-01-10": 23
+      },
+      "kanit": "K80"
+     },
+     "gem": {
+      "kosu": "2026-12-27T00:00+00:00",
+      "n": 21,
+      "kar": 5,
+      "kar_esigi_alti": 16,
+      "kar_ve_birikim": 1,
+      "kar_birikim_esigi_alti": 4,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 13,
+      "iki_esik_de_alti": 3,
+      "kar_belirsiz": 0,
+      "kanit": "K81"
+     }
+    },
+    "bag": {
+     "gefs16": {
+      "neden": "",
+      "kosu": "2026-12-26T00:00+00:00",
+      "ayri_kosu": true,
+      "eslesen": 31,
+      "yerel_n": 31,
+      "gecis_n": 31,
+      "oncu_gun": {
+       "2027-01-06": 2,
+       "2027-01-07": 0
+      },
+      "gecis": {
+       "bagli": 5,
+       "baglanti_bilinmiyor": 0,
+       "donem_disina": 2,
+       "baglanmadi": 1,
+       "gecis_yok": 23,
+       "gecis_olculemedi": 0
+      },
+      "kapi": {
+       "yalniz_balkan": 3,
+       "yalniz_kirim": 0,
+       "ikisi": 2
+      },
+      "capraz": {
+       "bagli": {
+        "kar_ve_birikim": 2,
+        "kar_birikim_esigi_alti": 2,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 1,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "baglanti_bilinmiyor": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "donem_disina": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 2,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "baglanmadi": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 1,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "gecis_yok": {
+        "kar_ve_birikim": 1,
+        "kar_birikim_esigi_alti": 2,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 14,
+        "iki_esik_de_alti": 6,
+        "kar_belirsiz": 0
+       },
+       "gecis_olculemedi": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       }
+      },
+      "bagli_kar": {
+       "ayni_gun": 4,
+       "sonraki_gun": 0,
+       "onceki_gun": 0,
+       "yok_ya_da_belirsiz": 1
+      },
+      "bagli_ayni_saatte_yagis": 4,
+      "kar": 9,
+      "kar_gecissiz": 3,
+      "isaret": {
+       "kar_ve_birikim": {
+        "yagis": 3,
+        "faz": 3,
+        "soguma": 3,
+        "birlikte": 3,
+        "bagli": 2
+       },
+       "kar_birikim_esigi_alti": {
+        "yagis": 6,
+        "faz": 2,
+        "soguma": 3,
+        "birlikte": 2,
+        "bagli": 2
+       },
+       "kar_birikim_belirsiz": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_esigi_alti_merkez_yagisli": {
+        "yagis": 16,
+        "faz": 0,
+        "soguma": 1,
+        "birlikte": 0,
+        "bagli": 1
+       },
+       "iki_esik_de_alti": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_belirsiz": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       }
+      },
+      "uye_no": {
+       "bagli": "0,5,12,19,21",
+       "kar": "0,5,7,18-21,24,28",
+       "bagli_ve_ayni_gun_kar": "0,5,19,21"
+      },
+      "kanit": "K82"
+     },
+     "ifs_ens": {
+      "neden": "",
+      "kosu": "2026-12-27T00:00+00:00",
+      "ayri_kosu": false,
+      "eslesen": 50,
+      "yerel_n": 50,
+      "gecis_n": 50,
+      "oncu_gun": {
+       "2027-01-06": 0,
+       "2027-01-07": 2
+      },
+      "gecis": {
+       "bagli": 2,
+       "baglanti_bilinmiyor": 7,
+       "donem_disina": 0,
+       "baglanmadi": 2,
+       "gecis_yok": 39,
+       "gecis_olculemedi": 0
+      },
+      "kapi": {
+       "yalniz_balkan": 1,
+       "yalniz_kirim": 1,
+       "ikisi": 0
+      },
+      "capraz": {
+       "bagli": {
+        "kar_ve_birikim": 1,
+        "kar_birikim_esigi_alti": 1,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "baglanti_bilinmiyor": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 2,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 5,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "donem_disina": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "baglanmadi": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 1,
+        "iki_esik_de_alti": 1,
+        "kar_belirsiz": 0
+       },
+       "gecis_yok": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 2,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 28,
+        "iki_esik_de_alti": 9,
+        "kar_belirsiz": 0
+       },
+       "gecis_olculemedi": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       }
+      },
+      "bagli_kar": {
+       "ayni_gun": 2,
+       "sonraki_gun": 0,
+       "onceki_gun": 0,
+       "yok_ya_da_belirsiz": 0
+      },
+      "bagli_ayni_saatte_yagis": 1,
+      "kar": 6,
+      "kar_gecissiz": 2,
+      "isaret": {
+       "kar_ve_birikim": {
+        "yagis": 1,
+        "faz": 1,
+        "soguma": 1,
+        "birlikte": 1,
+        "bagli": 1
+       },
+       "kar_birikim_esigi_alti": {
+        "yagis": 4,
+        "faz": 1,
+        "soguma": 1,
+        "birlikte": 0,
+        "bagli": 1
+       },
+       "kar_birikim_belirsiz": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_esigi_alti_merkez_yagisli": {
+        "yagis": 34,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "iki_esik_de_alti": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_belirsiz": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       }
+      },
+      "uye_no": {
+       "bagli": "31,33",
+       "kar": "7,16,20,31,33,38",
+       "bagli_ve_ayni_gun_kar": "31,33"
+      },
+      "kanit": "K83"
+     }
+    },
+    "toplam": {
+     "n": 153,
+     "kar": 32,
+     "kar_esigi_alti": 77,
+     "kar_ve_birikim": 4,
+     "kar_birikim_esigi_alti": 21,
+     "kar_birikim_belirsiz": 7,
+     "kar_esigi_alti_merkez_yagisli": 61,
+     "iki_esik_de_alti": 16,
+     "kar_belirsiz": 44,
+     "modeller": [
+      "gefs16",
+      "ifs_ens",
+      "aifs",
+      "gem"
+     ]
+    },
+    "aile": [
+     "ECCC",
+     "ECMWF",
+     "NCEP"
+    ],
+    "sessiz": false,
+    "hafta": [],
+    "tur": "inceleme",
+    "k": null
+   }
+  ],
+  "dilimler": [
+   {
+    "start": "2026-12-27",
+    "end": "2026-12-27",
+    "ad": "27 Aralık",
+    "modeller": {
+     "gefs16": {
+      "kosu": "2026-12-26T18:00+00:00",
+      "n": 31,
+      "kar": 0,
+      "kar_esigi_alti": 31,
+      "kar_ve_birikim": 0,
+      "kar_birikim_esigi_alti": 0,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 30,
+      "iki_esik_de_alti": 1,
+      "kar_belirsiz": 0
+     },
+     "ifs_ens": {
+      "kosu": "2026-12-26T12:00+00:00",
+      "n": 50,
+      "kar": 0,
+      "kar_esigi_alti": 50,
+      "kar_ve_birikim": 0,
+      "kar_birikim_esigi_alti": 0,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 50,
+      "iki_esik_de_alti": 0,
+      "kar_belirsiz": 0
+     },
+     "aifs": {
+      "eksik": "günlerin hangi koşudan geldiği bilinmiyor",
+      "olculen": [
+       1,
+       1
+      ],
+      "gosteren": null
+     },
+     "gem": {
+      "eksik": "günlerin hangi koşudan geldiği bilinmiyor",
+      "olculen": [
+       1,
+       1
+      ],
+      "gosteren": null
+     }
+    },
+    "bag": {
+     "gefs16": {
+      "neden": "",
+      "kosu": "2026-12-26T18:00+00:00",
+      "ayri_kosu": false,
+      "eslesen": 31,
+      "yerel_n": 31,
+      "gecis_n": 31,
+      "oncu_gun": {
+       "2026-12-25": null,
+       "2026-12-26": null
+      },
+      "gecis": {
+       "bagli": 0,
+       "baglanti_bilinmiyor": 0,
+       "donem_disina": 0,
+       "baglanmadi": 0,
+       "gecis_yok": 0,
+       "gecis_olculemedi": 31
+      },
+      "kapi": {
+       "yalniz_balkan": 0,
+       "yalniz_kirim": 0,
+       "ikisi": 0
+      },
+      "capraz": {
+       "bagli": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "baglanti_bilinmiyor": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "donem_disina": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "baglanmadi": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "gecis_yok": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "gecis_olculemedi": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 30,
+        "iki_esik_de_alti": 1,
+        "kar_belirsiz": 0
+       }
+      },
+      "bagli_kar": {
+       "ayni_gun": 0,
+       "sonraki_gun": 0,
+       "onceki_gun": 0,
+       "yok_ya_da_belirsiz": 0
+      },
+      "bagli_ayni_saatte_yagis": 0,
+      "kar": 0,
+      "kar_gecissiz": 0,
+      "isaret": {
+       "kar_ve_birikim": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_birikim_esigi_alti": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_birikim_belirsiz": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_esigi_alti_merkez_yagisli": {
+        "yagis": 30,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "iki_esik_de_alti": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_belirsiz": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       }
+      },
+      "uye_no": {
+       "bagli": "",
+       "kar": "",
+       "bagli_ve_ayni_gun_kar": ""
+      }
+     },
+     "ifs_ens": {
+      "neden": "",
+      "kosu": "2026-12-26T12:00+00:00",
+      "ayri_kosu": false,
+      "eslesen": 50,
+      "yerel_n": 50,
+      "gecis_n": 50,
+      "oncu_gun": {
+       "2026-12-25": null,
+       "2026-12-26": null
+      },
+      "gecis": {
+       "bagli": 0,
+       "baglanti_bilinmiyor": 0,
+       "donem_disina": 0,
+       "baglanmadi": 0,
+       "gecis_yok": 0,
+       "gecis_olculemedi": 50
+      },
+      "kapi": {
+       "yalniz_balkan": 0,
+       "yalniz_kirim": 0,
+       "ikisi": 0
+      },
+      "capraz": {
+       "bagli": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "baglanti_bilinmiyor": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "donem_disina": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "baglanmadi": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "gecis_yok": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "gecis_olculemedi": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 50,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       }
+      },
+      "bagli_kar": {
+       "ayni_gun": 0,
+       "sonraki_gun": 0,
+       "onceki_gun": 0,
+       "yok_ya_da_belirsiz": 0
+      },
+      "bagli_ayni_saatte_yagis": 0,
+      "kar": 0,
+      "kar_gecissiz": 0,
+      "isaret": {
+       "kar_ve_birikim": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_birikim_esigi_alti": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_birikim_belirsiz": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_esigi_alti_merkez_yagisli": {
+        "yagis": 50,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "iki_esik_de_alti": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_belirsiz": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       }
+      },
+      "uye_no": {
+       "bagli": "",
+       "kar": "",
+       "bagli_ve_ayni_gun_kar": ""
+      }
+     }
+    },
+    "toplam": {
+     "n": 81,
+     "kar": 0,
+     "kar_esigi_alti": 81,
+     "kar_ve_birikim": 0,
+     "kar_birikim_esigi_alti": 0,
+     "kar_birikim_belirsiz": 0,
+     "kar_esigi_alti_merkez_yagisli": 80,
+     "iki_esik_de_alti": 1,
+     "kar_belirsiz": 0,
+     "modeller": [
+      "gefs16",
+      "ifs_ens"
+     ]
+    },
+    "aile": [
+     "ECMWF",
+     "NCEP"
+    ],
+    "sessiz": false,
+    "hafta": [],
+    "tur": "gün",
+    "k": "bugün"
+   },
+   {
+    "start": "2026-12-28",
+    "end": "2026-12-28",
+    "ad": "28 Aralık",
+    "modeller": {
+     "gefs16": {
+      "kosu": "2026-12-27T06:00+00:00",
+      "n": 31,
+      "kar": 0,
+      "kar_esigi_alti": 31,
+      "kar_ve_birikim": 0,
+      "kar_birikim_esigi_alti": 0,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 31,
+      "iki_esik_de_alti": 0,
+      "kar_belirsiz": 0
+     },
+     "ifs_ens": {
+      "kosu": "2026-12-27T00:00+00:00",
+      "n": 50,
+      "kar": 0,
+      "kar_esigi_alti": 50,
+      "kar_ve_birikim": 0,
+      "kar_birikim_esigi_alti": 0,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 50,
+      "iki_esik_de_alti": 0,
+      "kar_belirsiz": 0
+     },
+     "aifs": {
+      "kosu": "2026-12-27T00:00+00:00",
+      "n": 51,
+      "kar": 0,
+      "kar_esigi_alti": 51,
+      "kar_ve_birikim": 0,
+      "kar_birikim_esigi_alti": 0,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 51,
+      "iki_esik_de_alti": 0,
+      "kar_belirsiz": 0
+     },
+     "gem": {
+      "kosu": "2026-12-27T00:00+00:00",
+      "n": 21,
+      "kar": 0,
+      "kar_esigi_alti": 21,
+      "kar_ve_birikim": 0,
+      "kar_birikim_esigi_alti": 0,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 21,
+      "iki_esik_de_alti": 0,
+      "kar_belirsiz": 0
+     }
+    },
+    "bag": {
+     "gefs16": {
+      "neden": "birlikte ölçülemedi: geçiş ile yerel sonuç aynı koşudan okunamıyor",
+      "eslesen": 0
+     },
+     "ifs_ens": {
+      "neden": "birlikte ölçülemedi: geçiş ile yerel sonuç aynı koşudan okunamıyor",
+      "eslesen": 0
+     }
+    },
+    "toplam": {
+     "n": 153,
+     "kar": 0,
+     "kar_esigi_alti": 153,
+     "kar_ve_birikim": 0,
+     "kar_birikim_esigi_alti": 0,
+     "kar_birikim_belirsiz": 0,
+     "kar_esigi_alti_merkez_yagisli": 153,
+     "iki_esik_de_alti": 0,
+     "kar_belirsiz": 0,
+     "modeller": [
+      "gefs16",
+      "ifs_ens",
+      "aifs",
+      "gem"
+     ]
+    },
+    "aile": [
+     "ECCC",
+     "ECMWF",
+     "NCEP"
+    ],
+    "sessiz": false,
+    "hafta": [],
+    "tur": "gün",
+    "k": "1"
+   },
+   {
+    "start": "2026-12-29",
+    "end": "2026-12-29",
+    "ad": "29 Aralık",
+    "modeller": {
+     "gefs16": {
+      "kosu": "2026-12-27T06:00+00:00",
+      "n": 31,
+      "kar": 0,
+      "kar_esigi_alti": 31,
+      "kar_ve_birikim": 0,
+      "kar_birikim_esigi_alti": 0,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 2,
+      "iki_esik_de_alti": 29,
+      "kar_belirsiz": 0
+     },
+     "ifs_ens": {
+      "kosu": "2026-12-27T00:00+00:00",
+      "n": 50,
+      "kar": 0,
+      "kar_esigi_alti": 50,
+      "kar_ve_birikim": 0,
+      "kar_birikim_esigi_alti": 0,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 15,
+      "iki_esik_de_alti": 35,
+      "kar_belirsiz": 0
+     },
+     "aifs": {
+      "kosu": "2026-12-27T00:00+00:00",
+      "n": 51,
+      "kar": 0,
+      "kar_esigi_alti": 51,
+      "kar_ve_birikim": 0,
+      "kar_birikim_esigi_alti": 0,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 39,
+      "iki_esik_de_alti": 12,
+      "kar_belirsiz": 0
+     },
+     "gem": {
+      "kosu": "2026-12-27T00:00+00:00",
+      "n": 21,
+      "kar": 0,
+      "kar_esigi_alti": 21,
+      "kar_ve_birikim": 0,
+      "kar_birikim_esigi_alti": 0,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 2,
+      "iki_esik_de_alti": 19,
+      "kar_belirsiz": 0
+     }
+    },
+    "bag": {
+     "gefs16": {
+      "neden": "birlikte ölçülemedi: geçiş ile yerel sonuç aynı koşudan okunamıyor",
+      "eslesen": 0
+     },
+     "ifs_ens": {
+      "neden": "birlikte ölçülemedi: geçiş ile yerel sonuç aynı koşudan okunamıyor",
+      "eslesen": 0
+     }
+    },
+    "toplam": {
+     "n": 153,
+     "kar": 0,
+     "kar_esigi_alti": 153,
+     "kar_ve_birikim": 0,
+     "kar_birikim_esigi_alti": 0,
+     "kar_birikim_belirsiz": 0,
+     "kar_esigi_alti_merkez_yagisli": 58,
+     "iki_esik_de_alti": 95,
+     "kar_belirsiz": 0,
+     "modeller": [
+      "gefs16",
+      "ifs_ens",
+      "aifs",
+      "gem"
+     ]
+    },
+    "aile": [
+     "ECCC",
+     "ECMWF",
+     "NCEP"
+    ],
+    "sessiz": false,
+    "hafta": [],
+    "tur": "gün",
+    "k": "2"
+   },
+   {
+    "start": "2026-12-30",
+    "end": "2026-12-30",
+    "ad": "30 Aralık",
+    "modeller": {
+     "gefs16": {
+      "kosu": "2026-12-27T06:00+00:00",
+      "n": 31,
+      "kar": 0,
+      "kar_esigi_alti": 31,
+      "kar_ve_birikim": 0,
+      "kar_birikim_esigi_alti": 0,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 1,
+      "iki_esik_de_alti": 30,
+      "kar_belirsiz": 0
+     },
+     "ifs_ens": {
+      "kosu": "2026-12-27T00:00+00:00",
+      "n": 50,
+      "kar": 0,
+      "kar_esigi_alti": 50,
+      "kar_ve_birikim": 0,
+      "kar_birikim_esigi_alti": 0,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 0,
+      "iki_esik_de_alti": 50,
+      "kar_belirsiz": 0
+     },
+     "aifs": {
+      "kosu": "2026-12-27T00:00+00:00",
+      "n": 51,
+      "kar": 0,
+      "kar_esigi_alti": 51,
+      "kar_ve_birikim": 0,
+      "kar_birikim_esigi_alti": 0,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 0,
+      "iki_esik_de_alti": 51,
+      "kar_belirsiz": 0
+     },
+     "gem": {
+      "kosu": "2026-12-27T00:00+00:00",
+      "n": 21,
+      "kar": 0,
+      "kar_esigi_alti": 21,
+      "kar_ve_birikim": 0,
+      "kar_birikim_esigi_alti": 0,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 0,
+      "iki_esik_de_alti": 21,
+      "kar_belirsiz": 0
+     }
+    },
+    "bag": {
+     "gefs16": {
+      "neden": "",
+      "kosu": "2026-12-27T06:00+00:00",
+      "ayri_kosu": false,
+      "eslesen": 31,
+      "yerel_n": 31,
+      "gecis_n": 31,
+      "oncu_gun": {
+       "2026-12-28": 0,
+       "2026-12-29": 0
+      },
+      "gecis": {
+       "bagli": 0,
+       "baglanti_bilinmiyor": 0,
+       "donem_disina": 0,
+       "baglanmadi": 0,
+       "gecis_yok": 31,
+       "gecis_olculemedi": 0
+      },
+      "kapi": {
+       "yalniz_balkan": 0,
+       "yalniz_kirim": 0,
+       "ikisi": 0
+      },
+      "capraz": {
+       "bagli": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "baglanti_bilinmiyor": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "donem_disina": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "baglanmadi": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "gecis_yok": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 1,
+        "iki_esik_de_alti": 30,
+        "kar_belirsiz": 0
+       },
+       "gecis_olculemedi": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       }
+      },
+      "bagli_kar": {
+       "ayni_gun": 0,
+       "sonraki_gun": 0,
+       "onceki_gun": 0,
+       "yok_ya_da_belirsiz": 0
+      },
+      "bagli_ayni_saatte_yagis": 0,
+      "kar": 0,
+      "kar_gecissiz": 0,
+      "isaret": {
+       "kar_ve_birikim": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_birikim_esigi_alti": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_birikim_belirsiz": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_esigi_alti_merkez_yagisli": {
+        "yagis": 1,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "iki_esik_de_alti": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_belirsiz": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       }
+      },
+      "uye_no": {
+       "bagli": "",
+       "kar": "",
+       "bagli_ve_ayni_gun_kar": ""
+      }
+     },
+     "ifs_ens": {
+      "neden": "",
+      "kosu": "2026-12-27T00:00+00:00",
+      "ayri_kosu": false,
+      "eslesen": 50,
+      "yerel_n": 50,
+      "gecis_n": 50,
+      "oncu_gun": {
+       "2026-12-28": 0,
+       "2026-12-29": 0
+      },
+      "gecis": {
+       "bagli": 0,
+       "baglanti_bilinmiyor": 0,
+       "donem_disina": 0,
+       "baglanmadi": 0,
+       "gecis_yok": 50,
+       "gecis_olculemedi": 0
+      },
+      "kapi": {
+       "yalniz_balkan": 0,
+       "yalniz_kirim": 0,
+       "ikisi": 0
+      },
+      "capraz": {
+       "bagli": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "baglanti_bilinmiyor": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "donem_disina": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "baglanmadi": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "gecis_yok": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 50,
+        "kar_belirsiz": 0
+       },
+       "gecis_olculemedi": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       }
+      },
+      "bagli_kar": {
+       "ayni_gun": 0,
+       "sonraki_gun": 0,
+       "onceki_gun": 0,
+       "yok_ya_da_belirsiz": 0
+      },
+      "bagli_ayni_saatte_yagis": 0,
+      "kar": 0,
+      "kar_gecissiz": 0,
+      "isaret": {
+       "kar_ve_birikim": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_birikim_esigi_alti": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_birikim_belirsiz": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_esigi_alti_merkez_yagisli": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "iki_esik_de_alti": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_belirsiz": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       }
+      },
+      "uye_no": {
+       "bagli": "",
+       "kar": "",
+       "bagli_ve_ayni_gun_kar": ""
+      }
+     }
+    },
+    "toplam": {
+     "n": 153,
+     "kar": 0,
+     "kar_esigi_alti": 153,
+     "kar_ve_birikim": 0,
+     "kar_birikim_esigi_alti": 0,
+     "kar_birikim_belirsiz": 0,
+     "kar_esigi_alti_merkez_yagisli": 1,
+     "iki_esik_de_alti": 152,
+     "kar_belirsiz": 0,
+     "modeller": [
+      "gefs16",
+      "ifs_ens",
+      "aifs",
+      "gem"
+     ]
+    },
+    "aile": [
+     "ECCC",
+     "ECMWF",
+     "NCEP"
+    ],
+    "sessiz": false,
+    "hafta": [],
+    "tur": "gün",
+    "k": "3"
+   },
+   {
+    "start": "2026-12-31",
+    "end": "2026-12-31",
+    "ad": "31 Aralık",
+    "modeller": {
+     "gefs16": {
+      "kosu": "2026-12-27T06:00+00:00",
+      "n": 31,
+      "kar": 0,
+      "kar_esigi_alti": 31,
+      "kar_ve_birikim": 0,
+      "kar_birikim_esigi_alti": 0,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 0,
+      "iki_esik_de_alti": 31,
+      "kar_belirsiz": 0
+     },
+     "ifs_ens": {
+      "kosu": "2026-12-27T00:00+00:00",
+      "n": 50,
+      "kar": 0,
+      "kar_esigi_alti": 50,
+      "kar_ve_birikim": 0,
+      "kar_birikim_esigi_alti": 0,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 0,
+      "iki_esik_de_alti": 50,
+      "kar_belirsiz": 0
+     },
+     "aifs": {
+      "kosu": "2026-12-27T00:00+00:00",
+      "n": 51,
+      "kar": 0,
+      "kar_esigi_alti": 51,
+      "kar_ve_birikim": 0,
+      "kar_birikim_esigi_alti": 0,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 0,
+      "iki_esik_de_alti": 51,
+      "kar_belirsiz": 0
+     },
+     "gem": {
+      "kosu": "2026-12-27T00:00+00:00",
+      "n": 21,
+      "kar": 0,
+      "kar_esigi_alti": 21,
+      "kar_ve_birikim": 0,
+      "kar_birikim_esigi_alti": 0,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 0,
+      "iki_esik_de_alti": 21,
+      "kar_belirsiz": 0
+     }
+    },
+    "bag": {
+     "gefs16": {
+      "neden": "",
+      "kosu": "2026-12-27T06:00+00:00",
+      "ayri_kosu": false,
+      "eslesen": 31,
+      "yerel_n": 31,
+      "gecis_n": 31,
+      "oncu_gun": {
+       "2026-12-29": 0,
+       "2026-12-30": 0
+      },
+      "gecis": {
+       "bagli": 0,
+       "baglanti_bilinmiyor": 0,
+       "donem_disina": 0,
+       "baglanmadi": 0,
+       "gecis_yok": 31,
+       "gecis_olculemedi": 0
+      },
+      "kapi": {
+       "yalniz_balkan": 0,
+       "yalniz_kirim": 0,
+       "ikisi": 0
+      },
+      "capraz": {
+       "bagli": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "baglanti_bilinmiyor": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "donem_disina": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "baglanmadi": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "gecis_yok": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 31,
+        "kar_belirsiz": 0
+       },
+       "gecis_olculemedi": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       }
+      },
+      "bagli_kar": {
+       "ayni_gun": 0,
+       "sonraki_gun": 0,
+       "onceki_gun": 0,
+       "yok_ya_da_belirsiz": 0
+      },
+      "bagli_ayni_saatte_yagis": 0,
+      "kar": 0,
+      "kar_gecissiz": 0,
+      "isaret": {
+       "kar_ve_birikim": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_birikim_esigi_alti": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_birikim_belirsiz": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_esigi_alti_merkez_yagisli": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "iki_esik_de_alti": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_belirsiz": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       }
+      },
+      "uye_no": {
+       "bagli": "",
+       "kar": "",
+       "bagli_ve_ayni_gun_kar": ""
+      }
+     },
+     "ifs_ens": {
+      "neden": "",
+      "kosu": "2026-12-27T00:00+00:00",
+      "ayri_kosu": false,
+      "eslesen": 50,
+      "yerel_n": 50,
+      "gecis_n": 50,
+      "oncu_gun": {
+       "2026-12-29": 0,
+       "2026-12-30": 0
+      },
+      "gecis": {
+       "bagli": 0,
+       "baglanti_bilinmiyor": 0,
+       "donem_disina": 0,
+       "baglanmadi": 0,
+       "gecis_yok": 50,
+       "gecis_olculemedi": 0
+      },
+      "kapi": {
+       "yalniz_balkan": 0,
+       "yalniz_kirim": 0,
+       "ikisi": 0
+      },
+      "capraz": {
+       "bagli": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "baglanti_bilinmiyor": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "donem_disina": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "baglanmadi": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "gecis_yok": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 50,
+        "kar_belirsiz": 0
+       },
+       "gecis_olculemedi": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       }
+      },
+      "bagli_kar": {
+       "ayni_gun": 0,
+       "sonraki_gun": 0,
+       "onceki_gun": 0,
+       "yok_ya_da_belirsiz": 0
+      },
+      "bagli_ayni_saatte_yagis": 0,
+      "kar": 0,
+      "kar_gecissiz": 0,
+      "isaret": {
+       "kar_ve_birikim": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_birikim_esigi_alti": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_birikim_belirsiz": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_esigi_alti_merkez_yagisli": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "iki_esik_de_alti": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_belirsiz": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       }
+      },
+      "uye_no": {
+       "bagli": "",
+       "kar": "",
+       "bagli_ve_ayni_gun_kar": ""
+      }
+     }
+    },
+    "toplam": {
+     "n": 153,
+     "kar": 0,
+     "kar_esigi_alti": 153,
+     "kar_ve_birikim": 0,
+     "kar_birikim_esigi_alti": 0,
+     "kar_birikim_belirsiz": 0,
+     "kar_esigi_alti_merkez_yagisli": 0,
+     "iki_esik_de_alti": 153,
+     "kar_belirsiz": 0,
+     "modeller": [
+      "gefs16",
+      "ifs_ens",
+      "aifs",
+      "gem"
+     ]
+    },
+    "aile": [
+     "ECCC",
+     "ECMWF",
+     "NCEP"
+    ],
+    "sessiz": false,
+    "hafta": [],
+    "tur": "gün",
+    "k": "4"
+   },
+   {
+    "start": "2027-01-01",
+    "end": "2027-01-01",
+    "ad": "1 Ocak",
+    "modeller": {
+     "gefs16": {
+      "kosu": "2026-12-27T06:00+00:00",
+      "n": 31,
+      "kar": 0,
+      "kar_esigi_alti": 31,
+      "kar_ve_birikim": 0,
+      "kar_birikim_esigi_alti": 0,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 0,
+      "iki_esik_de_alti": 31,
+      "kar_belirsiz": 0
+     },
+     "ifs_ens": {
+      "kosu": "2026-12-27T00:00+00:00",
+      "n": 50,
+      "kar": 0,
+      "kar_esigi_alti": 50,
+      "kar_ve_birikim": 0,
+      "kar_birikim_esigi_alti": 0,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 3,
+      "iki_esik_de_alti": 47,
+      "kar_belirsiz": 0
+     },
+     "aifs": {
+      "kosu": "2026-12-27T00:00+00:00",
+      "n": 51,
+      "kar": 0,
+      "kar_esigi_alti": 51,
+      "kar_ve_birikim": 0,
+      "kar_birikim_esigi_alti": 0,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 5,
+      "iki_esik_de_alti": 46,
+      "kar_belirsiz": 0
+     },
+     "gem": {
+      "kosu": "2026-12-27T00:00+00:00",
+      "n": 21,
+      "kar": 0,
+      "kar_esigi_alti": 21,
+      "kar_ve_birikim": 0,
+      "kar_birikim_esigi_alti": 0,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 0,
+      "iki_esik_de_alti": 21,
+      "kar_belirsiz": 0
+     }
+    },
+    "bag": {
+     "gefs16": {
+      "neden": "",
+      "kosu": "2026-12-27T06:00+00:00",
+      "ayri_kosu": false,
+      "eslesen": 31,
+      "yerel_n": 31,
+      "gecis_n": 31,
+      "oncu_gun": {
+       "2026-12-30": 0,
+       "2026-12-31": 0
+      },
+      "gecis": {
+       "bagli": 0,
+       "baglanti_bilinmiyor": 0,
+       "donem_disina": 0,
+       "baglanmadi": 0,
+       "gecis_yok": 31,
+       "gecis_olculemedi": 0
+      },
+      "kapi": {
+       "yalniz_balkan": 0,
+       "yalniz_kirim": 0,
+       "ikisi": 0
+      },
+      "capraz": {
+       "bagli": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "baglanti_bilinmiyor": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "donem_disina": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "baglanmadi": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "gecis_yok": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 31,
+        "kar_belirsiz": 0
+       },
+       "gecis_olculemedi": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       }
+      },
+      "bagli_kar": {
+       "ayni_gun": 0,
+       "sonraki_gun": 0,
+       "onceki_gun": 0,
+       "yok_ya_da_belirsiz": 0
+      },
+      "bagli_ayni_saatte_yagis": 0,
+      "kar": 0,
+      "kar_gecissiz": 0,
+      "isaret": {
+       "kar_ve_birikim": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_birikim_esigi_alti": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_birikim_belirsiz": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_esigi_alti_merkez_yagisli": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "iki_esik_de_alti": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_belirsiz": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       }
+      },
+      "uye_no": {
+       "bagli": "",
+       "kar": "",
+       "bagli_ve_ayni_gun_kar": ""
+      }
+     },
+     "ifs_ens": {
+      "neden": "",
+      "kosu": "2026-12-27T00:00+00:00",
+      "ayri_kosu": false,
+      "eslesen": 50,
+      "yerel_n": 50,
+      "gecis_n": 50,
+      "oncu_gun": {
+       "2026-12-30": 0,
+       "2026-12-31": 0
+      },
+      "gecis": {
+       "bagli": 0,
+       "baglanti_bilinmiyor": 0,
+       "donem_disina": 0,
+       "baglanmadi": 0,
+       "gecis_yok": 50,
+       "gecis_olculemedi": 0
+      },
+      "kapi": {
+       "yalniz_balkan": 0,
+       "yalniz_kirim": 0,
+       "ikisi": 0
+      },
+      "capraz": {
+       "bagli": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "baglanti_bilinmiyor": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "donem_disina": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "baglanmadi": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "gecis_yok": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 3,
+        "iki_esik_de_alti": 47,
+        "kar_belirsiz": 0
+       },
+       "gecis_olculemedi": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       }
+      },
+      "bagli_kar": {
+       "ayni_gun": 0,
+       "sonraki_gun": 0,
+       "onceki_gun": 0,
+       "yok_ya_da_belirsiz": 0
+      },
+      "bagli_ayni_saatte_yagis": 0,
+      "kar": 0,
+      "kar_gecissiz": 0,
+      "isaret": {
+       "kar_ve_birikim": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_birikim_esigi_alti": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_birikim_belirsiz": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_esigi_alti_merkez_yagisli": {
+        "yagis": 3,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "iki_esik_de_alti": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_belirsiz": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       }
+      },
+      "uye_no": {
+       "bagli": "",
+       "kar": "",
+       "bagli_ve_ayni_gun_kar": ""
+      }
+     }
+    },
+    "toplam": {
+     "n": 153,
+     "kar": 0,
+     "kar_esigi_alti": 153,
+     "kar_ve_birikim": 0,
+     "kar_birikim_esigi_alti": 0,
+     "kar_birikim_belirsiz": 0,
+     "kar_esigi_alti_merkez_yagisli": 8,
+     "iki_esik_de_alti": 145,
+     "kar_belirsiz": 0,
+     "modeller": [
+      "gefs16",
+      "ifs_ens",
+      "aifs",
+      "gem"
+     ]
+    },
+    "aile": [
+     "ECCC",
+     "ECMWF",
+     "NCEP"
+    ],
+    "sessiz": false,
+    "hafta": [],
+    "tur": "gün",
+    "k": "5"
+   },
+   {
+    "start": "2027-01-02",
+    "end": "2027-01-02",
+    "ad": "2 Ocak",
+    "modeller": {
+     "gefs16": {
+      "kosu": "2026-12-27T06:00+00:00",
+      "n": 31,
+      "kar": 0,
+      "kar_esigi_alti": 31,
+      "kar_ve_birikim": 0,
+      "kar_birikim_esigi_alti": 0,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 5,
+      "iki_esik_de_alti": 26,
+      "kar_belirsiz": 0
+     },
+     "ifs_ens": {
+      "kosu": "2026-12-27T00:00+00:00",
+      "n": 50,
+      "kar": 0,
+      "kar_esigi_alti": 50,
+      "kar_ve_birikim": 0,
+      "kar_birikim_esigi_alti": 0,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 13,
+      "iki_esik_de_alti": 37,
+      "kar_belirsiz": 0
+     },
+     "aifs": {
+      "kosu": "2026-12-27T00:00+00:00",
+      "n": 51,
+      "kar": 0,
+      "kar_esigi_alti": 51,
+      "kar_ve_birikim": 0,
+      "kar_birikim_esigi_alti": 0,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 15,
+      "iki_esik_de_alti": 36,
+      "kar_belirsiz": 0
+     },
+     "gem": {
+      "kosu": "2026-12-27T00:00+00:00",
+      "n": 21,
+      "kar": 0,
+      "kar_esigi_alti": 21,
+      "kar_ve_birikim": 0,
+      "kar_birikim_esigi_alti": 0,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 1,
+      "iki_esik_de_alti": 20,
+      "kar_belirsiz": 0
+     }
+    },
+    "bag": {
+     "gefs16": {
+      "neden": "",
+      "kosu": "2026-12-27T06:00+00:00",
+      "ayri_kosu": false,
+      "eslesen": 31,
+      "yerel_n": 31,
+      "gecis_n": 31,
+      "oncu_gun": {
+       "2026-12-31": 0,
+       "2027-01-01": 0
+      },
+      "gecis": {
+       "bagli": 0,
+       "baglanti_bilinmiyor": 0,
+       "donem_disina": 0,
+       "baglanmadi": 0,
+       "gecis_yok": 31,
+       "gecis_olculemedi": 0
+      },
+      "kapi": {
+       "yalniz_balkan": 0,
+       "yalniz_kirim": 0,
+       "ikisi": 0
+      },
+      "capraz": {
+       "bagli": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "baglanti_bilinmiyor": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "donem_disina": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "baglanmadi": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "gecis_yok": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 5,
+        "iki_esik_de_alti": 26,
+        "kar_belirsiz": 0
+       },
+       "gecis_olculemedi": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       }
+      },
+      "bagli_kar": {
+       "ayni_gun": 0,
+       "sonraki_gun": 0,
+       "onceki_gun": 0,
+       "yok_ya_da_belirsiz": 0
+      },
+      "bagli_ayni_saatte_yagis": 0,
+      "kar": 0,
+      "kar_gecissiz": 0,
+      "isaret": {
+       "kar_ve_birikim": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_birikim_esigi_alti": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_birikim_belirsiz": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_esigi_alti_merkez_yagisli": {
+        "yagis": 5,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "iki_esik_de_alti": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_belirsiz": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       }
+      },
+      "uye_no": {
+       "bagli": "",
+       "kar": "",
+       "bagli_ve_ayni_gun_kar": ""
+      }
+     },
+     "ifs_ens": {
+      "neden": "",
+      "kosu": "2026-12-27T00:00+00:00",
+      "ayri_kosu": false,
+      "eslesen": 50,
+      "yerel_n": 50,
+      "gecis_n": 50,
+      "oncu_gun": {
+       "2026-12-31": 0,
+       "2027-01-01": 0
+      },
+      "gecis": {
+       "bagli": 0,
+       "baglanti_bilinmiyor": 0,
+       "donem_disina": 0,
+       "baglanmadi": 0,
+       "gecis_yok": 50,
+       "gecis_olculemedi": 0
+      },
+      "kapi": {
+       "yalniz_balkan": 0,
+       "yalniz_kirim": 0,
+       "ikisi": 0
+      },
+      "capraz": {
+       "bagli": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "baglanti_bilinmiyor": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "donem_disina": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "baglanmadi": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "gecis_yok": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 13,
+        "iki_esik_de_alti": 37,
+        "kar_belirsiz": 0
+       },
+       "gecis_olculemedi": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       }
+      },
+      "bagli_kar": {
+       "ayni_gun": 0,
+       "sonraki_gun": 0,
+       "onceki_gun": 0,
+       "yok_ya_da_belirsiz": 0
+      },
+      "bagli_ayni_saatte_yagis": 0,
+      "kar": 0,
+      "kar_gecissiz": 0,
+      "isaret": {
+       "kar_ve_birikim": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_birikim_esigi_alti": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_birikim_belirsiz": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_esigi_alti_merkez_yagisli": {
+        "yagis": 13,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "iki_esik_de_alti": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_belirsiz": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       }
+      },
+      "uye_no": {
+       "bagli": "",
+       "kar": "",
+       "bagli_ve_ayni_gun_kar": ""
+      }
+     }
+    },
+    "toplam": {
+     "n": 153,
+     "kar": 0,
+     "kar_esigi_alti": 153,
+     "kar_ve_birikim": 0,
+     "kar_birikim_esigi_alti": 0,
+     "kar_birikim_belirsiz": 0,
+     "kar_esigi_alti_merkez_yagisli": 34,
+     "iki_esik_de_alti": 119,
+     "kar_belirsiz": 0,
+     "modeller": [
+      "gefs16",
+      "ifs_ens",
+      "aifs",
+      "gem"
+     ]
+    },
+    "aile": [
+     "ECCC",
+     "ECMWF",
+     "NCEP"
+    ],
+    "sessiz": false,
+    "hafta": [],
+    "tur": "gün",
+    "k": "6"
+   },
+   {
+    "start": "2027-01-03",
+    "end": "2027-01-03",
+    "ad": "3 Ocak",
+    "modeller": {
+     "gefs16": {
+      "kosu": "2026-12-27T06:00+00:00",
+      "n": 31,
+      "kar": 0,
+      "kar_esigi_alti": 31,
+      "kar_ve_birikim": 0,
+      "kar_birikim_esigi_alti": 0,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 4,
+      "iki_esik_de_alti": 27,
+      "kar_belirsiz": 0
+     },
+     "ifs_ens": {
+      "kosu": "2026-12-27T00:00+00:00",
+      "n": 50,
+      "kar": 0,
+      "kar_esigi_alti": 50,
+      "kar_ve_birikim": 0,
+      "kar_birikim_esigi_alti": 0,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 5,
+      "iki_esik_de_alti": 45,
+      "kar_belirsiz": 0
+     },
+     "aifs": {
+      "kosu": "2026-12-27T00:00+00:00",
+      "n": 51,
+      "kar": 0,
+      "kar_esigi_alti": 51,
+      "kar_ve_birikim": 0,
+      "kar_birikim_esigi_alti": 0,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 4,
+      "iki_esik_de_alti": 47,
+      "kar_belirsiz": 0
+     },
+     "gem": {
+      "kosu": "2026-12-27T00:00+00:00",
+      "n": 21,
+      "kar": 0,
+      "kar_esigi_alti": 21,
+      "kar_ve_birikim": 0,
+      "kar_birikim_esigi_alti": 0,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 2,
+      "iki_esik_de_alti": 19,
+      "kar_belirsiz": 0
+     }
+    },
+    "bag": {
+     "gefs16": {
+      "neden": "",
+      "kosu": "2026-12-27T06:00+00:00",
+      "ayri_kosu": false,
+      "eslesen": 31,
+      "yerel_n": 31,
+      "gecis_n": 31,
+      "oncu_gun": {
+       "2027-01-01": 0,
+       "2027-01-02": 0
+      },
+      "gecis": {
+       "bagli": 0,
+       "baglanti_bilinmiyor": 0,
+       "donem_disina": 0,
+       "baglanmadi": 0,
+       "gecis_yok": 31,
+       "gecis_olculemedi": 0
+      },
+      "kapi": {
+       "yalniz_balkan": 0,
+       "yalniz_kirim": 0,
+       "ikisi": 0
+      },
+      "capraz": {
+       "bagli": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "baglanti_bilinmiyor": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "donem_disina": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "baglanmadi": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "gecis_yok": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 4,
+        "iki_esik_de_alti": 27,
+        "kar_belirsiz": 0
+       },
+       "gecis_olculemedi": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       }
+      },
+      "bagli_kar": {
+       "ayni_gun": 0,
+       "sonraki_gun": 0,
+       "onceki_gun": 0,
+       "yok_ya_da_belirsiz": 0
+      },
+      "bagli_ayni_saatte_yagis": 0,
+      "kar": 0,
+      "kar_gecissiz": 0,
+      "isaret": {
+       "kar_ve_birikim": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_birikim_esigi_alti": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_birikim_belirsiz": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_esigi_alti_merkez_yagisli": {
+        "yagis": 4,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "iki_esik_de_alti": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_belirsiz": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       }
+      },
+      "uye_no": {
+       "bagli": "",
+       "kar": "",
+       "bagli_ve_ayni_gun_kar": ""
+      }
+     },
+     "ifs_ens": {
+      "neden": "",
+      "kosu": "2026-12-27T00:00+00:00",
+      "ayri_kosu": false,
+      "eslesen": 50,
+      "yerel_n": 50,
+      "gecis_n": 50,
+      "oncu_gun": {
+       "2027-01-01": 0,
+       "2027-01-02": 0
+      },
+      "gecis": {
+       "bagli": 0,
+       "baglanti_bilinmiyor": 0,
+       "donem_disina": 0,
+       "baglanmadi": 0,
+       "gecis_yok": 50,
+       "gecis_olculemedi": 0
+      },
+      "kapi": {
+       "yalniz_balkan": 0,
+       "yalniz_kirim": 0,
+       "ikisi": 0
+      },
+      "capraz": {
+       "bagli": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "baglanti_bilinmiyor": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "donem_disina": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "baglanmadi": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "gecis_yok": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 5,
+        "iki_esik_de_alti": 45,
+        "kar_belirsiz": 0
+       },
+       "gecis_olculemedi": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       }
+      },
+      "bagli_kar": {
+       "ayni_gun": 0,
+       "sonraki_gun": 0,
+       "onceki_gun": 0,
+       "yok_ya_da_belirsiz": 0
+      },
+      "bagli_ayni_saatte_yagis": 0,
+      "kar": 0,
+      "kar_gecissiz": 0,
+      "isaret": {
+       "kar_ve_birikim": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_birikim_esigi_alti": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_birikim_belirsiz": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_esigi_alti_merkez_yagisli": {
+        "yagis": 5,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "iki_esik_de_alti": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_belirsiz": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       }
+      },
+      "uye_no": {
+       "bagli": "",
+       "kar": "",
+       "bagli_ve_ayni_gun_kar": ""
+      }
+     }
+    },
+    "toplam": {
+     "n": 153,
+     "kar": 0,
+     "kar_esigi_alti": 153,
+     "kar_ve_birikim": 0,
+     "kar_birikim_esigi_alti": 0,
+     "kar_birikim_belirsiz": 0,
+     "kar_esigi_alti_merkez_yagisli": 15,
+     "iki_esik_de_alti": 138,
+     "kar_belirsiz": 0,
+     "modeller": [
+      "gefs16",
+      "ifs_ens",
+      "aifs",
+      "gem"
+     ]
+    },
+    "aile": [
+     "ECCC",
+     "ECMWF",
+     "NCEP"
+    ],
+    "sessiz": false,
+    "hafta": [],
+    "tur": "gün",
+    "k": "7"
+   },
+   {
+    "start": "2027-01-04",
+    "end": "2027-01-04",
+    "ad": "4 Ocak",
+    "modeller": {
+     "gefs16": {
+      "kosu": "2026-12-27T06:00+00:00",
+      "n": 31,
+      "kar": 1,
+      "kar_esigi_alti": 30,
+      "kar_ve_birikim": 0,
+      "kar_birikim_esigi_alti": 1,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 9,
+      "iki_esik_de_alti": 21,
+      "kar_belirsiz": 0
+     },
+     "ifs_ens": {
+      "kosu": "2026-12-27T00:00+00:00",
+      "n": 50,
+      "kar": 1,
+      "kar_esigi_alti": 49,
+      "kar_ve_birikim": 0,
+      "kar_birikim_esigi_alti": 1,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 9,
+      "iki_esik_de_alti": 40,
+      "kar_belirsiz": 0
+     },
+     "aifs": {
+      "kosu": "2026-12-27T00:00+00:00",
+      "n": 51,
+      "kar": 0,
+      "kar_esigi_alti": 51,
+      "kar_ve_birikim": 0,
+      "kar_birikim_esigi_alti": 0,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 8,
+      "iki_esik_de_alti": 43,
+      "kar_belirsiz": 0
+     },
+     "gem": {
+      "kosu": "2026-12-27T00:00+00:00",
+      "n": 21,
+      "kar": 0,
+      "kar_esigi_alti": 21,
+      "kar_ve_birikim": 0,
+      "kar_birikim_esigi_alti": 0,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 5,
+      "iki_esik_de_alti": 16,
+      "kar_belirsiz": 0
+     }
+    },
+    "bag": {
+     "gefs16": {
+      "neden": "",
+      "kosu": "2026-12-27T06:00+00:00",
+      "ayri_kosu": false,
+      "eslesen": 31,
+      "yerel_n": 31,
+      "gecis_n": 31,
+      "oncu_gun": {
+       "2027-01-02": 0,
+       "2027-01-03": 0
+      },
+      "gecis": {
+       "bagli": 0,
+       "baglanti_bilinmiyor": 0,
+       "donem_disina": 0,
+       "baglanmadi": 0,
+       "gecis_yok": 31,
+       "gecis_olculemedi": 0
+      },
+      "kapi": {
+       "yalniz_balkan": 0,
+       "yalniz_kirim": 0,
+       "ikisi": 0
+      },
+      "capraz": {
+       "bagli": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "baglanti_bilinmiyor": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "donem_disina": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "baglanmadi": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "gecis_yok": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 1,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 9,
+        "iki_esik_de_alti": 21,
+        "kar_belirsiz": 0
+       },
+       "gecis_olculemedi": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       }
+      },
+      "bagli_kar": {
+       "ayni_gun": 0,
+       "sonraki_gun": 0,
+       "onceki_gun": 0,
+       "yok_ya_da_belirsiz": 0
+      },
+      "bagli_ayni_saatte_yagis": 0,
+      "kar": 1,
+      "kar_gecissiz": 1,
+      "isaret": {
+       "kar_ve_birikim": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_birikim_esigi_alti": {
+        "yagis": 1,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_birikim_belirsiz": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_esigi_alti_merkez_yagisli": {
+        "yagis": 9,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "iki_esik_de_alti": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_belirsiz": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       }
+      },
+      "uye_no": {
+       "bagli": "",
+       "kar": "19",
+       "bagli_ve_ayni_gun_kar": ""
+      }
+     },
+     "ifs_ens": {
+      "neden": "",
+      "kosu": "2026-12-27T00:00+00:00",
+      "ayri_kosu": false,
+      "eslesen": 50,
+      "yerel_n": 50,
+      "gecis_n": 50,
+      "oncu_gun": {
+       "2027-01-02": 0,
+       "2027-01-03": 0
+      },
+      "gecis": {
+       "bagli": 0,
+       "baglanti_bilinmiyor": 0,
+       "donem_disina": 0,
+       "baglanmadi": 0,
+       "gecis_yok": 50,
+       "gecis_olculemedi": 0
+      },
+      "kapi": {
+       "yalniz_balkan": 0,
+       "yalniz_kirim": 0,
+       "ikisi": 0
+      },
+      "capraz": {
+       "bagli": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "baglanti_bilinmiyor": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "donem_disina": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "baglanmadi": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "gecis_yok": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 1,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 9,
+        "iki_esik_de_alti": 40,
+        "kar_belirsiz": 0
+       },
+       "gecis_olculemedi": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       }
+      },
+      "bagli_kar": {
+       "ayni_gun": 0,
+       "sonraki_gun": 0,
+       "onceki_gun": 0,
+       "yok_ya_da_belirsiz": 0
+      },
+      "bagli_ayni_saatte_yagis": 0,
+      "kar": 1,
+      "kar_gecissiz": 1,
+      "isaret": {
+       "kar_ve_birikim": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_birikim_esigi_alti": {
+        "yagis": 1,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_birikim_belirsiz": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_esigi_alti_merkez_yagisli": {
+        "yagis": 9,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "iki_esik_de_alti": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_belirsiz": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       }
+      },
+      "uye_no": {
+       "bagli": "",
+       "kar": "33",
+       "bagli_ve_ayni_gun_kar": ""
+      }
+     }
+    },
+    "toplam": {
+     "n": 153,
+     "kar": 2,
+     "kar_esigi_alti": 151,
+     "kar_ve_birikim": 0,
+     "kar_birikim_esigi_alti": 2,
+     "kar_birikim_belirsiz": 0,
+     "kar_esigi_alti_merkez_yagisli": 31,
+     "iki_esik_de_alti": 120,
+     "kar_belirsiz": 0,
+     "modeller": [
+      "gefs16",
+      "ifs_ens",
+      "aifs",
+      "gem"
+     ]
+    },
+    "aile": [
+     "ECCC",
+     "ECMWF",
+     "NCEP"
+    ],
+    "sessiz": false,
+    "hafta": [],
+    "tur": "gün",
+    "k": "8"
+   },
+   {
+    "start": "2027-01-05",
+    "end": "2027-01-05",
+    "ad": "5 Ocak",
+    "modeller": {
+     "gefs16": {
+      "kosu": "2026-12-27T06:00+00:00",
+      "n": 31,
+      "kar": 1,
+      "kar_esigi_alti": 30,
+      "kar_ve_birikim": 0,
+      "kar_birikim_esigi_alti": 1,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 15,
+      "iki_esik_de_alti": 15,
+      "kar_belirsiz": 0
+     },
+     "ifs_ens": {
+      "kosu": "2026-12-27T00:00+00:00",
+      "n": 50,
+      "kar": 1,
+      "kar_esigi_alti": 49,
+      "kar_ve_birikim": 0,
+      "kar_birikim_esigi_alti": 1,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 20,
+      "iki_esik_de_alti": 29,
+      "kar_belirsiz": 0
+     },
+     "aifs": {
+      "kosu": "2026-12-27T00:00+00:00",
+      "n": 51,
+      "kar": 0,
+      "kar_esigi_alti": 51,
+      "kar_ve_birikim": 0,
+      "kar_birikim_esigi_alti": 0,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 19,
+      "iki_esik_de_alti": 32,
+      "kar_belirsiz": 0
+     },
+     "gem": {
+      "kosu": "2026-12-27T00:00+00:00",
+      "n": 21,
+      "kar": 0,
+      "kar_esigi_alti": 21,
+      "kar_ve_birikim": 0,
+      "kar_birikim_esigi_alti": 0,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 11,
+      "iki_esik_de_alti": 10,
+      "kar_belirsiz": 0
+     }
+    },
+    "bag": {
+     "gefs16": {
+      "neden": "",
+      "kosu": "2026-12-27T06:00+00:00",
+      "ayri_kosu": false,
+      "eslesen": 31,
+      "yerel_n": 31,
+      "gecis_n": 31,
+      "oncu_gun": {
+       "2027-01-03": 0,
+       "2027-01-04": 0
+      },
+      "gecis": {
+       "bagli": 1,
+       "baglanti_bilinmiyor": 0,
+       "donem_disina": 0,
+       "baglanmadi": 0,
+       "gecis_yok": 30,
+       "gecis_olculemedi": 0
+      },
+      "kapi": {
+       "yalniz_balkan": 1,
+       "yalniz_kirim": 0,
+       "ikisi": 0
+      },
+      "capraz": {
+       "bagli": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 1,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "baglanti_bilinmiyor": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "donem_disina": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "baglanmadi": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "gecis_yok": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 15,
+        "iki_esik_de_alti": 15,
+        "kar_belirsiz": 0
+       },
+       "gecis_olculemedi": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       }
+      },
+      "bagli_kar": {
+       "ayni_gun": 1,
+       "sonraki_gun": 0,
+       "onceki_gun": 0,
+       "yok_ya_da_belirsiz": 0
+      },
+      "bagli_ayni_saatte_yagis": 0,
+      "kar": 1,
+      "kar_gecissiz": 0,
+      "isaret": {
+       "kar_ve_birikim": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_birikim_esigi_alti": {
+        "yagis": 1,
+        "faz": 0,
+        "soguma": 1,
+        "birlikte": 0,
+        "bagli": 1
+       },
+       "kar_birikim_belirsiz": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_esigi_alti_merkez_yagisli": {
+        "yagis": 15,
+        "faz": 0,
+        "soguma": 1,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "iki_esik_de_alti": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 1,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_belirsiz": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       }
+      },
+      "uye_no": {
+       "bagli": "24",
+       "kar": "24",
+       "bagli_ve_ayni_gun_kar": "24"
+      }
+     },
+     "ifs_ens": {
+      "neden": "",
+      "kosu": "2026-12-27T00:00+00:00",
+      "ayri_kosu": false,
+      "eslesen": 50,
+      "yerel_n": 50,
+      "gecis_n": 50,
+      "oncu_gun": {
+       "2027-01-03": 0,
+       "2027-01-04": 0
+      },
+      "gecis": {
+       "bagli": 0,
+       "baglanti_bilinmiyor": 0,
+       "donem_disina": 0,
+       "baglanmadi": 0,
+       "gecis_yok": 50,
+       "gecis_olculemedi": 0
+      },
+      "kapi": {
+       "yalniz_balkan": 0,
+       "yalniz_kirim": 0,
+       "ikisi": 0
+      },
+      "capraz": {
+       "bagli": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "baglanti_bilinmiyor": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "donem_disina": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "baglanmadi": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "gecis_yok": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 1,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 20,
+        "iki_esik_de_alti": 29,
+        "kar_belirsiz": 0
+       },
+       "gecis_olculemedi": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       }
+      },
+      "bagli_kar": {
+       "ayni_gun": 0,
+       "sonraki_gun": 0,
+       "onceki_gun": 0,
+       "yok_ya_da_belirsiz": 0
+      },
+      "bagli_ayni_saatte_yagis": 0,
+      "kar": 1,
+      "kar_gecissiz": 1,
+      "isaret": {
+       "kar_ve_birikim": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_birikim_esigi_alti": {
+        "yagis": 1,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_birikim_belirsiz": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_esigi_alti_merkez_yagisli": {
+        "yagis": 20,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "iki_esik_de_alti": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_belirsiz": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       }
+      },
+      "uye_no": {
+       "bagli": "",
+       "kar": "33",
+       "bagli_ve_ayni_gun_kar": ""
+      }
+     }
+    },
+    "toplam": {
+     "n": 153,
+     "kar": 2,
+     "kar_esigi_alti": 151,
+     "kar_ve_birikim": 0,
+     "kar_birikim_esigi_alti": 2,
+     "kar_birikim_belirsiz": 0,
+     "kar_esigi_alti_merkez_yagisli": 65,
+     "iki_esik_de_alti": 86,
+     "kar_belirsiz": 0,
+     "modeller": [
+      "gefs16",
+      "ifs_ens",
+      "aifs",
+      "gem"
+     ]
+    },
+    "aile": [
+     "ECCC",
+     "ECMWF",
+     "NCEP"
+    ],
+    "sessiz": false,
+    "hafta": [],
+    "tur": "gün",
+    "k": "9"
+   },
+   {
+    "start": "2027-01-06",
+    "end": "2027-01-06",
+    "ad": "6 Ocak",
+    "modeller": {
+     "gefs16": {
+      "kosu": "2026-12-27T06:00+00:00",
+      "n": 31,
+      "kar": 1,
+      "kar_esigi_alti": 30,
+      "kar_ve_birikim": 1,
+      "kar_birikim_esigi_alti": 0,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 19,
+      "iki_esik_de_alti": 11,
+      "kar_belirsiz": 0
+     },
+     "ifs_ens": {
+      "kosu": "2026-12-27T00:00+00:00",
+      "n": 50,
+      "kar": 0,
+      "kar_esigi_alti": 50,
+      "kar_ve_birikim": 0,
+      "kar_birikim_esigi_alti": 0,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 27,
+      "iki_esik_de_alti": 23,
+      "kar_belirsiz": 0
+     },
+     "aifs": {
+      "kosu": "2026-12-27T00:00+00:00",
+      "n": 51,
+      "kar": 0,
+      "kar_esigi_alti": 51,
+      "kar_ve_birikim": 0,
+      "kar_birikim_esigi_alti": 0,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 30,
+      "iki_esik_de_alti": 21,
+      "kar_belirsiz": 0
+     },
+     "gem": {
+      "kosu": "2026-12-27T00:00+00:00",
+      "n": 21,
+      "kar": 0,
+      "kar_esigi_alti": 21,
+      "kar_ve_birikim": 0,
+      "kar_birikim_esigi_alti": 0,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 11,
+      "iki_esik_de_alti": 10,
+      "kar_belirsiz": 0
+     }
+    },
+    "bag": {
+     "gefs16": {
+      "neden": "",
+      "kosu": "2026-12-27T06:00+00:00",
+      "ayri_kosu": false,
+      "eslesen": 31,
+      "yerel_n": 31,
+      "gecis_n": 31,
+      "oncu_gun": {
+       "2027-01-04": 0,
+       "2027-01-05": 1
+      },
+      "gecis": {
+       "bagli": 2,
+       "baglanti_bilinmiyor": 0,
+       "donem_disina": 0,
+       "baglanmadi": 1,
+       "gecis_yok": 28,
+       "gecis_olculemedi": 0
+      },
+      "kapi": {
+       "yalniz_balkan": 2,
+       "yalniz_kirim": 0,
+       "ikisi": 0
+      },
+      "capraz": {
+       "bagli": {
+        "kar_ve_birikim": 1,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 1,
+        "kar_belirsiz": 0
+       },
+       "baglanti_bilinmiyor": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "donem_disina": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "baglanmadi": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 1,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "gecis_yok": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 18,
+        "iki_esik_de_alti": 10,
+        "kar_belirsiz": 0
+       },
+       "gecis_olculemedi": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       }
+      },
+      "bagli_kar": {
+       "ayni_gun": 1,
+       "sonraki_gun": 0,
+       "onceki_gun": 0,
+       "yok_ya_da_belirsiz": 1
+      },
+      "bagli_ayni_saatte_yagis": 1,
+      "kar": 1,
+      "kar_gecissiz": 0,
+      "isaret": {
+       "kar_ve_birikim": {
+        "yagis": 1,
+        "faz": 1,
+        "soguma": 1,
+        "birlikte": 1,
+        "bagli": 1
+       },
+       "kar_birikim_esigi_alti": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_birikim_belirsiz": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_esigi_alti_merkez_yagisli": {
+        "yagis": 19,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "iki_esik_de_alti": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 2,
+        "birlikte": 0,
+        "bagli": 1
+       },
+       "kar_belirsiz": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       }
+      },
+      "uye_no": {
+       "bagli": "7,24",
+       "kar": "7",
+       "bagli_ve_ayni_gun_kar": "7"
+      }
+     },
+     "ifs_ens": {
+      "neden": "",
+      "kosu": "2026-12-27T00:00+00:00",
+      "ayri_kosu": false,
+      "eslesen": 50,
+      "yerel_n": 50,
+      "gecis_n": 50,
+      "oncu_gun": {
+       "2027-01-04": 0,
+       "2027-01-05": 0
+      },
+      "gecis": {
+       "bagli": 0,
+       "baglanti_bilinmiyor": 0,
+       "donem_disina": 0,
+       "baglanmadi": 0,
+       "gecis_yok": 50,
+       "gecis_olculemedi": 0
+      },
+      "kapi": {
+       "yalniz_balkan": 0,
+       "yalniz_kirim": 0,
+       "ikisi": 0
+      },
+      "capraz": {
+       "bagli": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "baglanti_bilinmiyor": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "donem_disina": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "baglanmadi": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "gecis_yok": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 27,
+        "iki_esik_de_alti": 23,
+        "kar_belirsiz": 0
+       },
+       "gecis_olculemedi": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       }
+      },
+      "bagli_kar": {
+       "ayni_gun": 0,
+       "sonraki_gun": 0,
+       "onceki_gun": 0,
+       "yok_ya_da_belirsiz": 0
+      },
+      "bagli_ayni_saatte_yagis": 0,
+      "kar": 0,
+      "kar_gecissiz": 0,
+      "isaret": {
+       "kar_ve_birikim": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_birikim_esigi_alti": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_birikim_belirsiz": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_esigi_alti_merkez_yagisli": {
+        "yagis": 27,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "iki_esik_de_alti": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_belirsiz": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       }
+      },
+      "uye_no": {
+       "bagli": "",
+       "kar": "",
+       "bagli_ve_ayni_gun_kar": ""
+      }
+     }
+    },
+    "toplam": {
+     "n": 153,
+     "kar": 1,
+     "kar_esigi_alti": 152,
+     "kar_ve_birikim": 1,
+     "kar_birikim_esigi_alti": 0,
+     "kar_birikim_belirsiz": 0,
+     "kar_esigi_alti_merkez_yagisli": 87,
+     "iki_esik_de_alti": 65,
+     "kar_belirsiz": 0,
+     "modeller": [
+      "gefs16",
+      "ifs_ens",
+      "aifs",
+      "gem"
+     ]
+    },
+    "aile": [
+     "ECCC",
+     "ECMWF",
+     "NCEP"
+    ],
+    "sessiz": false,
+    "hafta": [],
+    "tur": "gün",
+    "k": "10"
+   },
+   {
+    "start": "2027-01-07",
+    "end": "2027-01-13",
+    "ad": "7–13 Ocak",
+    "modeller": {
+     "gefs16": {
+      "kosu": "2026-12-26T00:00+00:00",
+      "n": 31,
+      "kar": 10,
+      "kar_esigi_alti": 21,
+      "kar_ve_birikim": 4,
+      "kar_birikim_esigi_alti": 6,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 21,
+      "iki_esik_de_alti": 0,
+      "kar_belirsiz": 0
+     },
+     "ifs_ens": {
+      "eksik": "dönemin 7 gününden 4 günü ölçüldü",
+      "olculen": [
+       4,
+       7
+      ],
+      "kosu": "2026-12-27T00:00+00:00",
+      "gosteren": [
+       6,
+       50
+      ]
+     },
+     "aifs": {
+      "eksik": "dönemin 7 gününden 4 günü ölçüldü",
+      "olculen": [
+       4,
+       7
+      ],
+      "kosu": "2026-12-27T00:00+00:00",
+      "gosteren": [
+       7,
+       51
+      ]
+     },
+     "gem": {
+      "eksik": "dönemin 7 gününden 5 günü ölçüldü",
+      "olculen": [
+       5,
+       7
+      ],
+      "kosu": "2026-12-27T00:00+00:00",
+      "gosteren": [
+       7,
+       21
+      ]
+     }
+    },
+    "bag": {
+     "gefs16": {
+      "neden": "",
+      "kosu": "2026-12-26T00:00+00:00",
+      "ayri_kosu": false,
+      "eslesen": 31,
+      "yerel_n": 31,
+      "gecis_n": 31,
+      "oncu_gun": {
+       "2027-01-05": 1,
+       "2027-01-06": 2
+      },
+      "gecis": {
+       "bagli": 8,
+       "baglanti_bilinmiyor": 0,
+       "donem_disina": 0,
+       "baglanmadi": 2,
+       "gecis_yok": 21,
+       "gecis_olculemedi": 0
+      },
+      "kapi": {
+       "yalniz_balkan": 5,
+       "yalniz_kirim": 1,
+       "ikisi": 2
+      },
+      "capraz": {
+       "bagli": {
+        "kar_ve_birikim": 3,
+        "kar_birikim_esigi_alti": 3,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 2,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "baglanti_bilinmiyor": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "donem_disina": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "baglanmadi": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 2,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "gecis_yok": {
+        "kar_ve_birikim": 1,
+        "kar_birikim_esigi_alti": 3,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 17,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "gecis_olculemedi": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       }
+      },
+      "bagli_kar": {
+       "ayni_gun": 5,
+       "sonraki_gun": 1,
+       "onceki_gun": 0,
+       "yok_ya_da_belirsiz": 2
+      },
+      "bagli_ayni_saatte_yagis": 6,
+      "kar": 10,
+      "kar_gecissiz": 4,
+      "isaret": {
+       "kar_ve_birikim": {
+        "yagis": 4,
+        "faz": 4,
+        "soguma": 4,
+        "birlikte": 4,
+        "bagli": 3
+       },
+       "kar_birikim_esigi_alti": {
+        "yagis": 6,
+        "faz": 2,
+        "soguma": 6,
+        "birlikte": 3,
+        "bagli": 3
+       },
+       "kar_birikim_belirsiz": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_esigi_alti_merkez_yagisli": {
+        "yagis": 21,
+        "faz": 0,
+        "soguma": 5,
+        "birlikte": 1,
+        "bagli": 2
+       },
+       "iki_esik_de_alti": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_belirsiz": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       }
+      },
+      "uye_no": {
+       "bagli": "0,2,5,7,12,19,21,28",
+       "kar": "0,5,7,9,18-21,24,28",
+       "bagli_ve_ayni_gun_kar": "0,5,19,21,28"
+      }
+     }
+    },
+    "toplam": {
+     "n": 31,
+     "kar": 10,
+     "kar_esigi_alti": 21,
+     "kar_ve_birikim": 4,
+     "kar_birikim_esigi_alti": 6,
+     "kar_birikim_belirsiz": 0,
+     "kar_esigi_alti_merkez_yagisli": 21,
+     "iki_esik_de_alti": 0,
+     "kar_belirsiz": 0,
+     "modeller": [
+      "gefs16"
+     ]
+    },
+    "aile": [
+     "NCEP"
+    ],
+    "sessiz": true,
+    "hafta": [],
+    "tur": "dönem",
+    "k": "11–17"
+   },
+   {
+    "start": "2027-01-14",
+    "end": "2027-01-20",
+    "ad": "14–20 Ocak",
+    "modeller": {
+     "gefs16": {
+      "kosu": "2026-12-26T00:00+00:00",
+      "n": 31,
+      "kar": 9,
+      "kar_esigi_alti": 22,
+      "kar_ve_birikim": 1,
+      "kar_birikim_esigi_alti": 8,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 15,
+      "iki_esik_de_alti": 7,
+      "kar_belirsiz": 0
+     },
+     "ifs_ens": {
+      "eksik": "bu dönem için yerel üye verisi yok",
+      "olculen": [
+       0,
+       7
+      ],
+      "gosteren": null
+     },
+     "aifs": {
+      "eksik": "bu dönem için yerel üye verisi yok",
+      "olculen": [
+       0,
+       7
+      ],
+      "gosteren": null
+     },
+     "gem": {
+      "eksik": "bu dönem için yerel üye verisi yok",
+      "olculen": [
+       0,
+       7
+      ],
+      "gosteren": null
+     }
+    },
+    "bag": {
+     "gefs16": {
+      "neden": "",
+      "kosu": "2026-12-26T00:00+00:00",
+      "ayri_kosu": false,
+      "eslesen": 31,
+      "yerel_n": 31,
+      "gecis_n": 31,
+      "oncu_gun": {
+       "2027-01-12": 1,
+       "2027-01-13": 1
+      },
+      "gecis": {
+       "bagli": 6,
+       "baglanti_bilinmiyor": 0,
+       "donem_disina": 3,
+       "baglanmadi": 1,
+       "gecis_yok": 21,
+       "gecis_olculemedi": 0
+      },
+      "kapi": {
+       "yalniz_balkan": 2,
+       "yalniz_kirim": 1,
+       "ikisi": 3
+      },
+      "capraz": {
+       "bagli": {
+        "kar_ve_birikim": 1,
+        "kar_birikim_esigi_alti": 4,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 1,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "baglanti_bilinmiyor": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "donem_disina": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 3,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "baglanmadi": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 1,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "gecis_yok": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 4,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 10,
+        "iki_esik_de_alti": 7,
+        "kar_belirsiz": 0
+       },
+       "gecis_olculemedi": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       }
+      },
+      "bagli_kar": {
+       "ayni_gun": 5,
+       "sonraki_gun": 0,
+       "onceki_gun": 0,
+       "yok_ya_da_belirsiz": 1
+      },
+      "bagli_ayni_saatte_yagis": 4,
+      "kar": 9,
+      "kar_gecissiz": 4,
+      "isaret": {
+       "kar_ve_birikim": {
+        "yagis": 1,
+        "faz": 1,
+        "soguma": 1,
+        "birlikte": 1,
+        "bagli": 1
+       },
+       "kar_birikim_esigi_alti": {
+        "yagis": 8,
+        "faz": 1,
+        "soguma": 4,
+        "birlikte": 3,
+        "bagli": 4
+       },
+       "kar_birikim_belirsiz": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_esigi_alti_merkez_yagisli": {
+        "yagis": 15,
+        "faz": 0,
+        "soguma": 1,
+        "birlikte": 0,
+        "bagli": 1
+       },
+       "iki_esik_de_alti": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 1,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_belirsiz": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       }
+      },
+      "uye_no": {
+       "bagli": "1,11,21,27-29",
+       "kar": "1-2,11,19-20,22,27-29",
+       "bagli_ve_ayni_gun_kar": "1,11,27-29"
+      }
+     }
+    },
+    "toplam": {
+     "n": 31,
+     "kar": 9,
+     "kar_esigi_alti": 22,
+     "kar_ve_birikim": 1,
+     "kar_birikim_esigi_alti": 8,
+     "kar_birikim_belirsiz": 0,
+     "kar_esigi_alti_merkez_yagisli": 15,
+     "iki_esik_de_alti": 7,
+     "kar_belirsiz": 0,
+     "modeller": [
+      "gefs16"
+     ]
+    },
+    "aile": [
+     "NCEP"
+    ],
+    "sessiz": true,
+    "hafta": [],
+    "tur": "dönem",
+    "k": "18–24"
+   },
+   {
+    "start": "2027-01-21",
+    "end": "2027-01-27",
+    "ad": "21–27 Ocak",
+    "modeller": {
+     "gefs16": {
+      "kosu": "2026-12-26T00:00+00:00",
+      "n": 31,
+      "kar": 11,
+      "kar_esigi_alti": 20,
+      "kar_ve_birikim": 4,
+      "kar_birikim_esigi_alti": 7,
+      "kar_birikim_belirsiz": 0,
+      "kar_esigi_alti_merkez_yagisli": 16,
+      "iki_esik_de_alti": 4,
+      "kar_belirsiz": 0
+     },
+     "ifs_ens": {
+      "eksik": "bu dönem için yerel üye verisi yok",
+      "olculen": [
+       0,
+       7
+      ],
+      "gosteren": null
+     },
+     "aifs": {
+      "eksik": "bu dönem için yerel üye verisi yok",
+      "olculen": [
+       0,
+       7
+      ],
+      "gosteren": null
+     },
+     "gem": {
+      "eksik": "bu dönem için yerel üye verisi yok",
+      "olculen": [
+       0,
+       7
+      ],
+      "gosteren": null
+     }
+    },
+    "bag": {
+     "gefs16": {
+      "neden": "",
+      "kosu": "2026-12-26T00:00+00:00",
+      "ayri_kosu": false,
+      "eslesen": 31,
+      "yerel_n": 31,
+      "gecis_n": 31,
+      "oncu_gun": {
+       "2027-01-19": 0,
+       "2027-01-20": 4
+      },
+      "gecis": {
+       "bagli": 13,
+       "baglanti_bilinmiyor": 0,
+       "donem_disina": 1,
+       "baglanmadi": 2,
+       "gecis_yok": 15,
+       "gecis_olculemedi": 0
+      },
+      "kapi": {
+       "yalniz_balkan": 5,
+       "yalniz_kirim": 3,
+       "ikisi": 5
+      },
+      "capraz": {
+       "bagli": {
+        "kar_ve_birikim": 3,
+        "kar_birikim_esigi_alti": 4,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 4,
+        "iki_esik_de_alti": 2,
+        "kar_belirsiz": 0
+       },
+       "baglanti_bilinmiyor": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "donem_disina": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 1,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "baglanmadi": {
+        "kar_ve_birikim": 1,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 1,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       },
+       "gecis_yok": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 3,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 10,
+        "iki_esik_de_alti": 2,
+        "kar_belirsiz": 0
+       },
+       "gecis_olculemedi": {
+        "kar_ve_birikim": 0,
+        "kar_birikim_esigi_alti": 0,
+        "kar_birikim_belirsiz": 0,
+        "kar_esigi_alti_merkez_yagisli": 0,
+        "iki_esik_de_alti": 0,
+        "kar_belirsiz": 0
+       }
+      },
+      "bagli_kar": {
+       "ayni_gun": 7,
+       "sonraki_gun": 0,
+       "onceki_gun": 0,
+       "yok_ya_da_belirsiz": 6
+      },
+      "bagli_ayni_saatte_yagis": 6,
+      "kar": 11,
+      "kar_gecissiz": 3,
+      "isaret": {
+       "kar_ve_birikim": {
+        "yagis": 4,
+        "faz": 4,
+        "soguma": 3,
+        "birlikte": 3,
+        "bagli": 3
+       },
+       "kar_birikim_esigi_alti": {
+        "yagis": 7,
+        "faz": 2,
+        "soguma": 5,
+        "birlikte": 2,
+        "bagli": 4
+       },
+       "kar_birikim_belirsiz": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       },
+       "kar_esigi_alti_merkez_yagisli": {
+        "yagis": 16,
+        "faz": 0,
+        "soguma": 4,
+        "birlikte": 1,
+        "bagli": 4
+       },
+       "iki_esik_de_alti": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 2,
+        "birlikte": 0,
+        "bagli": 2
+       },
+       "kar_belirsiz": {
+        "yagis": 0,
+        "faz": 0,
+        "soguma": 0,
+        "birlikte": 0,
+        "bagli": 0
+       }
+      },
+      "uye_no": {
+       "bagli": "8-9,11,17,20-23,25-27,29-30",
+       "kar": "0,4,7-8,19-22,26-27,30",
+       "bagli_ve_ayni_gun_kar": "8,20-22,26-27,30"
+      }
+     }
+    },
+    "toplam": {
+     "n": 31,
+     "kar": 11,
+     "kar_esigi_alti": 20,
+     "kar_ve_birikim": 4,
+     "kar_birikim_esigi_alti": 7,
+     "kar_birikim_belirsiz": 0,
+     "kar_esigi_alti_merkez_yagisli": 16,
+     "iki_esik_de_alti": 4,
+     "kar_belirsiz": 0,
+     "modeller": [
+      "gefs16"
+     ]
+    },
+    "aile": [
+     "NCEP"
+    ],
+    "sessiz": true,
+    "hafta": [],
+    "tur": "dönem",
+    "k": "25–31"
+   },
+   {
+    "start": "2027-01-28",
+    "end": "2027-01-31",
+    "ad": "28–31 Ocak",
+    "modeller": {
+     "gefs16": {
+      "eksik": "dönemin 4 gününden 2 günü ölçüldü",
+      "olculen": [
+       2,
+       4
+      ],
+      "kosu": "2026-12-26T00:00+00:00",
+      "gosteren": [
+       8,
+       31
+      ]
+     },
+     "ifs_ens": {
+      "eksik": "bu dönem için yerel üye verisi yok",
+      "olculen": [
+       0,
+       4
+      ],
+      "gosteren": null
+     },
+     "aifs": {
+      "eksik": "bu dönem için yerel üye verisi yok",
+      "olculen": [
+       0,
+       4
+      ],
+      "gosteren": null
+     },
+     "gem": {
+      "eksik": "bu dönem için yerel üye verisi yok",
+      "olculen": [
+       0,
+       4
+      ],
+      "gosteren": null
+     }
+    },
+    "bag": {},
+    "toplam": null,
+    "aile": [],
+    "sessiz": true,
+    "hafta": [
+     {
+      "start": "2027-01-25",
+      "end": "2027-01-31",
+      "ortak_gun": 4,
+      "t_anom": 0.949999988079071
+     }
+    ],
+    "tur": "dönem",
+    "k": "32–35"
+   }
+  ],
+  "senaryolar": [
+   {
+    "k": "kar_ve_birikim",
+    "ad": "Kar ve model birikimi eşikleri karşılandı",
+    "uye": {
+     "gefs16": 2,
+     "ifs_ens": 1,
+     "aifs": 0,
+     "gem": 1
+    },
+    "gelisim": {
+     "ifs_ens": {
+      "bagli": 1,
+      "baglanti_bilinmiyor": 0,
+      "donem_disina": 0,
+      "baglanmadi": 0,
+      "gecis_yok": 0,
+      "gecis_olculemedi": 0
+     }
+    },
+    "destekleyen": [
+     {
+      "urun": "gefs16",
+      "isaret": "yagis",
+      "var": 2,
+      "n": 2,
+      "beklenen": true
+     },
+     {
+      "urun": "gefs16",
+      "isaret": "faz",
+      "var": 2,
+      "n": 2,
+      "beklenen": true
+     },
+     {
+      "urun": "gefs16",
+      "isaret": "soguma",
+      "var": 2,
+      "n": 2,
+      "beklenen": true
+     },
+     {
+      "urun": "ifs_ens",
+      "isaret": "yagis",
+      "var": 1,
+      "n": 1,
+      "beklenen": true
+     },
+     {
+      "urun": "ifs_ens",
+      "isaret": "faz",
+      "var": 1,
+      "n": 1,
+      "beklenen": true
+     },
+     {
+      "urun": "ifs_ens",
+      "isaret": "soguma",
+      "var": 1,
+      "n": 1,
+      "beklenen": true
+     },
+     {
+      "urun": "ifs_ens",
+      "isaret": "bagli",
+      "var": 1,
+      "n": 1,
+      "beklenen": true
+     },
+     {
+      "urun": "gem",
+      "isaret": "yagis",
+      "var": 1,
+      "n": 1,
+      "beklenen": true
+     },
+     {
+      "urun": "gem",
+      "isaret": "soguma",
+      "var": 1,
+      "n": 1,
+      "beklenen": true
+     }
+    ],
+    "ters": [
+     {
+      "urun": "gem",
+      "isaret": "faz",
+      "var": 0,
+      "n": 1,
+      "beklenen": true
+     }
+    ],
+    "belirsizlik": "birikim yalnız model hesabıdır; zemin sıcaklığı ve yerdeki kar ölçülmüyor",
+    "sonraki_olcum": {
+     "olcum": "birikme",
+     "ad": "birikim eşiğini geçen üye",
+     "simdi": {
+      "gefs16": [
+       2,
+       31
+      ],
+      "ifs_ens": [
+       1,
+       50
+      ],
+      "aifs": [
+       0,
+       51
+      ],
+      "gem": [
+       1,
+       21
+      ]
+     }
+    }
+   },
+   {
+    "k": "kar_birikim_esigi_alti",
+    "ad": "Kar eşiği görüldü, tam veride birikim eşiği görülmedi",
+    "uye": {
+     "gefs16": 12,
+     "ifs_ens": 5,
+     "aifs": 0,
+     "gem": 4
+    },
+    "gelisim": {
+     "ifs_ens": {
+      "bagli": 1,
+      "baglanti_bilinmiyor": 2,
+      "donem_disina": 0,
+      "baglanmadi": 0,
+      "gecis_yok": 2,
+      "gecis_olculemedi": 0
+     }
+    },
+    "destekleyen": [
+     {
+      "urun": "gefs16",
+      "isaret": "yagis",
+      "var": 12,
+      "n": 12,
+      "beklenen": true
+     },
+     {
+      "urun": "ifs_ens",
+      "isaret": "yagis",
+      "var": 4,
+      "n": 5,
+      "beklenen": true
+     },
+     {
+      "urun": "gem",
+      "isaret": "yagis",
+      "var": 4,
+      "n": 4,
+      "beklenen": true
+     },
+     {
+      "urun": "gem",
+      "isaret": "soguma",
+      "var": 3,
+      "n": 4,
+      "beklenen": true
+     }
+    ],
+    "ters": [
+     {
+      "urun": "gefs16",
+      "isaret": "faz",
+      "var": 3,
+      "n": 12,
+      "beklenen": true
+     },
+     {
+      "urun": "gefs16",
+      "isaret": "soguma",
+      "var": 6,
+      "n": 12,
+      "beklenen": true
+     },
+     {
+      "urun": "ifs_ens",
+      "isaret": "faz",
+      "var": 1,
+      "n": 5,
+      "beklenen": true
+     },
+     {
+      "urun": "ifs_ens",
+      "isaret": "soguma",
+      "var": 1,
+      "n": 5,
+      "beklenen": true
+     },
+     {
+      "urun": "ifs_ens",
+      "isaret": "bagli",
+      "var": 1,
+      "n": 5,
+      "beklenen": true
+     },
+     {
+      "urun": "gem",
+      "isaret": "faz",
+      "var": 1,
+      "n": 4,
+      "beklenen": true
+     }
+    ],
+    "belirsizlik": "birikim hesabı 2 m sıcaklığında 0,5 °C'yi arar; üyelerin bu sınıra ne kadar yakın olduğu bu kayıtta yok",
+    "sonraki_olcum": {
+     "olcum": "birikme",
+     "ad": "birikim eşiğini geçen üye",
+     "simdi": {
+      "gefs16": [
+       2,
+       31
+      ],
+      "ifs_ens": [
+       1,
+       50
+      ],
+      "aifs": [
+       0,
+       51
+      ],
+      "gem": [
+       1,
+       21
+      ]
+     }
+    }
+   },
+   {
+    "k": "kar_esigi_alti_merkez_yagisli",
+    "ad": "Kar eşiği görülmedi, merkezde yağış eşiği görüldü",
+    "uye": {
+     "gefs16": 14,
+     "ifs_ens": 34,
+     "aifs": 0,
+     "gem": 13
+    },
+    "gelisim": {
+     "ifs_ens": {
+      "bagli": 0,
+      "baglanti_bilinmiyor": 5,
+      "donem_disina": 0,
+      "baglanmadi": 1,
+      "gecis_yok": 28,
+      "gecis_olculemedi": 0
+     }
+    },
+    "destekleyen": [
+     {
+      "urun": "gefs16",
+      "isaret": "faz",
+      "var": 0,
+      "n": 14,
+      "beklenen": false
+     },
+     {
+      "urun": "gefs16",
+      "isaret": "soguma",
+      "var": 2,
+      "n": 14,
+      "beklenen": false
+     },
+     {
+      "urun": "ifs_ens",
+      "isaret": "faz",
+      "var": 0,
+      "n": 34,
+      "beklenen": false
+     },
+     {
+      "urun": "ifs_ens",
+      "isaret": "soguma",
+      "var": 0,
+      "n": 34,
+      "beklenen": false
+     },
+     {
+      "urun": "ifs_ens",
+      "isaret": "bagli",
+      "var": 0,
+      "n": 34,
+      "beklenen": false
+     },
+     {
+      "urun": "gem",
+      "isaret": "faz",
+      "var": 0,
+      "n": 13,
+      "beklenen": false
+     },
+     {
+      "urun": "gem",
+      "isaret": "soguma",
+      "var": 1,
+      "n": 13,
+      "beklenen": false
+     }
+    ],
+    "ters": [],
+    "belirsizlik": "kar hesabı yağış saatinde 850 hPa ≤ −3 °C ve ıslak termometre ≤ 1 °C arar; üyelerin bu sınırlara ne kadar yakın olduğu bu kayıtta yok, yağış türü buradan söylenemez",
+    "sonraki_olcum": {
+     "olcum": "faz",
+     "ad": "yağışı kar koşullarında gösteren üye",
+     "simdi": {
+      "gefs16": [
+       5,
+       31
+      ],
+      "ifs_ens": [
+       2,
+       50
+      ],
+      "aifs": [
+       1,
+       51
+      ],
+      "gem": [
+       1,
+       21
+      ]
+     }
+    }
+   },
+   {
+    "k": "iki_esik_de_alti",
+    "ad": "Kar eşiği de merkezde yağış eşiği de görülmedi",
+    "uye": {
+     "gefs16": 3,
+     "ifs_ens": 10,
+     "aifs": 0,
+     "gem": 3
+    },
+    "gelisim": {
+     "ifs_ens": {
+      "bagli": 0,
+      "baglanti_bilinmiyor": 0,
+      "donem_disina": 0,
+      "baglanmadi": 1,
+      "gecis_yok": 9,
+      "gecis_olculemedi": 0
+     }
+    },
+    "destekleyen": [
+     {
+      "urun": "gefs16",
+      "isaret": "soguma",
+      "var": 1,
+      "n": 3,
+      "beklenen": false
+     },
+     {
+      "urun": "ifs_ens",
+      "isaret": "soguma",
+      "var": 0,
+      "n": 10,
+      "beklenen": false
+     },
+     {
+      "urun": "ifs_ens",
+      "isaret": "bagli",
+      "var": 0,
+      "n": 10,
+      "beklenen": false
+     }
+    ],
+    "ters": [
+     {
+      "urun": "gem",
+      "isaret": "soguma",
+      "var": 2,
+      "n": 3,
+      "beklenen": false
+     }
+    ],
+    "belirsizlik": "yağış yalnız merkezden sayılır; öteki üç noktada ya da 1 mm'nin altında yağış olabilir",
+    "sonraki_olcum": {
+     "olcum": "yagis",
+     "ad": "merkezde yağış eşiğini geçen üye",
+     "simdi": {
+      "gefs16": [
+       28,
+       31
+      ],
+      "ifs_ens": [
+       39,
+       50
+      ],
+      "aifs": [
+       45,
+       51
+      ],
+      "gem": [
+       18,
+       21
+      ]
+     }
+    }
+   }
+  ],
+  "gun_farki": {
+   "gun": "2027-01-10",
+   "kar": [
+    [
+     10,
+     31
+    ],
+    [
+     4,
+     50
+    ]
+   ],
+   "gostergeler": {
+    "yagis": [
+     [
+      19,
+      31
+     ],
+     [
+      26,
+      50
+     ]
+    ],
+    "birlikte": [
+     [
+      3,
+      31
+     ],
+     [
+      0,
+      50
+     ]
+    ],
+    "soguma": [
+     [
+      7,
+      31
+     ],
+     [
+      1,
+      50
+     ]
+    ],
+    "kuzeyli": [
+     [
+      17,
+      31
+     ],
+     [
+      24,
+      50
+     ]
+    ],
+    "deniz": [
+     [
+      2,
+      31
+     ],
+     [
+      1,
+      50
+     ]
+    ],
+    "gecis": [
+     [
+      4,
+      31
+     ],
+     [
+      7,
+      50
+     ]
+    ],
+    "faz": [
+     [
+      3,
+      31
+     ],
+     [
+      0,
+      50
+     ]
+    ]
+   },
+   "t850": [
+    -4.3,
+    -2.5
+   ],
+   "islak": [
+    2.2,
+    3.2
+   ],
+   "nokta": [
+    {
+     "merkez": [
+      7,
+      31
+     ],
+     "catalca": [
+      6,
+      31
+     ],
+     "sile": [
+      6,
+      31
+     ],
+     "anadolu": [
+      9,
+      31
+     ]
+    },
+    {
+     "merkez": [
+      1,
+      50
+     ],
+     "catalca": [
+      3,
+      50
+     ],
+     "sile": [
+      2,
+      50
+     ],
+     "anadolu": [
+      1,
+      50
+     ]
+    }
+   ],
+   "ayrisiyor": true,
+   "birlikte_degisen": [
+    "soguma"
+   ],
+   "ters_degisen": [],
+   "karli_uyede": {
+    "gefs16": {
+     "kar": 10,
+     "yagis": 10,
+     "soguma": 5,
+     "yagisli": 19
+    },
+    "ifs_ens": {
+     "kar": 4,
+     "yagis": 3,
+     "soguma": 1,
+     "yagisli": 26
+    }
+   }
+  },
+  "destek": null,
+  "bugun_kosusu": {
+   "gefs16": {
+    "kosu": "2026-12-26T18:00+00:00",
+    "son": "2026-12-27T06:00+00:00",
+    "onceki_gunden": true
+   },
+   "ifs_ens": {
+    "kosu": "2026-12-26T12:00+00:00",
+    "son": "2026-12-27T00:00+00:00",
+    "onceki_gunden": true
+   }
+  },
+  "ozet": [
+   "8–10 Ocak · inceleme penceresi; olay ya da aday değildir.",
+   "GEFS, 31 üye: 14 üyede kar göstergesi (2 birikim eşiğini de geçiyor, 12 birikim eşiğinin altında); 14 üyede yalnız yağış eşiği; 3 üyede iki eşik de yok.",
+   "ECMWF IFS, 50 üye: 6 üyede kar göstergesi (1 birikim eşiğini de geçiyor, 5 birikim eşiğinin altında); 34 üyede yalnız yağış eşiği; 10 üyede iki eşik de yok.",
+   "ECMWF AIFS, 51 üye: 7 üyede kar göstergesi (7 birikimi belirsiz); 44 üyede kar belirsiz.",
+   "GEM, 21 üye: 5 üyede kar göstergesi (1 birikim eşiğini de geçiyor, 4 birikim eşiğinin altında); 13 üyede yalnız yağış eşiği; 3 üyede iki eşik de yok.",
+   "Ham toplam 153 üye: 32 kar gösteren, 77 kar eşiğinin altında, 44 belirsiz. Bu toplam aile oyu ya da olasılık değildir; IFS ile AIFS aynı ailedir.",
+   "Kapsamı ötekilerden kısa: ECMWF AIFS (10 Ocak 23 saat).",
+   "GEFS'te gelişim (26.12 00.00 UTC koşusunda; yukarıdaki sayılar 27.12 06.00 koşusundan): 5/31 üyede Balkan ya da Kırım geçişinden 6–48 saat sonra İstanbul −8 °C'ye iniyor; bunların 4 tanesinde soğumanın olduğu gün kar göstergesi de var. Geçiş olup bağlanmayan 3. Kar gösteren 9 üyenin 3 tanesinde bu iki kapıdan geçiş yok.",
+   "ECMWF IFS'te gelişim: 2/50 üyede Balkan ya da Kırım geçişinden 6–48 saat sonra İstanbul −8 °C'ye iniyor; bunların 2 tanesinde soğumanın olduğu gün kar göstergesi de var. Geçiş olup bağlanmayan 2, bağlantısı bilinmeyen 7. Kar gösteren 6 üyenin 2 tanesinde bu iki kapıdan geçiş yok.",
+   "En önemli belirsizlik: eksik veri; ECMWF AIFS'te 44 üyenin kar sonucu bilinmiyor.",
+   "Sonraki raporda bakılacak: birikim eşiğini geçen üye (şimdi GEFS 2/31, ECMWF IFS 1/50, ECMWF AIFS 0/51, GEM 1/21)."
+  ]
+ },
  "satir": {
   "gun": "2026-12-27",
   "sema": "gunluk35/2",

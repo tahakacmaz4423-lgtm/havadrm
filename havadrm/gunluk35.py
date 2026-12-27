@@ -66,7 +66,9 @@ def urunler(ham: dict, bugun: date) -> dict:
                 G.setdefault(str(d), {}).update({a: v for a, v in k.items() if v is not None})
         for d, r in (ham.get("kar") or {}).get(ad, {}).items():
             q = r.get("t850_q")
-            yaz(d, **{k: _say(_uye(r, a), r.get("members")) for k, a in KAR.items() if k not in BIRIKEN or r.get("saat", 24) >= 24}, t850=round(float(q[2]), 1) if q and q[2] == q[2] else None)
+            yaz(d, **{k: _say(_uye(r, a), r.get("members")) for k, a in KAR.items() if k not in BIRIKEN or r.get("saat", 24) >= 24}, t850=round(float(q[2]), 1) if q and q[2] == q[2] else None,
+                kar_nokta={k: _say(v, r.get("members")) for k, v in r["p_snow_point"].items()} if r.get("p_snow_point") and r.get("saat", 24) >= 24 else None,
+                islak=round(w, 1) if (w := _uye(r, "tw_min_mean")) is not None else None)          # merkezde günün en düşük ıslak termometresi, üye ortalaması
         toplam = {}
         for d, r in (ham.get("gecis") or {}).get(ad, {}).items():
             n, n2, toplam[d] = r["kapsam"]
@@ -91,16 +93,18 @@ def _bit(x) -> str:
 
 
 def uyeler(ham: dict, bugun: date) -> dict:
-    """Üye üye sonuçlar: bir üyenin dönem içinde kaç gün gösterdiği ancak böyle sayılabilir. Üye sırası yalnız kendi modelinde ve kendi kümesinde anlamlıdır.
+    """Üye üye sonuçlar: bir üyenin dönem içinde kaç gün gösterdiği ancak böyle sayılabilir. Bit sırası yalnız kendi satırında anlamlıdır.
 
-    ist: dört İstanbul noktasının günlük sonucu; kapi: geçiş ve 6–48 saat sonra soğumaya bağlandığı günler. İki küme ayrı okunduğu için üyeleri eşlenmez.
+    ist: dört İstanbul noktasının günlük sonucu; kapi: geçiş ve 6–48 saat sonra soğumaya bağlandığı günler. İki küme ayrı okunur ve ayrı süzülür: üyeleri
+    yalnız aynı ürün ve aynı koşuda, kaynağın üye numarasıyla (`no`, `analiz35.numaralar`) eşlenir. Numarası olmayan satır başka kümeye bağlanmaz.
     kosu: o günün üyelerinin koşusu (None: bilinmiyor). ek: koşu değişen yeri tek koşudan veren günler, aynı biçimde."""
     out = {}
     ufukta = lambda d: 0 <= (d - bugun).days <= analiz35.UFUK
     for kod, (ad, *_) in analiz35.URUN.items():
-        ist = lambda X: dict(sorted((str(d), {"n": len(u["gecerli"]), "saat": r["saat"], "kosu": r.get("kosu")} | {k: _bit(v) for k, v in u.items()})
+        no = lambda r, u: {"no": analiz35.numara_yaz(r["_no"])} if r.get("_no") is not None and len(r["_no"]) == len(u["gecerli"]) else {}
+        ist = lambda X: dict(sorted((str(d), {"n": len(u["gecerli"]), "saat": r["saat"], "kosu": r.get("kosu")} | no(r, u) | {k: _bit(v) for k, v in u.items()})
                                     for d, r in X.items() if ufukta(d) and (u := r.get("_uye"))))
-        kapi = lambda X: dict(sorted((str(d), {"n": len(u["gecerli"]), "kosu": r.get("kosu")} | {k: _bit(u[k]) for k in ("gecerli", "ist_tam", "nw", "ne")}
+        kapi = lambda X: dict(sorted((str(d), {"n": len(u["gecerli"]), "kosu": r.get("kosu")} | no(r, u) | {k: _bit(u[k]) for k in ("gecerli", "ist_tam", "nw", "ne")}
                                       | {"hedef": {str(h): {k: _bit(v) for k, v in x.items()} for h, x in u["hedef"].items()}, "hedef_tam": {str(h): _bit(v) for h, v in u["hedef_tam"].items()}})
                                      for d, r in X.items() if ufukta(d) and (u := r.get("_uye"))))
         I, K = ist((ham.get("kar") or {}).get(ad, {})), kapi((ham.get("gecis") or {}).get(ad, {}))

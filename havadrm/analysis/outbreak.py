@@ -93,7 +93,7 @@ def analyse(pts: dict, uye: bool = False) -> dict[date, dict]:
             "source_t850": src_t,
             "coldest_source": min(src_t, key=src_t.get),
             "members": g["n"], "kapsam": [g["n"], g["n_ulas"], g["uye"]], "kosu": kosu.get(d), "ulasma_neden": g["neden"],
-        } | ({"_uye": bag[d]} if d in bag else {})
+        } | ({"_uye": bag[d], "_no": pts["istanbul"].get("member_ids")} if d in bag else {})
     return out
 
 

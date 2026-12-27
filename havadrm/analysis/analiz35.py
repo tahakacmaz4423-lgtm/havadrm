@@ -232,22 +232,77 @@ def _kosular(G: dict, kod: str, gun: str) -> list[str]:
 bit = lambda h: int(h, 16)
 
 
-def _seri(G: dict, kod: str, tur: str, GN: list[str]) -> tuple[dict, list[str], str]:
-    """(GN günlerinin kayıtları, geldiği koşular, neden). Günler ayrı koşulardansa aynı günlerin hepsini veren tek koşuluk ek dizi (`ek`) kullanılır; o da yoksa neden dolar."""
+def numara_yaz(no: list[int]) -> str:
+    """Kaynak üye numaraları, satırdaki sırayla: [0, 1, 2, 7] → "0-2,7". Sıra korunur; [2, 1] → "2,1"."""
+    P: list[list[int]] = []
+    for x in map(int, no):
+        if P and x == P[-1][1] + 1:
+            P[-1][1] = x
+        else:
+            P.append([x, x])
+    return ",".join(str(a) if a == b else f"{a}-{b}" for a, b in P)
+
+
+def numaralar(r: dict) -> list[int] | None:
+    """Satırın üye numaraları, bit sırasıyla. Yazılmamışsa, sayısı tutmuyorsa ya da yinelenen numara varsa None: numara uydurulmaz."""
+    try:
+        L = [x for p in r["no"].split(",") for a, _, b in [p.partition("-")] for x in range(int(a), int(b or a) + 1)]
+    except (KeyError, ValueError, AttributeError):
+        return None
+    return L if len(L) == r["n"] and len(set(L)) == len(L) else None
+
+
+def _cevir(r: dict) -> tuple[frozenset, callable]:
+    """(satırın üyeleri, bit dizisini o üyelerin kümesine çeviren işlev). Numara yoksa üye satırdaki sırasıdır; o sıra yalnız kendi serisinde geçerlidir."""
+    no = numaralar(r) or range(r["n"])
+    return frozenset(no), lambda h: frozenset(x for i, x in enumerate(no) if bit(h) >> i & 1)
+
+
+def seriler(G: dict, kod: str, tur: str, GN: list[str]) -> tuple[dict, list[tuple[dict, str]], tuple[list[str], str]]:
+    """GN günlerinin tek koşudan okunabildiği diziler: (ana kayıtlar, [(kayıtlar, koşu)], (koşular, neden)). Önce ana dizi, sonra ek diziler (`ek`) denenir."""
     X = (G.get("uyeler") or {}).get(kod, {})
     kosu = lambda r, d: ([r["kosu"]] if r["kosu"] else []) if "kosu" in r else _kosular(G, kod, d)
     ana = {d: X.get(tur, {})[d] for d in GN if d in X.get(tur, {})}
-    ilk = None
+    out, ilk = [], None
     for S in (X, *X.get("ek", [])):
         T = S.get(tur) or {}
-        if any(d not in T for d in ana):
+        if not ana or any(d not in T for d in ana):
             continue
         L = [kosu(T[d], d) for d in ana]
         K = sorted({k for x in L for k in x})
         if len(K) == 1 and all(len(x) == 1 for x in L):
-            return {d: T[d] for d in ana}, K, ""
+            out.append(({d: T[d] for d in ana}, K[0]))
         ilk = ilk or (K, "günler farklı koşulardan geliyor; başka koşunun üyesi aynı üye sayılmadı" if len(K) > 1 else "günlerin hangi koşudan geldiği bilinmiyor")
-    return ana, *(ilk or ([], ""))
+    return ana, out, ilk or ([], "")
+
+
+def _seri(G: dict, kod: str, tur: str, GN: list[str]) -> tuple[dict, list[str], str]:
+    """(GN günlerinin kayıtları, geldiği koşular, neden). Hiçbir dizi günleri tek koşudan vermiyorsa neden dolar."""
+    ana, L, yok = seriler(G, kod, tur, GN)
+    return (L[0][0], [L[0][1]], "") if L else (ana, *yok)
+
+
+def _ayni_uyeler(L: list[dict]) -> str:
+    """Satırlar aynı üyeleri mi taşıyor? Taşımıyorsa nedeni. Sıraları ayrı olabilir; numara varsa üye numarasıyla, yoksa satırdaki yeriyle izlenir."""
+    if len({r["n"] for r in L}) != 1:
+        return "günlerin üye sayısı farklı"
+    if len({numaralar(r) is None for r in L}) != 1:
+        return "üye numarası yalnız bazı günlerde kayıtlı"
+    return "" if len({_cevir(r)[0] for r in L}) == 1 else "günlerin üye numaraları farklı"
+
+
+def uye_gunleri(I: dict, GN: list[str]) -> dict:
+    """Tek koşunun İstanbul satırları → {evren: üyeler, tam: bütün günleri 24 saat ve geçerli olanlar, gun: {gün: {konu: o gün gösteren geçerli üyeler}}}.
+
+    Saati eksik ya da hiç olmayan günde göstermeyen üye için söz söylenmez; o yüzden `tam` dışında kalır."""
+    evren = _cevir(next(iter(I.values())))[0]
+    tam, gun = evren if len(I) == len(GN) else frozenset(), {}
+    for d, r in I.items():
+        f = _cevir(r)[1]
+        ok = f(r["gecerli"])
+        gun[d] = {k: f(r[k]) & ok for k in ("kar", "birikme", "soguma", "yagis", "birlikte", "faz") if k in r}
+        tam = tam & ok if r["saat"] >= 24 else frozenset()
+    return {"evren": evren, "tam": tam, "gun": gun}
 
 
 def donem(G: dict, kod: str, konu: str, a: str, b: str) -> dict:
@@ -260,20 +315,12 @@ def donem(G: dict, kod: str, konu: str, a: str, b: str) -> dict:
     bos = {"uye": None, "gosteren": None, "gostermeyen": None, "bilinmiyor": None, "gun": len(var), "gunler": len(GN), "kosu": None}
     if not var:
         return bos | {"neden": "bu dönem için veri yok" if (G.get("uyeler") or {}).get(kod, {}).get("ist") else "üye kimlikleri bu girdide yok"}
-    if neden:
+    if neden := neden or _ayni_uyeler(list(I.values())):
         return bos | {"kosu": K, "neden": neden}
-    n = {I[d]["n"] for d in var}
-    if len(n) != 1:
-        return bos | {"kosu": K, "neden": "günlerin üye sayısı farklı"}
-    n, hepsi = n.pop(), 0
-    var_, tam = 0, (1 << n) - 1 if len(var) == len(GN) else 0
-    for d in var:
-        ok = bit(I[d]["gecerli"])
-        var_ |= bit(I[d][konu]) & ok
-        tam &= ok if I[d]["saat"] >= 24 else 0                   # saati eksik günde göstermeyen üye için söz söylenmez
-    e = var_.bit_count()
-    y = (tam & ~var_).bit_count()
-    return {"uye": n, "gosteren": e, "gostermeyen": y, "bilinmiyor": n - e - y, "gun": len(var), "gunler": len(GN), "kosu": K, "neden": "",
+    M = uye_gunleri(I, GN)
+    e = frozenset().union(*(x[konu] for x in M["gun"].values()))
+    n, y = len(M["evren"]), len(M["tam"] - e)
+    return {"uye": n, "gosteren": len(e), "gostermeyen": y, "bilinmiyor": n - len(e) - y, "gun": len(var), "gunler": len(GN), "kosu": K, "neden": "",
             "kismi_gun": {d: I[d]["saat"] for d in var if I[d]["saat"] < 24}}
 
 
@@ -287,35 +334,36 @@ def gecis_bagi(G: dict, kod: str, a: str, b: str) -> dict:
     if not gec:
         S = G["urunler"].get(kod, {}).get("gun", {})
         return {"uye": None, "oncu_gun": {d: S[d]["gecis"] for d in ON if S.get(d, {}).get("gecis")}, "toplam": None, "neden": "geçişin hangi güne bağlandığı bu girdide yok"}
-    n = {K[d]["n"] for d in gec}
-    n = n.pop() if len(n) == 1 else None
+    fark_ = _ayni_uyeler([K[d] for d in gec])
+    n = None if fark_ else K[next(iter(gec))]["n"]
     r = {"uye": n, "oncu_gun": {d: gec[d] for d in ON if d in gec}, "oncu": None, "icinde": None, "toplam": None, "bilinmiyor": None, "hedef": {}, "gun": len(gec), "gunler": len(ON + GN), "neden": ""}
     if n is None:
-        return r | {"neden": "günlerin üye sayısı farklı"}
+        return r | {"neden": fark_}
     if neden and any("kosu" in K[d] for d in gec):
         return r | {"kosu": kosu, "neden": neden}
-    X, bil, farkli = {"oncu": 0, "icinde": 0}, (1 << n) - 1 if len(gec) == len(ON + GN) else 0, set()
+    evren = _cevir(K[next(iter(gec))])[0]
+    X, bil, farkli = {"oncu": frozenset(), "icinde": frozenset()}, evren if len(gec) == len(ON + GN) else frozenset(), set()
     for d in gec:
-        H = [h for h in gunler(d, kaydir(d, 2)) if a <= h <= b]
-        bil &= bit(K[d]["gecerli"])
-        for h in H:
-            bil &= bit(K[d]["hedef_tam"].get(h, "0")) if "hedef_tam" in K[d] else bit(K[h]["ist_tam"]) if h in K else 0
+        f = _cevir(K[d])[1]
+        bil &= f(K[d]["gecerli"])
+        for h in [h for h in gunler(d, kaydir(d, 2)) if a <= h <= b]:
+            bil &= f(K[d]["hedef_tam"].get(h, "0")) if "hedef_tam" in K[d] else _cevir(K[h])[1](K[h]["ist_tam"]) if h in K else frozenset()
         for h, x in K[d]["hedef"].items():
             if not a <= h <= b:
                 continue
             if "kosu" not in K[d] and _kosular(G, kod, d) != _kosular(G, kod, h) or "kosu" not in K[d] and len(_kosular(G, kod, d)) != 1:      # eski biçimli girdi
                 farkli.add(d)
-                bil = 0
+                bil = frozenset()
                 continue
-            m = bit(x["nw"]) | bit(x["ne"])
+            m = f(x["nw"]) | f(x["ne"])
             X["oncu" if d < a else "icinde"] |= m
             y = r["hedef"].setdefault(d, {})
-            y[h] = m.bit_count()
+            y[h] = len(m)
     if farkli:
         r["neden"] = "geçiş ve soğuma günleri farklı koşulardan geliyor; başka koşunun üyesi aynı üye sayılmadı"
         return r
     T = X["oncu"] | X["icinde"]
-    return r | {"oncu": X["oncu"].bit_count(), "icinde": X["icinde"].bit_count(), "toplam": T.bit_count(), "bilinmiyor": ((1 << n) - 1 & ~bil & ~T).bit_count()}
+    return r | {"oncu": len(X["oncu"]), "icinde": len(X["icinde"]), "toplam": len(T), "bilinmiyor": len(evren - bil - T)}
 
 
 def urun_kanit(D: Defter, konu: str, a: str, b: str) -> list[str]:
@@ -853,6 +901,8 @@ def analiz(G: dict, dun: dict | None = None, gecmis_gun: int = 0) -> dict:
                            "neden": "Rapor sonradan kuruldu." if G.get("yeniden_kurulan") else "Bu girdilerin kesim anında elde olduğu kanıtlanamıyor ya da sonradan yayımlandılar." if uygunsuz else ""},
          "eksikler": [{"kaynak": r["ad"], "neden": r["erisim_not"]} for r in KL if r["erisim"] in ("yok", "kesimden sonra")] +
                      [{"kaynak": r["ad"], "neden": f"{r['durum']}: {r['not']}"} for r in KL if r["durum"] in ("eski", "yedek", "kısmi") and r["erisim"] not in ("yok", "kesimden sonra")]}
+    from . import gelisim                                     # bu modülü okur; karara ve özete geri dönmez
+    A["gelisim"] = gelisim.analiz(G, D, OL, I)
     A["satir"] = satir(G, A)
     A["fark"] = fark(dun, A["satir"])
     return A
@@ -968,14 +1018,15 @@ def _kaynak(r: dict, A: dict) -> list[str]:
 
 def metin(A: dict) -> str:
     """Telefonda okunacak Türkçe metin. Bütün sayılar analizden gelir; köşeli parantez JSON'daki `kanitlar` numarasıdır."""
-    T = {k["id"]: k for k in A["kanitlar"]}
+    from . import gelisim
+    T, Y = {k["id"]: k for k in A["kanitlar"]}, A.get("gelisim")          # gelisim: 7B.1'den önce yazılmış raporda yoktur, metni değişmez
     ist = an(A["uretim"])
     L = [f"İSTANBUL 35 GÜN · {_tarih(A['gun'])} {A['gun'][:4]}", f"Deneme raporu. Hazırlanma {ist:%H.%M} (İstanbul), veri kesimi {an(A['kesim']):%d.%m.%Y %H.%M} UTC."]
     if A["yeniden_kurulan"]:
         L.append("YENİDEN KURULDU: " + A["yeniden_kurulan"])
     if not A["tam"]:
         L.append("EKSİK RAPOR: ana kaynakların bir bölümü yok. Eksiklik sakin hava demek değildir.")
-    L += ["", "KISA ÖZET", *A["ozet"], "", "ANA SORU", "Hangi düzen? " + A["ana_soru"]["duzen"], "Hangi yoldan? " + A["ana_soru"]["yol"], "Kar için ne aranıyor? " + A["ana_soru"]["kosul"]]
+    L += ["", "KISA ÖZET", *A["ozet"], *(["", "İSTANBUL'DA NASIL SONUÇLANABİLİR?", *Y["ozet"]] if Y else []), "", "ANA SORU", "Hangi düzen? " + A["ana_soru"]["duzen"], "Hangi yoldan? " + A["ana_soru"]["yol"], "Kar için ne aranıyor? " + A["ana_soru"]["kosul"]]
     if len(A["olaylar"]) > 1:
         L += ["", "TAKİP KAYITLARI", f"{len(A['olaylar'])} takip kaydı var; kaç ayrı sistem oldukları bilinmiyor. Tarih örtüşmesi tek başına birleştirme gerekçesi sayılmadı."]
         L += [f"• {x['kayit'][0]} ile {x['kayit'][1]}: {x['ortak_gun']} gün örtüşüyor, desen benzerliği {eksi(format(x['desen'], '.2f'))} (aynı sayılmak için en az {eksi(format(aile.BENZER, '.1f'))}). {buyuk('; '.join(x['neden']))}." for x in A["kayit_iliskileri"]]
@@ -1022,10 +1073,12 @@ def metin(A: dict) -> str:
             for (neden, X), U in grup.items():
                 L.append(f"• Çıkarılamayan{', ' + _say(U) if U[0] else ''}: {', '.join(X)}. Neden: {neden}.")
         L.append("12/30: geçerli 30 üyeden 12'si, parantezdeki günde. “Karar” yazan bulgu mevcut hesapta kullanılıyor; “bağlam” yazan yalnız açıklama. Endeksten İstanbul yağışı çıkarılmadı.")
+    if Y:
+        L += ["", *gelisim.teknik(Y)]
     L += ["", "GÜNLER"]
     for x in A["takvim"]:
         ad = "Bugün" if x["k"] == "bugün" else f"{x['k']}. gün" if x["gun"] == 1 else f"{x['k']}. günler"
-        L.append(f"{ad} · {_aralik(x['ilk'], x['son'])}: " + _gun(x))
+        L.append(f"{ad} · {_aralik(x['ilk'], x['son'])}: " + _gun(x) + (gelisim.bugun_sozu(Y) if Y and x["k"] == "bugün" else ""))
     L += ["", "DÜNDEN FARK"]
     F = A["fark"]
     if F["var"]:

@@ -423,6 +423,7 @@ python -W ignore araclar/gunluk35_prova.py KLASÖR 2026-11-25 2026-11-26        
 python -W ignore araclar/gunluk35_prova.py tasima BOŞ_KLASÖR 2026-11-25 2026-11-26                  # geçmişin taşınması: her gün ayrı boş klasörde
 python araclar/gunluk35_kontrol.py say ornek/gunluk35/ham/2026-12-27_1240Z.npz 2027-01-08 2027-01-10 # üye sayıları, ham veriden bağımsız hesapla
 python araclar/gunluk35_fark.py ESKİ.girdi.json YENİ.girdi.json                                         # iki sürümün aynı andaki girdisi: değişen sayılar ve kararlar
+python araclar/gunluk35_kar_ayrisma.py 2026-11-26 2026-12-02                                            # bir günde GEFS–IFS kar farkı nokta nokta; prova önbelleği ister
 ```
 
 **Günde tek rapor.** Anahtar İstanbul takvim günüdür. Sabah saati kayıtlı görevdeki 08.41'dir (`HAVADRM_GUNLUK35_SAAT` ile değişir); ondan önceki çalıştırma rapor yazmaz. `rapor/GÜN.json` tamamlanmanın tek ölçüsüdür: önce girdi, sonra rapor, sonra metin ve geçmiş yazılır; her dosya yan dosyadan tek adımda yerine geçer. Yarıda kalan adımlar sonraki çalıştırmada rapordan onarılır. Klasörde aynı anda tek süreç yazar. Tam rapor o gün bir daha değişmez; eksik rapor yalnız tam girdiyle, aynı dosyada tamamlanır.
@@ -464,6 +465,8 @@ Soğuma, yağış ya da kar verisi yoksa kar sonucu "belirsiz" kalır. Aday yoks
 - **Gün 24 saattir.** Yağış ve kar 01–24 damgalarındadır, son günün gece yarısı da istenir. Eksik saatli gün tam gün paydasına girmez; o günde görülen kar üye sayımında kalır, görülmemesi "bilinmiyor"dur.
 - **Eksik değer sıfır değildir.** Geçersiz üye günlük ve çok günlük payda aynı kuralla dışarıda kalır; özet gösteren, göstermeyen ve bilinmeyeni birlikte verir.
 - **Eşleşme yön değildir.** Kaydın eşleşmediği koşuda aynı tarihlerin puanı ayrı alandadır (`kars`). `uyari.karar` eğilimi ve sürekliliği yalnız gerçek eşleşmelerden okur; son koşuda ayrı eşleşme yoksa kayıt nedeniyle birlikte sessiz izlenir.
+
+**Yerel sonuç ve gelişim (7B.1, `havadrm/analysis/gelisim.py`).** Her üye bir dönemde altı gruptan tam birine girer: kar ve birikim; kar, birikim eşiğinin altında; kar, birikim belirsiz; yalnız yağış eşiği; iki eşik de yok; kar belirsiz. Gruplar 7A.2'nin koşu, saat ve geçerli üye işlevlerinden kurulur; `tests/yerel_7b.py` bağımsız denetim sayımıdır, uygulama onu okumaz. GEFS ve IFS'te geçiş → 6–48 saat sonra −8 °C → yerel sonuç, yalnız aynı ürün, aynı koşu ve aynı kaynak üye numarasıyla (`no`) bağlanır; numara yoksa "birlikte ölçülemedi" yazılır. Geçip bağlanmayan, verisi kesildiği için bilinmeyen ve geçişsiz üyeler ayrı sayılır. Hiçbir karar bu bölümü okumaz. Bulgular: `ornek/gunluk35/7B1_BULGULAR.md`.
 
 **Örnekler (`ornek/gunluk35/`).** Hepsi gerçek veridir; dosya adında veri kesimi (UTC) vardır. `ham`: üye sayılarını yeniden saymak için dört İstanbul noktasının ham üye değerleri. `bugun`: 27 Aralık 2026, bütün kaynaklar. `aralik` ve `kasim`: art arda iki sabahın, kesim anına kadar yayımlanmış ham dosyalarla sonradan kurulmuş hâli. Bunlarda GEM, AIFS, AO/NAO, MJO, kutup rüzgarı, jet, deniz sıcaklığı ve profil yoktur, çünkü o sabahki hâlleri kanıtlanamıyor.
 

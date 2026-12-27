@@ -838,7 +838,7 @@ def test_uye_kimligi_eklemek_gunluk_hesabi_degistirmez():
                                                               "dew_point_2m": r.normal(-1, 1, (6, 49)), "wind_speed_850hPa": r.uniform(2, 20, (6, 49)), "wind_direction_850hPa": r.uniform(0, 360, (6, 49))}} for p in config.POINTS}
     a, b = snow.model_daily(P, 10.0), snow.model_daily(P, 10.0, uye=True)
     for d in a:
-        u = b[d].pop("_uye")
+        u, _ = b[d].pop("_uye"), b[d].pop("_no")
         assert repr(a[d]) == repr(b[d]) and u["kar"].sum() / u["gecerli"].sum() == pytest.approx(a[d]["p_snow"])
 
 
