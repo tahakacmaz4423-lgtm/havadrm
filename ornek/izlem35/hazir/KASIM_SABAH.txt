@@ -1,0 +1,34 @@
+2026-11-26 · 15–35. günler · yalnız GEFS, sessiz izleme
+Girdi sonradan kuruldu.
+Batı Rusya’da ilk iki tarihte 850 hPa sıcaklığı, sonraki üç tarihte Balkanlar’da 850 hPa sıcaklığı ve Türkiye–Balkan bölgesinde 500 hPa yüksekliği normalin altında mı?
+Her gün yalnız 00 UTC anı kullanıldı. Aynı üye beş tarihte de koşulları sağlıyorsa bir kez sayıldı.
+Bu sıralama hava kütlesinin izlediği yolu veya İstanbul’da karı göstermez. Sayılar olasılık değildir.
+Koşu 2026-11-25T00:00:00+00:00
+Her satır son üç tarihi verir. Örtüşen satırlar toplanmaz.
+Kayma denemesi haftalık katsayılarla yapıldı. Bu bir duyarlılık kontrolüdür.
+Blok içinde üç hedef günü de sığan en az bir eşleşme. Her üye bir kez, bloklar farklı uzunluktadır.
+2026-12-11 – 2026-12-13  12 var, 19 yok, 0 belirsiz · kayma denemesi 10 var, 21 yok, 0 belirsiz
+2026-12-14 – 2026-12-20  13 var, 18 yok, 0 belirsiz · kayma denemesi 11 var, 20 yok, 0 belirsiz
+2026-12-21 – 2026-12-27  8 var, 23 yok, 0 belirsiz · kayma denemesi 8 var, 23 yok, 0 belirsiz
+2026-12-28 – 2026-12-31  3 var, 0 yok, 28 belirsiz · kayma denemesi karar verilemiyor
+Üç günlük aralıklar
+Önceki koşu 2026-11-24T00:00:00+00:00 (sonradan kuruldu)
+2026-12-11 – 2026-12-13  12/31 üye · kayma denemesinde 10/31 · dün aynı tarihlerde 5/31
+2026-12-12 – 2026-12-14  12/31 üye · kayma denemesinde 10/31 · dün aynı tarihlerde 7/31
+2026-12-13 – 2026-12-15  10/31 üye · kayma denemesinde 7/31 · dün aynı tarihlerde 5/31
+2026-12-14 – 2026-12-16  7/31 üye · kayma denemesinde 6/31 · dün aynı tarihlerde 6/31
+2026-12-15 – 2026-12-17  8/31 üye · kayma denemesinde 7/31 · dün aynı tarihlerde 7/31
+2026-12-16 – 2026-12-18  8/31 üye · kayma denemesinde 7/31 · dün aynı tarihlerde 7/31
+2026-12-17 – 2026-12-19  6/31 üye · kayma denemesinde 5/31 · dün aynı tarihlerde 5/31
+2026-12-18 – 2026-12-20  4/31 üye · kayma denemesinde 0/31 · dün aynı tarihlerde 5/31
+2026-12-19 – 2026-12-21  5/31 üye · kayma denemesinde 2/31 · dün aynı tarihlerde 4/31
+2026-12-20 – 2026-12-22  5/31 üye · kayma denemesinde 4/31 · dün aynı tarihlerde 4/31
+2026-12-21 – 2026-12-23  6/31 üye · kayma denemesinde 6/31 · dün aynı tarihlerde 3/31
+2026-12-22 – 2026-12-24  6/31 üye · kayma denemesinde 6/31 · dün aynı tarihlerde 2/31
+2026-12-23 – 2026-12-25  4/31 üye · kayma denemesinde 4/31 · dün aynı tarihlerde 1/31
+2026-12-24 – 2026-12-26  5/31 üye · kayma denemesinde 5/31 · dün aynı tarihlerde 2/31
+2026-12-25 – 2026-12-27  4/31 üye · kayma denemesinde 4/31 · dün aynı tarihlerde 3/31
+2026-12-26 – 2026-12-28  3/31 üye · kayma tablosu kapsamıyor · dün aynı tarihlerde 6/31
+2026-12-27 – 2026-12-29  2/31 üye · kayma tablosu kapsamıyor · dün aynı tarihlerde 5/31
+2026-12-28 – 2026-12-30  3/31 üye · kayma tablosu kapsamıyor · dünkü veriyle kıyaslanamadı
+2026-12-29 – 2026-12-31  gün eksik 2026-12-31

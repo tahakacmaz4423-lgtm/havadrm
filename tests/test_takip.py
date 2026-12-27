@@ -21,6 +21,14 @@ def pen(run, gucler, merkez=HEDEF):
 
 
 GUC = {"balkan": 2, "ncp": 2}
+ISARET = [{"k": k, "ad": hareket.AD[k][0], "g": 2, "kar": 2.0, "ec": "+"} for k in ("balkan", "ncp", "rusya")]
+B = date(2026, 12, 24)
+AILE = {a: {"oy": "destek", "neden": "", "baslangic": "2026-12-24"} for a in ("NCEP", "ECMWF")}
+
+
+def olay(**k):
+    return {"id": 1, "durum": "açık", "ilk": "2027-01-10", "orta": "2027-01-06", "p": {"balkan": 2, "ncp": 2, "rusya": 2}, "kacan": 0, "aileler": AILE,
+            "iz": [["2026-12-23", 5, "2027-01-05"], ["2026-12-24", 6, "2027-01-06"]]} | k
 
 
 def test_ayni_kosu_ikinci_kez_sayilmaz():
@@ -59,11 +67,12 @@ def test_dususu_gizlemez_iki_kosuda_kapanir():
     for i, p in enumerate((GUC, {}, {"balkan": 2, "ncp": 2, "sirt": 1})):
         S = st.guncelle(S, R + timedelta(i), pen(R + timedelta(i), p))
     o, = S["olay"]
-    assert [x[1] for x in o["iz"]] == [4, 0, 5] and o["durum"] == "açık"
-    assert st._gidis(o) == "Son koşuda puanı 0'dan 5'e çıktı; ilk göründüğünden 1 puan yüksek, arada 0'a kadar inmişti."
+    # 7A.2: eşleşmeyen koşunun puanı eşleşmelerden ayrı durur, metinde yine söylenir
+    assert [x[1] for x in o["iz"]] == [4, 5] and [x[1] for x in o["kars"]] == [0] and o["durum"] == "açık"
+    assert st._gidis(o) == "Son koşuda puanı 4'ten 5'e çıktı. 17 Aralık koşusunda ayrı eşleşme yoktu, aynı tarihlerin puanı 0 idi."
     for i in (3, 4):
         S = st.guncelle(S, R + timedelta(i), pen(R + timedelta(i), {}))
-    assert S["olay"][0]["durum"] == "kapandı" and len(S["olay"][0]["iz"]) == 5
+    assert S["olay"][0]["durum"] == "kapandı" and (len(S["olay"][0]["iz"]), len(S["olay"][0]["kars"])) == (2, 3)
     b = st.belge(S, [], R + timedelta(4))
     assert not b["acik"] and "Kapandı" in b["biten"][0]["son"] and b["ozet"]["b"].startswith("İzlemeye değer")
 
@@ -109,15 +118,13 @@ def test_kayit_gecmisten_surer_ve_kosu_yoksa_korunur():
 
 
 def test_haber_ayni_kosudan_iki_raporu_iki_kanit_saymaz():
-    w = {"start": "2027-01-04", "ad": "4–10 Ocak", "duzey": "hareketli", "avrupa": "destekliyor", "kar": {"p": .5, "n": .25},
-         "isaret": [{"ad": "Balkanlarda soğuk", "g": 2, "kar": 2.0}, {"ad": "Kuzeyli akış", "g": 2, "kar": 1.9}]}
-    yeni = lambda **k: {"kosu": "2026-12-24", "haftalar": [w | k]}
+    w = {"start": "2027-01-04", "end": "2027-01-10", "ad": "4–10 Ocak", "duzey": "hareketli", "isaret": ISARET}
+    y = {"kosu": "2026-12-24", "ec_kosu": "2026-12-23", "haftalar": [w]}
     ayni = {"date": "2026-12-24", "kosu": "2026-12-24", "hareket": {"2027-01-04": [6]}}
     dun = {"date": "2026-12-23", "kosu": "2026-12-23", "hareket": {"2027-01-04": [5]}}
-    assert hareket.haber(yeni(), [ayni]) is None
-    assert hareket.haber(yeni(), [dun, ayni])
-    assert "karşılaştıramadım" in hareket.haber(yeni(avrupa=None), [dun])
-    assert hareket.haber(yeni(), [dun, ayni | {"hareket": {"2027-01-04": [6, 1]}}]) is None
+    assert hareket.haber(y, [ayni], bugun=B) is None
+    assert hareket.haber(y, [dun, ayni], bugun=B)
+    assert hareket.haber(y, [dun, ayni | {"hareket": {"2027-01-04": [6, 1]}}], bugun=B) is None
 
 
 def test_kapanisin_nedeni_dogru_yazilir():
@@ -150,15 +157,15 @@ def test_eksik_sicaklik_puan_kaybi_sayilmaz():
     assert st.pencereler(ham, R, G) == []
 
 
-def test_hafta_sinirini_asan_sistemin_haberi_bir_kez_verilir():
-    w = {"start": "2027-01-11", "ad": "11–17 Ocak", "duzey": "hareketli", "avrupa": "destekliyor", "kar": {"p": .5, "n": .25},
-         "isaret": [{"ad": "Balkanlarda soğuk", "g": 2, "kar": 2.0}, {"ad": "Kuzeyli akış", "g": 2, "kar": 1.9}]}
-    dun = {"date": "2026-12-23", "kosu": "2026-12-23", "hareket": {"2027-01-04": [5]}}                  # dün öteki haftadaydı
-    y = {"kosu": "2026-12-24", "haftalar": [w]}
-    assert hareket.haber(y, [dun]) is None
-    T = {"olay": [{"id": 1, "durum": "açık", "orta": "2027-01-12", "iz": [["2026-12-23", 5, "2027-01-10"], ["2026-12-24", 6, "2027-01-12"]]}]}
-    assert hareket.haber(y, [dun], takip=T) and T["olay"][0]["haber"] == "2026-12-24"
-    assert hareket.haber(y, [dun], takip=T) is None
+def test_haber_sistem_basina_bir_kez_verilir():
+    T = {"olay": [olay()]}
+    assert hareket.haber(None, [], takip=T, bugun=B) and T["olay"][0]["haber"] == str(B)
+    assert hareket.haber(None, [], takip=T, bugun=B) is None
+    T["olay"].append(olay(id=2, orta="2027-01-08"))                                                           # aynı dönemin ikinci kaydı
+    assert hareket.haber(None, [], takip=T, bugun=B) is None
+    T["olay"][1]["orta"] = "2027-01-07"
+    T["olay"][0]["haber_orta"] = T["olay"][0]["orta"] = "2027-01-01"
+    assert hareket.haber(None, [], takip=T, bugun=B) and T["olay"][1]["haber"] == str(B)                     # altı gün ötedeki ayrı dönem
 
 
 def test_havalimani_kari_era5_eksikken_de_sayilir():
@@ -171,23 +178,18 @@ def test_havalimani_kari_era5_eksikken_de_sayilir():
     assert gercek_kar(None) == {}
 
 
-def test_uzak_hafta_haberi_haftanin_degerleriyle():
+def test_haftalik_yuzde_tek_basina_haber_olmaz():
     from havadrm.analysis import karne
     a = {"start": "2027-01-25", "end": "2027-01-31", "peak": "2027-01-27", "p": .32, "base": .11, "hafta": True, "hp": .48, "hbase": .33}
     y = {"date": "2026-12-24", "generated": "2026-12-24", "aday": a, "p": {"2027-01-27": .32}}
     e = {"date": "2026-12-23", "generated": "2026-12-23", "aday": a, "p": {"2027-01-27": .15}, "hafta": {"2027-01-25": [.35, .33]}}
-    m = karne.alert(y, [e])
-    assert "%35 → %48 (normali %33)" in m and "%32" not in m
-    assert karne.alert(y, [e | {"hafta": {"2027-01-25": [.47, .33]}}]) is None and karne.alert(y, []) is None      # zaten yüksekti; kıyas yok
-    assert karne.alert(y | {"aday": a | {"hp": .26}}, [e]) is None                                              # günün yüzdesi haftayı haber yapmaz
-    assert karne.alert(y, [e], [{"s": "2027-01-25", "e": "2027-01-31", "id": None}]) is None
+    assert karne.alert(y, [e]) is None and karne.alert(y | {"aday": a | {"hp": .9}}, [e]) is None
 
 
 def test_sessizlik_kayan_sistemi_izler():
-    w = {"start": "2027-01-11", "end": "2027-01-17", "ad": "11–17 Ocak", "duzey": "hareketli", "avrupa": "destekliyor", "kar": {"p": .5, "n": .25},
-         "isaret": [{"ad": "Balkanlarda soğuk", "g": 2, "kar": 2.0}, {"ad": "Kuzeyli akış", "g": 2, "kar": 1.9}]}
-    T = lambda: {"olay": [{"id": 7, "durum": "açık", "orta": "2027-01-13", "iz": [["2026-12-23", 5, "2027-01-10"], ["2026-12-24", 6, "2027-01-13"]]}]}
-    y = lambda: {"kosu": "2026-12-24", "haftalar": [dict(w)]}
-    s = {"s": "2027-01-07", "e": "2027-01-13", "id": 7}                                                        # yalnız üç ortak gün, ama aynı sistem
-    assert hareket.haber(y(), [], [s], T()) is None
-    assert hareket.haber(y(), [], [s | {"id": 3}], T())
+    T = lambda **k: {"olay": [olay(id=7, orta="2027-01-06", **k)]}
+    s = {"s": "2026-12-30", "e": "2027-01-05", "id": 7}                                                      # yalnız üç ortak gün, ama aynı sistem
+    assert hareket.haber(None, [], [s], T(), B) is None
+    assert hareket.haber(None, [], [s | {"id": 3}], T(), B)
+    assert hareket.haber(None, [], [s | {"id": 3}], T(onceki=3), B) is None                                  # tarihi kaydığı için yenilenen kayıt
+    assert hareket.haber(None, [], [s | {"s": "2027-01-01", "e": "2027-01-06", "id": 3}], T(), B) is None     # dört ortak gün

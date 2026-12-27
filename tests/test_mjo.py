@@ -45,6 +45,6 @@ def test_takip_karti_ve_telefon_haberi_mjoyu_soyler():
     m = u.build(_rmm(lambda d: (3, 2.5)), T)
     assert "Aleyhte" in sistem_takip.belge(S, [], T, m)["acik"][0]["mjo"] and sistem_takip.belge(S, [], T)["acik"][0]["mjo"] is None
     w = {"start": "2027-01-04", "end": "2027-01-10", "ad": "4–10 Ocak", "duzey": "hareketli", "avrupa": "aynı", "kar": {"p": .4, "n": .25}, "mjo": "−",
-         "isaret": [{"ad": "Ural bloğu", "g": 3, "kar": 2.0}], "puan": 7}
+         "isaret": [{"k": k, "ad": k, "g": 2, "kar": 2.0, "ec": "+"} for k in ("balkan", "ncp", "rusya")], "puan": 6}
     g = [{"date": "2026-12-20", "kosu": "2026-12-20", "hareket": {"2027-01-04": [6]}}]
-    assert hareket.haber({"kosu": "2026-12-23", "haftalar": [w]}, g).endswith("MJO ise aleyhte.")
+    assert hareket.haber({"kosu": "2026-12-23", "ec_kosu": "2026-12-23", "haftalar": [w]}, g, bugun=T).endswith("MJO ise aleyhte.")

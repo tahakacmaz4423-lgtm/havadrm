@@ -410,7 +410,10 @@ def test_alert_only_on_real_change(tmp_path):
     import json
     from havadrm.analysis import karne
     old = _hist("2026-12-23T08:45+03:00", "2027-01-08", "2027-01-10", "2027-01-12", 0.12, {"2027-01-20": 0.10})
-    mk = lambda p, peak="2027-01-10", **k: _hist("2026-12-24T08:45+03:00", peak, peak, peak, p, k)
+    # kar artışı uzak günde ancak iki güncel aileyle haberdir; başlangıcı bilinmeyen GEM ve aynı ailenin AIFS'i ikinci aile sayılmaz
+    def iki(h, gun, *modeller, an="2026-12-24T00:00+00:00"):
+        return h | {"base": {gun: .10}, "mod": {m: {gun: .30} for m in modeller}, "kosu_an": {m: None if m == "GEM GEPS" else an for m in modeller}}
+    mk = lambda p, peak="2027-01-10", **k: iki(_hist("2026-12-24T08:45+03:00", peak, peak, peak, p, k), peak, "ECMWF IFS ENS", "NCEP GEFS")
     f = tmp_path / "h.txt"
     f.write_text('başlık satırı\n' + json.dumps({"id": "2026-12-23", "data": old, "version": 1}) + "\n")
     h = karne.read_history(str(f))
@@ -422,14 +425,28 @@ def test_alert_only_on_real_change(tmp_path):
     weak = _hist("2026-12-24T08:45+03:00", "2027-01-20", "2027-01-20", "2027-01-20", 0.12, {"2027-01-10": 0.08})
     assert "zayıfladı" in karne.alert(weak, strong)
     assert karne.alert(mk(0.12), []) is None
+    tek = lambda *m, **k: iki(_hist("2026-12-24T08:45+03:00", *["2027-01-10"] * 3, 0.35, {}), "2027-01-10", *m, **k)
+    for m in (("NCEP GEFS",), ("ECMWF IFS ENS", "ECMWF AIFS ENS"), ("NCEP GEFS", "GEM GEPS")):
+        assert karne.alert(tek(*m), h) is None
+    assert karne.alert(tek("ECMWF IFS ENS", "NCEP GEFS", an="2026-12-20T00:00+00:00"), h) is None                       # eski koşular
+    yarin = lambda x: x | {"date": "2026-12-25", "generated": "2026-12-25T08:45+03:00", "kosu_an": {m: "2026-12-25T00:00+00:00" for m in x["mod"]}}
+    assert "güçlendi" in karne.alert(yarin(mk(0.36)), [tek("NCEP GEFS")])                                              # ikinci aile ertesi gün katıldı: haber kaçmaz
+    assert karne.alert(yarin(mk(0.36)), [mk(0.35)]) is None
+    guclu = iki(strong[0], "2027-01-10", "ECMWF IFS ENS", "NCEP GEFS", an="2026-12-23T00:00+00:00")
+    assert karne.alert(weak | {"mod": {"NCEP GEFS": {"2027-01-10": .08}}, "kosu_an": {}}, [guclu]) is None               # model alınamadığı için düştü: zayıflama değil
 
 
 def test_observed_drops_incomplete_days(monkeypatch):
     from havadrm.analysis import karne
-    loc = lambda v: {"daily": {"time": ["2026-12-20", "2026-12-21"], "snowfall_sum": v}}
+    loc = lambda p, v, b="cm": {"latitude": p.lat, "longitude": p.lon, "utc_offset_seconds": 10800, "daily_units": {"snowfall_sum": b},
+                                "daily": {"time": ["2026-12-20", "2026-12-21"], "snowfall_sum": v}}
+    V = [[0.0, 0.0], [2.13, None], [0.0, 0.0], [0.0, 0.0]]
     monkeypatch.setattr(karne, "_archive", lambda t: (_ for _ in ()).throw(karne.FetchError("yok")))
-    monkeypatch.setattr(karne, "fetch_json", lambda *a, **k: [loc([0.0, 0.0]), loc([2.13, None])])
+    monkeypatch.setattr(karne, "fetch_json", lambda *a, **k: [loc(p, v) for p, v in zip(karne.POINTS, V)])
     assert karne.observed(date(2026, 12, 23))["days"] == {"2026-12-20": 2.1}
+    monkeypatch.setattr(karne, "fetch_json", lambda *a, **k: [loc(p, v, "inch") for p, v in zip(karne.POINTS, V)])
+    with pytest.raises(karne.FetchError):
+        karne.observed(date(2026, 12, 23))
 
 
 # --- ham model arşivi --------------------------------------------------------------
@@ -439,8 +456,9 @@ def test_archive_plan_uses_newest_run_and_whole_accumulations():
     from havadrm.sources import arsiv
     U = lambda d, h: datetime(2026, 12, d, h, tzinfo=timezone.utc)
     pl = arsiv.plan("ecmwf_ifs025", [(U(22, 12), 360), (U(22, 0), 360), (U(21, 12), 360)], U(22, 0), U(23, 0))
-    assert {t: r for t, r, *_ in pl["t850"]}[U(22, 6)] == U(22, 0)           # yeni koşudan önceki an eski koşudan
-    assert {t: r for t, r, *_ in pl["t850"]}[U(22, 12)] == U(22, 12)
+    # 7A.2: bir İstanbul gününün saatleri tek koşudan. 22 Aralık'ı (21Z'ye kadar) baştan veren koşu 00Z'dir; 12Z koşusu ertesi günden başlar
+    ana = {(t, r) for t, r, *_ in pl["t850"]}
+    assert {r for t, r in ana if t < U(22, 18)} == {U(22, 0)} and (U(23, 0), U(22, 12)) in ana
     assert all(r <= t - timedelta(hours=dt) for t, r, _, dt in pl["tp"])      # birikim tek koşunun içinde kalır
 
 
@@ -455,7 +473,8 @@ def test_archive_output_matches_api_shape(monkeypatch):
     c = {"t850": one(263.15), "u850": one(0.0), "v850": one(-10.0), "t2": one(273.15), "rh": one(100.0), "tp": one(6.0), "cs": one(1.0)}
     monkeypatch.setattr(arsiv, "cube", lambda m: c)
     r = ensemble.load("gfs05", points=POINTS, forecast_days=3)["merkez"]
-    assert len(r["times"]) == 72 and r["times"][0].hour == 0
+    # 7A.2: yağış damgadan önceki saatindir; üç tam gün için son günün 24.00 damgası da verilir
+    assert len(r["times"]) == 73 and r["times"][0].hour == 0 == r["times"][-1].hour
     d = {k: v[0] for k, v in r["data"].items()}
     assert np.allclose(d["temperature_850hPa"], -10, atol=1e-3) and np.allclose(d["precipitation"], 1.0)
     assert np.allclose(d["snowfall"], 0.7) and np.allclose(d["wind_direction_850hPa"] % 360, 0, atol=1e-3)
@@ -953,14 +972,19 @@ def test_hareket_haberi_iki_rapor_ister_ve_bir_kez_gider():
     guclu = {k: 2.0 for k in ("balkan", "ncp", "rusya", "blok")}
     H, K = _hareket([guclu, guclu, guclu])
     w0 = H.yaz(K, [])["haftalar"][0]["start"]
-    yeni = lambda ec=(): H.yaz(K, list(ec))
-    assert H.haber(yeni(), []) is None                                             # ilk rapor: beklenir
-    assert H.haber(yeni(), [{"date": "2027-01-03", "hareket": {w0: [2]}}]) is None  # bir önceki rapor sakindi
-    n = H.haber(yeni(), [{"date": "2027-01-03", "hareket": {w0: [6]}}])
-    assert n and len(n) <= 230 and "kar yağdı" in n
-    assert H.haber(yeni(), [{"date": "2027-01-02", "hareket": {w0: [8, 1]}}, {"date": "2027-01-03", "hareket": {w0: [8]}}]) is None
+    R = date(2027, 1, 4)
+    ec = [{"start": w0, "z": {"balkan": 1.0, "rusya": .8, "ncp": 1.0, "sirt": 0}}]
+    yeni = lambda ec=ec: H.yaz(K, list(ec), "2027-01-03")
+    H_haber, G = H.haber, [{"date": "2027-01-03", "hareket": {w0: [6]}}]
+    haber = lambda y, g: H_haber(y, g, bugun=R)
+    assert haber(H.yaz(K, ec, "2027-01-03"), G) and haber(H.yaz(K, []), G) is None and haber(H.yaz(K, ec), G) is None      # EC46 yok; başlangıcı bilinmiyor
+    tek = H.yaz([K[0]], ec, "2027-01-03")                                            # ilk koşu: tekrarı beklenir
+    assert haber(tek, []) is None
+    n = haber(yeni(), G)
+    assert len(n) <= 200 and "GEFS ve ECMWF" in n and "Kar beklentisi ayrı" in n and "%" not in n
+    assert haber(yeni(), [{"date": "2027-01-02", "hareket": {w0: [8, 1]}}, {"date": "2027-01-03", "hareket": {w0: [8]}}]) is None
     karsi = [{"start": w0, "z": {"balkan": -1, "rusya": -1, "ncp": -1, "sirt": 0}}]
-    assert H.haber(yeni(karsi), [{"date": "2027-01-03", "hareket": {w0: [6]}}]) is None
+    assert haber(yeni(karsi), G) is None
 
 
 # --- uzman tahmini, takip özeti, kar nöbeti ------------------------------------------------

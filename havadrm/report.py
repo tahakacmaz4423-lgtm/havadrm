@@ -9,6 +9,7 @@ from .analysis import erken, yorum, blocking, candidate, commentary, explain, gu
 from .analysis.climatology import Climatology, load_era5_snow
 from .analysis.regime import RegimeModel
 from . import net
+from . import kaynak
 from .config import AIFS, AIFS_FROM, AVRUPA, ECMWF, GEFS, GEM, HORIZON_DAYS, POINTS, now_local, today_local
 from .net import FetchError
 from .sources import ensemble, marine, mjo, stratosphere, teleconnections
@@ -31,9 +32,11 @@ def _safe(fn, name: str, errors: list[str], default=None):
     return net.guvenli(name, errors, fn, default)
 
 
-def build_report() -> dict:
+def build_report(ham: dict | None = None) -> dict:
+    """ham verilirse model başına günlük değerler içine konur (`gunluk35.girdi` okur); hesap değişmez, yeni istek çıkmaz."""
     errors: list[str] = []
     net.STALE.clear()
+    kaynak.temizle()
     today = today_local()
 
     tele = _safe(teleconnections.load_all, "CPC teleconnection", errors, {}) or {}
@@ -42,6 +45,9 @@ def build_report() -> dict:
     kis = _safe(lambda: stratosphere.load(min(170, max(75, (today - date(today.year - (today.month < 8), 10, 20)).days))), "Stratosfer (GFS 10 hPa)", errors, []) or []
     strat = [s for s in kis if s["date"] >= today - timedelta(days=45)]
     sst = marine.load()
+    if marine.yedek_mi(sst):
+        errors.append("Deniz sıcaklığı: güncel ölçüm alınamadı, iklim normali kullanıldı")
+    errors += [f"{k.upper()} tahmini: {v['tahmin']}, kullanılmadı" for k, v in tele.items() if v.get("tahmin") not in (None, "güncel")]
     clim = Climatology(_safe(load_era5_snow, "ERA5 klimatoloji", errors, {}) or {})
 
     # --- ensemble ------------------------------------------------------------
@@ -49,9 +55,12 @@ def build_report() -> dict:
     uye_gun: dict[str, dict] = {}
     deniz = lambda d: marine.outlook(sst["sst"], today, d)
     for code, name, ndays in (ECMWF, GEFS):                     # indirme ve günlük dönüşüm birlikte korunur: bir modelin bozuk alanı ötekini düşürmesin
-        def oku(c=code, n=ndays):
+        def oku(c=code, n=ndays, name=name):
             p = ensemble.load(c, forecast_days=n)
-            return p, snow.model_daily(p, deniz)
+            if ham is not None:                             # 35 günlük deneysel analiz dönemleri tek koşudan okur
+                ham.setdefault("kar_ek", {})[name] = [snow.model_daily(x, deniz, True) for x in ensemble.kollar(c, forecast_days=n)]
+                ham.setdefault("gecis_ek", {})[name] = outbreak.kollar(c, n, True)
+            return p, snow.model_daily(p, deniz, ham is not None)
         pts, gun = _safe(oku, f"Ensemble {name}", errors) or (None, None)
         if gun:
             models_daily[name] = gun
@@ -60,7 +69,7 @@ def build_report() -> dict:
     for kod, ad, n in (AIFS, GEM):
         try:
             pts = ensemble.load(kod, forecast_days=n)
-            gun = snow.model_daily(pts, deniz)
+            gun = snow.model_daily(pts, deniz, ham is not None)
             uye = _safe(lambda: gunluk.uyeler(pts, deniz), f"Gün gün tahmin {ad}", errors) or {}
             bas = today + timedelta(days=AIFS_FROM if ad == AIFS[1] else senaryo.GEM_FROM)
             models_daily[ad], uye_gun[ad] = gun, {d: r for d, r in uye.items() if d >= bas}
@@ -84,8 +93,9 @@ def build_report() -> dict:
     # (istek sınırı dolarsa önce bağlam verileri eksilsin diye blok ve vorteksten önce çekilir)
     # --- Türkiye'ye sistem gelişi: bölgesel desen, 46 günlük tahmin, gecikmeli etkiler ---
     sy_models = {}
+    uyeli = lambda ad: () if ham is None else (ham.setdefault(ad, {}),)         # 35 günlük deneysel analiz aynı okumanın üye değerlerini de saklar
     for code, name, ndays in (ECMWF, GEFS):
-        v = _safe(lambda c=code, n=ndays: systems.load(c, n), f"Sistem deseni {name}", errors)
+        v = _safe(lambda c=code, n=ndays: systems.load(c, n, *uyeli("desen_uye")), f"Sistem deseni {name}", errors)
         if v:
             sy_models[name] = v
     sysd = systems.combine(sy_models)
@@ -94,7 +104,7 @@ def build_report() -> dict:
     # --- bloklama (Tibaldi–Molteni, 10–60°D) -----------------------------------
     blk_models = {}
     for code, name, ndays in (ECMWF, GEFS):
-        b = _safe(lambda c=code, n=ndays: blocking.load(c, n), f"Bloklama {name}", errors)
+        b = _safe(lambda c=code, n=ndays: blocking.load(c, n, *uyeli("blok_uye")), f"Bloklama {name}", errors)
         if b:
             blk_models[name] = b
     blk = blocking.combine(blk_models)  # ECMWF ufku içinde iki model ortalaması, sonrasında GEFS
@@ -108,7 +118,7 @@ def build_report() -> dict:
             vortex_ens[code] = v
     ob_models = {}
     for code, name, ndays in (ECMWF, GEFS):
-        o = _safe(lambda c=code, n=ndays: outbreak.load(c, n), f"Soğuk hava boşalması {name}", errors)
+        o = _safe(lambda c=code, n=ndays: outbreak.load(c, n, ham is not None), f"Soğuk hava boşalması {name}", errors)
         if o:
             ob_models[name] = o
     ob = outbreak.combine(ob_models)
@@ -117,7 +127,7 @@ def build_report() -> dict:
     if not strat and "ecmwf_ifs025" in vortex_ens:
         # GFS deterministik alınamadıysa vorteks özetini ECMWF ensemble medyanından kur
         strat = [{"date": d, "u": r["u60_q"][1], "clim": stratosphere.climatology(d)[0],
-                  "clim_sd": stratosphere.climatology(d)[1], "forecast": d > today}
+                  "clim_sd": stratosphere.climatology(d)[1], "forecast": True}
                  for d, r in vortex_ens["ecmwf_ifs025"].items()]
 
     lag_signals = lagged.detect(today, strat, rmm, sysd)
@@ -152,7 +162,7 @@ def build_report() -> dict:
             p = p_prior
         b = blk.get(d)
         o = ob.get(d)
-        reasons = ((explain.ensemble_reasons(e, sst["sst"]) if e else [])
+        reasons = ((explain.ensemble_reasons(e, sst) if e else [])
                    + candidate.day_reason({"system": sy})
                    + (explain.blocking_reasons(b, e) if b else [])
                    + (explain.outbreak_reasons(o) if o else [])
@@ -177,7 +187,8 @@ def build_report() -> dict:
             "block": b,
             "system": sy,
             "p_prior": p_prior,
-            "outbreak": {k: o[k] for k in ("p_gate", "p_ne", "p_nw", "p_siberian", "p_reach", "p_reach_ist", "p_turkey_cold", "p_ist",
+            "outbreak": {k: o[k] for k in ("p_gate", "p_ne", "p_nw", "p_siberian", "p_reach", "p_reach_ist", "p_reach_ist_ne",
+                                           "p_reach_ist_nw", "p_turkey_cold", "p_ist",
                                            "kirim_t850", "balkan_t850", "sh_west")} if o else None,
         })
 
@@ -197,6 +208,8 @@ def build_report() -> dict:
     cards[4:4] = extra
 
     errors += net.bayat()
+    if ham is not None:
+        ham.update(kar=models_daily, gecis=ob_models, blok=blk_models, desen=sy_models)
 
     rep = {
         "generated": now_local().isoformat(timespec="minutes"),
@@ -210,7 +223,7 @@ def build_report() -> dict:
         "polar": {code: [{"date": d.isoformat(), **r, "clim": stratosphere.climatology(d)[0] if r["level"] == 10 else None}
                          for d, r in v.items()] for code, v in vortex_ens.items()},
         "outbreak": {"days": [{"date": d.isoformat(), **{k: r[k] for k in ("p_gate", "p_ne", "p_nw", "p_siberian",
-                                                                           "p_reach", "p_turkey_cold", "sh_center",
+                                                                           "p_reach", "p_reach_ist", "p_turkey_cold", "sh_center",
                                                                            "sh_west", "kirim_t850", "balkan_t850")}}
                               for d, r in ob.items()],
                      "events": ob_events},
@@ -223,9 +236,10 @@ def build_report() -> dict:
     }
     rep["karar"] = _safe(lambda: senaryo.build(today, lambda d: marine.outlook(sst["sst"], today, d), clim.base_rate,
                                               lambda d: systems.week_factor(weeks, d)), "Karar ve senaryo", errors)
-    rep["hareket"] = _safe(lambda: hareket.build(weeks), "Uzak hafta hareketi", errors)
+    rep["hareket"] = _safe(lambda: hareket.build(weeks) if ham is None else hareket.build(weeks, uye=ham.setdefault("hareket_uye", {})), "Uzak hafta hareketi", errors)
     hareket.basliga(rep["karar"], rep["hareket"])
-    rep["ssw"] = _safe(lambda: ssw.topla(today, [(s["date"], s["u"]) for s in kis or strat], vortex_ens.get("ecmwf_ifs025"), rep["hareket"], errors), "SSW yorumu", errors)
+    rep["ssw"] = _safe(lambda: ssw.topla(today, [(s["date"], s["u"]) for s in kis or strat], vortex_ens.get("ecmwf_ifs025"), rep["hareket"], errors,
+                                         max((s["date"] for s in kis if not s["forecast"]), default=date.min)), "SSW yorumu", errors)
     # İkon, miktar ve takvim aynı gün için aynı üye kimliklerini kullansın.
     def gunler():
         secim = {}
@@ -303,7 +317,8 @@ def _series(tele: dict, rmm: list[dict], regime: RegimeModel | None, strat: list
                 mem_sorted = sorted(mem)
                 q = (lambda f: mem_sorted[min(len(mem_sorted) - 1, int(f * len(mem_sorted)))] if mem_sorted else None)
                 fcs.append({"date": d.isoformat(), "v": fc["mean"][i], "lo": q(0.1), "hi": q(0.9)})
-        out[k] = {"observed": obs, "forecast": fcs}
+        init = v.get("init")
+        out[k] = {"observed": obs, "forecast": fcs, "init": init.isoformat() if init else None, "tahmin": v.get("tahmin")}
     if rmm:
         recent = [r for r in rmm if r["date"] >= today - timedelta(days=40)]
         track = regime.track if regime else rmm
@@ -346,9 +361,9 @@ METHOD_NOTES = [
     "Nihai olasılık = w·ensemble + (1−w)·normal değer; w 1. günde 0.97, 13. günde 0.67, 15. günde 0.30, 16. günden sonra 0.10'dur; 2000–2019 kışlarının 257 eski GEFS tahmininde ölçüldü. GEFS'in uzak vadede Balkanları olduğundan soğuk gösteren kayması desenden çıkarılır.",
     "Deniz etkili kar kriteri: SST − T850 ≥ 13°C ve T850 ≤ −8°C (daha ılıkta bant yağmur getirir), 850 hPa rüzgarı KKB–DKD sektöründe ve ≥ 5 m/s, günde ≥ 6 saat.",
     "Polar vorteks geometrisi: vorteks momentleri (Seviour vd. 2013) — ECMWF ENS 10 hPa (15 gün) ve GEFS 50 hPa (35 gün) üyelerinde merkez enlemi < 66°K kayma, en/boy oranı > 2.4 bölünme; SSW = 60°K jeostrofik zonal rüzgar < 0. Kaba ızgara (10°×20°) nedeniyle yaklaşık tanıdır.",
-    "Soğuk hava boşalması: kaynak (Sibirya, Urallar, Barents, Batı Rusya) → kapı (Kırım KD kapısı: T850 ≤ −10°C ve K–D akış; Balkan kapısı: T850 ≤ −8°C ve KB–KD akış) → hedef (İstanbul T850 ≤ −8°C veya Ankara ≤ −12°C, 0–2 gün içinde). KD kapısı + Sibirya yüksek basıncının batı uzantısı ≥ 1035 hPa = Sibirya atağı.",
+    "Soğuk hava boşalması: kaynak (Sibirya, Urallar, Barents, Batı Rusya) → kapı (Kırım KD kapısı: T850 ≤ −10°C ve K–D akış; Balkan kapısı: T850 ≤ −8°C ve KB–KD akış; sıcaklık, yön ve en az 5 m/s hız aynı üyede, aynı saatte) → hedef (geçişten 6–48 saat sonra İstanbul T850 ≤ −8°C; Ankara ≤ −12°C ayrıca izlenir). KD kapısı + Sibirya yüksek basıncının batı uzantısı ≥ 1035 hPa = Sibirya atağı.",
     "Uzman değerlendirmesi: 3 günlük ortalama kar olasılığı o tarihin normalinin en az 1.5 katı ve en az %12 olan ardışık günler potansiyel penceresidir (≥ %30 orta, ≥ %50 güçlü). Model verisi olmayan günlerde pencere aranmaz.",
-    "Bloklama: Tibaldi–Molteni ölçütü, her ensemble üyesinin günlük 500 hPa yüksekliklerinden 10–60°D boylamlarında (40/60/80°K); komşu iki boylam bloklu ise sektör bloklu sayılır. Olasılığa doğrudan eklenmez (ensemble zaten içerir), gerekçe ve senaryo analizinde kullanılır.",
+    "Bloklama: Tibaldi–Molteni ölçütü, her ensemble üyesinin günlük 500 hPa yüksekliklerinden 10–60°D boylamlarında (40/60/80°K); komşu iki boylam bloklu ise sektör bloklu sayılır. Verisi eksik üye sayıma girmez; geçerli üye %80'in altındaysa o gün sonuç verilmez. Olasılığa doğrudan eklenmez (ensemble zaten içerir), gerekçe ve senaryo analizinde kullanılır.",
 ]
 
 

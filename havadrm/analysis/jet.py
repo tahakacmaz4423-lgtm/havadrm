@@ -3,6 +3,7 @@
 """
 from datetime import timedelta
 import numpy as np
+from .. import dogrula, kaynak, net
 from ..config import TZ
 from ..sources import ensemble
 from ..net import FetchError, fetch_json
@@ -71,7 +72,16 @@ def compute(data,ts,today):
 def load(today):
     params={"latitude":",".join(str(p[0]) for p in POINTS),"longitude":",".join(str(p[1]) for p in POINTS),
             "timezone":TZ,"models":"gfs05","forecast_days":22,"wind_speed_unit":"ms","hourly":W+","+P}
-    return sample(fetch_json(ensemble.ENS_URL,params=params,ttl=6*3600,timeout=30,max_stale=8*3600),today)
+    ad,yer="Jet ve Ege örneği (GEFS)","Open-Meteo API"
+    try:
+        a=dogrula.noktalar(fetch_json(ensemble.ENS_URL,params=params,ttl=6*3600,timeout=30,max_stale=8*3600),list(POINTS),ad="GEFS jet",degisken=[W,P],tz=TZ,ilk=today)
+        r=sample(a,today)
+    except FetchError as e:
+        kaynak.eksik(ad,yer,e)
+        raise
+    kaynak.yaz(ad,"güncel",yer=yer,indirme=net.bilgi(ensemble.ENS_URL,params)["indirme"],gecerli=(min(x["start"] for x in r.values()),max(x["end"] for x in r.values())),
+               not_="Model başlangıcını kaynak bildirmiyor.")
+    return r
 
 
 def attach(doc,today):

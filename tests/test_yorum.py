@@ -80,7 +80,8 @@ class Forecast(unittest.TestCase):
         p["data"]={k:v[:,:-1] for k,v in p["data"].items()}
         a=result(p)
         self.assertNotIn("any",a["weeks"][0])
-        self.assertEqual(a["days"][-1]["hours"],23)
+        # 7A.2: 23 saatlik gün tam gün gibi kullanılmaz; başka model de yoksa o güne üye payı yazılmaz
+        self.assertEqual((len(a["days"]),{g["hours"] for g in a["days"]},a["weeks"][0]["covered"]),(6,{24},6))
 
     def test_gap(self):
         p=point();p["times"][7]=p["times"][6]

@@ -17,9 +17,9 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from . import net, nobet, radar_arsiv
-from .analysis import jet, profil, anomali, bant, diyagram, gozum, hareket, hourly, kar_harita, karne, nowcast, sistem_takip, uzman, watch, yaklasan
-from .config import simdi, today_local
+from . import kaynak, net, nobet, radar_arsiv
+from .analysis import jet, profil, anomali, bant, destek, diyagram, gozum, hareket, hourly, kar_harita, karne, nowcast, sistem_takip, uyari, uzman, watch, yaklasan
+from .config import AIFS, ECMWF, GEFS, GEM, simdi, today_local
 from .net import FetchError
 from .report import _nan_to_none, build_report
 from .sources import ensemble, florya, marine, metar
@@ -95,6 +95,7 @@ def _iso(t: datetime) -> str:
 
 def radar_docs(errors: list[str]) -> dict[str, dict]:
     olcum_hata: list[str] = []
+    kaynak.temizle()
     with ThreadPoolExecutor(1) as ex:                          # tarayıcı açılırken öteki kaynaklar beklemesin
         olcum = ex.submit(florya.son, olcum_hata)
         docs = _radar_docs(errors)
@@ -102,6 +103,9 @@ def radar_docs(errors: list[str]) -> dict[str, dict]:
     errors.extend(olcum_hata + net.bayat())
     if x:
         docs["florya"] = {"generated": _iso(simdi()), **x}
+        an = datetime.fromisoformat(x["t"])
+        kaynak.yaz("Florya ölçümü", "yedek" if x["kaynak"] != "MGM Florya" else "güncel" if simdi() - an <= timedelta(minutes=florya.ESKI_DK) else "eski",
+                   yer=x["kaynak"], indirme=simdi(), gecerli=(an, an), not_="Tek anlık ölçüm.")
         d = docs.get("hourly", {}).get("districts", {}).get("florya")
         if d:
             net.guvenli("Florya ölçümü", errors, lambda: hourly.olcume_yasla(d["rows"], x["sicaklik"], datetime.fromisoformat(x["t"])))
@@ -111,10 +115,10 @@ def radar_docs(errors: list[str]) -> dict[str, dict]:
 def _radar_docs(errors: list[str]) -> dict[str, dict]:
     now = simdi()
     models = net.guvenli("Saatlik atmosfer verisi", errors, lambda: src.open_meteo(src.DISTRICTS), {})
-    D = net.guvenli("Deniz sıcaklığı", errors, marine.load, {"sst": marine.climatology(today_local())}) if models else {"sst": 10.0}
+    D = net.guvenli("Deniz sıcaklığı", errors, marine.load, marine.yedek()) if models else {"sst": 10.0}
     if D.get("yedek"):
         errors.append("Deniz sıcaklığı: ölçüm alınamadı, mevsim ortalaması kullanıldı")
-    sst = D["sst"]
+    sst, yedek = D["sst"], marine.yedek_mi(D)
     main = models.get("fatih", {})
     # yağışın türü her ilçe ve saat için ayrı: Çatalca'da kar yağarken Fatih'in yağmuru onun miktarını belirlemesin
     tur = net.guvenli("Saatlik tahmin", errors, lambda: {k: {r["t"]: (r["fs"] or 0) >= 0.7 for r in hourly.build(m, now, None, None, 4, sst)} for k, m in models.items()}, {})
@@ -181,9 +185,10 @@ def _radar_docs(errors: list[str]) -> dict[str, dict]:
             docs["radar_info"] |= net.guvenli("Florya radar yorumu", errors, lambda: _florya_radar(yer, deniz, now, frames, stack, errors), {})
         if models and out:                                     # yalnız radarla 3 saat çıkar; önceki 72 saatlik tahminin üzerine yazılmaz
             docs["hourly"] = {"generated": _iso(now), "radar_time": _iso(t0) if t0 else None,
-                              "sources": sorted({m for v in models.values() for m in v}), "districts": out}
+                              "sources": sorted({m for v in models.values() for m in v}), "districts": out,
+                              "yagis_esit": dict(src.ESIT), "sst_yedek": yedek}
             kucult(docs["hourly"])
-            docs["hourly"]["yaklasan"] = yaklasan.build(out, main, sst, now)          # özet, gösterilen saatlerle aynı süreyi anlatsın
+            docs["hourly"]["yaklasan"] = yaklasan.build(out, main, sst, now, yedek)          # özet, gösterilen saatlerle aynı süreyi anlatsın
             k = net.guvenli("Kar haritası", errors, lambda: _kar_harita(models, sst, now, errors))
             if k:                                              # hesap yapılamadıysa uygulamada önceki harita kalır, kayda "hata" yazılır
                 docs["karharita"] = {"generated": _iso(now), **k}
@@ -256,6 +261,8 @@ def kar_belgesi(rep: dict) -> dict[str, dict]:
         "ec": {w["start"]: round(w["p"],3) for w in rep["weeks"] if w.get("p") is not None and w.get("base") is not None},
         "week": {a["start"]: a["any"] for a in analysis.get("weeks", []) if "any" in a},
     }
+    an = {r["ad"]: r["baslangic"] for r in kaynak.liste()}
+    hist["kosu_an"] = {ad: an.get(ensemble.AD[kod]) for kod, ad, _ in (ECMWF, AIFS, GEFS, GEM)}      # haber kararı: başlangıcı bilinmeyen model destek sayılmaz
     hist["mod"] = {}                                           # model model kar payı: hangisinin daha iyi bildiği kış sonunda ölçülebilsin
     for d in days:
         for m, p in d["models"].items():
@@ -283,15 +290,18 @@ def gercek_kar(g: dict | None) -> dict[str, float]:
     return kar
 
 
-def takip(har: dict | None, weeks: list[dict], gecmis: list[dict], kar: dict | None, bugun: date, mjo: dict | None = None) -> tuple[dict, dict] | None:
-    """(kayıt, belge): son kayıt yeni koşularla ilerletilir. Kayıt yoksa elde olan üç koşuyla baştan kurulur."""
+def takip(har: dict | None, weeks: list[dict], gecmis: list[dict], kar: dict | None, bugun: date, mjo: dict | None = None, baska: dict | None = None) -> tuple[dict, dict] | None:
+    """(kayıt, belge): son kayıt yeni koşularla ilerletilir. Kayıt yoksa elde olan üç koşuyla baştan kurulur.
+
+    baska: öteki model ailelerinin aynı döneme bakışı (`destek.load`)."""
     pen = (har or {}).pop("pen", None)
     eski = next((h["takip"] for h in sorted(gecmis, key=lambda h: h.get("generated") or h.get("date", ""), reverse=True) if h.get("takip")), None)
     if not pen:                                                # koşu alınamadı: kayıt olduğu gibi kalır
         return (eski, None) if eski else None
     S = eski
-    for x in pen:
-        S = sistem_takip.guncelle(S, date.fromisoformat(x["kosu"]), [w | {"c": date.fromisoformat(w["c"])} for w in x["P"]])
+    baska = baska or {"ec46": destek.ec46(weeks)}
+    pen = [(date.fromisoformat(x["kosu"]), [w | {"c": date.fromisoformat(w["c"])} for w in x["P"]]) for x in pen]
+    S = sistem_takip.ilerlet(S, pen, baska, bugun, mjo, har.get("haftalar") or ())
     bilinen = {o["id"] for o in (eski or {}).get("olay", [])}
     for o in S["olay"]:                                        # koşunun tarihi ile uygulamanın onu ilk gördüğü gün ayrı şeydir
         if o["id"] not in bilinen:
@@ -300,8 +310,11 @@ def takip(har: dict | None, weeks: list[dict], gecmis: list[dict], kar: dict | N
     return S, sistem_takip.belge(S, weeks, bugun, mjo)
 
 
-def snow_docs(errors: list[str], gecmis: list[dict] = ()) -> dict[str, dict]:
-    rep = _nan_to_none(build_report())
+def snow_docs(errors: list[str], gecmis: list[dict] = (), ham: dict | None = None) -> dict[str, dict]:
+    """ham: yalnız 35 günlük deneysel analiz açıkken verilir; hesabın ara değerleri oraya kopyalanır, belgeler değişmez."""
+    rep = _nan_to_none(build_report(ham) if ham is not None else build_report())
+    if ham is not None:
+        ham["rep"] = rep
     errors.extend(rep["errors"])
     if not any(d.get("ens") for d in rep["days"]):
         errors.append("Kar raporu: hiçbir ensemble modeli alınamadı, eski rapor korunuyor.")
@@ -333,16 +346,24 @@ def snow_docs(errors: list[str], gecmis: list[dict] = ()) -> dict[str, dict]:
     if a := net.guvenli("Haftalık anomali haritası", errors, lambda: anomali.build(today_local())):
         out["anomali"] = a
     net.guvenli("Diyagram", errors, diy)
-    if t := net.guvenli("Sistem takibi", errors, lambda: takip(out["snow"]["hareket"], rep["weeks"], gecmis, gercek_kar(out.get("gozlem")), today_local(), rep.get("mjo"))):
+    baska = net.guvenli("Bağımsız model desteği", errors, lambda: destek.load(rep["weeks"], errors), None)
+    if ham is not None:                                        # deneysel analiz: takip kaydının son koşuda hangi pencereyle eşleştiği gösterilebilsin
+        ham["pen"] = ((out["snow"].get("hareket") or {}).get("pen") or [None])[-1]
+    if t := net.guvenli("Sistem takibi", errors, lambda: takip(out["snow"]["hareket"], rep["weeks"], gecmis, gercek_kar(out.get("gozlem")), today_local(), rep.get("mjo"), baska)):
         hist["takip"], out["snow"]["takip"] = t
+    # hafta listesi, erken takip ve başlık bildirimle aynı kararı okur; kayıt yoksa "doğrulandı" denmez
+    net.guvenli("Erken sistem kararı", errors, lambda: uyari.uygula(out["snow"], hist.get("takip"), today_local()))
     out["snow"]["gozum"] = z = net.guvenli("Gözüm bu haftada", errors, lambda: gozum.build(out["snow"], gecmis), None)
     if z:
         hist["gozum"] = [z["start"], z["duzey"]]
     out["snow"]["uzman"] = net.guvenli("Uzman tahmini", errors, lambda: uzman.build(rep, out.get("anomali"), gecmis), {})
     out["snow"]["jet_ok"] = net.guvenli("GEFS jet ve Ege",errors,lambda: jet.attach(out["snow"],today_local()),False)
+    from . import veri43
+    net.guvenli("Deneysel atmosfer göstergeleri", errors, lambda: veri43.attach(out))
     if not out["snow"]["jet_ok"] and out["snow"].get("erken"):
         out["snow"]["erken"]["now"].append("Jet ve Ege verileri eksik. Bu iki gösterge değerlendirmeye alınmadı.")
     errors.extend(e for e in net.bayat() if e.split(":")[0] not in {x.split(":")[0] for x in errors})
+    out["snow"]["kaynaklar"] = kaynak.liste()
     return out
 
 
@@ -357,7 +378,7 @@ def kar_payi(docs: dict) -> float | None:
     return R[0].get("fs") if R else None
 
 
-def build(part: str, out: str, history: str | None = None, arsivle: bool = True) -> dict:
+def build(part: str, out: str, history: str | None = None, arsivle: bool = True, gunluk35: str | None = None, gunluk35_gecmis: str | None = None) -> dict:
     """Belgeleri yazar; {files: [{path, file_path, bytes}], errors, partial, bildirim} döner.
 
     bildirim: telefona gönderilmeye değer değişiklik varsa metni, yoksa None (eksik raporda hep None).
@@ -367,6 +388,9 @@ def build(part: str, out: str, history: str | None = None, arsivle: bool = True)
     arsiv: yağış varsa saklanacak radar kareleri; `files`tan ayrı bir çağrıyla yazılır, yazılamazsa uygulama etkilenmez.
 
     partial: kar raporunda ağır kaynakların çoğu eksik; daha yeni tarihli tam bir rapor varsa üzerine yazılmamalı.
+
+    gunluk35: klasör verilirse 35 günlük deneysel analiz oraya yazılır (havadrm/gunluk35.py); öteki belgeler ve bildirim aynı kalır.
+    gunluk35_gecmis: önceki sabahın deneysel kaydı; verilirse saklanacak yeni kayıt `gunluk35.belge` içinde döner, `files` içine girmez.
     """
     dst = Path(out)
     dst.mkdir(parents=True, exist_ok=True)
@@ -375,7 +399,8 @@ def build(part: str, out: str, history: str | None = None, arsivle: bool = True)
     all_errors: list[str] = []
     partial = False
     gecmis = karne.read_history(history) if history else []
-    for name, fn in (("radar", radar_docs), ("kar", lambda e: snow_docs(e, gecmis))):
+    ham = {} if gunluk35 and part != "radar" else None
+    for name, fn in (("radar", radar_docs), ("kar", lambda e: snow_docs(e, gecmis) if ham is None else snow_docs(e, gecmis, ham))):
         if part not in (name, "hepsi"):
             continue
         errors: list[str] = []
@@ -386,7 +411,7 @@ def build(part: str, out: str, history: str | None = None, arsivle: bool = True)
             if "snow" in docs:
                 docs["snow"][1]["partial"] = partial
         uret = lambda k: docs[k][1].get("generated") if k in docs else None      # bu çalıştırma neyi yeniledi: uygulama başarısız denemeyi buradan anlar
-        docs["status_" + name] = ("meta/" + name, {"generated": _iso(simdi()), "errors": errors} | ({"radar": uret("radar_info"), "saatlik": uret("hourly")} if name == "radar" else {"rapor": uret("snow")}))
+        docs["status_" + name] = ("meta/" + name, {"generated": _iso(simdi()), "errors": errors, "kaynaklar": kaynak.liste()} | ({"radar": uret("radar_info"), "saatlik": uret("hourly")} if name == "radar" else {"rapor": uret("snow")}))
         all_errors += errors
     w = nobet.pencere(docs["hourly"][1] if "hourly" in docs else None, docs["snow"][1]["days"] if "snow" in docs else None, simdi())
     if "hourly" in docs:
@@ -405,12 +430,16 @@ def build(part: str, out: str, history: str | None = None, arsivle: bool = True)
     note = None
     if history and not partial and "history" in docs:
         h = docs["history"][1]
-        note = karne.alert(h, gecmis, karne.read_sessiz(history))
-        if not note and "snow" in docs and (note := hareket.haber(docs["snow"][1].get("hareket"), gecmis, karne.read_sessiz(history), h.get("takip"))):
+        note = karne.alert(h, gecmis)
+        if not note and "snow" in docs and (note := hareket.haber(docs["snow"][1].get("hareket"), gecmis, karne.read_sessiz(history), h.get("takip"), today_local())):
             for w in docs["snow"][1]["hareket"]["haftalar"]:
                 if w.pop("haber", None):
                     h["hareket"][w["start"]].append(1)                # bu hafta için bir daha haber verilmesin
             (dst / "history.json").write_text(json.dumps(_nan_to_none(h), ensure_ascii=False, separators=(",", ":")))
     A = net.guvenli("Radar arşivi", all_errors, lambda: radar_arsiv.paketle(dst, kar_payi({k: d for k, (_, d) in docs.items()})), []) if arsivle else []
-    return {"files": manifest, "arsiv": A, "errors": all_errors, "partial": partial, "bildirim": note, "nobet": w,
+    sonuc = {"files": manifest, "arsiv": A, "errors": all_errors, "partial": partial, "bildirim": note, "nobet": w,
             "arsiv_hata": sorted(ensemble.ARSIV_HATA)}
+    if ham is not None:                                        # bildirim kararı verildikten sonra: analiz yalnız okur, hatası raporu etkilemez
+        from . import gunluk35 as g35
+        sonuc["gunluk35"] = g35.gunun_raporu(gunluk35, ham, {k: d for k, (_, d) in docs.items()}, partial, all_errors, gunluk35_gecmis)
+    return sonuc
