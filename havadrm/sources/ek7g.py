@@ -30,13 +30,17 @@ BIRIM = {"z500": "gpm", "z10": "gpm", "z50": "gpm", "msl": "Pa", "t850": "K"} | 
 # iletinin kendi kimliği: (disiplin, kategori, parametre), basınç düzeyi (Pa). Yükseklik AIFS'te jeopotansiyeldir (0, 3, 4); yer basıncı GEFS'te indirgeme türüyle yazılır (0, 3, 1)
 KIMLIK = {"z500": ((0, 3, 5), 50000), "z10": ((0, 3, 5), 1000), "z50": ((0, 3, 5), 5000), "msl": ((0, 3, 0), 0), "t850": ((0, 0, 0), 85000)} | {f"{a}{l}": ((0, 2, k), int(l) * 100) for a, k in (("u", 2), ("v", 3)) for l in ("850", "250")}
 # Ölçülerin okuduğu en güney enlem; ızgaranın daha güneyi inmez ve NaN kalır. Dünya ızgarasında yer basıncı bütündür: basınç merkezleri güney yarıküreyle birlikte seçilir
-GUNEY = {"sektor": {"z500": 30.0, "t850": 30.0, "u850": 20.0, "v850": 20.0, "u250": 20.0, "v250": 20.0}, "dunya": {"z500": 15.0, "t850": 15.0, "z10": 55.0, "z50": 55.0, "msl": -60.0}}
+GUNEY = {"sektor": {"z500": 30.0, "t850": 30.0, "msl": 20.0, "u850": 20.0, "v850": 20.0, "u250": 20.0, "v250": 20.0}, "dunya": {"z500": 15.0, "t850": 15.0, "z10": 55.0, "z50": 55.0, "msl": -60.0},
+         "harita": {"z500": 20.0, "t850": 20.0, "msl": 20.0}}
 # (ürün ailesi, alan, güney) → iletinin o enleme yeten payı: 29 Aralık 2026'da beş vade × beş üyede ölçülen en büyük pay ve biraz fazlası. Yetmezse iletinin kalanı ayrıca iner
-PAY = {"ec": {("t850", 30.0): .347, ("t850", 15.0): .446, ("z500", 30.0): .408, ("z500", 15.0): .490, ("u850", 20.0): .398, ("v850", 20.0): .401, ("u250", 20.0): .392, ("v250", 20.0): .393, ("z10", 55.0): .305},
-       "ge": {("t850", 30.0): .435, ("t850", 15.0): .521, ("z500", 30.0): .404, ("z500", 15.0): .490, ("u850", 20.0): .475, ("v850", 20.0): .480, ("u250", 20.0): .450, ("v250", 20.0): .447, ("z50", 55.0): .240}}
+PAY = {"ec": {("t850", 30.0): .347, ("t850", 15.0): .446, ("z500", 30.0): .408, ("z500", 15.0): .490, ("u850", 20.0): .398, ("v850", 20.0): .401, ("u250", 20.0): .392, ("v250", 20.0): .393, ("z10", 55.0): .305,
+              ("z500", 20.0): .476, ("t850", 20.0): .415, ("msl", 20.0): .441},
+       "ge": {("t850", 30.0): .435, ("t850", 15.0): .521, ("z500", 30.0): .404, ("z500", 15.0): .490, ("u850", 20.0): .475, ("v850", 20.0): .480, ("u250", 20.0): .450, ("v250", 20.0): .447, ("z50", 55.0): .240,
+              ("z500", 20.0): .464, ("t850", 20.0): .492, ("msl", 20.0): .477}}
 BITISIK = 16_000                                                          # bayt: iki parçanın arası bundan kısaysa tek istektir
-_NOKTA = {"sektor": tuple((float(la), float(lo)) for la in f.LA for lo in f.LO), "dunya": tuple((90 - 2.5 * j, 2.5 * i) for j in range(61) for i in range(144))}
-BICIM = {"sektor": (len(f.LA), len(f.LO)), "dunya": (61, 144)}
+# "harita": senaryo haritalarının 1° düğümleri (85–15° kuzey, 90° batı–75° doğu); 20° kuzeyin güneyi inmez
+_NOKTA = {"sektor": tuple((float(la), float(lo)) for la in f.LA for lo in f.LO), "dunya": tuple((90 - 2.5 * j, 2.5 * i) for j in range(61) for i in range(144)), "harita": tuple((85.0 - j, i - 90.0) for j in range(71) for i in range(166))}
+BICIM = {"sektor": (len(f.LA), len(f.LO)), "dunya": (61, 144), "harita": (71, 166)}
 
 
 def adres(ad: str, run: datetime, step: int, uye: int = 0) -> list[str]:

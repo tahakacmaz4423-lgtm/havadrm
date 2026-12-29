@@ -573,6 +573,38 @@ node tests/ekran35_ekran.cjs
 
 `ornek/motor7g/`: 7F ile aynı iki sabah (26 Kasım, 27 Aralık), alan kayıtları, önceki sabahın hafızası, `fark.txt` (7F ile fark), `GÜN.belge.json` (ekranın okuduğu belge). `ornek/kismi/`: iki gerçek GRIB iletisi (parça okuma testi). `ornek/sinama7g/kar_metar.csv`: 1999–2026 havalimanı kar gözlemi.
 
+## Hava haritaları, 7I (`uygulama/hm_*.js`, `araclar/harita7i.py`)
+
+Kapalı deneme: üretim görevi çağırmaz, bildirim ve radar kullanmaz. Harita verisi (`harita/GÜN/`) yayına konmadıkça uygulamada bölüm görünmez.
+
+**İki ayrı tür.** *Model haritaları* modellerin kendi alanlarıdır. *Yapay zekâ haritaları* kendi motorumuzun (`ufuk7i`, aşağıda) 35 günlük tahmini ve senaryolarıdır; izlenen soğuk sisteminin 7G senaryo haritaları da buradadır.
+
+**Kaynak ve kapsam.** Harita koşunun yayımlanan sonuna kadar gider: ECMWF IFS ve AIFS 360 saat (15 gün), GFS 384 saat (16 gün), ECMWF topluluk ortalaması 360 saat, GEFS ortalaması 840 saat (35 gün). İlk 10 gün 6 saatlik, sonra 12 ve 24 saatliktir. İlk sürüm yalnız kendi seçimimizle 240. saatte kesiliyordu (`harita_kaynak.KOSU`); kaynak da arayüz de daha uzağa izin veriyordu. ECMWF'in 46 günlük tahmini açık arşivde yalnız haftalık fark alanı olarak vardır: üye, 500 ve 850 hPa yoktur.
+
+| Parça | İş |
+|---|---|
+| `sources/harita_kaynak.py` | koşu seçimi (kesimden önce son adımı da yayımlanmış en yeni koşu), dizinden parça indirme, iletinin kimlik denetimi |
+| `analysis/harita_alan.py` | türetilmiş alanlar (IVT, potansiyel vortisite, donma seviyesi, ıslak termometre, deniz etkili kar koşulları, blokaj), basınç merkezleri, izler, jet çekirdekleri |
+| `analysis/harita_paket.py` | paket biçimi: 0,5° geniş alan, ilk 10 gün Türkiye çevresinde 0,25°, üst düzeyler ve topluluk 1°; dosya 235 KB'den küçük |
+| `araclar/harita_iklim.py` → `data/harita_iklim.npz` | ERA5 1990–2019 normali; 30 ve 10 hPa yoktur. `numcodecs` ister (proje bağımlılığı değildir) |
+| `araclar/harita_senaryo.py` | 7G senaryolarının üye alanlarından haritası: her senaryo yalnız kendi üyelerinden, temsilî üye, soğuk rezerv, yol, model farkı, dünden bugüne fark |
+| `uygulama/hm_cekirdek.js` | Lambert konformal konik izdüşüm (35/65° K, 10° D), paket çözme, eş değer çizgisi, alan hesapları |
+| `uygulama/hm_katman.js`, `hm_yorum.js`, `hm_yz.js`, `hm_ekran.js` | katmanlar ve renkler; haritadan ölçülen yorum; yapay zekâ bölümü; ekran |
+| `uygulama/hm_uret.py` → `hm_zemin.js` | kıyı ve ülke sınırları (Natural Earth) |
+
+- İzobarlar ve merkezler basınç alanından hesaplanır. Çizgi için alan komşu düğümlerle hafifçe yumuşatılır; dokununca okunan değer ham alandandır. Senaryo ve haftalık ortalamada izlenen merkez yolu çizilmez.
+- Oynatma yalnız gerçek ardışık kareleri gösterir; ara kare üretilmez. Merkezin ilerleyişi ardışık karelerdeki yerinden okunur, rüzgâr yönünden değil.
+- Paketler ekrana gelince iner. Kaynakta olmayan alan listede kapalı görünür ve nedeni katalogdadır (IFS ve AIFS'te CIN ve 30 hPa, AIFS'te CAPE ve kar örtüsü).
+- Bilinen sınırlar: IFS ve AIFS'te deniz sıcaklığı yüzey sıcaklığından okunur, İstanbul açığında OISST'den 1,5 °C soğuk ölçüldü ve deniz etkili kar koşulunu değiştirebilir. Yüksek arazide 1000–850 hPa alanı modelin uzatmasıdır. GEFS'in uzun vadedeki soğuk kayması model haritalarında düzeltilmez. AIFS'in toplam suyu bulutu da içerir.
+
+```
+python -m araclar.harita7i 2026-12-29 14:00 KLASÖR            # GÜN, veri kesimi (UTC); bir gün yaklaşık 2 GB iner, 143 MB paket yazar
+python -m araclar.harita_senaryo 2026-12-29 KLASÖR            # izlenen sistemin senaryoları
+python -m araclar.harita_dogrula KLASÖR/2026-12-29            # paketleri yeniden inen bütün iletilerle karşılaştırır
+python -m araclar.onizleme7i KLASÖR ÇIKTI                     # telefonda açılan önizleme
+node tests/hm_ekran.cjs
+```
+
 ## AIFS: Avrupa'nın yapay zekâ topluluğu
 
 `ecmwf_aifs025_ensemble` (51 üye, 15 gün, Open-Meteo) 3–14. günlerde Avrupa'nın yarım payını IFS ile eşit paylaşır (`snow.agirlik`). Alınamazsa eski düzen sürer.

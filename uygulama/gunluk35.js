@@ -27,24 +27,24 @@ ${gunler.length ? `<h2>Gün gün ve dönem dönem</h2><p class="soft small">Önd
 ${kalan.map((b) => `<details><summary><span>${esc(b.ad.length > 3 ? b.ad.charAt(0) + b.ad.slice(1).toLocaleLowerCase("tr") : b.ad)}</span></summary>${b.satir.map(satir).join("")}</details>`).join("")}`;
   }
   // iki belge: gunluk35/rapor (düz metin) ve gunluk35/motor (7G motoru, yapılı ekran). Motorun belgesi okunuyorsa ve rapordan eski değilse yeni ekran çizilir; yoksa eski rapor kalır.
-  let R = null, M = null, cizili = "", S;
+  let R = null, M = null, cizili = "", S, HR = null;      // HR: kart düğmesinden haritaya geçiş; harita kataloğu yoksa null kalır ve düğme çizilmez
   const yeni = () => typeof EKRAN35 !== "undefined" && EKRAN35.gecerli(M) && !(gecerli(R) && R.gun > M.gun);
   function ciz() {
     const el = document.getElementById("g35"), b = document.getElementById("g35b"); if (!el || !b) return;
     b.hidden = !gecerli(R) && !yeni();
-    const k = yeni() ? `${M.gun} ${M.uretim} ${bugun()}` : ""; if (k && cizili === k) return;                    // ekrandaki belge değişmedi: seçim, açık bölüm ve kart kalır
+    const k = yeni() ? `${M.gun} ${M.uretim} ${bugun()} ${HR && HR.gunler.includes(M.gun) ? "h" : ""}` : ""; if (k && cizili === k) return;                    // ekrandaki belge değişmedi: seçim, açık bölüm ve kart kalır
     const p = el.querySelector && el.querySelector(".e35dlg[open]"); if (p) { if (!p.bekler) { p.bekler = true; p.addEventListener("close", ciz, { once: true }); } return; }      // kart okunurken yenilenmez, kapanınca yenilenir
     if (k) try {
       const L = (x) => [...((el.querySelectorAll && el.querySelectorAll(x)) || [])], ad = (x) => x.querySelector("summary").textContent;
       const acik = cizili ? L("details[open]").map(ad) : [], kart = cizili && S && S.kart, ust = () => { const x = L(`[data-k35="${kart}"]`)[0]; return x && x.getBoundingClientRect().top; }, once = kart ? ust() : undefined;
-      S = EKRAN35.bagla(el, M, undefined, S && S.gun === M.gun ? S : undefined); if (S) S.gun = M.gun;
+      S = EKRAN35.bagla(el, M, undefined, S && S.gun === M.gun ? S : undefined, HR && HR.gunler.includes(M.gun) ? { harita: (q) => HR.git(M.gun, q) } : undefined); if (S) S.gun = M.gun;
       for (const x of L("details")) if (acik.includes(ad(x))) x.open = true;
       if (once !== undefined && ust() !== undefined) { scrollBy(0, ust() - once); L(`[data-k35="${kart}"]`)[0].focus({ preventScroll: true }); }
       cizili = k; return;
     } catch { /* bozuk alan ekranı düşürmesin: rapor gösterilir */ b.hidden = !gecerli(R); }
     cizili = ""; el.innerHTML = html(R);
   }
-  const geldi = (d) => { R = d; ciz(); }, motorGeldi = (d) => { M = d; ciz(); };
-  return { geldi, motorGeldi, html, gecerli };
+  const geldi = (d) => { R = d; ciz(); }, motorGeldi = (d) => { M = d; ciz(); }, haritaGeldi = (h) => { HR = h; if (M) ciz(); };
+  return { geldi, motorGeldi, haritaGeldi, html, gecerli };
 })();
 if (typeof module !== "undefined") module.exports = GUNLUK35;

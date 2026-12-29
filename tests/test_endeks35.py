@@ -69,7 +69,7 @@ def test_ayri_kesim():
         r=e._rapor(json.loads(f.read_text()))
         if r["kaynak"]["ao"]["veri"]: hazir.add(r["kesim"])
         json.dumps(r,allow_nan=False)
-    assert len(hazir)==2
+    assert len(hazir)==3
 
 
 def test_celiski():
@@ -96,13 +96,13 @@ def yaz(k,ad,g):
 
 def test_envanter_ornekler():
     x=e.envanter_klasor("ornek")
-    assert (x["dosya"],x["bozuk"],x["kesim_sayisi"],x["gun_sayisi"])==(12,{},6,4)
+    assert (x["dosya"],x["bozuk"],x["kesim_sayisi"],x["gun_sayisi"])==(13,{},7,5)
     E=x["endeks"]
     for k in ("ao","nao"):
-        assert len(E[k]["kesimler"])==2 and E[k]["gun_sayisi"]==1 and E[k]["baslangiclar"]==["2026-12-26","2026-12-27"]
+        assert len(E[k]["kesimler"])==3 and E[k]["gun_sayisi"]==2 and E[k]["baslangiclar"]==["2026-12-26","2026-12-27","2026-12-28"]
         assert E[k]["yeniden_kurulan"]==["2026-12-27T12:40:00+00:00"] and not E[k]["celiski"]
     assert not E["pna"]["kesimler"]
-    assert len(E["mjo"]["kesimler"])==2 and E["mjo"]["olcum_gunleri"]==["2026-12-25"] and not E["mjo"]["degeri_degisen"]
+    assert len(E["mjo"]["kesimler"])==3 and E["mjo"]["olcum_gunleri"]==["2026-12-25","2026-12-27"] and not E["mjo"]["degeri_degisen"]
 
 def test_envanter_bozuk_ve_celiski(tmp_path):
     g=veri()
@@ -134,7 +134,7 @@ def test_ayni_olcum_iki_gozlem_degil():
 def test_envanter_araci(tmp_path):
     calis=lambda *a: subprocess.run([sys.executable,"-m","araclar.endeks35",*a],capture_output=True,text=True)
     r=calis("--envanter","ornek")
-    assert r.returncode==0 and "MJO · 2 farklı kesim, 1 İstanbul günü, 1 ayrı ölçüm tarihi" in r.stdout
+    assert r.returncode==0 and "MJO · 3 farklı kesim, 2 İstanbul günü, 2 ayrı ölçüm tarihi" in r.stdout
     assert calis("--envanter",str(tmp_path/"yok")).returncode==2 and calis().returncode==2
     assert json.loads(calis("--envanter",str(tmp_path),"--json").stdout)["dosya"]==0
 

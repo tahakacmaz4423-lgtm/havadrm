@@ -27,7 +27,7 @@ def sayfa(gunler: list[str]) -> str:
 <meta name="claude:search" content="Preview of a phone screen for an experimental 35 day weather outlook for Istanbul, in Turkish. Two saved mornings can be switched: one with a tracked cold spell and one without. Shows a day by day timeline of ensemble member shares, tracked system cards, scenarios, model disagreement and day to day change. Also known as ensemble outlook, subseasonal forecast or snow watch.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>{yazi}{stil}
-.onz{{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule);padding:calc(8px + var(--ust)) 0 8px}}.onz p{{font-size:13px;color:var(--soft);margin-bottom:6px}}.onz .e35sec button{{font-size:14px;line-height:1.2;padding:4px 6px}}
+.onz{{background:var(--bg);border-bottom:1px solid var(--rule);padding:calc(8px + var(--ust)) 0 8px}}.onz p{{font-size:13px;color:var(--soft);margin-bottom:6px}}.onz .e35sec button{{font-size:14px;line-height:1.2;padding:4px 6px}}
 </style>
 </head>
 <body>

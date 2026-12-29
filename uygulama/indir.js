@@ -31,16 +31,23 @@ const INDIR = (() => {
   const satirla = (x, t, w) => { const L = []; let s = ""; for (const k of t.split(/\s+/)) { if (s && x.measureText(s + " " + k).width > w) { L.push(s); s = k; } else s = s ? s + " " + k : k; } if (s) L.push(s); return L; };
   const hap = (x, X, Y, w, h, r) => { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); };
   function lejant(x, el, Y, ink, soft) {
-    if (!el) return Y; const W = G - 2 * P, serit = el.matches(".skala") ? [...el.children].map((s) => [getComputedStyle(s, "::before").backgroundColor, s.textContent]) : [...el.querySelectorAll(".fs i")].map((i) => [getComputedStyle(i).backgroundColor, ""]);
+    if (!el) return Y;
+    const kendi = getComputedStyle(el).backgroundColor;
+    if (kendi !== "rgba(0, 0, 0, 0)" && kendi !== "transparent" && x.canvas.dataset.lejant !== "1") { // lejantın kendi zemini varsa görselde de o zeminde durur
+      const c = document.createElement("canvas"); c.width = G; c.height = 700; c.dataset.lejant = "1"; const q = c.getContext("2d"), cs = getComputedStyle(el), h = lejant(q, el, 0, cs.color, cs.color) + 26;
+      x.fillStyle = kendi; x.fillRect(0, Y, G, h); x.drawImage(c, 0, 0, G, h, 0, Y, G, h); return Y + h;
+    }
+    const W = G - 2 * P, serit = el.matches(".skala") ? [...el.children].map((s) => [getComputedStyle(s, "::before").backgroundColor, s.textContent]) : [...el.querySelectorAll(".fs i")].map((i) => [getComputedStyle(i).backgroundColor, ""]);
     if (serit.length) {
       const w = W / serit.length; Y += 26; serit.forEach(([c, t], i) => { x.fillStyle = c; x.fillRect(P + i * w, Y, w + 0.5, 28); x.fillStyle = soft; x.font = yazi(500, 30); x.fillText(t, P + i * w, Y + 64, w-4); });
-      const B = [...el.querySelectorAll(".fs b")]; B.forEach((b, i) => { x.font = yazi(600, 30); x.textAlign = ["left", "center", "right"][i]; x.fillText(b.textContent, [P, G / 2, G - P][i], Y + 64); }); x.textAlign = "left"; return Y + 78;
+      const B = [...el.querySelectorAll(".fs b")]; if (B.some((b) => b.dataset.x)) { x.font = yazi(600, 26); x.fillStyle = ink; x.textAlign = "center"; for (const b of B) x.fillText(b.textContent, P + W * b.dataset.x, Y + 58); x.textAlign = "left"; Y += 62; } else { B.forEach((b, i) => { x.font = yazi(600, 30); x.textAlign = ["left", "center", "right"][i]; x.fillText(b.textContent, [P, G / 2, G - P][i], Y + 64); }); x.textAlign = "left"; return Y + 78; }
     }
     let X = P; Y += 24;
     for (const s of el.querySelectorAll("span")) {
-      const i = s.querySelector("i"), t = s.textContent.trim(); x.font = yazi(600, 32); const w = 62 + x.measureText(t).width + 36; if (X > P && X + w - 36 > G - P) { X = P; Y += 52; }
-      if (i) { const c = getComputedStyle(i), b = parseFloat(c.borderTopWidth), h = i.offsetHeight > b + 2 ? 34 : 0;
-        if (h) { const y = c.borderRadius === "50%"; hap(x, X + (y ? 6 : 0), Y, y ? 34 : 46, h, y ? 17 : 9); x.fillStyle = zeminOf(i); x.fill(); x.lineWidth = b > 4 ? 8 : 2; x.strokeStyle = soft; x.setLineDash(c.borderTopStyle === "dashed" ? [7, 6] : []); x.stroke(); x.setLineDash([]); }
+      const i = s.querySelector("i"), harf = i && i.textContent, t = s.textContent.slice(harf ? harf.length : 0).trim(); x.font = yazi(600, 32); const w = 62 + x.measureText(t).width + 36; if (X > P && X + w - 36 > G - P) { X = P; Y += 52; }
+      if (harf) { x.font = yazi(800, 42); x.fillStyle = getComputedStyle(i).color; x.fillText(harf, X + 8, Y + 31); x.font = yazi(600, 32); }
+      else if (i) { const c = getComputedStyle(i), b = parseFloat(c.borderTopWidth), h = i.offsetHeight > b + 2 ? 34 : 0;
+        if (h) { const y = c.borderRadius === "50%", bicim = () => hap(x, X + (y ? 6 : 0), Y, y ? 34 : 46, h, y ? 17 : 9); bicim(); x.fillStyle = zeminOf(i); x.fill(); if (i.matches(".yan,.tara")) { x.save(); x.clip(); x.strokeStyle = i.matches(".yan") ? "rgba(0,0,0,.45)" : "rgba(150,165,190,.7)"; x.lineWidth = 5; for (let q = -40; q < 60; q += 14) { x.beginPath(); x.moveTo(X + q, Y + 40); x.lineTo(X + q + 44, Y - 4); x.stroke(); } x.restore(); bicim(); } x.lineWidth = b > 4 ? 8 : 2; x.strokeStyle = soft; x.setLineDash(c.borderTopStyle === "dashed" ? [7, 6] : []); x.stroke(); x.setLineDash([]); }
         else { x.strokeStyle = c.borderTopColor; x.lineWidth = b * 2; x.setLineDash(c.borderTopStyle === "dashed" ? [11, 7] : []); x.beginPath(); x.moveTo(X, Y + 17); x.lineTo(X + 46, Y + 17); x.stroke(); x.setLineDash([]); } }
       x.fillStyle = ink; x.fillText(t, X + 60, Y + 28); X += w;
     }

@@ -273,10 +273,10 @@ def test_ag_yok(monkeypatch):
 
 
 def test_uretim_7f_cagirmaz():
-    """Kapalı özellik: 7F modüllerini yalnız kendileri, araçları ve yine kapalı olan 7G kullanır (onu üretimin çağırmadığı tests/test_7g_motor.py'dedir)."""
+    """Kapalı özellik: 7F modüllerini yalnız kendileri, araçları ve yine kapalı olan 7G ile 7I kullanır (onu üretimin çağırmadığı tests/test_7g_motor.py'dedir)."""
     ad = ("alan7f", "duzen7f", "hafiza7f", "motor7f", "senaryo7f")
     for p in [*(KOK / "havadrm").rglob("*.py"), *(KOK / "araclar").glob("*.py")]:
-        if p.stem not in (*ad, "alan7f_kayit") and "7g" not in p.stem:
+        if p.stem not in (*ad, "alan7f_kayit", "harita_senaryo") and "7g" not in p.stem:
             assert not any(x in p.read_text(encoding="utf-8") for x in ad), p
 
 
