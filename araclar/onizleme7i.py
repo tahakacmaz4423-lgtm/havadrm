@@ -1,4 +1,4 @@
-"""7I önizlemesi: çözümleme ekranı ile harita motoru aynı sayfada, kayıtlı iki sabah. Harita paketleri ayrı dosyalardır; sayfa yalnız bakılan katmanın paketini indirir. Canlı veri yok.
+"""7I önizlemesi: çözümleme ekranı ile harita motoru aynı sayfada, kayıtlı üç gün. Harita paketleri ayrı dosyalardır; sayfa yalnız bakılan katmanın paketini indirir. Canlı veri yok.
 
   python -m araclar.onizleme7i HARİTA_KLASÖRÜ ÇIKTI_KLASÖRÜ
 """
@@ -11,7 +11,7 @@ from pathlib import Path
 
 U = Path("uygulama")
 AD = {"2026-12-29": "29 Aralık, bugün", "2026-11-26": "26 Kasım, sistem var", "2026-12-27": "27 Aralık, sistem yok"}
-DEMET = 480_000                                                           # bayt: telefonda tek seferde inen en büyük dosya
+DEMET, ESKI = 650_000, 1_400_000                                           # bayt: telefonda tek seferde inen en büyük dosya; geçmiş örnek günlerde dosya sayısı azalsın diye daha büyük
 HM = ("hm_zemin", "hm_cekirdek", "hm_katman", "hm_yz", "hm_yorum", "hm_ekran")
 
 
@@ -28,7 +28,7 @@ def sayfa(gunler: list[str]) -> str:
 <head>
 <meta charset="utf-8">
 <title>35 günlük atmosfer analizi, önizleme</title>
-<meta name="claude:search" content="Preview in Turkish of an interactive weather map centre for the North Atlantic, Europe and Turkey, plus a 35 day outlook screen for Istanbul. Real forecast model fields from two saved mornings: 850 hPa temperature with sea level pressure isobars, 500 hPa height, jet stream, precipitation, snow, ensemble spread, scenario maps and model comparison, with a time slider. Also known as synoptic charts, ECMWF style maps or forecast map viewer.">
+<meta name="claude:search" content="Preview in Turkish of an interactive weather map centre for the North Atlantic, Europe and Turkey with a 35 day outlook for Istanbul. Two map types from three saved mornings: forecast model charts (850 hPa temperature, isobars, 500 hPa height, jet stream, rain, snow, spread) and experimental in-house scenario maps out to day 35 (weekly anomalies, blocking, cold reservoirs, past analogues, skill). Also known as synoptic charts, subseasonal outlook or forecast map viewer.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>{yazi}{stil}
 .onz{{background:var(--bg);padding:calc(8px + var(--ust, 0px)) 0 10px;border-bottom:1px solid var(--rule)}}.onz p{{font-size:14px;color:var(--soft);margin-bottom:8px}}.onz .e35sec button{{font-size:14px;line-height:1.2;padding:4px 6px}}.onz .e35sec+.e35sec{{margin-top:8px}}
@@ -47,15 +47,15 @@ const analiz = () => EKRAN35.bagla($id("g35"), VERI[gun], gun, undefined, {{ har
 for (const b of document.querySelectorAll("[data-g]")) b.onclick = async () => {{ if (gun === b.dataset.g) return; gun = b.dataset.g; analiz(); boya(); if (M) await M.gunAc(gun).catch(() => {{ $id("hmyok").hidden = false; }}); }};
 for (const b of document.querySelectorAll("[data-b]")) b.onclick = () => {{ bolum = b.dataset.b; boya(); }};
 analiz(); boya();
-HM.kur($id("hm"), {{ kaynak: "harita/", gun }}).then((m) => {{ M = m; $id("hmyok").hidden = !!m; boya(); }});
+HM.kur($id("hm"), {{ kaynak: "h/", gun }}).then((m) => {{ M = m; $id("hmyok").hidden = !!m; boya(); }});
 </script>
 </body>
 </html>
 """
 
 
-def demet(K: dict) -> list[list[tuple]]:
-    """Paketleri birlikte okunan demetlere ayırır: rüzgârın iki bileşeni, stratosferin aynı düzeyi, senaryonun üç alanı; bir demet `DEMET` baytı aşmaz."""
+def demet(K: dict, en_cok: int = DEMET) -> list[list[tuple]]:
+    """Paketleri birlikte okunan demetlere ayırır: rüzgârın iki bileşeni, stratosferin aynı düzeyi, senaryonun üç alanı; bir demet `en_cok` baytı aşmaz."""
     L = []
     for ad, a in K["alan"].items():
         u, f = ad.split("/")
@@ -64,7 +64,7 @@ def demet(K: dict) -> list[list[tuple]]:
         L += [((u, grup, iz, i, f), ad, iz, i, p[2]) for iz in K["izgara"] if iz in a for i, p in enumerate(a[iz]["p"])]
     D, son, top = [], None, 0
     for k, *x in sorted(L):
-        if k[:3] != son or top + x[3] > DEMET:
+        if k[:3] != son or top + x[3] > en_cok:
             D.append([])
             son, top = k[:3], 0
         D[-1].append(tuple(x))
@@ -75,20 +75,20 @@ def demet(K: dict) -> list[list[tuple]]:
 def yaz(kaynak: Path, cikti: Path) -> dict:
     """Sayfayı ve demetleri çıktı klasörüne kurar → dosya boyları. Klasördeki eski harita dosyaları silinir."""
     gunler = sorted((g for g in AD if (kaynak / g / "katalog.json").exists()), reverse=True)
-    if (cikti / "harita").exists():
-        shutil.rmtree(cikti / "harita")
-    (cikti / "harita").mkdir(parents=True)
+    if (cikti / "h").exists():
+        shutil.rmtree(cikti / "h")
+    (cikti / "h").mkdir(parents=True)
     (cikti / "index.html").write_text(sayfa(gunler), encoding="utf-8")
-    (cikti / "harita" / "gunler.json").write_text(json.dumps(gunler), encoding="utf-8")
+    (cikti / "h" / "gunler.json").write_text(json.dumps(gunler), encoding="utf-8")
     B = {}
     for g in gunler:
-        K, d = json.loads((kaynak / g / "katalog.json").read_text(encoding="utf-8")), cikti / "harita" / g
+        K, d = json.loads((kaynak / g / "katalog.json").read_text(encoding="utf-8")), cikti / "h" / g
         d.mkdir()
-        for no, L in enumerate(demet(K)):
+        for no, L in enumerate(demet(K, DEMET if g == gunler[0] else ESKI)):
             P = [K["alan"][ad][iz]["p"][i] for ad, iz, i, _ in L]
             metin = "[" + ",\n".join((kaynak / g / p[1]).read_text(encoding="utf-8").strip() for p in P) + "]"
             (d / f"{no}.json").write_text(metin, encoding="utf-8")
-            B[f"harita/{g}/{no}.json"] = len(metin)
+            B[f"h/{g}/{no}.json"] = len(metin)
             for sira, p in enumerate(P):
                 p[1:] = [f"{no}.json", p[2], sira]
         (d / "katalog.json").write_text(json.dumps(K, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

@@ -605,6 +605,40 @@ python -m araclar.onizleme7i KLASÖR ÇIKTI                     # telefonda aç�
 node tests/hm_ekran.cjs
 ```
 
+## 35 günlük kendi tahmin haritalarımız, 7I/B (`havadrm/analysis/ufuk7i.py`, `araclar/ufuk7i.py`)
+
+Kapalı deneme: üretim görevi, bildirim ve radar bu bölümü çağırmaz. Harita bir dil modeline çizdirilmez; bütün alanlar tahmin üyelerinden ve geçmiş kayıtlardan hesaplanır.
+
+**Nasıl hesaplanır.** GEFS'in son dört koşusu (124 üyeye kadar) ile ilk 15 gün için IFS ve AIFS üyeleri birleştirilir. Her üyeden modelin geçmiş tahminlerinde ölçülen kayma çıkarılır; ortalama, o uzaklıkta geçmişte işe yaradığı kadar normale çekilir. Bugünkü atmosferin (500, 50 ve 850 hPa, basınç, jet, vorteks, blokaj, deniz sıcaklığı, kar, AO, NAO, PNA, MJO, ENSO, QBO) ek katkısı ayrıca sınanır ve yalnız sınamayı geçen kısım eklenir. Üyeler yarıya bölünüp yeniden kümelendiğinde aynı gruplar çıkıyorsa senaryo yazılır; her senaryo haritası yalnız kendi üyelerindendir.
+
+**Dönemler.** 1–10. gün günlük, 11–15. gün günlük senaryo, 16–21, 22–28 ve 29–35. gün ortalaması; ayrıca ayın 8, 15 ve 22'sinde başlayan takvim haftaları (ör. 15–21 Ocak) ve gün gün kayan haftalar.
+
+**Geçmiş sınama.** Öğrenme ERA5 1960–2022 ve 343 GEFS geçmiş koşusu (2000–2019) iledir; her kış yalnız kendinden önceki kışlarla sınanır (2007–2020 kışları, 231 koşu). Normale göre hata azalması, ayraçta %90 aralık:
+
+| Dönem | 500 hPa yüksekliği | 850 hPa sıcaklığı | Yer basıncı | Hüküm |
+|---|---|---|---|---|
+| 11–15. gün | %27,5 (24,5–30,5) | %29,0 (26,5–31,5) | %25,4 (21,9–28,6) | kanıtlı |
+| 16–21. gün | %10,5 (7,4–13,6) | %11,9 (9,8–14,1) | %10,5 (6,0–14,9) | kanıtlı, küçük |
+| 22–28. gün | %3,2 (0,2–6,1) | %4,6 (2,4–6,9) | %3,9 (0,5–7,1) | zayıf |
+| 29–35. gün | %0,5 (−2,5–3,2) | %1,7 (−0,6–3,9) | %1,1 (−2,2–4,0) | gösterilemedi |
+
+- **Endeksler:** Modelin üstüne ölçülebilir katkıyı yalnız AO, NAO ve MJO birlikte verdi: 850 hPa sıcaklığında, 15. günden sonra, yaklaşık yarım puan. Gerçek zamanlı ECMWF arşivinde bu katkı doğrulanamadı. PNA, ENSO, QBO, vorteks, jet, blokaj, basınç düzenleri, deniz sıcaklığı ve kar ek katkı göstermedi; ağırlıkları sıfırdır.
+- **Geçmiş benzerler:** Tek başlarına az bilgi taşır (11–15. günde %1, 29–35. günde %0,3), tahminin üstüne bir şey eklemez. Haritaya karışmaz, ayrı gösterilir.
+- **26 Kasım örneği:** 7–11 Aralık düzeni tuttu (500 hPa bağıntısı 0,79). 12 Aralık'tan sonraki dolaşım tutmadı (0,12 ve altı); sıcaklık düzeni 12–17 Aralık'ta kısmen tuttu (0,57).
+- Üye payı olasılık değildir; 16. günden sonra payların, düzenlerin olağan sıklığından iyi tahmin verdiği gösterilemedi. Kümeler çoğunlukla kesintisiz bir dağılımın bölümleridir.
+
+**Eksik veriler:** ECMWF 46 günlük üyeleri (S2S arşivi, ücretsiz kayıt), 10 Ocak 2023 sonrası ERA5 günlükleri (ARCO-ERA5), 15. günden sonra 850 hPa rüzgârı (GEFS indirmesine eklenir), geçmiş yağışın kalan sekiz üyesi. Ayrıntı `yz.json` → `eksik`.
+
+```
+python -m araclar.arsiv7i era && python -m araclar.arsiv7i endeks      # ERA5 ve endeks arşivi (~27 dk, 0,5 GB)
+python -m araclar.arsiv7i_gefs hepsi                                   # GEFS geçmiş tahminleri (~1 sa, 57 GB iner, 1,2 GB kalır)
+python -m araclar.sinama7i indirge era && python -m araclar.sinama7i indirge gefsr && python -m araclar.sinama7i durum && python -m araclar.sinama7i ogren
+python -m araclar.canli7i indir 2026-12-29                             # günün girdisi (~2 GB)
+python -m araclar.ufuk7i referans && python -m araclar.ufuk7i 2026-12-29 KLASÖR
+```
+
+Canlı girdi araçları `numcodecs` ister; proje bağımlılığı değildir.
+
 ## AIFS: Avrupa'nın yapay zekâ topluluğu
 
 `ecmwf_aifs025_ensemble` (51 üye, 15 gün, Open-Meteo) 3–14. günlerde Avrupa'nın yarım payını IFS ile eşit paylaşır (`snow.agirlik`). Alınamazsa eski düzen sürer.
