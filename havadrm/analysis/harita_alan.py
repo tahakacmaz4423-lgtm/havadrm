@@ -635,8 +635,13 @@ def hafta_saatleri(urun: str, kosu: datetime, gun: datetime) -> list[list[int]]:
     return out
 
 
+def hafta_kisa(h: int, n: int) -> str:
+    """Yedi günden azı hesaba giren haftanın "eksik" satırındaki nedeni; koşu haftanın hep sonunda biter."""
+    return f"hafta {h + 1}: son {7 - n} gün koşuda yok, ortalama ilk {n} günündür"
+
+
 def uret_hafta(klasor: str, urun: str, kosu: datetime | None, gun: datetime, ad: str, saatler: list[list[int]]) -> tuple[dict, list[dict]]:
-    """urun: ecort, geort ya da iklim (iklimin haftası, verilen saatlerin normalidir)."""
+    """urun: ecort, geort ya da iklim (iklimin haftası, verilen saatlerin normalidir). Yedi günden kısa GEFS haftası yazılır ve "eksik" listesine de girer."""
     cik, S, L, E = {"ecort": "ech", "geort": "geh", "iklim": "iklimh"}[urun], [], [], []
     for h, T in enumerate(saatler):
         if not T:
@@ -650,7 +655,46 @@ def uret_hafta(klasor: str, urun: str, kosu: datetime | None, gun: datetime, ad:
         S.append(h)
         L.append(x)
     A = {f"{cik}/{ad}": hp.yaz(klasor, cik, ad, {"c" if urun == "iklim" else "k": (S, np.stack(L))}, "türetilmiş: haftanın 00 ve 12 UTC karelerinin ortalaması")} if S else {}
-    return A, [{"urun": cik, "alan": ad, "neden": f"hafta {h + 1}: {n}", "saat": [h]} for h, n in E]
+    E = [(h, f"hafta {h + 1}: {n}") for h, n in E] + [(h, hafta_kisa(h, len(saatler[h]) // 2)) for h in S if urun != "iklim" and len(saatler[h]) < 14]
+    return A, [{"urun": cik, "alan": ad, "neden": n, "saat": [h]} for h, n in E]
+
+
+# --- ECMWF 46 gün -------------------------------------------------------------------------------------------
+
+# kaynaktaki ad → (alan, birim, ölçek, adı). Kaynak 0,1 birime yuvarlıdır; yağış yedi günün toplamıdır (ortalama − sapma, yani model iklimi, yuvarlama payı dışında eksiye düşmüyor)
+EC46 = {"msl": ("msln", "hPa", .1, "yer basıncı sapması"), "t2m": ("t2mn", "°C", .05, "2 m sıcaklık sapması"), "yagis": ("tpn", "mm/hafta", .1, "haftalık yağış sapması")}
+EC46_URUN = {"ad": "ECMWF 46 gün", "kurum": "ECMWF", "tur": "haftalık", "uye": 101,
+             "referans": "ECMWF'in aynı modelle son 20 yıl için yaptığı yeniden tahminlerin aynı haftadaki ortalaması (model iklimi). ERA5 normali değildir.",
+             "not": "Üye ortalamasının haftalık sapmasıdır; bu haritada mutlak değer yoktur. Değerler 2,5 derecelik kutuların ortalamasıdır. Haftalar pazartesi başlar. Referansı farklı olduğu için ERA5 normaline göre çizilen haritalarla birebir karşılaştırılmaz."}
+
+
+def uret_ec46(klasor: str, gun: datetime, kesim: datetime, E: dict) -> tuple[dict, dict, list[dict]]:
+    """ECMWF 46 günlük tahminin haftalık sapmaları (`canli7i.oku` çıktısı) → (ürün, alanlar, eksikler). Kare numarası 1'den başlayan hafta sırasıdır; haftalar ürünün kendi listesindedir.
+
+    Alan `b` ızgarasına yalnız kesilir (boylamı 75° D'de biter), değer değişmez; eksik düğüm eksik kalır. Kesimden sonra yayımlanmış ya da başka günün dosyası hatadır."""
+    from . import fizik7g as f7
+    b, an = E["bilgi"], lambda k: datetime.fromisoformat(E["bilgi"][k].replace("Z", "+00:00"))
+    la, lo = hp.dugum("b")
+    W = [datetime.fromisoformat(str(w)).replace(tzinfo=timezone.utc) for w in E["hafta"]]
+    if b["gun"] != f"{gun:%Y-%m-%d}" or an("yayin") > kesim:
+        raise ValueError(f"ec46: dosya {b['gun']} günü için, yayını {b['yayin']}; {gun:%Y-%m-%d} gününde kesim {kesim:%Y-%m-%dT%H:%MZ}")
+    if not b.get("sapma") or any(b["birim"].get(k) != x[1] for k, x in EC46.items()):
+        raise ValueError("ec46: alanlar beklenen birimde sapma değil")
+    if not W or any(w.weekday() for w in W) or any((y - x).days != 7 for x, y in zip(W, W[1:])) or W[0] < an("kosu"):
+        raise ValueError("ec46: haftalar pazartesiden başlayan, koşunun içinde tam ve art arda haftalar değil")
+    if not (np.array_equal(f7.LA, la) and np.array_equal(f7.LO[:len(lo)], lo)):
+        raise ValueError("ec46: ızgara değişmiş")
+    A, Y = {}, []
+    for k, (alan, birim, olc, ad) in EC46.items():
+        x = np.asarray(E[k])
+        if x.shape != (len(W), len(f7.LA), len(f7.LO)):
+            raise ValueError(f"ec46/{alan}: boyut {x.shape}")
+        x = x[:, :, :len(lo)]
+        S = [h for h in range(len(W)) if np.isfinite(x[h]).any()]
+        Y += [{"urun": "ec46", "alan": alan, "neden": f"hafta {h + 1}: kaynakta yok", "saat": [h + 1]} for h in range(len(W)) if h not in S]
+        if S:
+            A[f"ec46/{alan}"] = hp.yaz(klasor, "ec46", alan, {"b": ([h + 1 for h in S], x[S])}, "ham: haftalık sapma, 2,5° kutu ortalaması", olc) | {"birim": birim, "ad": ad}
+    return EC46_URUN | {"kosu": b["kosu"], "yayin": b["yayin"], "hafta": [[f"{w:%Y-%m-%d}", f"{w + timedelta(days=6):%Y-%m-%d}"] for w in W]}, A, Y
 
 
 # --- olgular: kare kare ------------------------------------------------------------------------------------

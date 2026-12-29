@@ -80,6 +80,20 @@ def test_arco_saat_numarasi_ve_bos_saat(monkeypatch):
     assert ek7i.arco("snow_depth", datetime(1900, 1, 2, 3, tzinfo=timezone.utc)) is None and U[0].endswith("/snow_depth/27.0.0")      # depo gelecek saatleri NaN ile doldurur
 
 
+def test_yayin_ani_son_yazilan_uyenindir(monkeypatch):
+    """Ortadaki bir üye son numaralıdan geç çıkarsa vade onunla yayımlanmış sayılır; üyesi eksik vade yayımlanmamıştır."""
+    def bas(url, head=False):
+        m = 0 if "gec00" in url else int(url.split("gep")[1][:2])
+        d = int(url.split(".f")[1][:3]) // 24
+        if d == 3 and m == 12 or d > 3:
+            return None
+        dk = 47 if (d, m) == (2, 25) else 30 + m // 4
+        return type("R", (), {"headers": {"last-modified": f"Thu, 26 Nov 2026 05:{dk:02d}:41 GMT"}})
+    monkeypatch.setattr(ek7i.arsiv, "_get", bas)
+    Y = ek7i.gefs_yayin(datetime(2026, 11, 26, tzinfo=timezone.utc))
+    assert len(Y) == 35 and Y[:4] == ["2026-11-26T05:38Z", "2026-11-26T05:48Z", None, None]      # dakika yukarı yuvarlanır
+
+
 def test_paketleme_geri_acilir(tmp_path):
     r = np.random.default_rng(2)
     X = {"z500": r.uniform(4700, 5990, (2, 3)), "t850": r.uniform(-50, 40, (2, 3)), "msl": r.uniform(930, 1075, (2, 3)), "yagis": r.uniform(0, 300, (2, 3)), "u250": r.uniform(-60, 120, (2, 3))}

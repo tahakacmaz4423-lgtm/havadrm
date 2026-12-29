@@ -766,8 +766,13 @@ def harita(p: np.ndarray, y: np.ndarray, K: np.ndarray, VK: dict, tekrar: int = 
     return {"mse": o(T).astype("f4"), "acc": (T[..., 0] / np.sqrt(T[..., 1] * T[..., 2])).astype("f4"), "pay": (pay / tekrar).astype("f4")}
 
 
-def birlesik(H: dict, O: dict, L: dict, ks: list[tuple], ceza: float, acik: dict[str, bool]) -> dict:
-    """{alan: {"p","y","K","m" (satırlar), "p0" (yalnız ölçeklenmiş model), "A"}} Durum kaynakları yalnız UZUN pencerelerde ve `acik` alanlarda katılır."""
+def sutunlar(ks: list[tuple], acik: dict[str, tuple], a: str) -> list[int]:
+    """Alanın katsayı sütunları: model (0) ve yalnız o alanda açık blokların durum kaynakları."""
+    return [0] + [i + 1 for i, k in enumerate(ks) if k[1].removeprefix("yalniz_") in acik.get(a, ())]
+
+
+def birlesik(H: dict, O: dict, L: dict, ks: list[tuple], ceza: float, acik: dict[str, tuple]) -> dict:
+    """{alan: {"p","y","K","m" (satırlar), "p0" (yalnız ölçeklenmiş model), "A"}} Durum kaynakları yalnız UZUN pencerelerde ve o alanda `acik` ise katılır; kapalı blok katsayıların öğrenilmesine de girmez."""
     out, bel = {}, [aday_tahminleri(L, H["D"], H["kis"], k) for k in ks]
     for a, o in O.items():
         ia, m = u.ALAN.index(a), o["m"] & np.all([b[1] for b in bel], 0) if bel else o["m"]
@@ -779,8 +784,8 @@ def birlesik(H: dict, O: dict, L: dict, ks: list[tuple], ceza: float, acik: dict
                 raise ValueError(k)
             X.append(x)
         G, h, _ = carpimlar(q, ia, X, False)
-        A0, A = katli_fit(G, h, K, [0]), katli_fit(G, h, K, list(range(len(ks) + 1)), ceza)
-        A = np.where(UZUN[None, :, None] & acik.get(a, False), A, A0)
+        A0, A = katli_fit(G, h, K, [0]), katli_fit(G, h, K, sutunlar(ks, acik, a), ceza)
+        A = np.where(UZUN[None, :, None], A, A0)
         p = q["p"] * A[..., :1]
         for i, x in enumerate(X):
             p[..., :HEDEF_K] += A[..., i + 1, None] * x[:, :, ia]
@@ -1053,44 +1058,101 @@ def ogren() -> None:
         print(t, len(H[t]["D"]), round(time.time() - t0), flush=True)
     tek = {b: [("dog", f"yalniz_{b}")] for b in BLOK if b not in DOLASIM} | {"dolasim": [("dog", "dolasim")], "hepsi": [("dog", "hepsi")], "benzerler": [("ben", AYAR_SEC)], "son_tahmin_hatasi": ["son_hata"], "butun_tekler": [("dog", f"yalniz_{b}") for b in BLOK if b not in DOLASIM]}
     P["ekleme"] = {t: ekleme(H[t], O[t], Lp, tek, CEZA) for t in O}
-    # seçim yalnız ECMWF yeniden tahminlerinde: 16–35. günde iki alanda da modelin üstüne ekleyen (aralığı sıfırın üstünde) bloklar
-    sec = tuple(b for b in BLOK if b not in DOLASIM and f"yalniz_{b}" in TAM and all(P["ekleme"]["ecr"][b]["uzun"][a][1] > 0 for a in ("z500", "t850")))
+    # aday bloklar yalnız ECMWF yeniden tahminlerinde seçilir: 16–35. günde iki alanda da modelin üstüne ekleyen (aralığı sıfırın üstünde)
+    aday = tuple(b for b in BLOK if b not in DOLASIM and f"yalniz_{b}" in TAM and all(P["ekleme"]["ecr"][b]["uzun"][a][1] > 0 for a in ("z500", "t850")))
+    GZ = {}
+    for t, e in (("ec", "ecr"), ("ge", "gefsr")):
+        h = hizala(tahmin_oku(t), E0, N0)
+        GZ[t] = (e, h, dinamik(h, V, H[e], ham=True))
+    P["denetim"] = denetim(H, O, Lp, GZ, aday)
+    acik = kapi(P["ekleme"]["gefsr"], aday, P["denetim"]["ec"]["blok"])
+    sec = tuple(b for b in aday if any(b in x for x in acik.values()))
     ks = [("dog", f"yalniz_{b}") for b in sec]
-    P["secilen_durum"] = {"bloklar": list(sec), "ecr": ekleme(H["ecr"], O["ecr"], Lp, {"s": ks}, CEZA)["s"], "gefsr": ekleme(H["gefsr"], O["gefsr"], Lp, {"s": ks}, CEZA)["s"]} if ks else {"bloklar": []}
+    P["secilen_durum"] = {"aday": list(aday), "bloklar": list(sec), "acik": {a: list(x) for a, x in acik.items()}, "canlida": {a: bool(x) for a, x in acik.items()},
+                          "kazanc": {t: {a: {p: q[a] for p, q in ekleme(H[t], O[t], Lp, {"s": [("dog", f"yalniz_{b}") for b in acik[a]]}, CEZA)["s"].items()} for a in O[t] if acik[a]} for t in O}}
+    print("aday", aday, "açık", acik, round(time.time() - t0), flush=True)
     P["arsiv"], P["bagimsiz"] = {}, {}
-    ortak = (P, H, O, B, OR, Lp, V, E0, N0, T, ks)
-    puan_ogrenme(*ortak, "ecr", dict.fromkeys(u.ALAN, bool(ks)))
-    puan_bagimsiz(*ortak, "ec", "ecr")
-    # canlıda: canlı modelin kendi yeniden tahminlerinde aralığı sıfırın üstünde VE 50 üyeli gerçek zamanlı ECMWF'te eksi değil
-    ec = P["bagimsiz"]["ec"]["durum_kazanci"]["uzun"]
-    acik = {a: bool(ks) and P["secilen_durum"]["gefsr"]["uzun"][a][1] > 0 and ec.get(a, ec["z500"])[0] >= 0 for a in u.ALAN}
-    P["secilen_durum"]["canlida"] = acik
-    print("seçilen", sec, acik, round(time.time() - t0), flush=True)
-    puan_ogrenme(*ortak, "gefsr", acik)
-    puan_bagimsiz(*ortak, "ge", "gefsr")
+    for t in ("ecr", "gefsr"):
+        puan_ogrenme(P, H, O, B, OR, Lp, E0, N0, T, ks, t, acik)
+    for t in GZ:
+        puan_bagimsiz(P, B, OR, Lp, T, ks, t, *GZ[t], acik)
+    print("puanlar", round(time.time() - t0), flush=True)
     C = cift(H["gefsr"], O["gefsr"], H["ecr"], O["ecr"])
     P["cift"] = {a: {k: v for k, v in r.items() if k not in ("pay", "oran")} for a, r in C.items()}
     P["gecikme"] = gecikme(H["ecr"], O["ecr"])
     P["eksik_gun"] = {t: eksik_gun(H[t], O[t]) for t in O}
-    P["kullanim"] = dokum(P, sec, acik)
+    P["kullanim"] = dokum(P, aday, acik)
     kaydet(P, H, O, B, OR, C, A, T, Hv, sec, acik)
     print("bitti", round(time.time() - t0), flush=True)
 
 
-def dokum(P: dict, sec: tuple, acik: dict) -> dict:
+def kapi(E: dict, aday: tuple, ec: dict) -> dict[str, tuple]:
+    """{alan: açık bloklar}. Karar blok başına ve alan başınadır: blok, canlı modelin (GEFS) yeniden tahminlerinde o alanın 16–35. gün kazancının %90 aralığı sıfırın üstündeyse ve gerçek zamanlı ECMWF koşularındaki (8 kış) kazancı eksi değilse açılır. E: `ekleme` çıktısı, ec: `denetim`in ECMWF blokları.
+
+    Gerçek zamanlı GEFS karara girmez: üç kıştır. Sonuçları yazılır, arayüz söyler."""
+    return {a: tuple(b for b in aday if E[b]["uzun"].get(a, (0, 0, 0))[1] > 0 and ec[b]["uzun"].get(a, (0,))[0] >= 0) for a in u.ALAN}
+
+
+UZUN_BANT = {**{k: [PEN.index(k)] for k in ("h3", "h4", "h5")}, "uzun": [PEN.index(k) for k in ("h3", "h4", "h5")]}
+
+
+def durum_kazanci(q: dict) -> dict:
+    """{dönem: durum kaynaklarının yalnız modele göre kazancı}; q: `gercek_birlesik` çıktısı."""
+    return {b: kazanc(*(((q[k][:, i] - q["y"][:, i]) ** 2).sum((-1, -2)) for k in ("p", "p0")), (q["y"][:, i] ** 2).sum((-1, -2)), q["K"]) for b, i in UZUN_BANT.items()}
+
+
+def denetim(H: dict, O: dict, Lp: dict, GZ: dict, aday: tuple) -> dict:
+    """Aday blokların tek tek gerçek zamanlı denetimi: {arşiv: {"n", "kis", "blok": {blok: {dönem: {alan: kazanç}}}}}. Açık kapalı ayrımı gözetilmez; yer basıncı gerçek zamanlı arşivlerde yoktur."""
+    out = {}
+    for t, (e, h, o) in GZ.items():
+        x = out[t] = {"n": len(h["D"]), "kis": sorted({int(k) for k in h["kis"]}), "blok": {}}
+        for b in aday:
+            ks, ac = [("dog", f"yalniz_{b}")], dict.fromkeys(u.ALAN, (b,))
+            B = birlesik(H[e], {a: O[e][a] for a in o}, Lp, ks, CEZA, ac)
+            K = {a: durum_kazanci(gercek_birlesik(h, o[a], a, B[a], Lp, ks, ac)) for a in o}
+            x["blok"][b] = {p: {a: K[a][p] for a in K} for p in UZUN_BANT}
+    return out
+
+
+ALAN_DE = {"z500": "500 hPa yüksekliğinde", "t850": "850 hPa sıcaklığında", "msl": "yer basıncında"}
+
+
+def yargi(v: list[float] | None) -> str:
+    return "ölçülemedi" if v is None else "ekledi" if v[1] > 0 else "kötüleştirdi" if v[2] < 0 else "doğrulanamadı"
+
+
+def neden(b: str, g: dict, c: list[str], aday: tuple, Z: dict) -> str:
+    """Bir bloğun neden açık ya da kapalı olduğu, yalnız kendi aralıklarından."""
+    ve = lambda L: " ve ".join(ALAN_DE[a] for a in L)
+    if b not in aday:
+        return "modelin üstüne eklediği gösterilemedi"
+    if not c:
+        return "ECMWF yeniden tahminlerinde (10 üye) ekledi, canlı modelin yeniden tahminlerinde doğrulanmadı"
+    parca = [f"canlı modelin yeniden tahminlerinde {ve(c)} ekledi"]
+    for t, ad in (("ec", "ECMWF"), ("ge", "GEFS")):
+        z = {a: yargi(Z[t]["blok"][b]["uzun"].get(a)) for a in c}
+        parca.append(f"gerçek zamanlı {ad} koşularında ({Z[t]['n']} koşu, {len(Z[t]['kis'])} kış) " + ", ".join(f"{ve([a for a in c if z[a] == q])} {q}" for q in dict.fromkeys(z.values())))
+    kalan = [a for a, v in g.items() if a not in c and v[1] > 0]
+    if kalan:
+        parca.append(f"{ve(kalan)} yeniden tahminlerde ekledi ama gerçek zamanlı ECMWF'te kazancı eksi çıktı, kullanılmadı")
+    return "; ".join(parca)
+
+
+def dokum(P: dict, aday: tuple, acik: dict) -> dict:
     """Ne kullanıldı, ne kullanılmadı, neden; hepsi yukarıdaki puanlardan. Yüzde: iklime göre MSE becerisi puanı, 16–35. gün birlikte."""
     y = lambda v: [round(100 * x, 2) for x in v[:3]]
-    L = []
+    L, Z = [], P["denetim"]
     for b in (*(b for b in BLOK if b not in DOLASIM), "dolasim", "hepsi", "benzerler", "son_tahmin_hatasi"):
         g, e = (P["ekleme"][t].get(b, {}).get("uzun", {}) for t in ("gefsr", "ecr"))
-        c = [a for a in u.ALAN if b in sec and acik[a]]
-        neden = "canlı modelin yeniden tahminlerinde ve gerçek zamanlı ECMWF'te modelin üstüne ekliyor" if c else \
-            "ECMWF yeniden tahminlerinde (10 üye) ekledi, canlı modelin yeniden tahminlerinde ya da 50 üyeli gerçek zamanlı tahminlerde doğrulanmadı" if b in sec else "modelin üstüne eklediği gösterilemedi"
+        c = [a for a in u.ALAN if b in acik[a]]
         t = P["uzun_kayit"]["kume"].get(b if b in ("dolasim", "hepsi") else f"yalniz_{b}")
-        L.append({"blok": b, "ad": AD.get(b, b), "canlida": c, "neden": neden, "modelin_ustune": {"gefs": {a: y(v) for a, v in g.items()}, "ecmwf": {a: y(v) for a, v in e.items()}},
+        L.append({"blok": b, "ad": AD.get(b, b), "canlida": c, "neden": neden(b, g, c, aday, Z), "modelin_ustune": {"gefs": {a: y(v) for a, v in g.items()}, "ecmwf": {a: y(v) for a, v in e.items()}},
+                  "gercek_zamanli": {ad: {a: y(v) for a, v in Z[t_]["blok"][b]["uzun"].items()} for t_, ad in (("ec", "ecmwf"), ("ge", "gefs"))} if b in aday else None,
                   "tek_basina": {p: {a: y(v) for a, v in q.items()} for p, q in t.items()} if t else None})
     return {"model": "GEFSv12 üyeleri: kayma düzeltmesi ve sönüm yeniden tahminlerden; ≤ 15. gün IFS/AIFS ile pay (IFS 2019/20 sürümünün yeniden tahmininden)", "bloklar": L,
-            "sinirlar": ["GEFS yeniden tahmini 11 üyelidir, canlı 31 üye × 3 koşudur: sönüm üye sayısına göre hesapla düzeltilir; ayrıca GEFS'in 28, ECMWF'in 161 gerçek zamanlı koşusunda sınandı",
+            "kapi": "Blok ve alan başına: canlı modelin yeniden tahminlerinde 16–35. gün kazancının %90 aralığı sıfırın üstünde ve gerçek zamanlı ECMWF koşularındaki kazanç eksi değilse açık. Gerçek zamanlı GEFS (3 kış) karara girmez, denetim olarak yazılır.",
+            "sinirlar": ["Açık bloğun kazancı, açılmasına karar verilen koşularda ölçülmüştür: olduğundan iyi görünebilir; bağımsız ölçü gerçek zamanlı koşulardır",
+                         "GEFS yeniden tahmini 11 üyelidir, canlı 31 üye × 3 koşudur: sönüm üye sayısına göre hesapla düzeltilir; ayrıca GEFS'in 28, ECMWF'in 161 gerçek zamanlı koşusunda sınandı",
                          "GEFS'in 2, 4 ve 6. günü arşivde yok: katsayıları komşu günlerdendir, puanları yoktur",
                          "ECMWF arşivlerinde yer basıncı yok: yer basıncının IFS payı 500 hPa'nınkidir",
                          "AIFS'in geçmiş tahmini yok: IFS'in katsayıları kullanılır, ölçülmemiştir",
@@ -1099,7 +1161,7 @@ def dokum(P: dict, sec: tuple, acik: dict) -> dict:
                          "Arşivlerin kışları örtüşür (2007–2020): iki modelin sonuçları birbirinden bağımsız hava değildir"]}
 
 
-def puan_ogrenme(P, H, O, B, OR, Lp, V, E0, N0, T, ks, t: str, acik: dict) -> None:
+def puan_ogrenme(P, H, O, B, OR, Lp, E0, N0, T, ks, t: str, acik: dict) -> None:
     """Yeniden tahmin arşivi: her kış yalnız öncekilerden öğrenilmiş katsayılarla."""
     B[t] = birlesik(H[t], O[t], Lp, ks, CEZA, acik)
     OR[t] = oranlar(O[t], B[t], H[t])
@@ -1112,21 +1174,19 @@ def puan_ogrenme(P, H, O, B, OR, Lp, V, E0, N0, T, ks, t: str, acik: dict) -> No
                      **paylar(H[t], O[t], B[t], OR[t], T)}
 
 
-def puan_bagimsiz(P, H, O, B, OR, Lp, V, E0, N0, T, ks, t: str, e: str) -> None:
-    """Gerçek zamanlı arşiv t: katsayılar, e yeniden tahminlerinin sınanan kıştan önceki kışlarından."""
-    h = hizala(tahmin_oku(t), E0, N0)
-    o = dinamik(h, V, H[e], ham=True)
-    x = {a: gercek_birlesik(h, o[a], a, B[e][a], Lp, ks) for a in o}
+def puan_bagimsiz(P, B, OR, Lp, T, ks, t: str, e: str, h: dict, o: dict, acik: dict) -> None:
+    """Gerçek zamanlı arşiv t (h, o): katsayılar, e yeniden tahminlerinin sınanan kıştan önceki kışlarından."""
+    x = {a: gercek_birlesik(h, o[a], a, B[e][a], Lp, ks, acik) for a in o}
     al = lambda q: {p: r for p, r in puanla(*q).items() if p in ALTI}
-    b_ = {**{k: [PEN.index(k)] for k in ("h3", "h4", "h5")}, "uzun": [PEN.index(k) for k in ("h3", "h4", "h5")]}
+    dk = {a: durum_kazanci(q) for a, q in x.items()}
     P["bagimsiz"][t] = {"n": len(h["D"]), "kis": sorted({int(k) for k in h["kis"]}), "uye": h["A"]["z500"].shape[1], "ogrenme": e,
                         "ham": {a: al((q["h"][q["m"]], q["y"][q["m"]], h["kis"][q["m"]])) for a, q in o.items()}, "model": {a: al((q["p0"], q["y"], q["K"])) for a, q in x.items()},
                         "durumla": {a: al((q["p"], q["y"], q["K"])) for a, q in x.items()},
-                        "durum_kazanci": {b: {a: kazanc(*(((q[k][:, i] - q["y"][:, i]) ** 2).sum((-1, -2)) for k in ("p", "p0")), (q["y"][:, i] ** 2).sum((-1, -2)), q["K"]) for a, q in x.items()} for b, i in b_.items()},
+                        "durum_kazanci": {b: {a: dk[a][b] for a in dk} for b in UZUN_BANT},
                         **paylar(h, o, {a: q | {"p": q["p0"]} for a, q in x.items()}, {a: {int(w): OR[e][a].get(int(w), OR[e][a][0] if t == "ge" else np.ones(len(PEN))) for w in np.unique(h["kis"])} for a in x}, T)}
 
 
-def gercek_birlesik(h: dict, o: dict, a: str, b: dict, Lp: dict, ks: list) -> dict:
+def gercek_birlesik(h: dict, o: dict, a: str, b: dict, Lp: dict, ks: list, acik: dict) -> dict:
     """Gerçek zamanlı koşulara, öğrenme arşivinin yalnız önceki kışlarının birleştirme katsayılarıyla (üye sayısı farkı düzeltilerek)."""
     ia, bel = u.ALAN.index(a), [aday_tahminleri(Lp, h["D"], h["kis"], k) for k in ks]
     m = o["m"] & np.all([q[1] for q in bel] or [o["m"]], 0)
@@ -1140,7 +1200,7 @@ def gercek_birlesik(h: dict, o: dict, a: str, b: dict, Lp: dict, ks: list) -> di
         t = K == w
         p0[t] *= A[None, :, :1]
         if ks:
-            A[UZUN] = katsayi(g, q, list(range(len(ks) + 1)), CEZA)[UZUN]
+            A[UZUN] = katsayi(g, q, sutunlar(ks, acik, a), CEZA)[UZUN]
         p[t] *= A[None, :, :1]
         for i, (x, _) in enumerate(bel):
             p[t, :, :HEDEF_K] += A[None, :, i + 1, None] * x[m][t][:, :, ia]
@@ -1177,8 +1237,7 @@ def kaydet(P, H, O, B, OR, C, A, T, Hv, sec, acik) -> None:
             g, h = u.uye_duzelt(b["G"].sum(0), b["hh"].sum(0), son["gefs"], son["gefs"]["uye"], N)
             katm[j, :, i] = katsayi(g, h, [0])[:, 0]
             kat[j, :, i] = katsayi(g, h, [0])
-            if acik[a]:
-                kat[j, UZUN, i] = katsayi(g, h, list(range(len(sec) + 1)), CEZA)[UZUN]
+            kat[j, UZUN, i] = katsayi(g, h, sutunlar([("dog", f"yalniz_{q}") for q in sec], acik, a), CEZA)[UZUN]
         M = harita(b["p"], b["y"], b["K"], {w: q[i] for w, q in {w: np.stack([O["gefsr"][k]["V"][w] for k in u.ALAN]) for w in np.unique(b["K"])}.items()})
         X[f"becmse_{a}"], X[f"becpay_{a}"] = np.rint(np.clip(M["mse"], -1, 1) * 100).astype("i1"), np.rint(M["pay"] * 100).astype("i1")
         P.setdefault("harita", {})[a] = {p: {"beceri_ortanca": round(float(np.median(M["mse"][k])), 3), "guvenli_pay": round(float((M["pay"][k] >= .95).mean()), 3)} for k, p in enumerate(PEN) if p in ALTI}

@@ -618,11 +618,13 @@ Kapalı deneme: üretim görevi, bildirim ve radar bu bölümü çağırmaz. Har
 | Dönem | 500 hPa yüksekliği | 850 hPa sıcaklığı | Yer basıncı | Hüküm |
 |---|---|---|---|---|
 | 11–15. gün | %27,5 (24,5–30,5) | %29,0 (26,5–31,5) | %25,4 (21,9–28,6) | kanıtlı |
-| 16–21. gün | %10,5 (7,4–13,6) | %11,9 (9,8–14,1) | %10,5 (6,0–14,9) | kanıtlı, küçük |
-| 22–28. gün | %3,2 (0,2–6,1) | %4,6 (2,4–6,9) | %3,9 (0,5–7,1) | zayıf |
-| 29–35. gün | %0,5 (−2,5–3,2) | %1,7 (−0,6–3,9) | %1,1 (−2,2–4,0) | gösterilemedi |
+| 16–21. gün | %10,5 (7,4–13,6) | %12,2 (10,1–14,4) | %10,5 (6,0–14,9) | kanıtlı, küçük |
+| 22–28. gün | %3,2 (0,2–6,1) | %5,2 (2,9–7,6) | %3,9 (0,5–7,1) | zayıf |
+| 29–35. gün | %0,5 (−2,5–3,2) | %2,3 (−0,2–4,7) | %1,1 (−2,2–4,0) | gösterilemedi |
 
-- **Endeksler:** Modelin üstüne ölçülebilir katkıyı yalnız AO, NAO ve MJO birlikte verdi: 850 hPa sıcaklığında, 15. günden sonra, yaklaşık yarım puan. Gerçek zamanlı ECMWF arşivinde bu katkı doğrulanamadı. PNA, ENSO, QBO, vorteks, jet, blokaj, basınç düzenleri, deniz sıcaklığı ve kar ek katkı göstermedi; ağırlıkları sıfırdır.
+- **Endeksler:** Kapı blok ve alan başınadır: GEFS geçmiş tahminlerinde 16–35. gün kazancının %90 aralığı sıfırın üstünde, gerçek zamanlı ECMWF koşularında kazanç eksi değilse açılır. Yalnız NAO, yalnız 850 hPa sıcaklığında geçti: yarım puan (0,1–0,8). Gerçek zamanlı koşularda bu katkı doğrulanamadı (ECMWF +0,2; GEFS −0,1; ikisinin aralığı da sıfırı içeriyor). AO, MJO, PNA, ENSO, QBO, vorteks, jet, blokaj, basınç düzenleri, deniz sıcaklığı ve kar ek katkı göstermedi; ağırlıkları sıfırdır.
+- **Yağış eğilimi:** 232 koşu, 14 kış, yalnız önceki kışlarla: bağıntı 0,20, 0,09, 0,06 ve 0,04 (11–15, 16–21, 22–28, 29–35. gün). Zayıftır.
+- **Senaryo sayısı:** Üyelerin 2000 kez ikiye bölünmesiyle sınanır; eşiğe 0,03'ten yakınsa ekranda "senaryo sayısı kesin değil" yazar.
 - **Geçmiş benzerler:** Tek başlarına az bilgi taşır (11–15. günde %1, 29–35. günde %0,3), tahminin üstüne bir şey eklemez. Haritaya karışmaz, ayrı gösterilir.
 - **26 Kasım örneği:** 7–11 Aralık düzeni tuttu (500 hPa bağıntısı 0,79). 12 Aralık'tan sonraki dolaşım tutmadı (0,12 ve altı); sıcaklık düzeni 12–17 Aralık'ta kısmen tuttu (0,57).
 - Üye payı olasılık değildir; 16. günden sonra payların, düzenlerin olağan sıklığından iyi tahmin verdiği gösterilemedi. Kümeler çoğunlukla kesintisiz bir dağılımın bölümleridir.
@@ -635,6 +637,7 @@ python -m araclar.arsiv7i_gefs hepsi                                   # GEFS ge
 python -m araclar.sinama7i indirge era && python -m araclar.sinama7i indirge gefsr && python -m araclar.sinama7i durum && python -m araclar.sinama7i ogren
 python -m araclar.canli7i indir 2026-12-29                             # günün girdisi (~2 GB)
 python -m araclar.ufuk7i referans && python -m araclar.ufuk7i 2026-12-29 KLASÖR
+python -m araclar.harita7i ec46 2026-12-29 KLASÖR                      # ECMWF 46 günlük haftalık sapma haritaları
 ```
 
 Canlı girdi araçları `numcodecs` ister; proje bağımlılığı değildir.

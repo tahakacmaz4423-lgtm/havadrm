@@ -125,6 +125,58 @@ def test_adlar_sayidan_cikar():
     assert len(set(ad)) == 2                                             # aynı ad iki senaryoya verilmez
 
 
+def test_ters_isaretli_turkiye_ve_balkanlar_ikisi_de_yazilir():
+    """Güçlü olan önde: Balkanlar'ın daha güçlü soğuğu Türkiye'nin ılımanlığının arkasında kaybolmaz."""
+    p = [(.8, "p", "rusya", 4.0, .8)]
+    L = lambda b, t: sorted([*p, (abs(b), "t", "balkan", 3 * b, b), (abs(t), "t", "turkiye", 2 * t, t)], reverse=True)
+    ad, kutu = s.adlar([L(-.62, .59), L(-.4, .7), L(.5, .6)])
+    assert ad == ["Rusya'da yüksek basınç, Balkanlar soğuk, Türkiye ılıman", "Rusya'da yüksek basınç, Türkiye ılıman, Balkanlar soğuk", "Rusya'da yüksek basınç, Balkanlar ve Türkiye ılıman"]
+    assert set(kutu[0]) == {("p", "rusya"), ("t", "balkan"), ("t", "turkiye")}
+
+
+def test_donem_icinde_isaret_degisimi():
+    assert s.donus_notu([2.8, 2.2, 1.2, .1, -.6]) == "Türkiye önce ılıman, dönemin sonunda soğuyor."
+    assert s.donus_notu([-2, 0, 1, 1, 1]) == "Türkiye önce soğuk, dönemin sonunda ılıyor."
+    assert s.donus_notu([2, 1, 1, .5, .1]) is None and s.donus_notu([.2, 0, 0, 0, -.9]) is None
+
+
+def test_senaryo_sayisi_siniri():
+    pay = {4: .15, 3: .2, 2: .4}
+    assert s.sayi_sec({4: .62, 3: .6999, 2: .9}, pay) == 2                # yuvarlanıp 0,70 sayılmaz
+    assert s.sayi_sec({4: .75, 3: .5, 2: .9}, pay | {4: .05}) == 2 and s.sayi_sec({4: .1, 3: .1, 2: .1}, pay) == 1
+
+
+def test_senaryo_sayisi_tohuma_bagli_degil(monkeypatch):
+    """Sınırda olmayan havuzda iki ayrı tohum aynı sayıyı verir; ölçü eşiğe yakınsa "sinirda" yazılır, seçim yine ortalamanındır."""
+    X, _ = havuz()
+    w = np.full(60, 1 / 60)
+    a, b = (s.obekle(X, w, t)[1] for t in (7, 11))
+    assert s.YARI >= 1000 and a["yari"] == s.YARI
+    assert "sinirda" in a or "sinirda" in b or a["k"] == b["k"]
+    assert all(abs(a["yinelenme"][k] - b["yinelenme"][k]) < s.SINIRDA for k in (2, 3, 4))
+    monkeypatch.setattr(s, "yinelenme", lambda Y, w, C, r: {4: .2, 3: .69, 2: .95}[len(C)])
+    c = s.obekle(X, w)[1]
+    assert c["k"] == 2 and c["sinirda"] is True and c["sinir_k"] == [2, 3]
+    monkeypatch.setattr(s, "yinelenme", lambda Y, w, C, r: {4: .2, 3: .5, 2: .95}[len(C)])
+    assert "sinirda" not in s.obekle(X, w)[1]
+
+
+def test_temsil_adla_celismez():
+    """Haritaya en yakın üye adı kuran kutuda ters işaretliyse seçilmez; hiçbiri uymuyorsa eleme yapılamadığı söylenir."""
+    sic = tepe(39, 34, 6)
+    M = {"z500": 80 * tepe(60, -20), "t850": 1.0 * sic, "msl": 6 * tepe(60, -20)}
+    uy = lambda k, t, e: {"z500": k * M["z500"], "t850": t * sic, "msl": k * M["msl"] + e * tepe(45, 0)}
+    U = [uy(1.0, -.1, 0), uy(.4, 2.4, 1), uy(-1, 2.0, 0)]
+    X = {a: np.stack([q[a] for q in U]) for a in M}
+    n, b = s.temsil_sec(X, M, np.full(3, 1 / 3), [], np.zeros(3, int))
+    assert n == 0
+    n, b = s.temsil_sec(X, M, np.full(3, 1 / 3), [("t", "turkiye"), ("p", "gronland")], np.zeros(3, int))
+    assert n == 1 and b["elendi"] and b["bagint"] > .9
+    n, b = s.temsil_sec({a: x[2:] for a, x in X.items()}, M, np.ones(1), [("p", "gronland")], np.zeros(1, int))
+    assert n == 0 and not b["elendi"] and 0 <= b["bagint"] < .5
+    assert s.temsil_sec(X, M, np.full(3, 1 / 3), [], np.array([1, 0, 0]))[0] == 1      # önce dönemi en az eksikle kapsayan
+
+
 def test_gecis_yalniz_ortak_uyelerle():
     w = np.full(6, 1 / 6)
     G = s.gecis({0: 0, 1: 0, 2: 1, 3: 1, 4: 1}, {0: 0, 1: 1, 2: 1, 3: 1, 5: 0}, w, ["a", "b"], ["c", "d"])
@@ -149,3 +201,106 @@ def test_sinanmamis_gun_zayif_komsudan():
 def test_tarih_araligi():
     from araclar import ufuk7i as t
     assert t.tarih("2027-01-15", "2027-01-21") == "15–21 Ocak" and t.tarih("2027-01-27", "2027-02-02") == "27 Ocak–2 Şubat" and t.tarih("2027-01-15", "2027-01-15") == "15 Ocak"
+
+
+# --- araç: girdi, kaynak payı, ızgara ------------------------------------------------------------------------
+
+def test_kesimde_yetisen_vade_kesintisizdir():
+    from araclar import ufuk7i as t
+    Y = ["2026-11-26T05:20Z", "2026-11-26T05:39Z", "2026-11-26T05:48Z", "2026-11-26T05:40Z", None]
+    assert t.yetisen({"yayin": Y}, "2026-11-26T05:41Z") == 2 and t.yetisen({"yayin": Y}, "2026-11-26T06:00Z") == 4 and t.yetisen({"yayin": Y}, "2026-11-26T01:00Z") == 0
+
+
+def _uretim(n=6, d=12):
+    """Yapay havuz: iki üyede 1° ayrıntı var, birinde o gün yok."""
+    from araclar import ufuk7i as t
+    r, ad = np.random.default_rng(4), f"g{d}"
+    H, U = object.__new__(t.Hazne), object.__new__(t.Uretim)
+    H.n, H.gun, H.detay, H._ni = n, "2026-12-29", {}, {}
+    H.goster = {a: np.zeros((35, *B), "f4") + q for a, q in (("z500", 5500), ("t850", -3), ("msl", 1015))}
+    H.fk = {a: .1 * r.standard_normal((35, *B)) for a in u.ALAN}
+    uye, wa = {a: r.normal(size=(n, *B)).astype("f4") for a in u.ALAN}, {}
+    for a in u.ALAN:
+        uye[a][5] = np.nan
+        I = np.full((n, len(hs.LA), len(hs.LO)), np.nan, "f4")
+        I[:2] = r.normal(size=(2, *I.shape[1:]))
+        H.detay[a, d], H._ni[a, d] = I, r.normal(size=I.shape[1:]).astype("f4")
+        w = r.uniform(1, 2, n)
+        w[5] = 0
+        wa[a] = w / w.sum()
+    U.H, U.R = H, {ad: {"uye": uye, "wa": wa, "w": np.mean(list(wa.values()), 0), "orta": {a: np.tensordot(wa[a][:5], uye[a][:5], 1) for a in u.ALAN}}}
+    return t, U, ad
+
+
+def test_istanbul_degeri_haritanin_degeridir():
+    """1–15. gün: "deger" 1° haritanın İstanbul düğümüdür (en iyi tahminde de senaryoda da) ve yüzdelikler aynı ızgaradadır."""
+    t, U, ad = _uretim()
+    G, R, v = U.goster(ad), U.tahmin(ad), np.array([.3, 0, .2, .1, 0, 0])
+    for W in (None, v):
+        D = U.istanbul(ad, W)
+        for a in u.ALAN:
+            w = R["wa"][a] if W is None else W
+            _, S = U.H.gunluk1(a, 12, U.orta(ad)[a] if W is None else np.tensordot(w[:5] / w.sum(), G[a][:5], 1), w)
+            x = D[f"{a}n"]
+            assert x["deger"] == pytest.approx(float(S[t.IST1]), abs=.051) and x["p10"] - .051 <= S[t.IST1] <= x["p90"] + .051
+    assert (hs.LA[t.IST1[0]], hs.LO[t.IST1[1]]) == f.IST
+
+
+def test_uzun_donemde_istanbul_iki_bucuk_derecededir():
+    t, U, ad = _uretim()
+    U.R["h3"] = U.R[ad]
+    X, _ = U.uye_ist("h3")
+    assert np.allclose(X["t850"][:5], f.nokta(U.goster("h3")["t850"][:5], *f.IST))
+
+
+def test_kaynak_payi_alan_alan():
+    from araclar import ufuk7i as t
+    S = t.kaynak_satir({"z500": {"gefs": .6, "ifs": .4}, "t850": {"gefs": .5, "ifs": .3, "durum:nao": .2}, "msl": {"gefs": .7, "ifs": .3}})
+    assert [x["kimlik"] for x in S] == ["gefs", "ifs", "durum:nao"]
+    n = S[-1]
+    assert n["alan"] == ["t850"] and n["agirlik"] == .2 and S[0]["agirlik"] == pytest.approx(.6) and "alan" not in S[0]
+    assert all(sum(x["alan_pay"].get(a, 0) for x in S) == pytest.approx(1) for a in u.ALAN)
+
+
+def test_ecmwfsiz_gun_soylenir():
+    from araclar import ufuk7i as t
+    G = [{"d": d, "uye": {"gefs": 30, "ifs": 5 * (d < 15), "aifs": 0}} for d in range(11, 16)]
+    assert t.ecmwfsiz(G).startswith("15. günde ECMWF üyesi yok") and t.ecmwfsiz(G[:4]) is None and t.ecmwfsiz(G[4:]) is None
+
+
+def test_yagis_yalniz_onceki_kislarla_sinanir(monkeypatch):
+    """Sonraki kışların yağışı bozulunca önceki kışların puanı değişmez."""
+    from araclar import ufuk7i as t
+    gun = np.array([f"{y - 1}-12-{g:02d}" for y in range(2004, 2011) for g in (5, 12, 19, 26)], "M8[D]")
+    def oku(p, _):
+        k = int(p.stem)
+        g = np.arange(np.datetime64(f"{k - 1}-11-01"), np.datetime64(f"{k}-04-01"))
+        return {"gun": g, "tp": np.random.default_rng(k).gamma(2, 1, (len(g), *B)).astype("f4")}
+    monkeypatch.setattr(t.d7, "oku", oku)
+    Y = np.random.default_rng(1).gamma(2, 1, (len(gun), 3, 25, *B)).astype("f4")
+    Z, K = Y.copy(), u.kis(gun)
+    Z[K > 2008] *= 40
+    m = K <= 2008
+    a, b = t.yagis_sina(gun[m], Y[m]), t.yagis_sina(gun, Z)
+    assert a["h3"]["n"] == 8 and (a["h3"]["ilk_kis"], a["h3"]["son_kis"], a["h3"]["kis"]) == (2007, 2008, 2) and b["h3"]["n"] == 16
+    kayit = []
+    monkeypatch.setattr(t.u, "aralik", lambda T, K, o: kayit.append(T[K <= 2008]) or [0, 0])
+    t.yagis_sina(gun[m], Y[m]), t.yagis_sina(gun, Z)
+    assert all(np.array_equal(p, q) for p, q in zip(kayit[:4], kayit[4:]))
+
+
+def test_canli_denetim_cumlesi():
+    from araclar import ufuk7i as t
+    P = {"denetim": {"ec": {"n": 161}, "ge": {"n": 28}}}
+    k = {"canlida": ["t850"], "gercek_zamanli": {"ecmwf": {"t850": [.17, -.16, .47]}, "gefs": {"t850": [-.07, -.34, .17]}}}
+    assert t.canli_not(P, k) == "Gerçek zamanlı koşularda (161 ECMWF, 28 GEFS) denetlendi: 850 hPa sıcaklığında ikisinde de katkısı doğrulanamadı."
+    k["gercek_zamanli"]["gefs"]["t850"] = [-.3, -.5, -.1]
+    assert t.canli_not(P, k).endswith("ECMWF'te katkısı doğrulanamadı, GEFS'te tahmini kötüleştirdi.") and t.canli_not(P, {"gercek_zamanli": None}) is None
+
+
+def test_eksik_metninde_komut_yok():
+    from types import SimpleNamespace
+    from araclar import ufuk7i as t
+    U = SimpleNamespace(gun="2026-12-29", D=np.datetime64("2026-12-29"), H=SimpleNamespace(kosu=[{"kaynak": "gefs", "gecikme_gun": 0, "son_gun": 16}], dolgu=[]))
+    E = t.eksikler(U, [])
+    assert not any(q in " ".join((x["ne"], x["neden"], x["nasil"])) for x in E for q in ("`", "python", "araclar")) and E[0]["komut"].startswith("python -m araclar.canli7i indir 2026-12-29")

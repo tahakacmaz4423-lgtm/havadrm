@@ -1,7 +1,9 @@
 """Harita paketlerini (7I) üretir: tek koşular (IFS, GFS, AIFS), topluluk ortalamaları, iklim karşılığı, haftalık ortalamalar, olgular ve katalog.
 
-  python -m araclar.harita7i GÜN KESİM ÇIKTI_KLASÖRÜ [--yalniz ifs,gfs,aifs,ecort,geort,iklim,hafta,olgu] [--kademe ABC]
+  python -m araclar.harita7i GÜN KESİM ÇIKTI_KLASÖRÜ [--yalniz ifs,gfs,aifs,ecort,geort,iklim,hafta,ec46,olgu] [--kademe ABC]
   python -m araclar.harita7i 2026-12-27 12:40 /yol/harita          → /yol/harita/2026-12-27/
+  python -m araclar.harita7i ec46 GÜN ÇIKTI_KLASÖRÜ                var olan gün klasörüne yalnız ECMWF'in 46 günlük haftalık sapmalarını ekler ya da yeniler (ağ yok; girdi: `canli7i indir GÜN ec46`)
+  python -m araclar.harita7i kisa GÜN ÇIKTI_KLASÖRÜ                var olan katalogda yedi günden kısa haftaları "eksik" listesine yazar
 
 Elle çalışır. Kesimden (UTC) sonra yayımlanmış dosya kullanılmaz. İnen alanlar .cache/harita7i altında koşu koşu saklanır; ikinci çalıştırma hiçbir şey indirmez. Biçim ve alanlar: `havadrm.analysis.harita_alan`,
 `havadrm.analysis.harita_paket`. Katalog her aşamanın sonunda, paketlerden sonra yazılır; başka aracın eklediği ürünlere dokunulmaz. İstekte proje adı ve kişisel bilgi yoktur.
@@ -10,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 import time
 from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime, timezone
@@ -22,7 +25,7 @@ from havadrm.analysis import harita_alan as ha
 from havadrm.analysis import harita_paket as hp
 from havadrm.sources import harita_kaynak as hk
 
-SIRA = ("iklim", "ifs", "gfs", "aifs", "ecort", "geort", "hafta", "olgu")
+SIRA = ("iklim", "ifs", "gfs", "aifs", "ecort", "geort", "hafta", "ec46", "olgu")
 ACIKLAMA = {"merkez": "[enlem, boylam, değer (hPa; 500 hPa'da m), Y ya da A, iz no (0: izlenmedi), belirginlik]", "iz": "p: [saat, enlem, boylam, hPa]", "jet": "[enlem, boylam, m/s, rüzgârın geldiği yön°]",
             "blok": "en az 4 gün süren ters akış; p: [saat, enlem, boylam, batı ucu, doğu ucu]. Yalnız harita penceresi (koşunun sonuna, en çok 16. güne kadar) ve 91° B–76° D bilinir."}
 
@@ -59,7 +62,49 @@ def _olcum(urun: str, kosu: datetime, s: dict | None = None) -> dict:
     return o
 
 
+def _an(s: str) -> datetime:
+    return datetime.fromisoformat(s.replace("Z", "+00:00"))
+
+
+def ec46(gun: str, kok: Path, kaynak: Path | None = None) -> list[str]:
+    """Gün klasöründe yalnız `ec46` ürününü yazar: önce paketler, sonra kilit altında katalog. Kesim katalogdan okunur; aynı girdiyle ikinci çalıştırma hiçbir baytı değiştirmez."""
+    from araclar import canli7i as cn
+    klasor, p = Path(kok) / gun, Path(kaynak or cn.KOK) / gun / "ec46.npz"
+    K = hp.katalog_oku(klasor)
+    if not K.get("kesim") or K["gun"] != gun:
+        raise SystemExit(f"{klasor}: bu günün katalogu yok; önce harita paketleri üretilmeli")
+    if not p.exists():
+        raise SystemExit(f"{p} yok; önce: python -m araclar.canli7i indir {gun} ec46")
+    try:
+        U, A, E = ha.uret_ec46(str(klasor), datetime.fromisoformat(gun).replace(tzinfo=timezone.utc), _an(K["kesim"]), cn.oku(p))
+    except ValueError as e:
+        raise SystemExit(str(e))
+    hp.ekle(klasor, {"ec46": U}, A, E, sil=tuple(a for a in K["alan"] if a.startswith("ec46/") and a not in A))
+    print(f"{klasor}: {', '.join(A)}; {len(U['hafta'])} hafta, koşu {U['kosu']}, yayın {U['yayin']}", flush=True)
+    return list(A)
+
+
+def kisa(gun: str, kok: Path) -> int:
+    """`gun_sayisi` 7'den az olan model haftaları → katalogun "eksik" satırları; başka kayda dokunulmaz."""
+    klasor = Path(kok) / gun
+    K, Y = hp.katalog_oku(klasor), []
+    for u, x in K.get("urun", {}).items():
+        S = {h: n for h, n in enumerate(x.get("gun_sayisi", ())) if 0 < n < 7} if x.get("tur") == "haftalık" else {}
+        for ad in [a for a in K["alan"] if S and a.startswith(f"{u}/")]:
+            alan = ad.split("/")[1]
+            Y += [y for y in K["eksik"] if (y["urun"], y["alan"]) == (u, alan) and not {*y.get("saat", ())} & {*S}] + [{"urun": u, "alan": alan, "neden": ha.hafta_kisa(h, n), "saat": [h]} for h, n in S.items()]
+    if any(y not in K["eksik"] for y in Y):
+        hp.ekle(klasor, eksik=Y)
+    print(f"{klasor}: {len(Y)} satır", flush=True)
+    return len(Y)
+
+
 def main() -> None:
+    if sys.argv[1:2] and (is_ := {"ec46": ec46, "kisa": kisa}.get(sys.argv[1])):
+        if len(sys.argv) != 4:
+            raise SystemExit(f"python -m araclar.harita7i {sys.argv[1]} GÜN ÇIKTI_KLASÖRÜ")
+        is_(sys.argv[2], Path(sys.argv[3]))
+        return
     a = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     a.add_argument("gun")
     a.add_argument("kesim")
@@ -123,6 +168,12 @@ def main() -> None:
             say = {u: [len(T) // 2 for T in S[u]] for u in S}
             yaz({"geh": urun("geort") | {"tur": "haftalık", "ad": "GEFS haftalık ortalama", "gun_sayisi": say["geort"], "not": "Modelin uzun vadedeki soğuk kayması düzeltilmemiştir."},
                  "ech": urun("ecort") | {"tur": "haftalık", "ad": "ECMWF haftalık ortalama", "gun_sayisi": say["ecort"]}, "iklimh": {"ad": "ERA5 1990–2019, haftalık", "kurum": "Copernicus / ECMWF", "tur": "iklim", "gun_sayisi": say["geort"]}}, F)
+        if "ec46" in sec:
+            try:
+                ec46(a.gun, a.klasor)
+            except SystemExit as e:                                         # bu ürün olmadan öbürleri sürer; nedeni katalogda durur
+                print("ec46 yazılmadı:", e, flush=True)
+                hp.ekle(klasor, eksik=[{"urun": "ec46", "alan": x[0], "neden": "kesimden önce yayımlanmış koşu diskte yok"} for x in ha.EC46.values()])
         blok = {}
         for u, f in [(u, ex.submit(ha.uret_blok, str(klasor), u, K[u]["kosu"], gun)) for u in (*ha.TEK, *ha.TOP) if u in sec and u in K]:
             A, E, blok[u] = f.result()

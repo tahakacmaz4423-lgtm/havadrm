@@ -76,8 +76,11 @@ def referans() -> None:
     print(json.dumps(P, ensure_ascii=False, indent=1))
 
 
+YAGIS_ILK = 2007
+
+
 def yagis_sina(gun: np.ndarray, Y: np.ndarray) -> dict:
-    """Yağış oranının (normalin yüzdesi) geçmiş sınaması: 3 üyeli GEFS yeniden tahmini ile ERA5, pencere ortalaması, normaller her ikisinde de ÖBÜR kışların ±30 günlük takviminden. Bölge 30–70° K, 30° B–60° D, normali 0,25 mm/gün üstü.
+    """Yağış oranının (normalin yüzdesi) geçmiş sınaması: 3 üyeli GEFS yeniden tahmini ile ERA5, pencere ortalaması. Normaller her ikisinde de yalnız sınanan kıştan ÖNCEKİ kışların ±30 günlük takvimindendir; 2007 ve sonrası sınanır (sıcaklık ve basıncın sınandığı kışlar). Bölge 30–70° K, 30° B–60° D, normali 0,25 mm/gün üstü.
 
     acc [değer, %5, %95] kış öbekli; "sonum": 3 üyeyle ölçülen eş değişintiden, kalabalık havuz için oranın 100'e çekilme çarpanı."""
     KIS, yg = u.kis(gun), u.yilgun(gun)
@@ -94,21 +97,21 @@ def yagis_sina(gun: np.ndarray, Y: np.ndarray) -> dict:
         a, b = u.PENCERE[ad]
         F, o = Y[:, :, a - 11:b - 10].mean(2)[..., m[0], m[1]].reshape(len(gun), 3, -1).astype("f8"), O[:, a - 11:b - 10].mean(1)[:, m[0], m[1]].reshape(len(gun), -1).astype("f8")
         iyi = np.isfinite(F).all((1, 2)) & np.isfinite(o).all(1)
-        x, y, S2, T = np.full_like(o, np.nan), np.full_like(o, np.nan), np.zeros(len(gun)), []
-        for i in np.nonzero(iyi)[0]:
-            c = iyi & (KIS != KIS[i]) & (np.abs((yg - yg[i] + 183) % 365.25 - 183) <= 30)
+        sinanan, T = np.nonzero(iyi & (KIS >= YAGIS_ILK))[0], []
+        for i in sinanan:
+            c = iyi & u.egitim_maskesi(KIS, KIS[i]) & (np.abs((yg - yg[i] + 183) % 365.25 - 183) <= 30)
             nf, no = F[c].mean((0, 1)), o[c].mean(0)
             t = (nf >= s.KURAK) & (no >= s.KURAK)
             q = np.where(t, F[i] / np.maximum(nf, 1e-6) - 1, 0)
             x, y = q.mean(0), np.where(t, o[i] / np.maximum(no, 1e-6) - 1, 0)
             T.append([(w * x * y).sum(), (w * x * x).sum(), (w * y * y).sum(), (w * q.var(0, ddof=1)).sum()])
-        T, K = np.array(T), KIS[iyi]
+        T, K = np.array(T), KIS[sinanan]
         t = T.sum(0)
         acc = lambda S: S[..., 0] / np.sqrt(S[..., 1] * S[..., 2])
         I = max(t[1] - t[3] / 3, .1 * t[1])
         sonum = float(np.clip(t[0] / (I + t[3] / 60), 0, 1))
         ar_ = [round(float(acc(t)), 3), *(round(q, 3) for q in u.aralik(T, K, acc))]
-        sonuc[ad] = {"acc": ar_, "sonum": round(sonum, 2), "n": int(iyi.sum()), "kis": int(len(np.unique(K))), "durum": "kanıtlı" if ar_[1] > 0 and ar_[0] >= .3 else "zayıf" if ar_[1] > 0 else "gösterilemedi"}
+        sonuc[ad] = {"acc": ar_, "sonum": round(sonum, 2), "n": len(sinanan), "kis": int(len(np.unique(K))), "ilk_kis": int(K.min()), "son_kis": int(K.max()), "durum": "kanıtlı" if ar_[1] > 0 and ar_[0] >= .3 else "zayıf" if ar_[1] > 0 else "gösterilemedi"}
     return sonuc
 
 
@@ -139,6 +142,16 @@ class Ref:
 
 # --- girdi -----------------------------------------------------------------------------------------------
 
+def yetisen(b: dict, kesim: str) -> int:
+    """Kesimde bütün üyeleriyle yayımlanmış, 1. günden başlayan kesintisiz son vade."""
+    n = 0
+    for y in b["yayin"]:
+        if not y or y > kesim:
+            break
+        n += 1
+    return n
+
+
 class Hazne:
     """Bütün üyeler: X[alan] [üye, 35, 25, 89] kayması düzeltilmiş sapma (çalışma normaline göre), D'ye göre vadelenmiş; `dilim` kaynağın sıraları, `bilgi` üyenin kimliği."""
 
@@ -150,7 +163,7 @@ class Hazne:
             D0 = self.D - g * G1
             Z = cn.oku(k / f"gefs_{str(D0).replace('-', '')}.npz")
             b = Z["bilgi"]
-            son = max((d for d, y in zip(b["d"], b["yayin"]) if y and y <= kesim), default=0)
+            son = yetisen(b, kesim)
             for a in ALAN:
                 A = L.sapma("gefs", a, Z[a], D0)
                 A[:, son:] = np.nan
@@ -197,7 +210,7 @@ class Hazne:
             self.bilgi += [{"kaynak": ad, "kosu": b["kosu"], "uye": n, "gecikme": 0} for n in b["uye"]]
             self.kosu.append({"kaynak": ad, "ad": AD[ad], "kosu": b["kosu"], "uye": m, "son_gun": len(sr), "gecikme_gun": 0})
         Z = cn.oku(k / "gefs1_D.npz")
-        son = max((d for d, y in zip(Z["bilgi"]["d"], Z["bilgi"]["yayin"]) if y and y <= kesim), default=0)
+        son = yetisen(Z["bilgi"], kesim)
         self.ham1["gefs"] = {a: np.where((np.arange(1, 16) <= son)[None, :, None, None], Z[a][:, :15], np.nan).astype("f4") for a in ALAN}
         self.X = {a: np.concatenate(v) for a, v in X.items()}
         self.yagis = np.concatenate(Y)                                    # [124, 35, 25, 89] mm/gün, yalnız GEFS
@@ -205,7 +218,7 @@ class Hazne:
         self.n = len(self.bilgi)
         self.fk = {a: L.normal(a, gunler(self.D, 1, 35)) - L.gosterim(a, gunler(self.D, 1, 35)) for a in ALAN}      # hesap sapması + fk = gösterilen sapma
         self.goster = {a: L.gosterim(a, gunler(self.D, 1, 35)) for a in ALAN}
-        self.detay = {}
+        self.detay, self._ni = {}, {}
 
     def pen(self, x: np.ndarray, ad: str) -> np.ndarray:
         a, b = u.PENCERE[ad]
@@ -230,23 +243,18 @@ class Hazne:
         O["w"] = np.mean([O["wa"][a] for a in ALAN], 0)
         return O
 
-    def durum_payi(self, ad: str, p: dict, R: dict) -> list[dict]:
-        """Kaynakların haritadaki ağırlığı, toplamı 1: durum kaynakları (AO, NAO, MJO) ortalamadaki genlik paylarıyla, modeller kalanı kurum ağırlıklarıyla paylaşır; üç alanın ortalaması."""
-        T: dict[str, float] = {}
+    def durum_payi(self, ad: str, p: dict, R: dict) -> dict[str, dict[str, float]]:
+        """{alan: {kaynak: haritadaki pay}}, her alanda toplamı 1. Durum kaynağının (NAO gibi) payı o alanın ortalamasındaki genlik payıdır; modeller kalanı kurum ağırlıklarıyla paylaşır."""
+        T = {}
         for a in ALAN:
-            N = 1 / (R["wa"][a] ** 2).sum()
-            d = [x["ad"] for x in R["kaynak"][a] if x["ad"].startswith("durum:")]
-            es = s.rms(self.L.dogrusal(p, a, ad, N)) if d else 0.0
-            pay = es / (es + s.rms(R["orta"][a])) if es else 0.0
-            M = [x for x in R["kaynak"][a] if not x["ad"].startswith("durum:")]
-            t, td = sum(x["agirlik"] for x in M) or 1, sum(x["agirlik"] for x in R["kaynak"][a] if x["ad"] in d) or 1
-            for x in M:
-                T[x["ad"]] = T.get(x["ad"], 0) + (1 - pay) * x["agirlik"] / t / 3
-            for x in R["kaynak"][a]:
-                if x["ad"] in d:
-                    T[x["ad"]] = T.get(x["ad"], 0) + pay * x["agirlik"] / td / 3
-        ad_ = lambda k: {"gefs": "GEFS üyeleri", "ifs": "ECMWF IFS üyeleri", "aifs": "ECMWF AIFS üyeleri"}.get(k) or f"{k.split(':')[1].upper()}, bugünkü durumundan"
-        return [{"ad": ad_(k), "kimlik": k, "agirlik": round(v, 3)} for k, v in T.items() if v >= .0005]
+            kat, x = self.L.katsayi(ALAN.index(a), u._pen[ad], 1 / (R["wa"][a] ** 2).sum(), True)[1:], self.L.durum_tahmin(p, a, ad)
+            D = {b: (c * z @ self.L.V[f"phi_{a}"]).reshape(25, 89) for (b, z), c in zip(x.items(), kat) if c > 0 and any(q["ad"] == f"durum:{b}" for q in R["kaynak"][a])}
+            E = {f"durum:{b}": s.rms(z) for b, z in D.items()}
+            top = sum(E.values()) + s.rms(R["orta"][a] - sum(D.values())) if E else 1.0
+            M = {q["ad"]: q["agirlik"] for q in R["kaynak"][a] if not q["ad"].startswith("durum:")}
+            t, ind = sum(M.values()) or 1, {k: v / top for k, v in E.items()}
+            T[a] = {k: (1 - sum(ind.values())) * v / t for k, v in M.items()} | ind
+        return T
 
     # 1° ayrıntı
     def ince_uye(self, a: str, d: int) -> np.ndarray:
@@ -263,9 +271,12 @@ class Hazne:
 
     def normal1(self, a: str, d: int) -> np.ndarray:
         """1° gösterim normali: 2,5° normal + ERA5 1990–2019'un 1,5°'deki ayrıntısı."""
-        g = self.gun_an(d)
-        N = hs.tasi(ha.iklim(a, g), *hp.dugum("c"))
-        return s.bire(self.goster[a][d - 1]) + s.ince(N)
+        return s.bire(self.goster[a][d - 1]) + self.normal1_ince(a, d)
+
+    def normal1_ince(self, a: str, d: int) -> np.ndarray:
+        if (a, d) not in self._ni:
+            self._ni[a, d] = s.ince(hs.tasi(ha.iklim(a, self.gun_an(d)), *hp.dugum("c")))
+        return self._ni[a, d]
 
     def gun_an(self, d: int) -> datetime:
         return datetime.fromisoformat(self.gun).replace(tzinfo=timezone.utc) + timedelta(days=d)
@@ -275,8 +286,20 @@ class Hazne:
         I, m = self.ince_uye(a, d), None
         m = np.isfinite(I[:, 30, 80]) & (w > 0)
         N = self.normal1(a, d)
-        M = s.bire(self.goster[a][d - 1] + sapma) + (np.tensordot(w[m] / w[m].sum(), I[m], 1) if m.any() else s.ince(hs.tasi(ha.iklim(a, self.gun_an(d)), *hp.dugum("c"))))
+        M = s.bire(self.goster[a][d - 1] + sapma) + (np.tensordot(w[m] / w[m].sum(), I[m], 1) if m.any() else self.normal1_ince(a, d))
         return M, M - N
+
+
+def kaynak_satir(P: dict[str, dict[str, float]]) -> list[dict]:
+    """`durum_payi` → yz.json satırları, büyükten küçüğe. "agirlik": modelde üç alanın ortalaması; durum kaynağında yalnız girdiği alanların ("alan") ortalaması. "alan_pay": alan alan gerçek pay (her alanda toplam 1)."""
+    ad_ = lambda k: {"gefs": "GEFS üyeleri", "ifs": "ECMWF IFS üyeleri", "aifs": "ECMWF AIFS üyeleri"}.get(k) or f"{k.split(':')[1].upper()}, bugünkü durumundan"
+    out = []
+    for k in dict.fromkeys(k for a in ALAN for k in P[a]):
+        v = {a: P[a][k] for a in ALAN if P[a].get(k, 0) >= .0005}
+        if v:
+            d = k.startswith("durum:")
+            out.append({"ad": ad_(k), "kimlik": k, "agirlik": round(sum(v.values()) / (len(v) if d else len(ALAN)), 3), "alan_pay": {a: round(q, 3) for a, q in v.items()}} | ({"alan": list(v)} if d else {}))
+    return sorted(out, key=lambda x: (x["kimlik"].startswith("durum:"), -x["agirlik"]))
 
 
 def durum(gun: str, L: u.Ogrenilen) -> tuple[dict, dict]:
@@ -350,14 +373,18 @@ def en_zayif(B: dict) -> str:
     return min((b["durum"] for b in B.values()), key=ONEM.get)
 
 
-def ist_dagilim(X: dict[str, np.ndarray], w: np.ndarray) -> dict:
-    """İstanbul'da {alan+"n": {"deger", "p10", "p25", "p50", "p75", "p90"}}: ayarlı üyelerin gösterilen sapması."""
+def ist_dagilim(V: dict[str, np.ndarray], W) -> dict:
+    """V {alan: [üye] İstanbul'daki gösterilen sapma}, W üye ağırlıkları (tek dizi ya da alan başına) → {alan+"n": {"deger" ağırlıklı ortalama, "p10", "p25", "p50", "p75", "p90"}}."""
     out = {}
-    for a, x in X.items():
-        v = f.nokta(x, *f.IST)
+    for a, v in V.items():
+        w = W[a] if isinstance(W, dict) else W
         m = np.isfinite(v) & (w > 0)
-        out[f"{a}n"] = {"deger": round(float(w[m] @ v[m] / w[m].sum()), 1)} | {f"p{q}": round(hs.yuzdelik(v[m].astype(float), w[m], q / 100), 1) for q in (10, 25, 50, 75, 90)}
+        bir = lambda x: round(float(x), 1) + 0.0                          # −0,0 yazılmaz
+        out[f"{a}n"] = {"deger": bir(w[m] @ v[m] / w[m].sum())} | {f"p{q}": bir(hs.yuzdelik(v[m].astype(float), w[m], q / 100)) for q in (10, 25, 50, 75, 90)}
     return out
+
+
+IST1 = (int(round(hs.LA[0] - f.IST[0])), int(round(f.IST[1] - hs.LO[0])))      # İstanbul'un 1° düğümü
 
 
 class Uretim:
@@ -396,6 +423,30 @@ class Uretim:
             return {a: np.where(m, np.nanmean(np.stack([q[a] for q in G]), 0), np.nan) for a in ALAN}
         return {a: self.tahmin(ad)["uye"][a] + self.H.pen(self.H.fk[a], ad) for a in ALAN}
 
+    def uye_ist(self, ad: str, W=None) -> tuple[dict[str, np.ndarray], dict[str, np.ndarray]]:
+        """({alan: [üye] ayarlı üyenin İstanbul'da gösterilen sapması}, {alan: [üye] ağırlık}); haritayla AYNI ızgarada, bu yüzden ağırlıklı ortalaması haritanın İstanbul değeridir. W verilmezse en iyi tahminin ağırlıkları.
+
+        1–15. gün haritaları 1°'dir: 2,5° değere üyenin 1° ayrıntısı eklenir (`gunluk1`); 1° alanı olmayan üye, haritadaki gibi, olanların ağırlıklı ortalamasını alır. "B2": üyenin beş günlük ortalaması."""
+        if ad == "B2":
+            G = [self.uye_ist(f"g{d}", W) for d in G2]
+            with np.errstate(invalid="ignore"):
+                V = {a: np.nanmean(np.stack([np.where(np.isfinite(q[0][a]), q[0][a], np.nan) for q in G]), 0) for a in ALAN}
+            return {a: np.where(self.tahmin("B2")["say"] >= 4, V[a], np.nan) for a in ALAN}, G[0][1] if W is not None else {a: self.tahmin("B2")["w"] for a in ALAN}
+        X, R = self.goster(ad), self.tahmin(ad)
+        W = {a: R["wa"][a] if W is None else np.asarray(W, float) for a in ALAN}
+        V = {a: f.nokta(X[a], *f.IST) for a in ALAN}
+        if ad[0] == "g":
+            d = int(ad[1:])
+            for a in ALAN:
+                I, w = self.H.ince_uye(a, d)[:, IST1[0], IST1[1]], W[a]
+                m = np.isfinite(I) & (w > 0)
+                if m.any():
+                    V[a] = V[a] + np.where(np.isfinite(I), I, w[m] @ I[m] / w[m].sum()) - self.H.normal1_ince(a, d)[IST1]
+        return V, W
+
+    def istanbul(self, ad: str, W=None) -> dict:
+        return ist_dagilim(*self.uye_ist(ad, W))
+
     def orta(self, ad: str) -> dict[str, np.ndarray]:
         """En iyi tahminin gösterilen sapması."""
         return {a: self.tahmin(ad)["orta"][a] + self.H.pen(self.H.fk[a], "o11" if ad == "B2" else ad) for a in ALAN}
@@ -408,12 +459,10 @@ class Uretim:
             return np.where((self.var[:, 10:15].sum(1) >= 4)[:, None, None], np.nanmean(self.H.X["t850"][:, 10:15] + self.H.fk["t850"][10:15], 1), np.nan)
 
     def kaynak(self, ad: str) -> list[dict]:
-        """Dönemin kaynak payları; günlük dönemde günlerin ortalaması."""
-        Q, T, A = ([f"g{d}" for d in (range(1, 11) if ad == "B1" else G2)] if ad in ("B1", "B2") else [ad]), {}, {}
-        for q in Q:
-            for x in self.H.durum_payi(q, self.p, self.tahmin(q)):
-                T[x["kimlik"]], A[x["kimlik"]] = T.get(x["kimlik"], 0) + x["agirlik"] / len(Q), x["ad"]
-        return [{"ad": A[k], "kimlik": k, "agirlik": round(v, 3)} for k, v in sorted(T.items(), key=lambda q: -q[1])]
+        """Dönemin (ya da "g<gün>") kaynak payları; günlük dönemde günlerin ortalaması."""
+        Q = [f"g{d}" for d in (range(1, 11) if ad == "B1" else G2)] if ad in ("B1", "B2") else [ad]
+        L = [self.H.durum_payi(q, self.p, self.tahmin(q)) for q in Q]
+        return kaynak_satir({a: {k: sum(x[a].get(k, 0) for x in L) / len(L) for k in dict.fromkeys(k for x in L for k in x[a])} for a in ALAN})
 
     def ek(self, ad: str, izler: dict, kaynak: str) -> None:
         """Paketi yazar. Aynı ürün/alanın kareleri tek çağrıda verilir."""
@@ -493,10 +542,11 @@ class Uretim:
         X, w = self.goster(ad), self.tahmin(ad)["w"].copy()               # g2: 11–15. günlerin ortalaması
         iy = np.nonzero(w > 0)[0]
         w = w / w.sum()
-        g, bilgi, Y = s.obekle({k: x[iy] for k, x in X.items()}, w[iy])
+        g, bilgi, _ = s.obekle({k: x[iy] for k, x in X.items()}, w[iy])
         o = {"obek": bilgi, "senaryo": [], "uye_sayisi": len(iy), "_uye": {}}
         if g is None:
-            o["not"] = ["Üyeler bu dönemde tekrarlanabilir öbeklere ayrılmadı. Ayrı senaryo yazılmadı; belirsizlik haritası ve İstanbul aralığı bütün üyeleri gösterir."]
+            o["not"] = ["11–15. günlerin ortalamasında üyeler tekrarlanan gruplara ayrılmadı; tek tek günlerde ayrılık olabilir. Belirsizlik, İstanbul aralığında ve belirsizlik haritasındadır." if gunluk else
+                        "Üyeler bu dönemde tekrarlanan gruplara ayrılmadı. Ayrı senaryo yazılmadı; belirsizlik haritası ve İstanbul aralığı bütün üyeleri gösterir."]
             return o
         o["not"] = [] if bilgi["ayrik"] else ["Üyeler birbirinden kopuk kümeler oluşturmuyor; senaryolar kesintisiz bir dağılımın bölümleridir, aralarında keskin sınır yoktur."]
         o["_uye"] = {int(m): int(q) for m, q in zip(iy, g)}
@@ -507,21 +557,29 @@ class Uretim:
             ws.append(v)
             M.append({k: np.tensordot(v[iy] / v.sum(), X[k][iy], 1) for k in ALAN})
         O = [s.ad_olculeri(m, sd) for m in M]
-        ads, S = s.adlandir(O), gunler(self.D, a, b)
+        ads, kutular = s.adlar(O)
+        gx = {d: self.goster(f"g{d}") for d in G2} if gunluk else {}
         for q, (ad_, v, m) in enumerate(zip(ads, ws, M)):
             no, uy = f"{DIS.get(ad, ad)}-{q + 1}", f"yz-{DIS.get(ad, ad)}-{q + 1}"
             uy_n = {k: int((v[z] > 0).sum()) for k, z in H.dilim.items()}
             r, n_et = round(float(v.sum()), 3), float(v.sum() ** 2 / (v ** 2).sum())
-            temsil = self.temsil(ad, iy, g == q, Y, w[iy], uy)
+            temsil = self.temsil(ad, v, m, kutular[q], uy)
             ol, BP, yg = self.olgular(ad, v, n_et, w)
             yol, neden = self.yol(ad, v)
             ec, _ = self.ecuyum(ad, m)
-            nt = []
+            nt, ek, dag = [], {}, self.istanbul(ad, v)
+            if gunluk:
+                var = {d: np.isfinite(gx[d]["z500"][:, 0, 0]) & (v > 0) for d in G2}
+                ek["gunluk"] = [{"d": d, "istanbul": self.istanbul(f"g{d}", v), "uye": {k: int(var[d][z].sum()) for k, z in H.dilim.items()}} for d in G2]
+                T = [float(f.kutu(np.tensordot(v[var[d]] / v[var[d]].sum(), gx[d]["t850"][var[d]], 1), s.KUTU["turkiye"])) for d in G2]
+                nt += [x for x in (s.donus_notu(T), ecmwfsiz(ek["gunluk"])) if x]
+            if not temsil.pop("elendi"):
+                nt.append("Adı kuran bölgelerin hepsinde senaryoyla aynı yönü gösteren üye yok; temsilî gidiş yalnız haritaya yakınlıkla seçildi.")
             if temsil.get("eksik_gun"):
-                nt.append(f"Temsilî gidişin koşusu dönemin son {temsil['eksik_gun']} gününe yetmiyor; ortalaması eldeki günlerdendir.")
+                nt.append(f"Temsilî gidişin koşusu dönemin {'son gününe' if temsil['eksik_gun'] == 1 else f'son {temsil["eksik_gun"]} gününe'} yetmiyor; ortalaması eldeki günlerdendir.")
             o["senaryo"].append({"kimlik": no, "ad": ad_, "pay": r, "uye": uy_n, "etkin_uye": round(n_et), "uyeler": self.uye_listesi(v), "urun": uy, "temsil": temsil, "ana": q == 0,
                 **ol, "yol": yol or None, "yol_neden": neden if not yol else None,
-                "istanbul": {f"{k}n": round(float(f.nokta(m[k], *f.IST)), 1) for k in ALAN}, "istanbul_dagilim": ist_dagilim(X, v),
+                "istanbul": {k: x["deger"] for k, x in dag.items()}, "istanbul_dagilim": dag, **ek,
                 "ad_olculeri": [{"tur": {"p": "yer basıncı", "t": "850 hPa sıcaklığı"}[x[1]], "kutu": x[2], "sapma": round(x[3], 1), "oran": round(x[4], 2)} for x in O[q]], "ec46_uyum": ec, "not": nt})
             self.senaryo_haritasi(ad, uy, v, m, BP, yg, w)
             self.urun[uy] = {"ad": ad_, "tur": "yzsenaryo", "uye": sum(uy_n.values()), "pay": r, "bant": DIS.get(ad, ad)}
@@ -568,14 +626,18 @@ class Uretim:
         a = u.PENCERE[ad][0]
         return 24 * a + 6 if ad[0] == "s" else 24 * a
 
-    def temsil(self, ad: str, iy: np.ndarray, m: np.ndarray, Y: np.ndarray, w: np.ndarray, uy: str) -> dict:
-        """Öbek merkezine en yakın gerçek üye: kayması düzeltilmiş kendi alanı, ayarsız. g2'de 1° alanı olan ve 11–15. günlerin hepsine yetişen üyeler aranır; uzun dönemde önce dönemi tam kapsayanlar."""
+    def temsil(self, ad: str, v: np.ndarray, m: dict[str, np.ndarray], kutular: list[tuple[str, str]], uy: str) -> dict:
+        """Senaryonun haritasına en çok benzeyen gerçek üyesi (`ufuk7i_senaryo.temsil_sec`): kayması düzeltilmiş kendi alanı, ayarsız. g2'de varsa 1° alanı olan üyeler aranır."""
         H, gunluk = self.H, ad == "B2"
         a, b = u.PENCERE["o11" if gunluk else ad]
-        C, ek = w[m] @ Y[m] / w[m].sum(), (~self.var[iy][:, a - 1:b]).sum(1)
-        uy1 = np.isfinite(np.stack([H.ince_uye("z500", d)[iy, 30, 80] for d in range(11, 16)])).all(0) if gunluk else np.ones(len(iy), bool)
-        aday = np.nonzero(m & uy1 & (ek == ek[m & uy1].min()))[0] if (m & uy1).any() else np.nonzero(m)[0]
-        i = aday[((Y[aday] - C) ** 2).sum(1).argmin()]
+        iy = np.nonzero(v > 0)[0]
+        if gunluk:
+            uy1 = np.isfinite(np.stack([H.ince_uye("z500", d)[iy, 30, 80] for d in G2])).all(0)
+            iy = iy[uy1] if uy1.any() else iy
+        ek = (~self.var[iy][:, a - 1:b]).sum(1)
+        with np.errstate(invalid="ignore"):
+            X = {k: np.nanmean(np.where(self.var[iy][:, a - 1:b, None, None], H.X[k][iy, a - 1:b] + H.fk[k][a - 1:b], np.nan), 1) for k in ALAN}
+        i, olcu = s.temsil_sec(X, m, v[iy], kutular, ek)
         n, B, ug = int(iy[i]), H.bilgi[iy[i]], f"{uy}-uye"
         t = date.fromisoformat(B["kosu"][:10])
         ad_ = f"{AD[B['kaynak']]} {'kontrol üyesi' if B['uye'] == 0 else 'üye ' + str(B['uye'])}, {t.day} {AY[t.month - 1]} {B['kosu'][11:13]} UTC koşusu"
@@ -592,7 +654,7 @@ class Uretim:
                 self.ek(f"{ug}/{k}n", {"b": ([self.saat(ad)], x[None][..., z])}, "tek üye: kayması düzeltilmiş model alanının dönem ortalaması")
                 self.ek(f"{ug}/{k}", {"b": ([self.saat(ad)], (x + H.goster[k][v].mean(0))[None][..., z])}, "tek üye: kayması düzeltilmiş model alanının dönem ortalaması")
         self.urun[ug] = {"ad": ad_, "tur": "yzuye", "kosu": B["kosu"], "uye": 1, "bant": DIS.get(ad, ad)}
-        return {"urun": ug, "ad": ad_, "kaynak": B["kaynak"], "kosu": B["kosu"], "uye": B["uye"], "eksik_gun": int(ek[i]), "uzaklik": round(float(np.sqrt(((Y[i] - C) ** 2).sum() / (w @ (Y ** 2).sum(1)))), 2)}
+        return {"urun": ug, "ad": ad_, "kaynak": B["kaynak"], "kosu": B["kosu"], "uye": B["uye"], "eksik_gun": int(ek[i])} | olcu | ({"zayif": True} if olcu["bagint"] < .5 else {})
 
     # yol
     def ruzgar(self) -> dict:
@@ -641,7 +703,8 @@ class Uretim:
         m = v > 0
         P = s.orta_yol(self._iz[m], v[m])
         if len(P) >= 2:
-            out.append({"tur": "merkez", "ad": "Bölgeyi besleyen soğuk hava merkezi", "p": [[24 * (10 + h), la, lo] for h, la, lo, _ in P], "yaricap_km": [x[3] for x in P], "uye": int(np.isfinite(self._iz[m][:, 0, 0]).sum())})
+            var = np.isfinite(self._iz[m][:, 0, 0])
+            out.append({"tur": "merkez", "ad": "Bölgeyi besleyen soğuk hava merkezi", "p": [[24 * (10 + h), la, lo] for h, la, lo, _ in P], "yaricap_km": [x[3] for x in P], "uye": int(var.sum()), "pay": round(float(v[m][var].sum() / v[m].sum()), 2)})
         else:
             ned.append("Üyelerin yarısı aynı yerde bir soğuk hava merkezi göstermiyor; ortak iz çizilmedi.")
         # İstanbul'a inen soğuğun geriye izi
@@ -664,6 +727,12 @@ class Uretim:
         return out, " ".join(ned)
 
 
+def ecmwfsiz(G: list[dict]) -> str | None:
+    """11–15. günlerden ECMWF üyesi kalmayanlar için söz; hiçbirinde hiç yoksa ya da hepsinde varsa None."""
+    yok = [x["d"] for x in G if not x["uye"].get("ifs", 0) + x["uye"].get("aifs", 0)]
+    return f"{' ve '.join(f'{d}.' for d in yok)} günde ECMWF üyesi yok; o günün haritası yalnız GEFS üyelerindendir." if 0 < len(yok) < len(G) else None
+
+
 # --- dosyalar --------------------------------------------------------------------------------------------
 
 def pay_notu(L: u.Ogrenilen, ad: str) -> list[str]:
@@ -674,23 +743,44 @@ def pay_notu(L: u.Ogrenilen, ad: str) -> list[str]:
     return [] if x[1] > 0 else ["Geçmiş sınamada bu vadede üye payları, düzenlerin olağan sıklığından daha iyi bir tahmin verdiği gösterilemedi. Payları olasılık gibi okumayın."]
 
 
+ALAN_YE = {"z500": "500 hPa yüksekliğine", "t850": "850 hPa sıcaklığına", "msl": "yer basıncına"}
+ALAN_DE = {"z500": "500 hPa yüksekliğinde", "t850": "850 hPa sıcaklığında", "msl": "yer basıncında"}
+
+
+def canli_not(P: dict, k: dict) -> str | None:
+    """Bir bloğun gerçek zamanlı koşulardaki denetiminin tek cümlesi; k: `puan["kullanim"]["bloklar"]` kaydı. Denetlenmemiş (aday olmamış) blokta None."""
+    z = k.get("gercek_zamanli")
+    if not z:
+        return None
+    yargi = lambda v: "ölçülemedi" if not v else "ekledi" if v[1] > 0 else "tahmini kötüleştirdi" if v[2] < 0 else "katkısı doğrulanamadı"
+    D, L = P["denetim"], []
+    for a in k["canlida"] or ["t850"]:
+        e, g = (yargi(z[q].get(a)) for q in ("ecmwf", "gefs"))
+        L.append(f"{ALAN_DE[a]} ikisinde de {e}" if e == g else f"{ALAN_DE[a]} ECMWF'te {e}, GEFS'te {g}")
+    return f"Gerçek zamanlı koşularda ({D['ec']['n']} ECMWF, {D['ge']['n']} GEFS) denetlendi: {'; '.join(L)}."
+
+
 def endeks_listesi(U: Uretim) -> list[dict]:
     L, S, E, P = U.L, U.S, U.L.endeksler(U.p), U.L.puan
-    R = {b: {x["ad"]: x["agirlik"] for x in U.tahmin(q)["kaynak"]["t850"]} for b, q in (("g2", "g15"), ("h3", "h3"), ("h4", "h4"), ("h5", "h5"))}
+    R = {b: {a: {x["ad"]: x["agirlik"] for x in U.tahmin(q)["kaynak"][a]} for a in ALAN} for b, q in (("g2", "g15"), ("h3", "h3"), ("h4", "h4"), ("h5", "h5"))}
+    KB, EKLEME = {x["blok"]: x for x in P["kullanim"]["bloklar"]}, P["ekleme"]["gefsr"]
 
     def katki(blok):
+        """{dönem: 850 hPa kaydı}; blok başka alanda da açıksa her alanınki "alanlar"dadır. "fark": yalnız bu bloğun modele eklediği beceri (pay olarak), GEFS yeniden tahminleri."""
+        kayit = lambda b, q, a: {"fark": EKLEME[blok][q][a][0], "aralik": EKLEME[blok][q][a][1:], "alan": a, "kullanildi": R[b][a].get(f"durum:{blok}", 0) > .005}
         o = {}
         for b, q in (("g2", "o11"), ("h3", "h3"), ("h4", "h4"), ("h5", "h5")):
-            x = EKLEME[blok][q]["t850"]
-            o[b] = {"fark": x[0], "aralik": x[1:], "alan": "t850", "kullanildi": R[b].get(f"durum:{blok}", 0) > .005}
+            o[b] = kayit(b, q, "t850")
+            if [a for a in KB[blok]["canlida"] if a != "t850"]:
+                o[b]["alanlar"] = {a: {n: v for n, v in kayit(b, q, a).items() if n != "alan"} for a in KB[blok]["canlida"]}
         return o
-    KB = {x["blok"]: x for x in P["kullanim"]["bloklar"]}
-    EKLEME = P["ekleme"]["gefsr"]
     out = []
 
     def yaz(blok, ad, deger, yuz=None, ek=None, not_=""):
-        k = KB[blok]
-        out.append({"ad": ad, "kimlik": blok, "deger": deger, "yuzdelik": yuz, "katki": katki(blok), "not": " ".join(q for q in (not_, "15. günden sonra, yalnız 850 hPa sıcaklığına, küçük bir ağırlıkla eklenir." if k["canlida"] else "Modelin üstüne bir şey eklediği gösterilemedi; haritada kullanılmaz.") if q)} | (ek or {}))
+        k, kt = KB[blok], katki(blok)
+        ku = any(v["kullanildi"] for x in kt.values() for v in (x, *x.get("alanlar", {}).values()))
+        soz = f"15. günden sonra {' ve '.join(ALAN_YE[a] for a in k['canlida'])} küçük bir ağırlıkla eklenir." if ku else "Modelin üstüne bir şey eklediği gösterilemedi; haritada kullanılmaz."
+        out.append({"ad": ad, "kimlik": blok, "deger": deger, "yuzdelik": yuz, "kullanildi": ku, "alan": k["canlida"] if ku else [], "katki": kt, "canli_not": canli_not(P, k), "not": " ".join(q for q in (not_, soz) if q)} | (ek or {}))
     son = lambda a: float(np.nanmean(S[a]))
     for a, ad in (("ao", "AO"), ("nao", "NAO"), ("pna", "PNA")):
         x = E.get(a)
@@ -724,12 +814,12 @@ def eksikler(U: Uretim, bantlar: list[dict]) -> list[dict]:
     g = U.gun
     d0 = next(q for q in U.H.kosu if q["kaynak"] == "gefs" and q["gecikme_gun"] == 0)["son_gun"]
     out = [{"ne": "ECMWF'in 46 günlük tahmininin üyeleri.", "neden": "Açık arşivde yalnız haftalık yer basıncı, 2 m sıcaklığı ve yağış sapması var; 500 ve 850 hPa ile üyeler yok. Bu yüzden 15. günden sonra tahmin yalnız GEFS üyelerine dayanır, ECMWF yalnız karşılaştırmada kullanılır.", "nasil": "ECMWF'in S2S arşivinden (kayıtla, ücretsiz) geçmiş tahminler; canlı üyeler için ECMWF alt mevsim ürünlerine erişim gerekir."},
-           {"ne": "10 Ocak 2023'ten sonrasının öğrenme arşivi.", "neden": "Kullanılan ERA5 kaydı orada bitiyor. Benzer günler ve normaller son dört kışı içermiyor.", "nasil": "ARCO-ERA5 arşivinden günlük ortalamalar üretilip `araclar/arsiv7i.py era` ile eklenir."},
+           {"ne": "10 Ocak 2023'ten sonrasının öğrenme arşivi.", "neden": "Kullanılan ERA5 kaydı orada bitiyor. Benzer günler ve normaller son dört kışı içermiyor.", "nasil": "ERA5 arşivinden günlük ortalamalar eklenince tamamlanır.", "komut": "python -m araclar.arsiv7i era"},
            {"ne": "Deniz sıcaklığı ve karın son haftası.", "neden": "ERA5T yaklaşık beş–yedi gün gecikmeli.", "nasil": "NOAA OISST ve IMS günlük alanları; önce geçmişte aynı tanımla sınanmaları gerekir."},
            {"ne": "15. günden sonra 850 hPa rüzgârı.", "neden": "Uzun vadeli GEFS indirmesinde rüzgâr yok; soğuğun hava yolu ancak ilk 15 gün için hesaplanıyor.", "nasil": "Canlı indirmeye 850 hPa u ve v eklenir; geçmişte sınamak için yeniden tahminlerinki de iner."},
            {"ne": "Yağışın geniş sınaması.", "neden": "Yeniden tahminlerde yağış yalnız üç üye ve 11. günden sonrası için var; ilk 10 gün için normale oran yazılmıyor.", "nasil": "GEFS yeniden tahmin arşivinden kalan sekiz üyenin yağışı."}]
     if d0 < 35:
-        out.insert(0, {"ne": f"{tarih(g, g)} GEFS koşusunun {d0 + 1}–35. günleri.", "neden": "Veri kesiminde henüz yayımlanmamıştı. O günler bir, iki ve üç gün önceki koşulardan.", "nasil": f"Koşunun uzun kısmı ertesi sabah tamamlanır: `python -m araclar.canli7i indir {g} gefs`, sonra daha geç bir kesimle yeniden hesap."})
+        out.insert(0, {"ne": f"{tarih(g, g)} GEFS koşusunun {d0 + 1}–35. günleri.", "neden": "Veri kesiminde henüz yayımlanmamıştı. O günler bir, iki ve üç gün önceki koşulardan.", "nasil": "Koşu ertesi sabah tamamlanınca yeniden hesaplanır.", "komut": f"python -m araclar.canli7i indir {g} gefs && python -m araclar.ufuk7i {g} KLASÖR"})
     s_ = str(U.D + 35 * G1)
     out.append({"ne": f"{tarih(s_, s_)} sonrası.", "neden": "Üyeler 35. günde bitiyor; sonraki haftalar yazılmıyor.", "nasil": "Her gün yeni koşuyla pencere bir gün ilerler."})
     for q in U.H.dolgu[:1]:
@@ -760,7 +850,7 @@ def gercek(U: Uretim, senaryo: dict[str, dict]) -> dict | None:
         if not all(np.isfinite(W[a][:, s.IZ_LO]).all() for a in ALAN):
             continue
         q = "B2" if ad == "o11" else ad
-        T, V = U.orta(q), ist_dagilim(U.goster(q), U.tahmin(q)["w"])
+        T, V = U.orta(q), ist_dagilim({a: f.nokta(z, *f.IST) for a, z in U.goster(q).items()}, U.tahmin(q)["w"])
         x = {"kimlik": f"d{a0}" if ad[0] == "g" else DIS.get(q, q), "ilk": str(U.D + a0 * G1), "son": str(U.D + b0 * G1), "acc": {}, "acc_avrupa": {}, "rmse": {}, "rmse_normal": {}, "istanbul": {}}
         for a in ALAN:
             x["acc"][a], x["acc_avrupa"][a] = round(s.bagint(T[a], W[a]), 2), round(s.bagint(T[a], W[a], AVRUPA), 2)
@@ -784,7 +874,7 @@ def gercek(U: Uretim, senaryo: dict[str, dict]) -> dict | None:
         U.ek(f"yzg/{a}", {"b": (S, X + N)}, "gerçekleşen: ERA5T")
     U.urun["yzg"] = {"ad": "Gerçekleşen (ERA5T)", "tur": "gercek"}
     son = str(g[np.isfinite(Z["z500"]).all((1, 2))].max()) if len(g) else None
-    return {"kaynak": "ERA5T", "son": son, "urun": "yzg", "pencere": L, "not": ["Bu bölüm tahmin değildir ve tahminde kullanılmadı: günler geçtikten sonra eklendi.", "Tek bir tahmin tarihidir; becerinin kanıtı geçmiş sınamadır."]}
+    return {"kaynak": "ERA5T", "son": son, "urun": "yzg", "pencere": L, "izgara": "2,5°", "not": ["Bu bölüm tahmin değildir ve tahminde kullanılmadı: günler geçtikten sonra eklendi.", "Tahmin ile ölçüm burada aynı 2,5° ızgarada karşılaştırılır; ilk 15 günün 1° haritasındaki İstanbul değerinden biraz ayrılabilir.", "Tek bir tahmin tarihidir; becerinin kanıtı geçmiş sınamadır."]}
 
 
 AVRUPA = ((30.0, 72.5), (-15.0, 60.0))
@@ -800,7 +890,7 @@ def en_iyi_haritalar(U: Uretim) -> None:
         for a in ALAN:
             y = R["orta"][a] + U.H.pen(U.H.fk[a], ad)
             if ad[0] == "g":
-                M, S = U.H.gunluk1(a, int(ad[1:]), y, R["w"])
+                M, S = U.H.gunluk1(a, int(ad[1:]), y, R["wa"][a])
             else:
                 M, S = s.bire(y + U.H.pen(U.H.goster[a], ad)), s.bire(y)
             ko(a, k, M), ko(f"{a}n", k, S), ko(f"{a}s", k, s.bire(R["sd"][a])), ko(f"{a}b", k, s.bire(U.L.beceri(a, ad)["maske"]))
@@ -859,16 +949,22 @@ def uret(gun: str, klasor) -> dict:
         if ad[0] == "s":
             x["takvim"], x["s"] = True, a
         if gunluk:
-            x["gunluk"] = [{"d": d, "gun": str(D + d * G1), "durum": en_zayif(q := beceri(L, f"g{d}")), "acc": {k: v["acc"] for k, v in q.items()}, "istanbul": ist_dagilim(U.goster(f"g{d}"), U.tahmin(f"g{d}")["w"])} for d in range(a, b + 1)]
+            x["gunluk"] = [{"d": d, "gun": str(D + d * G1), "durum": en_zayif(q := beceri(L, f"g{d}")), "acc": {k: v["acc"] for k, v in q.items()}, "istanbul": U.istanbul(f"g{d}"), "kaynak": U.kaynak(f"g{d}"),
+                            "uye": {k: int((U.tahmin(f"g{d}")["w"][z] > 0).sum()) for k, z in H.dilim.items()}} for d in range(a, b + 1)]
             x["not"].append(f"Yazılan bağıntı dönemin son gününe ({b}. gün) aittir; önceki günlerde daha yüksektir. Sınama GEFS'in geçmiş tahminleriyledir; bugünkü karışımda ECMWF de var.")
-            x["not"].append("Kaynak payları günlerin ortalamasıdır; vade uzadıkça değişir.")
+            x["not"].append("Dönemin kaynak payları günlerin ortalamasıdır; her günün kendi payı ayrıca yazılıdır.")
+            x["not"] += [q for q in (ecmwfsiz(x["gunluk"]),) if q]
         else:
-            x["istanbul"] = ist_dagilim(U.goster(ad), R["w"])
+            x["istanbul"] = U.istanbul(ad)
         if ad != "B1":
             ol, _, _ = U.olgular(ad, R["w"], float(1 / (R["w"] ** 2).sum()))
             x |= ol
             o = SN[ad] = U.senaryolar(ad)
             x["senaryo"], x["obek"] = o["senaryo"], o["obek"]
+            x |= {k: o["obek"][k] for k in ("sinirda", "sinir_k") if k in o["obek"]}
+            if gunluk:                                                    # bütün havuzun ortak soğuk yolu: senaryo çıkmasa da yazılır
+                yol, neden = U.yol(ad, R["w"])
+                x["yol"], x["yol_neden"] = yol or None, neden or None
             x["not"] += o["not"] + (pay_notu(L, ad) if o["senaryo"] else [])
             M, x["_w"] = U.orta(ad), R["w"]
             r, ay = U.ecuyum(ad, M)
@@ -902,15 +998,18 @@ def uret(gun: str, klasor) -> dict:
     for k in range(8, 30):
         BC = beceri(L, f"s{k}")
         kayan.append({"ilk": str(D + k * G1), "son": str(D + (k + 6) * G1), "s": k, "urun": "yz", "saat": U.saat(f"s{k}"), "durum": en_zayif(BC), "beceri": {a: {q: v[q] for q in ("acc", "aralik")} for a, v in BC.items()},
-                      "istanbul": ist_dagilim(U.goster(f"s{k}"), U.tahmin(f"s{k}")["w"])} | ({"bant": f"s{k}"} if k in takvim else {}))
+                      "istanbul": U.istanbul(f"s{k}")} | ({"bant": f"s{k}"} if k in takvim else {}))
     G = gercek(U, SN)
     y = {"sema": 1, "gun": gun, "uretim": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
          "girdi": {"kesim": U.kesim, "kosu": H.kosu, "durum": {"ilk": str(D - 7 * G1), "son": str(D - G1), "endeks_son": str(D - 2 * G1)}, "ec46": U.ec and U.ec["bilgi"]["kosu"], "ogrenme": {"gefs_yeniden_tahmin_kosu": 343, "sinanan": L.puan["n"], "kis": L.puan["kis"]}, "uye": H.n, "dolgu": H.dolgu},
          "tanim": {"pay": "Üyelerin ağırlık payı; olasılık değildir.", "sapma": "1991–2020 normaline göre. Bilgi azaldıkça harita sıfıra değil, son 20 kışın bu normalden farkına yaklaşır; bu fark tahmin değildir.", "blok": "Payı, modelin geçmiş tahminlerindeki olağan paydan belirgin büyük olan yerler. 500 hPa akışı en az dört gün ters.", "rezerv": f"Dönem ortalaması 850 hPa'da normalden en az {-s.SOGUK:.1f} °C soğuk olan üyelerin payı, modelin olağan payından belirgin büyükse ve ortalama en az 1 °C soğuksa.".replace("4.3", "4,3"),
                    "yagis": "Normalin yüzdesi. Yalnız GEFS üyeleri; model kendi geçmişine göre düzeltilir ve ölçülen beceri kadar 100'e çekilir.", "ad": f"Senaryonun adı: üyelerin olağan farklılığının en az {s.AD_ESIK['msl'][0]}'i ve 1 hPa / 1 °C'yi geçen en güçlü basınç sapması ile Türkiye, yoksa Balkanlar, yoksa en belirgin bölge sıcaklığı.".replace("0.35", "0,35"),
-                   "senaryo_sayisi": "Üyelerin rastgele yarılarında aynı öbekleri veren (en az 0,70 bağıntı) en büyük sayı, en çok 4; her payı en az %10. İkiye bölünme bile yinelenmiyorsa senaryo yazılmaz. Bu eşiği öbeksiz rastgele havuzlar da sık geçer: senaryolar olası gidişlerin bölünmesidir, ayrı ayrı hava düzenlerinin kanıtı değildir.", "saat": "Günlük kareler 24×gün; dönem ortalamaları dönemin ilk günü; kayan haftalarda 24×gün+6 yalnız anahtardır."},
+                   "senaryo_sayisi": "Üyelerin rastgele yarılarında aynı öbekleri veren (en az 0,70 bağıntı) en büyük sayı, en çok 4; her payı en az %10. İkiye bölünme bile yinelenmiyorsa senaryo yazılmaz. Ölçü eşiğe 0,03'ten yakınken sayı değişebiliyorsa bu ayrıca yazılır. Bu eşiği öbeksiz rastgele havuzlar da sık geçer: senaryolar olası gidişlerin bölünmesidir, ayrı ayrı hava düzenlerinin kanıtı değildir.", "temsil": "Senaryonun adını kuran bölgelerde aynı yönü gösteren üyelerden, haritası senaryonunkine en yakın olanı. Benzerlik (0–1) 500 ve 850 hPa haritalarının bağıntısıdır; 0,5'in altı zayıftır.",
+                   "istanbul": "Değer, haritanın İstanbul noktasıdır; yüzdelikler aynı ızgarada üyelerden okunur (ilk 15 gün 1°, sonrası 2,5°).", "saat": "Günlük kareler 24×gün; dönem ortalamaları dönemin ilk günü; kayan haftalarda 24×gün+6 yalnız anahtardır."},
          "bant": bant, "kayan": kayan, "benzer": B, "benzer_not": ["Benzer günler tahminin üstüne geçmiş sınamada bir şey eklemedi; haritaya girmez, yalnız geçmişte ne olduğunu gösterir.", "Sütunlar o günün çevresindeki yedi günün ortalamasıdır, kendi yıllarının normaline göre."],
-         "benzer_sonum": {a: {b: round(L.benzer_sonum(a, b), 2) for b in ("o11", "h3", "h4", "h5")} for a in ALAN}, "yagis_beceri": U.ref.puan, "endeks": endeks_listesi(U), "eksik": eksikler(U, bant)}
+         "benzer_sonum": {a: {b: round(L.benzer_sonum(a, b), 2) for b in ("o11", "h3", "h4", "h5")} for a in ALAN}, "yagis_beceri": U.ref.puan, "endeks": endeks_listesi(U),
+         "kullanim": {"kapi": L.puan["kullanim"]["kapi"], "gercek_zamanli": {ad: {"kosu": L.puan["denetim"][k]["n"], "kis": L.puan["denetim"][k]["kis"]} for k, ad in (("ec", "ecmwf"), ("ge", "gefs"))},
+                      "blok": [{k: q[k] for k in ("blok", "ad", "canlida", "neden", "modelin_ustune", "gercek_zamanli")} for q in L.puan["kullanim"]["bloklar"] if q["gercek_zamanli"]]}, "eksik": eksikler(U, bant)}
     if G:
         y["gercek"] = G
     kaydet(U, y)

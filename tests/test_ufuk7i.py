@@ -120,6 +120,27 @@ def test_birlestirme_katsayisi_yalniz_onceki_kislardan():
     assert np.isnan(a[K < 2003]).all()
 
 
+def test_kapi_blok_ve_alan_basina():
+    E = {"ao": {"uzun": {"z500": [.01, -.001, .02], "t850": [.01, 0.0, .02]}}, "nao": {"uzun": {"z500": [.01, -.002, .02], "t850": [.005, .0011, .008], "msl": [.01, -.001, .02]}}}
+    ec = {b: {"uzun": {"z500": [.001, -.01, .01], "t850": [.001, -.01, .01]}} for b in E}
+    assert s.kapi(E, ("ao", "nao"), ec) == {"z500": (), "t850": ("nao",), "msl": ()}
+    assert s.kapi(E, ("ao", "nao"), ec | {"nao": {"uzun": {"t850": [-.001, -.01, .01]}}})["t850"] == ()
+    ks = [("dog", "yalniz_ao"), ("dog", "yalniz_nao")]
+    assert s.sutunlar(ks, s.kapi(E, ("ao", "nao"), ec), "t850") == [0, 2] and s.sutunlar(ks, {}, "msl") == [0]
+
+
+def test_kapali_blok_acigin_katsayisini_degistirmez():
+    """Yeniden öğrenme yalnız açık bloklarladır: kapalı bloğun sayıları ne olursa olsun açık bloğun katsayısı aynıdır."""
+    rng, K = np.random.default_rng(11), np.repeat(np.arange(2000, 2010), 12)
+    Z, y = rng.standard_normal((len(K), len(s.PEN), 3, 30)), rng.standard_normal((len(K), len(s.PEN), 30))
+    G, h = np.einsum("npik,npjk->npij", Z, Z), np.einsum("npik,npk->npi", Z, y)
+    G2, h2 = G.copy(), h.copy()
+    G2[:, :, 1], h2[:, :, 1] = 7, 99
+    G2[:, :, :, 1] = 7
+    a, b = s.katli_fit(G, h, K, [0, 2]), s.katli_fit(G2, h2, K, [0, 2])
+    assert np.array_equal(a, b, equal_nan=True) and not np.nan_to_num(a[..., 1]).any()
+
+
 # --- parçalar ----------------------------------------------------------------------------------------------
 
 def test_kis_ve_pencere():
@@ -269,13 +290,29 @@ def test_ifs_aifs_tek_kurum(L):
 
 
 def test_kaniti_olmayan_durum_kaynagi_ortalamaya_girmez(L):
-    p = dict.fromkeys(L.bloklar)
+    p, S = dict.fromkeys(L.bloklar), L.puan["secilen_durum"]
+    assert L.kaynaklar == S["bloklar"]
     for i, a in enumerate(u.ALAN):
-        if not L.puan["secilen_durum"].get("canlida", {}).get(a):
-            assert not L.V["katsayi"][:, :, i, 1:].any()
+        for j, b in enumerate(L.kaynaklar):
+            assert b in S["acik"][a] or not L.V["katsayi"][:, :, i, 1 + j].any()
         assert np.isfinite(L.dogrusal(p, a, "h4")).all()
     kisa = [k for q, k in u._pen.items() if q[0] == "g" or q in ("o11", "s8")]
     assert not L.V["katsayi"][:, kisa][..., 1:].any()
+
+
+def test_acik_bloklar_kapi_kuraliyla_ayni(L):
+    """Blok ancak o alanda canlı modelin yeniden tahminlerinde aralığı sıfırın üstündeyse açıktır; gerçek zamanlı denetim yazılır, "neden" onu olduğundan iyi göstermez."""
+    P = L.puan
+    assert {a: list(x) for a, x in s.kapi(P["ekleme"]["gefsr"], tuple(P["secilen_durum"]["aday"]), P["denetim"]["ec"]["blok"]).items()} == P["secilen_durum"]["acik"]
+    for k in P["kullanim"]["bloklar"]:
+        assert k["canlida"] == [a for a in u.ALAN if k["blok"] in P["secilen_durum"]["acik"][a]]
+        assert all(k["modelin_ustune"]["gefs"][a][1] > 0 for a in k["canlida"])
+        if k["canlida"]:
+            for ad, t in (("ecmwf", "ECMWF"), ("gefs", "GEFS")):
+                parca = next(q for q in k["neden"].split("; ") if f"gerçek zamanlı {t}" in q)
+                v = [k["gercek_zamanli"][ad].get(a) for a in k["canlida"]]
+                assert ("ekledi" in parca) == any(q and q[1] > 0 for q in v) and ("kötüleştirdi" in parca) == any(q and q[2] < 0 for q in v)
+                assert ("doğrulanamadı" in parca) == any(q and q[1] <= 0 <= q[2] for q in v)
 
 
 def test_benzer_canli_ve_eksik_blok(L):

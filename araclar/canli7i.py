@@ -1,6 +1,7 @@
 """7I/B canlı girdileri: bir analiz gününün (D, 00 UTC) motor girdilerini `.cache/7i_ufuk/canli/D/` altına indirir. Elle çalışır, kaldığı yerden sürer; bitmiş dosya yeniden inmez.
 
   python -m araclar.canli7i indir GÜN [parça ...]     parça: ec46 gefs ec durum gercek (verilmezse hepsi)
+  python -m araclar.canli7i yayin GÜN                 inmiş GEFS koşularının yayın anlarını bütün üyelerden yeniden okur; alanlara dokunmaz
   python -m araclar.canli7i ozet GÜN
   python -m araclar.canli7i dogrula GÜN               rastgele GEFS/IFS/AIFS iletileri bütün inip eccodes ile çözülür, saklananla karşılaştırılır
 
@@ -123,6 +124,25 @@ def gefs(gun: str, geri: int) -> None:
         yaz(p1, b, {a[2:]: X.pop(a) for a in list(X) if a.startswith("h_")})
     yaz(p, b, X)
     print(p.name, json.dumps(b["olcum"]), "eksik", b["eksik_alan_gun"], "son gün", b["son_gun"], "sabah", b["sabah_son_gun"], flush=True)
+
+
+def yayin(gun: str) -> dict:
+    """`bilgi.yayin` ve `sabah_son_gun` yenilenir (`ek7i.gefs_yayin`: vadenin son yazılan üyesi). İnmemiş vadeler None kalır, sayısal alanlar bayt bayt aynıdır. → {koşu: değişen vadeler {d: [eski, yeni]}}"""
+    esik, out = f"{gun}T12:00Z", {}
+    for p in sorted((KOK / gun).glob("gefs_*.npz")):
+        for q in [p] + ([KOK / gun / "gefs1_D.npz"] if p.stem[5:] == gun.replace("-", "") else []):
+            with np.load(q, allow_pickle=False) as z:
+                X = {a: z[a] for a in z.files}
+            b = json.loads(str(X.pop("bilgi")))
+            if q == p:
+                Y = ek7i.gefs_yayin(datetime.fromisoformat(f"{b['kosu'][:10]}T{b['kosu'][11:13]}:00+00:00"), range(1, b["son_gun"] + 1))
+            out[q.stem] = {d: [x, y] for d, x, y in zip(ek7i.GUN, b["yayin"], Y) if x != y}
+            b |= {"yayin": Y, "sabah_son_gun": max([d for d, y in zip(ek7i.GUN, Y) if y and y <= esik], default=0)}
+            g = q.with_name(f"yarim_{os.getpid()}_{q.stem}")
+            with open(g, "wb") as h:
+                np.savez_compressed(h, **X, bilgi=json.dumps(b, ensure_ascii=False))
+            os.replace(g, q)
+    return out
 
 
 # --- ECMWF -----------------------------------------------------------------------------------------------
@@ -292,4 +312,4 @@ if __name__ == "__main__":
         for k in ek or PARCA:
             PARCA[k](gun)
     else:
-        print(json.dumps({"ozet": ozet, "dogrula": dogrula}[is_](gun), ensure_ascii=False, indent=1))
+        print(json.dumps({"ozet": ozet, "dogrula": dogrula, "yayin": yayin}[is_](gun), ensure_ascii=False, indent=1))

@@ -5,7 +5,7 @@ Izgara `b` (2,5°, `fizik7g.LA × LO`). Vade d: D+d 00 UTC. Kaydırılmış üye
   hazne     bütün üyeler tek sırada (`araclar/ufuk7i.py`: Hazne): D ve önceki üç GEFS koşusu, 15. güne kadar IFS ve AIFS
   pencere   GEFS'in önceki koşusu uzun vadede pencerenin son günlerine yetmez: en çok `EKSIK` günü eksik koşu eldeki günlerin ortalamasıyla girer, fazlası girmez
   senaryo   Avrupa–Atlantik kutusunda 500 hPa yüksekliği ve 850 hPa sıcaklığının ilk bileşenlerinde ağırlıklı k-ortalama. Öbek sayısı, havuzun rastgele yarılarında aynı öbekleri
-            yeniden veren (`KARAR`) en büyük sayıdır; ikisi bile yinelenmiyorsa senaryo yazılmaz. Öbekler sürekli bir dağılımın bölümleri olabilir: `ayrik` bunu rastgele alanlarla sınar
+            yeniden veren (`KARAR`) en büyük sayıdır; ikisi bile yinelenmiyorsa senaryo yazılmaz, eşiğe çok yakınsa sayının kesin olmadığı yazılır. Öbekler sürekli bir dağılımın bölümleri olabilir: `ayrik` bunu rastgele alanlarla sınar
   harita    senaryo haritası yalnız kendi üyelerinin ağırlıklı ortalamasıdır; ayarlı üyelerle (`ufuk7i.birlestir`), bu yüzden senaryoların paylı ortalaması en iyi tahmindir
   gerçek    blokaj, rezerv, yol ve temsilî gidiş ayarlı değil, yalnız kayması düzeltilmiş gerçek üyelerden okunur
   pay       üyelerin ağırlık payıdır, olasılık değildir
@@ -22,7 +22,8 @@ EKSIK = 2                                                                # pence
 BOLGE = ((30.0, 75.0), (-60.0, 60.0))                                    # öbeklemenin baktığı Atlantik–Avrupa–Türkiye kutusu
 VARYANS, KARAR, EN_AZ_PAY, EN_COK_OBEK = .60, .70, .10, 4                # Kasım–Aralık 2026'nın üç gününe bakılarak seçildi; geçmiş beceriyle sınanmadı
 EN_AZ_BILESEN = 4                                                        # tek iki bileşende yarı havuzların merkezleri kendiliğinden bağıntılıdır, yinelenme ölçüsü anlamsızlaşır
-YARI, RASTGELE = 40, 100
+YARI, RASTGELE = 2000, 100                                                # 40 yarıyla ölçünün hatası 0,02–0,05'ti ve senaryo sayısı tohumla değişiyordu; 2000 yarıyla 0,01'in altındadır
+SINIRDA = .03                                                            # ölçü eşiğe bundan yakınsa senaryo sayısı kesin sayılmaz
 SOGUK = hs.SOGUK
 W = np.cos(np.radians(f.LA))
 IZ_LO = f.LO <= 75.1                                                     # harita paketinin `b` ızgarası 75° doğuda biter
@@ -95,20 +96,23 @@ def ozellik(X: dict[str, np.ndarray], w: np.ndarray) -> np.ndarray:
 
 
 def ortala(Y: np.ndarray, w: np.ndarray, k: int, r, tekrar: int) -> tuple[float, np.ndarray, np.ndarray]:
-    """Ağırlıklı k-ortalama, `tekrar` başlangıcın en iyisi → (kalan değişinti, üye başına öbek, merkezler)."""
-    en = (np.inf, None, None)
-    for _ in range(tekrar):
-        C = Y[r.choice(len(Y), k, replace=False, p=w)]
-        for _ in range(100):
-            g = ((Y[:, None] - C[None]) ** 2).sum(2).argmin(1)
-            y = np.stack([w[g == j] @ Y[g == j] / w[g == j].sum() if (g == j).any() else C[j] for j in range(k)])
-            if np.allclose(y, C):
-                break
-            C = y
-        e = float(w @ ((Y - C[g]) ** 2).sum(1))
-        if e < en[0]:
-            en = (e, g, C)
-    return en
+    """Ağırlıklı k-ortalama, `tekrar` başlangıcın en iyisi → (kalan değişinti, üye başına öbek, merkezler). Başlangıçlar birlikte yürür: 2000 yarı havuz böyle saniyelerde biter."""
+    C = np.stack([Y[r.choice(len(Y), k, replace=False, p=w)] for _ in range(tekrar)])
+    y2 = (Y ** 2).sum(1)[None, :, None]
+    def uzak(C):
+        return y2 + (C ** 2).sum(2)[:, None] - 2 * np.einsum("ip,tkp->tik", Y, C, optimize=True)
+    for _ in range(100):
+        G = (uzak(C).argmin(2)[..., None] == np.arange(k)) * w[None, :, None]
+        n = G.sum(1)
+        y = np.where(n[..., None] > 0, np.einsum("tik,ip->tkp", G, Y, optimize=True) / np.maximum(n, 1e-300)[..., None], C)
+        dur = np.allclose(y, C)
+        C = y
+        if dur:
+            break
+    D = uzak(C)
+    e = np.maximum(D.min(2), 0) @ w
+    q = int(e.argmin())
+    return float(e[q]), D[q].argmin(1), C[q]
 
 
 def yinelenme(Y: np.ndarray, w: np.ndarray, C: np.ndarray, r, yari: int = YARI) -> float:
@@ -121,21 +125,27 @@ def yinelenme(Y: np.ndarray, w: np.ndarray, C: np.ndarray, r, yari: int = YARI) 
     return float(np.mean(out))
 
 
+def sayi_sec(yin: dict[int, float], pay: dict[int, float], esik: float = KARAR) -> int:
+    """Yinelenen (`yin` ≥ eşik, yuvarlanmamış) ve en küçük payı yeten en büyük öbek sayısı; yoksa 1."""
+    return max((k for k in yin if yin[k] >= esik and pay[k] >= EN_AZ_PAY), default=1)
+
+
 def obekle(X: dict[str, np.ndarray], w: np.ndarray, tohum: int = 7) -> tuple[np.ndarray | None, dict, np.ndarray]:
     """→ (üye başına öbek ya da None, {"k", "yinelenme": {k: değer}, "aciklanan", "p", "ayrik", "bilesen"}, özellik uzayı). w toplamı 1.
 
+    Eşik `SINIRDA` kadar oynatıldığında sayı değişiyorsa "sinirda": True ve "sinir_k": olabilecek sayılar yazılır; seçim değişmez.
     p: aynı bileşen değişintisine sahip, öbeksiz (normal dağılımlı) rastgele havuzların bu kadar değişintiyi açıklama payı; 0,10'un altındaysa öbekler gerçekten ayrıdır."""
     Y, r = ozellik(X, w), np.random.default_rng(tohum)
-    T, sonuc, yin = float(w @ (Y ** 2).sum(1)), None, {}
+    T, B, yin = float(w @ (Y ** 2).sum(1)), {}, {}
     for k in range(EN_COK_OBEK, 1, -1):
         e, g, C = ortala(Y, w, k, r, 60)
-        yin[k] = round(yinelenme(Y, w, C, r), 2)
-        if sonuc is None and yin[k] >= KARAR and min(w[g == j].sum() for j in range(k)) >= EN_AZ_PAY:
-            sonuc = (k, 1 - e / T, g)
-    bilgi = {"k": 1, "yinelenme": yin, "sinir": KARAR, "bilesen": Y.shape[1]}
-    if sonuc is None:
+        yin[k], B[k] = yinelenme(Y, w, C, r), (1 - e / T, g)
+    pay = {k: min(w[g == j].sum() for j in range(k)) for k, (_, g) in B.items()}
+    k, S = sayi_sec(yin, pay), sorted({sayi_sec(yin, pay, KARAR + d) for d in (-SINIRDA, 0, SINIRDA)})
+    bilgi = {"k": k, "yinelenme": {q: round(v, 3) for q, v in yin.items()}, "sinir": KARAR, "bilesen": Y.shape[1], "yari": YARI} | ({"sinirda": True, "sinir_k": S} if len(S) > 1 else {})
+    if k == 1:
         return None, bilgi, Y
-    k, ac, g = sonuc
+    ac, g = B[k]
     sd = np.sqrt(w @ Y ** 2)
     nul = []
     for _ in range(RASTGELE):
@@ -144,7 +154,29 @@ def obekle(X: dict[str, np.ndarray], w: np.ndarray, tohum: int = 7) -> tuple[np.
         nul.append(1 - ortala(Z, w, k, r, 10)[0] / float(w @ (Z ** 2).sum(1)))
     p = float(np.mean(np.array(nul) >= ac))
     sira = np.argsort([-w[g == j].sum() for j in range(k)])               # en büyük pay ilk
-    return np.argsort(sira)[g], bilgi | {"k": k, "aciklanan": round(ac, 3), "p": round(p, 2), "ayrik": p < .10}, Y
+    return np.argsort(sira)[g], bilgi | {"aciklanan": round(ac, 3), "p": round(p, 2), "ayrik": p < .10}, Y
+
+
+def temsil_sec(X: dict[str, np.ndarray], M: dict[str, np.ndarray], w: np.ndarray, kutular: list[tuple[str, str]], eksik: np.ndarray) -> tuple[int, dict]:
+    """Senaryonun haritasına (M) en çok benzeyen gerçek üye. X [üye, 25, 89]: üyelerin GÖSTERİLEN sapması; yalnız senaryonun üyeleri, w ağırlıkları.
+
+    Önce adı kuran kutularda ("p"|"t", kutu) işareti senaryoyla aynı olan üyeler, sonra dönemi en az eksikle kapsayanlar aday olur; içlerinden `BOLGE`de üç alanın kareli farkı
+    (enlem ağırlıklı, alan başına öbek içi değişintiyle ölçekli) en küçük olan seçilir. → (sıra, {"bagint": 500 ve 850 hPa bağıntılarının ortalaması 0–1, "uzaklik", "elendi": işaret elemesi yapılabildi mi})"""
+    ok = np.ones(len(w), bool)
+    for tur, ad in kutular:
+        a, k = ("msl", BASINC) if tur == "p" else ("t850", SICAKLIK)
+        b = next(q[1] for q in k if q[0] == ad)
+        ok &= f.kutu(X[a], b) * float(f.kutu(M[a], b)) > 0
+    aday = ok if ok.any() else np.ones(len(w), bool)
+    aday = np.nonzero(aday & (eksik == eksik[aday].min()))[0]
+    j, i = kesik(BOLGE)
+    U = 0
+    for a in X:
+        e = ((X[a][:, j, i] - M[a][j, i]) ** 2 * W[j]).mean((1, 2))
+        U = U + e / max(float(w @ e / w.sum()), 1e-12) / len(X)
+    n = int(aday[U[aday].argmin()])
+    b = float(np.mean([bagint(X[a][n], M[a], BOLGE) for a in ("z500", "t850")]))
+    return n, {"bagint": round(min(max(b, 0.0), 1.0), 2), "uzaklik": round(float(np.sqrt(U[n])), 2), "elendi": bool(ok.any())}
 
 
 # --- blokaj ----------------------------------------------------------------------------------------------
@@ -288,27 +320,43 @@ def _sicak(P: list[tuple]) -> str:
     return f"{' ve '.join(y[k] for _, _, k, *_ in P)} {'soğuk' if P[0][3] < 0 else 'ılıman'}"
 
 
-def adlandir(O: list[list[tuple]]) -> list[str]:
-    """Senaryoların ölçülerinden adlar. Kural: en güçlü basınç sapması + Türkiye (geçmiyorsa Balkanlar, o da geçmiyorsa en güçlü) sıcaklık sapması; ikisi de aynı yöndeyse Türkiye ile Balkanlar birlikte yazılır.
+def adlar(O: list[list[tuple]]) -> tuple[list[str], list[list[tuple[str, str]]]]:
+    """Senaryoların ölçülerinden (adlar, adı kuran kutular ("p"|"t", kutu)). Kural: en güçlü basınç sapması + Türkiye (geçmiyorsa Balkanlar, o da geçmiyorsa en güçlü) sıcaklık sapması.
+    Türkiye ile Balkanlar'ın ikisi de eşiği geçerse ikisi de yazılır: aynı yöndeyse birlikte, ters yöndeyse güçlü olan önde ("Balkanlar soğuk, Türkiye ılıman").
 
     Hiçbiri eşiği geçmiyorsa "Normale yakın". İki senaryonun adı aynı çıkarsa her birine kendi sıradaki basınç sapması eklenir; o da ayırmıyorsa sıradaki sıcaklık sapması."""
     y = {q[0]: q for q in BASINC}
 
     def kur(L, ek):
-        P, T = [x for x in L if x[1] == "p"], [x for x in L if x[1] == "t"]
+        P, T = [x for x in L if x[1] == "p"][:1 + (ek > 0)], [x for x in L if x[1] == "t"]
         yakin = sorted((x for x in T if x[2] in ("turkiye", "balkan")), key=lambda x: x[2] != "turkiye")
-        t = [x for x in yakin if x[3] * yakin[0][3] > 0] or T[:1]
-        parca = [y[x[2]][2 if x[3] > 0 else 3] for x in P[:1 + (ek > 0)]] + ([_sicak(t[::-1])] if t else [])
-        if ek > 1:
-            parca += [_sicak([x]) for x in T if x not in t][:ek - 1]
-        return parca
+        ters = len(yakin) == 2 and yakin[0][3] * yakin[1][3] < 0
+        t = sorted(yakin, reverse=True) if ters else yakin or T[:1]
+        fazla = [x for x in T if x not in t][:ek - 1] if ek > 1 else []
+        parca = [y[x[2]][2 if x[3] > 0 else 3] for x in P] + ([_sicak([x]) for x in t] if ters else [_sicak(t[::-1])] if t else []) + [_sicak([x]) for x in fazla]
+        return parca, [(x[1], x[2]) for x in (*P, *t, *fazla)]
     N = [kur(L, 0) for L in O]
     for ek in (1, 2, 3):
-        if len({tuple(n) for n in N}) == len(N):
+        if len({tuple(n[0]) for n in N}) == len(N):
             break
-        N = [kur(L, ek) if N.count(n) > 1 else n for L, n in zip(O, N)]
-    out = [", ".join([n[0]] + [x if x[:1] in "İT" or x.split()[0] in ("Balkanlar", "Orta", "Rusya'nın", "Grönland", "Atlantik'te", "Akdeniz'de", "Rusya'da") else x[0].lower() + x[1:] for x in n[1:]]) if n else "Normale yakın" for n in N]
-    return [f"{a} ({k + 1})" if out.count(a) > 1 else a for k, a in enumerate(out)]
+        A = [n[0] for n in N]
+        N = [kur(L, ek) if A.count(n[0]) > 1 else n for L, n in zip(O, N)]
+    out = [", ".join([n[0]] + [x if x[:1] in "İT" or x.split()[0] in ("Balkanlar", "Orta", "Rusya'nın", "Grönland", "Atlantik'te", "Akdeniz'de", "Rusya'da") else x[0].lower() + x[1:] for x in n[1:]]) if n else "Normale yakın" for n, _ in N]
+    return [f"{a} ({k + 1})" if out.count(a) > 1 else a for k, a in enumerate(out)], [k for _, k in N]
+
+
+def adlandir(O: list[list[tuple]]) -> list[str]:
+    return adlar(O)[0]
+
+
+DONUS = .5                                                               # °C: işaret değişimi sayılması için dönemin iki ucunda da aranan en küçük sapma
+
+
+def donus_notu(x: list[float]) -> str | None:
+    """Türkiye kutusunun günlük 850 hPa sapmaları dönem içinde işaret değiştiriyorsa söz; adda dönem ortalaması yazdığı için gerekir."""
+    if x[0] * x[-1] >= 0 or min(abs(x[0]), abs(x[-1])) < DONUS:
+        return None
+    return "Türkiye önce ılıman, dönemin sonunda soğuyor." if x[0] > 0 else "Türkiye önce soğuk, dönemin sonunda ılıyor."
 
 
 # --- karşılaştırma ---------------------------------------------------------------------------------------

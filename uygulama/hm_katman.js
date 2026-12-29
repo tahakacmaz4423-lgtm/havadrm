@@ -71,6 +71,10 @@ const HMK = (() => {
     ...Object.fromEntries([["yzz", "500 hPa farkı", "500 hPa yüksekliğinin normalden farkı", "z500n", "m", 0, [20, 50, 80, 120, 160, 200, 260, 320], [10, 20, 35, 50, 75, 100, 140, 180]], ["yzt", "850 hPa sıcaklık farkı", "850 hPa sıcaklığının normalden farkı", "t850n", "°C", 1, [1, 2, 3, 4, 6, 8, 10, 13, 16], [0.5, 1, 1.5, 2, 3, 4, 6, 8]], ["yzp", "Basınç farkı", "Yer basıncının normalden farkı", "msln", "hPa", 1, [2, 4, 7, 10, 15, 20, 28, 36], [1, 2, 3, 4.5, 6, 9, 12, 16]]].flatMap(([f, ad, uz, a, birim, b, e, u]) => [[f, e], [f + "u", u]].map(([q, L]) => [q, { ad, uzun: uz, birim, alan: () => [a], pal: () => iki(L), b, isaret: true, yz: true }]))),
     yzy: { ad: "Yağış eğilimi", uzun: "Yağışın normale oranı", birim: "%", alan: () => ["yagn"], pal: () => ({ e: [40, 60, 75, 90, 110, 125, 150, 200], r: ["#7a4a1e", "#a86a2c", "#c99a55", "#8c7f62", "#2b303a", "#3f7f78", "#2fa38c", "#25a6d8", "#3f62e8"].map(hex) }), b: 0, yz: true, not: "100 normaldir. Eğilimdir; miktar ya da kar hükmü vermez." },
     yzb: { ad: "Blokaj payı", uzun: "Blokaj gösteren üyelerin payı", birim: "%", alan: () => ["blokp"], pal: () => esik([10, 20, 30, 40, 50, 65, 80], ["#4a4028", "#6f5a28", "#99762a", "#c4932c", "#ecb23a", "#ff8a3c", "#ff5a4a"]), b: 0, yz: true, not: "500 hPa akışının ters döndüğü üyelerin payıdır; olasılık değildir." },
+    // ECMWF 46 gün: yalnız haftalık sapma yayımlanır; normali modelin kendi geçmiş tahminleridir
+    hbp: { ad: "Basınç farkı", uzun: "Yer basıncının model ikliminden farkı", birim: "hPa", alan: () => ["msln"], pal: () => iki([1, 2, 3, 4.5, 6, 9, 12, 16]), b: 1, isaret: true, hafta46: true },
+    hbt: { ad: "2 metre sıcaklık farkı", uzun: "2 metre sıcaklığının model ikliminden farkı", birim: "°C", alan: () => ["t2mn"], pal: () => iki([0.5, 1, 1.5, 2, 3, 4, 6, 8]), b: 1, isaret: true, hafta46: true },
+    hby: { ad: "Haftalık yağış farkı", uzun: "Haftalık yağışın model ikliminden farkı", birim: "mm/hafta", alan: () => ["tpn"], pal: () => ({ e: [-40, -20, -10, -5, -2, 2, 5, 10, 20, 40], r: ["#5e3413", "#7a4a1e", "#a86a2c", "#c99a55", "#8c7f62", "#2b303a", "#3f7f78", "#2fa38c", "#25a6d8", "#3f62e8", "#8a5cf0"].map(hex) }), b: 1, isaret: true, hafta46: true },
     ayp: { ad: "Basınç ayrışması", uzun: "GEFS eksi ECMWF, yer basıncı", birim: "hPa", alan: () => ["msl"], pal: () => iki([1, 2, 4, 6, 9, 13, 18]), b: 1, isaret: true, ozel: true },
   };
   function vort(u, w) {
@@ -105,6 +109,9 @@ const HMK = (() => {
     { ad: "Haftalık 850 hPa sıcaklık farkı", f: "ta", d: 850, u: ["izobar"], h: true, g: "Normalden fark" },
     { ad: "Haftalık 500 hPa yükseklik farkı", f: "za", d: 500, u: ["zc"], h: true, g: "Normalden fark" },
     { ad: "Haftalık basınç farkı", f: "msla", u: ["izobar"], h: true, g: "Normalden fark" },
+    { ad: "Basınç farkı, 6 hafta", f: "hbp", u: [], h: true, g: "ECMWF 46 gün, haftalık", urun: "ec46" },
+    { ad: "2 metre sıcaklık farkı, 6 hafta", f: "hbt", u: [], h: true, g: "ECMWF 46 gün, haftalık", urun: "ec46" },
+    { ad: "Yağış farkı, 6 hafta", f: "hby", u: [], h: true, g: "ECMWF 46 gün, haftalık", urun: "ec46" },
     { ad: "850 hPa rüzgâr ve sıcaklık taşınımı", f: "tas", d: 850, u: ["ruzgar", "tc"], g: "Dinamik" },
     { ad: "Blokaj bölgeleri", f: "za", d: 500, u: ["zc", "blokaj"], g: "Dinamik" },
     { ad: "700 hPa dikey hız", f: "w", d: 700, u: ["izobar"], g: "Dinamik" },
@@ -135,7 +142,7 @@ const HMK = (() => {
     { ad: "Model farkı, yer basıncı", f: "msl", u: [], g: "Belirsizlik ve model farkı", fark: true },
   ];
   // iki ürünün farkı için ölçek: alanın kendi fark ölçeği
-  const farkPal = (f, d) => (f === "z" || f === "za" || f === "zs" ? Z_FARK(d) : f === "ruz" ? iki([2, 4, 7, 10, 15, 20, 30]) : f === "msl" || f === "msla" || f.startsWith("dp") || f === "msls" ? iki([1, 2, 4, 6, 9, 13, 18]) : f === "r" ? iki([5, 10, 20, 30, 40, 60]) : /^(tp|sf|kar)/.test(f) ? iki([1, 2, 5, 10, 20, 30, 50]) : f === "ivt" ? iki([50, 100, 150, 250, 350, 500]) : f === "sifir" ? iki([100, 200, 400, 600, 1000, 1500]) : f === "cape" || f === "cin" ? iki([50, 100, 200, 400, 700, 1000]) : f === "kal" ? Z_FARK(500) : f === "tcw" ? iki([1, 2, 4, 6, 10, 15]) : f === "w" || f === "pv" ? iki([0.2, 0.4, 0.7, 1, 1.5, 2.5]) : iki([1, 2, 3, 4, 6, 8, 11]));
+  const farkPal = (f, d) => (K[f] && (K[f].yz || K[f].hafta46) ? (K[f].isaret ? K[f].pal(d) : iki([5, 10, 20, 30, 45, 60])) : f === "z" || f === "za" || f === "zs" ? Z_FARK(d) : f === "ruz" ? iki([2, 4, 7, 10, 15, 20, 30]) : f === "msl" || f === "msla" || f.startsWith("dp") || f === "msls" ? iki([1, 2, 4, 6, 9, 13, 18]) : f === "r" ? iki([5, 10, 20, 30, 40, 60]) : /^(tp|sf|kar)/.test(f) ? iki([1, 2, 5, 10, 20, 30, 50]) : f === "ivt" ? iki([50, 100, 150, 250, 350, 500]) : f === "sifir" ? iki([100, 200, 400, 600, 1000, 1500]) : f === "cape" || f === "cin" ? iki([50, 100, 200, 400, 700, 1000]) : f === "kal" ? Z_FARK(500) : f === "tcw" ? iki([1, 2, 4, 6, 10, 15]) : f === "w" || f === "pv" ? iki([0.2, 0.4, 0.7, 1, 1.5, 2.5]) : iki([1, 2, 3, 4, 6, 8, 11]));
   // değer → renk: sınırlar arasında ikili arama yerine sık tablo
   function tablo(p) {
     const n = 4096, a = p.e[0], b = p.e.at(-1), k = (n - 1) / (b - a || 1), T = new Uint32Array(n + 2), renk = (c) => (c ? (255 << 24) | (c[2] << 16) | (c[1] << 8) | c[0] : 0);

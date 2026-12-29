@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import numpy as np
@@ -224,6 +224,100 @@ def test_haftalar():
     e = ha.hafta_saatleri("ecort", datetime(2026, 11, 25, 12, tzinfo=U), g)
     assert [len(x) for x in e] == [14, 14, 0, 0, 0] and e[1][-1] + 12 == 360                     # ikinci haftanın son karesi koşunun son adımı
     assert [len(x) for x in ha.hafta_saatleri("geort", datetime(2026, 11, 25, tzinfo=U), g)] == [14, 14, 14, 14, 10]
+
+
+def test_kisa_gefs_haftasi_yazilir_ve_eksikte_soylenir(monkeypatch, tmp_path):
+    U = timezone.utc
+    g, k = datetime(2026, 11, 26, tzinfo=U), datetime(2026, 11, 25, tzinfo=U)
+    monkeypatch.setattr(ha, "Oku", lambda *a: type("O", (), {"al": lambda s, ad, saat, b: np.full((145, 335), saat / 12.0)})())
+    A, E = ha.uret_hafta(str(tmp_path), "geort", k, g, "t850", ha.hafta_saatleri("geort", k, g))
+    assert A["geh/t850"]["k"]["saat"] == [0, 1, 2, 3, 4] and E == [{"urun": "geh", "alan": "t850", "neden": "hafta 5: son 2 gün koşuda yok, ortalama ilk 5 günündür", "saat": [4]}]
+    A, E = ha.uret_hafta(str(tmp_path), "ecort", k, g, "t850", ha.hafta_saatleri("ecort", k, g))
+    assert [x["saat"] for x in E] == [[h] for h in range(5) if h not in A["ech/t850"]["k"]["saat"]] and all("tam kapsamıyor" in x["neden"] for x in E)
+
+
+# --- ECMWF 46 gün -----------------------------------------------------------------------------------------
+
+def _ec46(kok, gun="2026-12-29", n=6, **ek):
+    """Her düğümde değeri konumunu söyleyen dosya; 2. haftanın basıncı bütün, 3. haftada bir sıcaklık düğümü eksik."""
+    from araclar import canli7i as cn
+    from havadrm.analysis import fizik7g as f7
+    O, G = np.meshgrid(f7.LA, f7.LO, indexing="ij")
+    X = {"msl": np.stack([O / 10 + h for h in range(n)]), "t2m": np.stack([G / 20 + h / 10 for h in range(n)]), "yagis": np.stack([O - 50 + G / 10 - h for h in range(n)])}
+    X["msl"][1] = np.nan
+    X["t2m"][2, 10, 20] = np.nan
+    b = {"gun": gun, "kosu": "2026-12-28T00:00Z", "yayin": "2026-12-28T20:04Z", "birim": {"msl": "hPa", "t2m": "°C", "yagis": "mm/hafta"}} | ek
+    W = np.array([f"{datetime(2026, 12, 28) + timedelta(days=7 * h):%Y-%m-%d}" for h in range(n)])
+    cn.yaz(kok / gun / "ec46.npz", b, {k: x.astype("f4") for k, x in X.items()} | {"hafta": W}, sapma=True)
+    return X
+
+
+def _gun_klasoru(kok, kesim="2026-12-29T14:00Z"):
+    k = kok / "2026-12-29"
+    a = hp.yaz(k, "geh", "msl", {"b": ([0, 4], np.full((2, 25, 67), 1013.0))})
+    hp.ekle(k, {"geh": {"ad": "GEFS", "tur": "haftalık", "gun_sayisi": [7, 7, 7, 7, 5]}, "yz": {"ad": "yz", "tur": "yz", "x": 1.10}}, {"geh/msl": a, "yz/z500n": {"olcek": .05}}, [{"urun": "ifs", "alan": "cin", "neden": "kaynakta yok"}], kesim=kesim, hafta=[["2026-12-30", "2027-01-05"]])
+    (k / "yz.json").write_text("{}")
+    return k
+
+
+def _bayt(k):
+    return {str(p.relative_to(k)): p.read_bytes() for p in sorted(k.rglob("*")) if p.is_file()}
+
+
+def test_ec46_yalniz_kendi_urununu_yazar(tmp_path):
+    from araclar import harita7i as h7
+    X, k = _ec46(tmp_path / "canli"), _gun_klasoru(tmp_path / "harita")
+    eski, K0 = _bayt(k), hp.katalog_oku(k)
+    h7.ec46("2026-12-29", tmp_path / "harita", tmp_path / "canli")
+    yeni, K = _bayt(k), hp.katalog_oku(k)
+    assert {p for p in yeni if yeni[p] != eski.get(p)} == {"katalog.json", *(f"ec46/{a}.b.0.json" for a in ("msln", "t2mn", "tpn"))} and set(eski) <= set(yeni)
+    u = K["urun"].pop("ec46")
+    assert (u["ad"], u["tur"], u["uye"], u["kosu"]) == ("ECMWF 46 gün", "haftalık", 101, "2026-12-28T00:00Z") and u["hafta"][0] == ["2026-12-28", "2027-01-03"] and len(u["hafta"]) == 6 and "model iklimi" in u["referans"]
+    K["alan"] = {a: x for a, x in K["alan"].items() if not a.startswith("ec46/")}
+    assert [x for x in K["eksik"] if x["urun"] == "ec46"] == [{"urun": "ec46", "alan": "msln", "neden": "hafta 2: kaynakta yok", "saat": [2]}]
+    K["eksik"] = [x for x in K["eksik"] if x["urun"] != "ec46"]
+    assert json.dumps(K) == json.dumps(K0)
+    h7.ec46("2026-12-29", tmp_path / "harita", tmp_path / "canli")
+    assert _bayt(k) == yeni                                                                    # ikinci çalıştırma hiçbir baytı değiştirmez
+    la, lo = hp.dugum("b")
+    s, t = hp.oku(k, "ec46/t2mn", "b")
+    assert s == [1, 2, 3, 4, 5, 6] and np.isnan(t).sum() == 1 and np.isnan(t[2, 10, 20]) and np.nanmax(np.abs(t - X["t2m"][:, :, :67])) <= .031
+    s, p = hp.oku(k, "ec46/msln", "b")
+    assert s == [1, 3, 4, 5, 6] and np.allclose(p[1], la[:, None] / 10 + 2, atol=.06)            # 80° K üstte
+    assert np.allclose(hp.oku(k, "ec46/tpn", "b")[1][0], la[:, None] - 50 + lo / 10, atol=.06) and [hp.katalog_oku(k)["alan"][f"ec46/{a}"]["birim"] for a in ("msln", "t2mn", "tpn")] == ["hPa", "°C", "mm/hafta"]
+
+
+def test_ec46_kesim_gun_birim_denetimi(tmp_path):
+    from araclar import harita7i as h7
+    k = _gun_klasoru(tmp_path / "h", kesim="2026-12-28T20:00Z")
+    eski, d = _bayt(k), "2026-12-29"
+    with pytest.raises(SystemExit, match="yok"):
+        h7.ec46(d, tmp_path / "h", tmp_path / "c")
+    for ek, soz in (({}, "kesim"), ({"yayin": "2026-12-28T19:00Z", "birim": {"msl": "hPa", "t2m": "°C", "yagis": "mm/gün"}}, "birim"), ({"yayin": "2026-12-28T19:00Z", "gun": "2026-12-27"}, "günü için"), ({"yayin": "2026-12-28T19:00Z", "kosu": "2026-12-28T12:00Z"}, "hafta")):
+        _ec46(tmp_path / "c", **({} if "gun" in ek else ek))
+        if "gun" in ek:
+            from araclar import canli7i as cn
+            E = cn.oku(tmp_path / "c" / d / "ec46.npz")
+            E["bilgi"] |= ek
+            with pytest.raises(ValueError, match=soz):
+                ha.uret_ec46(str(k), datetime(2026, 12, 29, tzinfo=timezone.utc), datetime(2026, 12, 29, 14, tzinfo=timezone.utc), E)
+            continue
+        with pytest.raises(SystemExit, match=soz):
+            h7.ec46(d, tmp_path / "h", tmp_path / "c")
+    assert _bayt(k) == eski
+    with pytest.raises(SystemExit, match="katalogu yok"):
+        h7.ec46(d, tmp_path / "bos", tmp_path / "c")
+
+
+def test_kisa_hafta_var_olan_kataloga_eklenir(tmp_path):
+    from araclar import harita7i as h7
+    k = _gun_klasoru(tmp_path)
+    K0 = hp.katalog_oku(k)
+    h7.kisa("2026-12-29", tmp_path)
+    b, K = _bayt(k), hp.katalog_oku(k)
+    assert K["eksik"] == [*K0["eksik"], {"urun": "geh", "alan": "msl", "neden": "hafta 5: son 2 gün koşuda yok, ortalama ilk 5 günündür", "saat": [4]}] and {**K, "eksik": 0} == {**K0, "eksik": 0}
+    h7.kisa("2026-12-29", tmp_path)
+    assert _bayt(k) == b
 
 
 def test_plan_her_isi_karsilar():

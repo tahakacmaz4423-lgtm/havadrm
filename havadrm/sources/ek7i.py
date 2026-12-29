@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import struct
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 
@@ -139,13 +140,20 @@ def gefs(run: datetime, ex, alan=(*ALAN, "yagis"), ince: bool = False, gunler=GU
     return out, olc
 
 
-def gefs_yayin(run: datetime) -> list[str | None]:
-    """d = 1..35 vadesinin son üyesinin yayın anı (UTC); henüz yoksa None."""
-    out = []
-    for d in GUN:
-        r = arsiv._get(arsiv._ge_url(run, 24 * d, UYE[-1]) + ".idx", head=True)
-        out.append(parsedate_to_datetime(r.headers["last-modified"]).strftime("%Y-%m-%dT%H:%MZ") if r is not None else None)
-    return out
+def gefs_yayin(run: datetime, gunler=GUN, uyeler=UYE) -> list[str | None]:
+    """d = 1..35 vadesinin 31 üyesinden SON yazılanın yayın anı (UTC, yukarı yuvarlanmış dakika); bir üyesi bile yoksa None.
+
+    Üyeler sırayla yazılmaz: 26 Kasım 2026'nın 11. gününde 30. üye 05.39'da, 25. üye 05.47'de çıktı. Yalnız son numaralı üyeye bakmak kesimden sonraki alanı içeri alırdı."""
+    def an(x):
+        r = arsiv._get(arsiv._ge_url(run, 24 * x[0], x[1]) + ".idx", head=True)
+        return parsedate_to_datetime(r.headers["last-modified"]) if r is not None else None
+    with ThreadPoolExecutor(16) as ex:
+        T = list(ex.map(an, [(d, m) for d in gunler for m in uyeler]))
+    out = dict.fromkeys(GUN)
+    for i, d in enumerate(gunler):
+        L = T[i * len(uyeler):(i + 1) * len(uyeler)]
+        out[d] = f"{max(L) + timedelta(seconds=59):%Y-%m-%dT%H:%MZ}" if all(L) else None
+    return [out[d] for d in GUN]
 
 
 # --- GFS çözümlemesi (durumun ERA5T'nin yetişmediği günleri) ------------------------------------------------
