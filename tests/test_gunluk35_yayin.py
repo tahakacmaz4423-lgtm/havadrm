@@ -22,7 +22,7 @@ def ortam(tmp_path, monkeypatch):
     H.write_text("\n".join(json.dumps({"id": d, "version": 1, "data": {"date": d, "generated": d + "T08:46+03:00", "p": {}, "takip": ESKI_TAKIP}}) for d in ("2026-11-23", "2026-11-24")))
     n, gorulen = [0], []
 
-    def calis(gun, depo, tam=True, hata=None, klasor=None):
+    def calis(gun, depo, tam=True, hata=None, klasor=None, **ek):
         n[0] += 1
         an = datetime.fromisoformat(gun + "T08:45:00+03:00")
         monkeypatch.setattr(g35, "now_local", lambda: an)
@@ -44,7 +44,7 @@ def ortam(tmp_path, monkeypatch):
             f.write_text(json.dumps({"date": gun, "takip": YENI_TAKIP}))
             return {"files": [{"path": f"history/{gun}", "file_path": str(f)}, {"path": "forecast/snow", "file_path": "x"}], "errors": [], "bildirim": "GÖNDERİLMEMELİ", "nobet": {"x": 1},
                     "gunluk35": r | {"belge": g35.belge(gunluk35, t)}}
-        return y.yayinla(str(H), str(D), str(C), kur)
+        return y.yayinla(str(H), str(D), str(C), kur, **ek)
     calis.gorulen, calis.H = gorulen, H
     return calis
 
@@ -151,3 +151,11 @@ def test_alan_sirasi_ve_sayi_yazimi_kaydi_bozmaz_icerik_bozar(ortam, monkeypatch
     d = {f["path"].split("/")[1]: {"version": 1, "data": json.loads(Path(f["file_path"]).read_text())} for f in a["files"]}
     oku = lambda S: json.loads(Path(S["files"][0]["file_path"]).read_text())
     assert oku(ortam(G2, d)) == oku(ortam(G2, {k: {"version": 1, "data": depo_bicimi(v["data"])} for k, v in d.items()}))
+
+
+def test_7g_hatasi_belgeleri_degistirmez(ortam):
+    """7G açık ama sabah küpü alan saklamamış (yapay `kur`): gerçek alt süreç hata verir, 35 günlük belgeler kapalı çalıştırmanınkiyle bayt bayt aynıdır."""
+    a, b = ortam(G1, {}), ortam(G1, {}, motor7g=True)
+    assert "motor7g" not in a and b["motor7g"]["files"] == [] and "saklamamış" in b["motor7g"]["durum"]
+    oku = lambda S: {f["path"]: Path(f["file_path"]).read_bytes() for f in S["files"]}
+    assert oku(a) == oku(b) and {k: v for k, v in b.items() if k not in ("files", "motor7g")} == {k: v for k, v in a.items() if k != "files"}

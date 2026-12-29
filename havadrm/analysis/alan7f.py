@@ -88,7 +88,9 @@ def jet(z: np.ndarray) -> np.ndarray:
     u = -(9.80665 / (2 * polar.OMEGA * np.sin(np.radians(np.where(np.abs(la) < 5, 5, la))))) * (m[..., :-2] - m[..., 2:]) / (5 * akis.KM * 1000)
     ok = np.flatnonzero((la >= 30) & (la <= 75))
     k = u[..., ok].argmax(-1)
-    return np.stack([la[ok][k], np.take_along_axis(u[..., ok], k[..., None], -1)[..., 0]], -1)
+    y = np.stack([la[ok][k], np.take_along_axis(u[..., ok], k[..., None], -1)[..., 0]], -1)
+    y[~np.isfinite(y[..., 1])] = np.nan                                  # inmeyen alanın enlemi de yoktur
+    return y
 
 
 def isaretler(X: dict[str, np.ndarray], S: dict[str, np.ndarray], gun: list[date]) -> np.ndarray:

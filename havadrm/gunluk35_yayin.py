@@ -73,7 +73,13 @@ def _dosya(p: Path, d: dict) -> int:
     return len(m.encode())
 
 
-def _yayinla(gecmis: str, depo: str, cikti: str, kur) -> dict:
+def _dunya(yol: Path | None) -> None:
+    """Sabah küpünün indirdiği günlük dünya alanlarının saklanacağı yer; None kapalıdır (`arsiv.DUNYA`)."""
+    from .sources import arsiv
+    arsiv.DUNYA = yol
+
+
+def _yayinla(gecmis: str, depo: str, cikti: str, kur, motor7g: bool = False) -> dict:
     gun, dst = str(now_local().date()), Path(cikti)
     k = dst / "gunluk35"
     k.mkdir(parents=True, exist_ok=True)
@@ -103,15 +109,26 @@ def _yayinla(gecmis: str, depo: str, cikti: str, kur) -> dict:
     L = [{"op": "set", "path": KOK + ad, "file_path": str(p.resolve()), "bytes": p.stat().st_size} | ({"ifVersion": D[ad]["version"]} if ad in D else {}) for ad, p in F.items()]
     if b := [x["path"] for x in L if x["bytes"] > g35.BELGE_SINIR]:
         return {"files": [], "durum": f"belge sınırı aşıldı: {', '.join(b)}", "gun": gun, "errors": S["errors"]}
-    return {"files": L, "durum": y["durum"], "gun": gun, "tam": A["tam"], "ozet": A["gelisim"]["ozet"], "tasima": y.get("tasima"), "gecmis_gun": len(g35.gecmis(k)), "errors": S["errors"]}
+    S = {"files": L, "durum": y["durum"], "gun": gun, "tam": A["tam"], "ozet": A["gelisim"]["ozet"], "tasima": y.get("tasima"), "gecmis_gun": len(g35.gecmis(k)), "errors": S["errors"]}
+    if motor7g:                                                    # ayrı süreç, ayrı anahtar: başarısız olursa yukarıdaki belgeler aynen yayımlanır
+        from . import motor7g_sabah
+        S["motor7g"] = motor7g_sabah.calistir(dst / "dunya7g", k / "girdi" / f"{gun}.json", depo, k / "motor7g")
+    return S
 
 
-def yayinla(gecmis: str, depo: str, cikti: str, kur=None) -> dict:
-    """{"files": [{op, path, file_path, bytes, ifVersion?}], "durum", "gun", ...}; dosyalar tek çağrıda, birlikte yazılır."""
+def yayinla(gecmis: str, depo: str, cikti: str, kur=None, motor7g: bool = False) -> dict:
+    """{"files": [{op, path, file_path, bytes, ifVersion?}], "durum", "gun", ...}; dosyalar tek çağrıda, birlikte yazılır.
+
+    motor7g (kapalı gelir): 7G deneysel motoru da çalışır; belgeleri ayrı "motor7g" anahtarındadır ve ayrı yazılır."""
     try:
+        if motor7g:
+            _dunya(Path(cikti) / "dunya7g")
         if kur is None:
             from .app_data import build as kur
-        return _yayinla(gecmis, depo, cikti, kur)
+        return _yayinla(gecmis, depo, cikti, kur, motor7g)
     except Exception as e:  # noqa: BLE001  deneme raporunun hatası sabah görevini düşürmesin
         log.warning("35 günlük rapor yayına hazırlanamadı: %s", e, exc_info=True)
         return {"files": [], "durum": f"hata: {type(e).__name__}: {e}", "gun": str(now_local().date())}
+    finally:
+        if motor7g:
+            _dunya(None)

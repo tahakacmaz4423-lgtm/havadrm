@@ -70,7 +70,7 @@ def jet(K: dict, ad: str, G: list[str]) -> dict | None:
     """Jet vekilinin üye-gün payı: 40° kuzeyde ya da güneyinde, 50° kuzeyde ya da kuzeyinde; hızın ortancası."""
     ix = [_ix(K, ad)[g] for g in G if g in _ix(K, ad)]
     x = K[f"{ad}_jet"][:, ix].reshape(-1, 2)
-    x = x[np.isfinite(x[:, 0])]
+    x = x[np.isfinite(x).all(1)]
     return {"guney": round(float((x[:, 0] <= 40).mean()), 2), "kuzey": round(float((x[:, 0] >= 50).mean()), 2), "hiz": round(float(np.median(x[:, 1])))} if len(x) else None
 
 
@@ -136,11 +136,15 @@ def eksen_izi(K: dict, ad: str, G: list[str]) -> list[dict]:
     return out
 
 
-def girdap(K: dict, ad: str) -> dict:
-    """60° kuzey zonal rüzgârın kaydın başında ve sonunda ortancası, ters dönen üye."""
+def girdap(K: dict, ad: str) -> dict | None:
+    """60° kuzey zonal rüzgârın ölçülen ilk ve son gündeki ortancası, ters dönen üye; hiç ölçülmediyse None."""
     u, G = K[f"{ad}_u60"], K["bilgi"]["urun"][ad]["gun"]
-    return {"hpa": K["bilgi"]["urun"][ad]["strato_hpa"], "ilk": [G[0], round(float(np.nanmedian(u[:, 0])))], "son": [G[-1], round(float(np.nanmedian(u[:, -1])))],
-            "ters": [int((np.nanmin(u, 1) < 0).sum()), int(np.isfinite(u).all(1).sum())]}
+    w = np.flatnonzero(np.isfinite(u).any(0))
+    if not len(w):
+        return None
+    i, j = int(w[0]), int(w[-1])
+    return {"hpa": K["bilgi"]["urun"][ad]["strato_hpa"], "ilk": [G[i], round(float(np.nanmedian(u[:, i])))], "son": [G[j], round(float(np.nanmedian(u[:, j])))],
+            "ters": [int((u < 0).any(1).sum()), int(np.isfinite(u).all(1).sum())]}
 
 
 # öncü → sonuç: (öncü, sonuç, öncü artınca sonucun aynı ailede arttığı/azaldığı sözler)

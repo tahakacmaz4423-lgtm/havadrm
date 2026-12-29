@@ -1,0 +1,26 @@
+7F → 7G: aynı iki sabah, aynı kesim anı
+
+26 KASIM 2026
+                         7F                                          7G
+Sistem                   30 Kasım – 11 Aralık (S3)                   aynı (7G sistemi 7F'den alır)
+Ana senaryo              Karadeniz: GEFS 29/31, ECMWF 50/50          Karadeniz: GEFS 31/31, IFS 50/50, AIFS 49/51
+Yolun dayanağı           tek anlık akış çizgisi (500 hPa ve basınç)  zamanla değişen 850 hPa rüzgârıyla geri yörünge, soğuk taşınımı, inilen kapı
+Jet                      500 hPa vekili                              250 hPa gerçek rüzgâr: güney kol 28° K 47–49 m/s, kuzey kol 60–62° K 31–33 m/s
+Olasılık                 yok                                         soğuk 1–7. gün %98, 8–14. gün %90 (geçmiş sınamaya göre düzeltilmiş)
+İstanbul'da kar          IFS 27/50, merkezde 5/50; GEFS sayılamadı   dönemin en az bir günü: GEFS 18/31, IFS 32/50; merkezde 15/31, 11/50
+Sonra ne oldu            GEFS başlangıç analizine göre soğuk 30 Kasım'da, Karadeniz yolundan ulaştı. METAR: kar 6–8 Aralık'ta görüldü (LTBA, LTFJ, LTFM).
+                         IFS'in en kalabalık kar günü 2 Aralık'tı (21/50); 6–8 Aralık için 5–7/50 idi. Soğuk ve yol doğru, kar günü yanlış. Tek olaydır, başarı oranı değildir.
+
+27 ARALIK 2026
+                         7F                                          7G
+Sistem                   17 günde yok                                aynı
+4–10 Ocak                yalnız GEFS'in kar sayısı                   izlenen dönem olarak açıklanır; soğuk GEFS 14/31, IFS 15/50, AIFS 22/51
+Ana senaryo              yok                                         çevreye belirgin soğuk inmiyor (GEFS 12/31, IFS 24/50, AIFS 21/51); üyelerin yarısına ulaşmıyor
+Ayrılma                  yazılmıyordu                                oluğun yeri: soğuğun ulaştığı üyelerde daha doğuda, üç modelde de
+Olasılık                 yok                                         soğuk %40 (dönemin olağan sıklığı yaklaşık %50)
+İstanbul'da kar          10 Ocak GEFS 10/31                          dönemin en az bir günü: GEFS 15/31, IFS 6/50, AIFS 7/51, GEM 5/21; merkezde 11, 2, 5, 0
+
+YÖNTEM FARKLARI
+• 7F'nin "Akdeniz siklonu" senaryo adı 7G'de ayrı bir yol değildir; yol yalnız soğuğun geldiği yöndür.
+• AIFS eklendi; IFS ile tek kurum sayılır. GEM yalnız destekleyici sayıdır, rüzgârı açık olmadığı için yolu yazılamaz.
+• 7G'de soğuk eşiği son 20 kışın (ERA5) normaline göredir, 7F'de 1991–2020 (NCEP). Bu yüzden 7G'de IFS ve AIFS'te soğuk sayısı birkaç üye fazladır.

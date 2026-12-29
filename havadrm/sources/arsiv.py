@@ -13,12 +13,14 @@ Her saatin (`kosu`) ve her birikimin (`kosu_b`) hangi koşudan geldiği veriyle 
 from __future__ import annotations
 
 import json
+import logging
 import os
 import time
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 from functools import lru_cache
 from multiprocessing import get_context
+from pathlib import Path
 from zipfile import BadZipFile
 from zoneinfo import ZoneInfo
 
@@ -50,6 +52,12 @@ GE_STEP = {"t850": (6, 12), "t2": (6, 12), "rh": (6, 12), "tp": (6, 6), "cs": (6
 # GRIB mesajındaki birim: farklıysa alan eksik sayılır, dönüştürülmüş sanılmaz
 BIRIM = {"t850": "K", "t2": "K", "td": "K", "u850": "m s**-1", "v850": "m s**-1", "z500": "gpm", "z10": "gpm", "z50": "gpm", "msl": "Pa", "rh": "%"}
 BIRIM_MODEL = {"ec": {"tp": "m", "sf": "m of water equivalent"}, "ge": {"tp": "kg m**-2"}}
+# yalnız deneysel motor (7G) ister; plana girmez, bu yüzden sabah isteğini değiştirmez
+EC_EK = {"u250": ("u", "250"), "v250": ("v", "250")}
+GE_EK = {"u250": ("UGRD", "250 mb"), "v250": ("VGRD", "250 mb")}
+BIRIM |= {"u250": "m s**-1", "v250": "m s**-1"}
+DUNYA: Path | None = None        # klasör verilirse günlük (00 UTC) dünya alanları orada saklanır; kapalı gelir
+DUNYA_ALAN = ("z500", "msl", "t850", "u850", "v850", "z10", "z50")
 MODELS = {"ecmwf_ifs025": (EC_FIELD, EC_STEP, 15), "gfs05": (GE_FIELD, GE_STEP, 35)}
 SNAP = {("ecmwf_ifs025", 41.17, 29.61): (41.0, 29.5)}   # Şile'nin en yakın hücresi denizdir; kara hücresi kullanılır
 GLOBAL = ("z500", "msl", "t850")   # haftalık dünya haritası için bütün ızgarası da okunan alanlar
@@ -115,7 +123,7 @@ def _decode(msg: bytes, pts: tuple, birim: str | None = None) -> np.ndarray:
         ec.codes_release(h)
 
 
-def _fetch_one(task, pts, globe=None):
+def _fetch_one(task, pts, globe=None, ek=()):
     """globe: haftalık haritası çizilen alanlarda analiz noktalarının ardına eklenen dünya ızgarası."""
     url, a, b, parts = task
     birim = BIRIM | BIRIM_MODEL["ge" if url.startswith(GE) else "ec"]
@@ -125,10 +133,13 @@ def _fetch_one(task, pts, globe=None):
     out = []
     for off, n, key in parts:
         try:
-            out.append((key, _decode(r.content[off:off + n], pts + globe if globe and key[0] in GLOBAL else pts, birim.get(key[0]))))
+            out.append((key, _decode(r.content[off:off + n], pts + globe if globe and (key[0] in GLOBAL or key[0] in ek and _gece00(key)) else pts, birim.get(key[0]))))
         except Exception:  # noqa: BLE001  bozuk alan eksik sayılır
             continue
     return out
+
+
+_gece00 = lambda key: (key[-2].hour + key[-1]) % 24 == 0          # (…, koşu, adım): geçerlilik anı 00 UTC
 
 
 def _index_one(task):
@@ -139,7 +150,7 @@ def _index_one(task):
         return []
     found = []
     if kind != "ge":
-        inv = {v: k for k, v in EC_FIELD.items()}
+        inv = {v: k for k, v in (EC_FIELD | EC_EK).items()}
         for line in r.text.splitlines():
             x = json.loads(line)
             f = inv.get((x["param"], x.get("levelist")))
@@ -148,7 +159,7 @@ def _index_one(task):
         url += ".grib2"
     else:
         L = [x.split(":") for x in r.text.splitlines() if x]
-        inv = {v: k for k, v in GE_FIELD.items()}
+        inv = {v: k for k, v in (GE_FIELD | GE_EK).items()}
         for i, x in enumerate(L[:-1]):         # son alan (PRMSL) için dosya boyu gerekir
             f = inv.get((x[3], x[4]))
             if f in want:
@@ -393,6 +404,29 @@ def ortak_uyeler(hafta: dict[str, list]) -> None:
             hafta[f][i] = (d, a[tam].astype("float32")) if tam.sum() >= AZ_UYE else None
 
 
+def dunya_yaz(k: Path, model: str, got: dict, uye: list[int], n: int) -> None:
+    """İnen dünya alanlarının 00 UTC anları, koşu koşu ve alan alan: MODEL_KOŞU_ALAN.npy [üye, adım, nokta] + MODEL_KOŞU.json. Eksik alan NaN; koşular birleştirilmez."""
+    k.mkdir(parents=True, exist_ok=True)
+    for p in k.glob("*.np[yz]"):                                          # yarım kalanlar ve iki günden eski koşular birikmesin
+        if p.name.startswith("yarim_") or time.time() - p.stat().st_mtime > 2 * 86400:
+            p.unlink()
+            p.with_name("_".join(p.stem.split("_")[:-1]) + ".json").unlink(missing_ok=True)
+    for R in {x[2] for x in got}:
+        A = sorted({x[3] for x in got if x[2] == R and x[0] in DUNYA_ALAN and _gece00(x)})
+        ad = f"{model}_{R:%Y%m%d%H}"
+        F = [f for f in DUNYA_ALAN if any(x[0] == f and x[2] == R and _gece00(x) for x in got)]
+        for f in F:
+            a = np.empty((len(uye), len(A), len(got[next(x for x in got if x[0] == f and x[2] == R and _gece00(x))]) - n), "float32")
+            for i, m in enumerate(uye):
+                for j, s in enumerate(A):
+                    v = got.get((f, m, R, s))
+                    a[i, j] = np.nan if v is None else v[n:]
+            np.save(k / f"yarim_{ad}_{f}.npy", a)                         # bellek eşlemesi değil: disk dolarsa yakalanabilir hata verir
+            os.replace(k / f"yarim_{ad}_{f}.npy", k / f"{ad}_{f}.npy")
+        if A:
+            (k / f"{ad}.json").write_text(json.dumps({"kosu": R.isoformat(), "uye": uye, "adim": A, "alan": F}))
+
+
 def _build(model: str) -> dict:
     from ..analysis import anomali
     fields, _, days = MODELS[model]
@@ -443,7 +477,7 @@ def _build(model: str) -> dict:
     with ProcessPoolExecutor(PROCS, mp_context=get_context("spawn")) as ex:
         tasks = _parallel(ex, _index_one, idx)
         tasks.sort(key=lambda t: (t[0], t[1]))
-        for key, v in _parallel(ex, _fetch_one, tasks, pts, globe):
+        for key, v in _parallel(ex, _fetch_one, tasks, pts, globe, DUNYA_ALAN if DUNYA else ()):
             got[key] = v
     members = sorted({k[1] for k in got})
     if len(members) < 20:
@@ -488,6 +522,11 @@ def _build(model: str) -> dict:
                         **{f"h_{f}_{i}_g": [d.isoformat() for d in x[0]] for f in HAFTALIK for i, x in enumerate(hafta[f]) if x})
     os.replace(yarim, path)
     out[WEEKS] = (wk, hafta)
+    if DUNYA:
+        try:
+            dunya_yaz(DUNYA, model, got, members, len(pts))
+        except Exception as e:  # noqa: BLE001  deneysel kayıt sabah raporunu düşürmesin
+            logging.getLogger(__name__).warning("dünya alanları saklanamadı: %s", e)
     return out
 
 

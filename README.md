@@ -498,6 +498,49 @@ python -m araclar.motor7f KLASÖR/2026-11-26.alan.npz --girdi GİRDİ.json --haf
 
 `ornek/motor7f/`: sistemli (26 Kasım) ve sistemsiz (27 Aralık) gerçek örnek, alan kayıtları, bir önceki sabahın hafızası ve ardışık sabahların takibi (`takip.txt`).
 
+## 35 günlük deneysel atmosfer motoru, 7G (`havadrm/analysis/motor7g.py`)
+
+Kapalıdır. 7F sistemi bulur ve kimliğini izler; 7G aynı sistemi gerçek rüzgârla açıklar. Ürünler: GEFS (31 üye, 35 gün), ECMWF IFS (50, 15 gün), ECMWF AIFS (51, 15 gün). IFS ile AIFS aynı başlangıç bozulmalarını kullandığı için tek kurumdur; kurumlar eşit ağırlıklıdır.
+
+| Dosya | İş |
+|---|---|
+| `analysis/fizik7g.py` | 250 hPa rüzgârından jet kolları; 850 hPa rüzgârıyla sıcaklık taşınımı ve zamanla değişen geri yörünge (24 ve 48 saat); blokaj olayı (en az 5 gün; yer, süre, hareket); oluk ve sırtın yeri, gücü, eğimi, derinleşmesi; kapı ölçüleri; yol kuralı |
+| `analysis/alan7g.py` | üye alanlarından küçük kayıt (`GÜN.alan7g.npz`, 2 MB) |
+| `analysis/senaryo7g.py` | üyelerin yolu, gruplar, ayrışma bölgesi, ayıran öncü ölçüler |
+| `analysis/motor7g.py` | üç ayrı sonuç (düzen, soğuğun ulaşması, İstanbul'da kar), haftalık görünüm, değişim geçmişi, metin |
+| `analysis/sinama7g.json` | geçmiş sınamanın sonuçları; rapordaki bütün başarı sözleri buradandır |
+| `motor7g_sabah.py` | sabah köprüsü, ayrı süreç |
+
+**Yol kuralı.** Üç kanıta bakılır: hava parçasının geldiği yer, soğuk taşınımını yapan rüzgârın yönü, soğuğun indiği kapı. En az ikisi aynı yolu gösterip hiçbiri karşı çıkmazsa yol adlandırılır. İki yolu birden gösterirse "karma", yetmezse "belirsiz"dir; ikisi de en yakın senaryoya dağıtılmaz. Rüzgâr 320–360° arasındaysa iki yolun sınırıdır, kanıt sayılmaz. Olasılık yalnız sınamada iklimden iyi olduğu iki ayrı arşivde gösterilen vadelerde yazılır; AO, NAO, MJO, ENSO, QBO ve polar vorteks bağlamdır, hiçbir payı değiştirmez.
+
+**Kaynaklar.** GEM'in (GEPS) üye rüzgârları ve alanları açık arşivde yok; beş noktanın 500 hPa yüksekliği ve 850 hPa sıcaklığı tek istekle alınır, yalnız destekleyici sayı yazılır, yolu ve payı yoktur. EC46'nın üst seviye alanı açık değil, yalnız yer basıncı ve yer sıcaklığı var; oy değildir. GEFS 35. günü vermez, o gün boş kalır. Soğuk eşiği sınamayla aynı tanımdadır: ERA5'in son 20 kışı; GEFS'in ölçülmüş vade kayması çıkarılır. ECMWF'in kayması (geçmiş sürümde −0,3…−0,6 °C) bugünkü sürümde ölçülmediği için çıkarılmaz.
+
+```
+python -m araclar.alan7g_kayit KLASÖR 2026-11-26                    # ağ kullanan tek parça, elle çalışır
+python -m araclar.motor7g KLASÖR/2026-11-26.alan7g.npz --alan7f GÜN.alan.npz --girdi GİRDİ.json --hafiza7f H7F.json --hafiza H7G.json --klasor ÇIKTI
+python -m araclar.arsiv7g ec|ecr|era|gefs                           # sınama arşivi (.cache/7g)
+python -m araclar.sinama7g ozet && python -m araclar.sinama7g puan  # sınama
+python -m havadrm gunluk35-yayin … --motor7g                        # sabah denemesi; seçenek yazılmazsa hiçbir şey değişmez
+```
+
+**Geçmiş sınama.** 160 yayımlanmış ECMWF tahmini (2015/16–2022/23, 50 üye) ve 434 yeniden tahmin (2005/06–2018/19, 10 üye). Gerçek: ERA5 (yeniden analiz); kar için METAR (gözlem). Modelin kendi başlangıç analizi gerçek sayılmaz. Normal, sapma ve ayar yalnız tahminden önceki kışlardan öğrenilir. Kazanç, Brier hatasının takvim bilgisine göre azalmasıdır; %90 aralığı sıfırı kapsıyorsa ya da kazanç iki arşivde birden görülmüyorsa "gösterilemedi" yazılır.
+
+| Gün | Düzen | Soğuk | İstanbul karı | 7E'ye göre düzen / soğuk | Yakalanan sistem | Yanlış ilan | Yol doğru (hep Karadeniz ya da hep Balkan dense) |
+|---|---|---|---|---|---|---|---|
+| 1–7 | %65 | %81 | %30 | %38 iyi / %69 iyi | 37/45 (rastgele %31) | 5/38 (rastgele %53) | 36/36 (19) |
+| 8–14 | %25 | %24 | %19 | %4 iyi / %3 iyi | 15/44 (rastgele %27) | 6/25 (rastgele %54) | 25/37 (19) |
+| 15–21 | gösterilemedi | gösterilemedi | gösterilemedi | fark yok / fark yok | 9/45 (rastgele %18) | 10/21 (rastgele %55) | 20/35 (18) |
+| 22–28 | gösterilemedi | gösterilemedi | gösterilemedi | fark yok / fark yok | 3/47 (rastgele %7) | 2/5 (rastgele %61) | 18/34 (18) |
+| 29–35 | gösterilemedi | gösterilemedi | gösterilemedi | fark yok / fark yok | 0/34 (rastgele %4) | 5/6 (rastgele %55) | 15/33 (17) |
+
+Sistemin kesintisiz görülmeye başlaması: 38 dönemde ortanca 5 gün önce; 12 tanesinde en az 8 gün önce, 7 tanesinde hiç. 8–14. günde bir hafta öncesine göre güçlenen 52 haftanın %75 kadarında düzen gerçekleşti, zayıflayan 66 haftanın %39 kadarında; en yeni koşu bilinirken eski koşu ek bilgi katmadı.
+GEFS ayrıca 28 koşuyla (2020/21–2022/23) denendi: 1–7. gün 5/7, 8–14. gün 3/8 sistem yakalandı; örnek küçük olduğundan kazanç oranı verilmez. Ayarı öbür kışlardan (sonrakiler dâhil) öğrenildi. AIFS ve GEM geçmişte sınanmadı.
+Kazanç üye payından gelir. Jet, blokaj, oluk ekseni, taşınım ve yörünge olasılığa girmez; olasılığa katkıları sınanmadı, yalnız yolu ve gelişimi açıklar. Varışların yaklaşık yarısı "karma" ya da "belirsiz"dir ve yol puanına girmez.
+
+**Sabah köprüsü.** `--motor7g` verilirse sabah küpünün zaten indirdiği dünya alanları saklanır (`arsiv.DUNYA`) ve ayrı süreç yalnız eksiği ister: uzak GEFS koşusunun ilk günleri, 250 hPa rüzgârları, AIFS. 29 Aralık 2026 denemesinde (yayımsız, makine doluyken) ek yük: 10.690 istek, 4,9 GB, indirme 116 sn, hesap 25 sn, toplam 141 sn, en yüksek bellek 1,1 GB (+ işçi başına 0,6 GB); yükün 3,2 GB'ı AIFS. Süreç çökerse, öldürülürse ya da 10 dakikada bitmezse 35 günlük raporun belgeleri aynen kalır. Belgeler ayrı `motor7g` anahtarında döner: `gunluk35/motor` uygulamadaki deneme raporuyla aynı biçimdedir (özet ve açılan bölümler), `gunluk35/motor_hafiza` ertesi sabaha taşınır. Uygulama bu belgeyi henüz okumaz, sabah görevi seçeneği kullanmaz.
+
+`ornek/motor7g/`: 7F ile aynı iki sabah (26 Kasım, 27 Aralık), alan kayıtları, önceki sabahın hafızası, `fark.txt` (7F ile fark). `ornek/sinama7g/kar_metar.csv`: 1999–2026 havalimanı kar gözlemi.
+
 ## AIFS: Avrupa'nın yapay zekâ topluluğu
 
 `ecmwf_aifs025_ensemble` (51 üye, 15 gün, Open-Meteo) 3–14. günlerde Avrupa'nın yarım payını IFS ile eşit paylaşır (`snow.agirlik`). Alınamazsa eski düzen sürer.

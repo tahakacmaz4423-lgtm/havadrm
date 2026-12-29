@@ -203,13 +203,13 @@ def genel(D: Defter, G: dict, K: dict) -> Bolum:
 def kuresel(B: Bolum, D: Defter, G: dict, K: dict, N: dict, nid: dict, yaz) -> None:
     """Stratosfer ve endeksler: yalnız durum. Ölçüm ile tahmin ayrı, hiçbiri senaryonun ağırlığı değildir."""
     bugun = G["bugun"]
-    U = {ad: dz.girdap(K, ad) for ad in sn.aileler(K)}
+    U = {ad: u for ad in sn.aileler(K) if (u := dz.girdap(K, ad))}
     i = [D.alan(ad, "u60", f"{KISA[ad]} {u['hpa']} hPa 60° kuzey rüzgârı", (u["ilk"][0], u["son"][0]), deger=[u["ilk"][1], u["son"][1]], birim="m/s", uye=u["ters"], bolge="60°K") for ad, u in U.items()]
     kid = a.kuresel(D, bugun, a.kaydir(bugun, a.UFUK)) if not G.get("_yok") else []
     R = {r["id"]: r for r in D.L if r["id"] in kid}
     v = next((r for r in R.values() if r["konu"] == "vorteks"), None)
-    B.veri("Polar vorteks, 60° kuzey rüzgârının ortancası: " + "; ".join(f"{KISA[ad]} {u['hpa']} hPa'da {u['ilk'][1]} m/s ({_tarih(u['ilk'][0])}) → {u['son'][1]} m/s ({_tarih(u['son'][0])}), ters dönen üye {_oran(u['ters'])}" for ad, u in U.items())
-           + ". Düzeyler ayrı, birbirine karşılaştırılmaz." + (f" {v['bulgu']} (10 hPa, ölçüm)." if v and v["bulgu"] else ""), *i, v and v["id"], bas=True)
+    B.veri(("Polar vorteks, 60° kuzey rüzgârının ortancası: " if U else "Polar vorteks alanı bu sabah inmedi.") + "; ".join(f"{KISA[ad]} {u['hpa']} hPa'da {u['ilk'][1]} m/s ({_tarih(u['ilk'][0])}) → {u['son'][1]} m/s ({_tarih(u['son'][0])}), ters dönen üye {_oran(u['ters'])}" for ad, u in U.items())
+           + (". Düzeyler ayrı, birbirine karşılaştırılmaz." if U else "") + (f" {v['bulgu']} (10 hPa, ölçüm)." if v and v["bulgu"] else ""), *i, v and v["id"], bas=True)
     if S := [r for r in R.values() if r["konu"] == "ssw" and r["bulgu"]]:
         B.veri("Ani stratosfer ısınması: " + "; ".join(r["bulgu"].removeprefix("SSW, ") for r in S) + ".", *[r["id"] for r in S])
     ters = [u for u in U.values() if u["ters"][1] and u["ters"][0] / u["ters"][1] >= a.GORUNUR]
@@ -275,18 +275,21 @@ def sistem_bolumu(D: Defter, G: dict, K: dict, S: list[dict], P: dict, H: dict) 
         return B
     kay = {o["id"]: o for o in H["sistem"]}
     for s in S:
-        o = kay[s["id"]]
+        o = kay.get(s["id"]) or {}
         ids = []
         for ad, r in s["destek"].items():
             ids.append(D.alan(ad, "sistem", f"{KISA[ad]} S{s['id']} üye payı, {_aralik(*r['gun'])}", tuple(r["gun"]), deger=r["pay"], birim="günlük üye payının ortalaması", uye=None, bolge="Balkanlar, Türkiye–Balkan"))
         s["_k"] = ids
         z = "; ".join(f"{KISA[ad]} " + ", ".join(f"{'soğuk' if k == 'balkan' else 'alçak yükseklik'} {_oran((P[ad][s['zirve']][k][0], P[ad][s['zirve']][k][1]))}" for k in s["gosterge"]) for ad in P if s["zirve"] in P[ad])
         B.veri(f"{sistem_adi(s)} ({s['vade'][0]}–{s['vade'][1]}. gün). Gösterge: {_ve([sn.GOSTERGE[k] for k in s['gosterge']])}. Aileler: {_aile_soz(s)}. En belirgin gün {_tarih(s['zirve'])}: {z} üye.", *ids, bas=True)
+        if not o:                                              # aynı gün ikinci çalıştırmada çıkan yeni sistem: hafıza günde bir kez ilerler
+            B.sinir("Bugünün hafızası bu dönem görülmeden yazıldı; geçmişi yarın sabahtan başlar.")
         if y := o.get("ayrilan"):
             B.veri(f"S{y['id']} döneminden ayrıldı; o dönem {_tarih(y['gorulme'])} sabahından beri izleniyordu.")
         if y := o.get("birlesen"):
             B.veri("İçine katılan dönem: " + "; ".join(f"S{q['id']} (ilk görülme {_tarih(q['gorulme'])})" for q in y) + ".")
-        B.veri(f"İlk görülme {_tarih(o['gorulme'])}, başlangıcına {o['onde']} gün kala; o gün {_aralik(*o['ilk_tarih'])} için görünmüştü. Kayıtta {len(o['iz'])} sabah var." if len(o["iz"]) > 1 else f"İlk kez bu sabah kaydedildi, başlangıcına {o['onde']} gün var.")
+        if o:
+            B.veri(f"İlk görülme {_tarih(o['gorulme'])}, başlangıcına {o['onde']} gün kala; o gün {_aralik(*o['ilk_tarih'])} için görünmüştü. Kayıtta {len(o['iz'])} sabah var." if len(o["iz"]) > 1 else f"İlk kez bu sabah kaydedildi, başlangıcına {o['onde']} gün var.")
         if T := [x for x in (G.get("takip") or {}).get("olay", []) if x.get("durum") == "açık" and a.ortak(a.kaydir(x["orta"], -3), a.kaydir(x["orta"], 3), s["ilk"], s["son"])]:
             B.veri(f"Mevcut erken takipte bu tarihlerle örtüşen açık kayıt: {', '.join('no ' + str(x['id']) + ' (' + _aralik(a.kaydir(x['orta'], -3), a.kaydir(x['orta'], 3)) + ')' for x in T)}. Oradaki kayıt değiştirilmedi.")
         if len(s["aileler"]) > 1 and sum(r["hal"] == "gösteriyor" for r in s["aileler"].values()) == 1:
@@ -817,6 +820,11 @@ def analiz(G: dict | None, K: dict, H: dict | None = None) -> tuple[dict, dict]:
     kimlik = {(o["iz"][-1]["ilk"], o["iz"][-1]["son"]): o["id"] for o in H2["sistem"] if o["iz"] and o["iz"][-1]["gun"] == G["bugun"]}
     for s in S:                                                # aynı gün ikinci kez kurulan raporda kimlik kayıttan okunur
         s.setdefault("id", kimlik.get((s["ilk"], s["son"])))
+    for s in S:                                                # dönemi ikinci çalıştırmada kaydıysa bugünkü kayıtla örtüşen sistemdir
+        if s["id"] is None:
+            s["id"] = next((o["id"] for (b, e), i in kimlik.items() for o in H2["sistem"] if o["id"] == i and i not in {x["id"] for x in S} and a.ortak(b, e, s["ilk"], s["son"])), None)
+    for i, s in enumerate([s for s in S if s["id"] is None]):  # dönemi değişmişse geçici numara: kayda yazılmaz
+        s["id"] = H2["sira"] + 1 + i
     gen = genel(D, G, K)
     sis = sistem_bolumu(D, G, K, S, P, H2)
     izl, kisa = izleme_bolumu(D, G, K, S, P)

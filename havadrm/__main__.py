@@ -25,6 +25,7 @@ def main() -> None:
     y.add_argument("--gecmis", required=True, help="Ana geçmiş (history koleksiyonunun dökümü); yalnız okunur")
     y.add_argument("--depo", required=True, help="gunluk35 koleksiyonunun dökümü; ilk çalıştırmada boş dosya")
     y.add_argument("--cikti", default="gunluk35_veri", help="Çıktı klasörü")
+    y.add_argument("--motor7g", action="store_true", help="Deneme: 7G atmosfer motorunu da çalıştır (kapalı gelir); belgeleri ayrı anahtarda döner")
     n = sub.add_parser("nobet", help="Kar beklenen saatlerde radarı tazele, kar yaklaşınca bitip haber metnini yaz")
     n.add_argument("--cikti", default="uygulama_veri", help="Çıktı klasörü")
     n.add_argument("--dakika", type=float, default=105, help="En çok ne kadar sürsün")
@@ -44,7 +45,7 @@ def main() -> None:
 
     if args.cmd == "gunluk35-yayin":
         from .gunluk35_yayin import yayinla
-        json.dump(yayinla(args.gecmis, args.depo, args.cikti), sys.stdout, ensure_ascii=False, indent=1)
+        json.dump(yayinla(args.gecmis, args.depo, args.cikti, motor7g=args.motor7g), sys.stdout, ensure_ascii=False, indent=1)
         print()
         return
 
