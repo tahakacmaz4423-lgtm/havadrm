@@ -12,6 +12,7 @@ Her saatin (`kosu`) ve her birikimin (`kosu_b`) hangi koşudan geldiği veriyle 
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import os
@@ -107,13 +108,17 @@ def _flat(ni: int, nj: int, la0: float, lo0: float, d: float, pts: tuple) -> np.
     return j * ni + i
 
 
-def _decode(msg: bytes, pts: tuple, birim: str | None = None) -> np.ndarray:
+def _decode(msg: bytes, pts: tuple, birim: str | None = None, kimlik: dict | None = None) -> np.ndarray:
     import eccodes as ec
     h = ec.codes_new_from_message(msg)
     try:
         g = lambda k: ec.codes_get(h, k)
         if birim and g("units") not in (birim, "unknown"):
             raise ValueError(f"birim {g('units')}, beklenen {birim}")
+        if kimlik and (f"{kimlik['kosu']:%Y%m%d%H}" != f"{g('dataDate')}{g('dataTime') // 100:02d}" or kimlik["saat"] != g("endStep") or kimlik["uye"] != g("number")):
+            raise ValueError("istenen koşu, an ya da üye değil")
+        if kimlik and "alan" in kimlik and ((g("discipline"), g("parameterCategory"), g("parameterNumber")) != kimlik["alan"] or ec.codes_get_long(h, "typeOfFirstFixedSurface") != (100 if kimlik["duzey"] else 101) or kimlik["duzey"] and round(g("scaledValueOfFirstFixedSurface") * 10.0 ** -g("scaleFactorOfFirstFixedSurface")) != kimlik["duzey"]):
+            raise ValueError("istenen alan ya da düzey değil")
         ix = _flat(g("Ni"), g("Nj"), g("latitudeOfFirstGridPointInDegrees"), g("longitudeOfFirstGridPointInDegrees"),
                    g("iDirectionIncrementInDegrees"), pts)
         v = ec.codes_get_values(h)[ix].astype("float32")
@@ -142,12 +147,30 @@ def _fetch_one(task, pts, globe=None, ek=()):
 _gece00 = lambda key: (key[-2].hour + key[-1]) % 24 == 0          # (…, koşu, adım): geçerlilik anı 00 UTC
 
 
-def _index_one(task):
-    """(tür, url, {alan: [anahtar bilgisi]}) → indirme görevleri."""
+def dizin_dosyasi(klasor, url: str) -> Path:
+    return Path(klasor) / f"dizin_{hashlib.sha1(url.encode()).hexdigest()}.txt"
+
+
+def _dizin_sakla(klasor: str, url: str, metin: str, ec: bool) -> None:
+    """Deneysel motor aynı dosyanın dizinini yeniden istemesin; ECMWF'de yalnız okunabilecek alanların satırları. Yarım kalan dosya asıl adını almaz."""
+    p = dizin_dosyasi(klasor, url)
+    y = p.with_suffix(f".{os.getpid()}")
+    try:
+        A = {json.dumps(p) for p, _ in (EC_FIELD | EC_EK).values()}
+        y.write_text("\n".join(x for x in metin.splitlines() if not ec or any(f'"param": {a}' in x or f'"param":{a}' in x for a in A)), encoding="utf-8")
+        os.replace(y, p)
+    except OSError:
+        y.unlink(missing_ok=True)
+
+
+def _index_one(task, klasor: str | None = None):
+    """(tür, url, {alan: [anahtar bilgisi]}) → indirme görevleri. klasor verilirse 00 UTC anlarının dizini orada saklanır."""
     kind, url, want, meta = task
     r = _get(url + (".idx" if kind == "ge" else ".index"))
     if r is None:
         return []
+    if klasor and _gece00(meta):
+        _dizin_sakla(klasor, url, r.text, kind != "ge")
     found = []
     if kind != "ge":
         inv = {v: k for k, v in (EC_FIELD | EC_EK).items()}
@@ -407,6 +430,9 @@ def ortak_uyeler(hafta: dict[str, list]) -> None:
 def dunya_yaz(k: Path, model: str, got: dict, uye: list[int], n: int) -> None:
     """İnen dünya alanlarının 00 UTC anları, koşu koşu ve alan alan: MODEL_KOŞU_ALAN.npy [üye, adım, nokta] + MODEL_KOŞU.json. Eksik alan NaN; koşular birleştirilmez."""
     k.mkdir(parents=True, exist_ok=True)
+    for p in k.glob("dizin_*"):
+        if time.time() - p.stat().st_mtime > 2 * 86400:
+            p.unlink()
     for p in k.glob("*.np[yz]"):                                          # yarım kalanlar ve iki günden eski koşular birikmesin
         if p.name.startswith("yarim_") or time.time() - p.stat().st_mtime > 2 * 86400:
             p.unlink()
@@ -475,7 +501,9 @@ def _build(model: str) -> dict:
         idx = [("ge", _ge_url(r, s, m), fs, (m, r, s)) for (r, s), fs in need.items() for m in range(31)]
     got = {}
     with ProcessPoolExecutor(PROCS, mp_context=get_context("spawn")) as ex:
-        tasks = _parallel(ex, _index_one, idx)
+        if DUNYA:
+            DUNYA.mkdir(parents=True, exist_ok=True)
+        tasks = _parallel(ex, _index_one, idx, *((str(DUNYA),) if DUNYA else ()))
         tasks.sort(key=lambda t: (t[0], t[1]))
         for key, v in _parallel(ex, _fetch_one, tasks, pts, globe, DUNYA_ALAN if DUNYA else ()):
             got[key] = v

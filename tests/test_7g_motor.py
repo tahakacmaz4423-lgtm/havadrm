@@ -224,7 +224,7 @@ def test_kapali_gelir(monkeypatch, capsys):
 
 def test_uretim_7g_cagirmaz():
     """7G modüllerini kapalı köprü ve kendi araçları dışında kimse içe aktarmaz; köprüyü yalnız `gunluk35_yayin`, yalnız seçenek açıkken yükler."""
-    ad = ("alan7g", "fizik7g", "senaryo7g", "motor7g", "ek7g", "sinama7g", "arsiv7g")
+    ad = ("alan7g", "fizik7g", "senaryo7g", "motor7g", "ek7g", "sinama7g", "arsiv7g", "ekran7h", "kismi", "onizleme35")
     for p in [*(KOK / "havadrm").rglob("*.py"), *(KOK / "araclar").glob("*.py")]:
         s = p.read_text(encoding="utf-8")
         if p.stem in (*ad, "alan7g_kayit", "motor7g_sabah"):
@@ -282,24 +282,39 @@ def test_secim_eski_kosuyu_almaz(tmp_path):
 
 def test_tamamla_yalniz_eksigi_ister_ve_yerine_yazar(tmp_path, monkeypatch):
     run, istek = datetime(2026, 11, 25, 0, tzinfo=timezone.utc), []
-    A = ek7g.adimlar("ifs", run)[0]
-    n = 61 * 144
+    A, gun = ek7g.adimlar("ifs", run)
+    n, B = 61 * 144, {"uye": list(range(1, 51)), "adim": A}
     for a in ("z500", "t850", "msl", "u850", "v850", "z10"):
         x = np.full((50, len(A), n), 1.0, "float32")
         if a == "t850":
             x[:, 3] = np.nan
+            x[4, 3] = 2                                                   # sabahın sakladığı tek üye yerinde kalır
         np.save(tmp_path / f"ecmwf_ifs025_2026112500_{a}.npy", x)
 
-    def paralel(ex, fn, T, *_):
-        if fn is arsiv._index_one:
-            istek.append({(t[3][0], a) for t in T for a in t[2]})
-            return [("u", 0, 10, None)]
-        return [(("t850", 7, run, A[3]), np.full(n, 5.0))] if len(istek) == 1 else [(("u250", 50, run, A[2]), np.full(n, 9.0))]
-    monkeypatch.setattr(arsiv, "_parallel", paralel)
-    X, O = motor7g_sabah.tamamla("ifs", run, {"uye": list(range(1, 51)), "adim": A}, tmp_path, time.time(), None)
-    assert istek[0] == {(A[3], "t850")} and istek[1] == {(s, a) for s in A for a in ("u250", "v250")}
-    assert X["t850"][6, 3, 0, 0] == 5 and np.isfinite(X["t850"][:, 3]).any((1, 2)).sum() == 1 and X["u250"][49, 2, 0, 0] == 9 and np.isfinite(X["u250"]).any((2, 3)).sum() == 1
-    assert "atlandi" in motor7g_sabah.tamamla("ifs", run, {"uye": list(range(1, 51)), "adim": A}, tmp_path, time.time() - 1000, None)[1]["jet"]
+    def indir(ad, r, ist, ex, klasor):
+        istek.append((ad, r, ist, klasor))
+        out = {(a, s): np.full((50, *ek7g.BICIM[z]), 5.0, "float32") for s, w in ist.items() for a, z in w.items()}
+        return out, {"istek": 1}
+    monkeypatch.setattr(ek7g, "indir", indir)
+    X, Y, O = motor7g_sabah.tamamla("ifs", run, B, tmp_path, "2026-11-26", time.time(), None)
+    assert len(istek) == 1 and istek[0][3] == tmp_path and O == {"istek": 1}
+    I = istek[0][2]
+    assert I[A[3]] == {"t850": "dunya", "u250": "sektor", "v250": "sektor"} and all(I[s] == {"u250": "sektor", "v250": "sektor"} for i, s in enumerate(A) if i != 3)
+    assert X["t850"][6, 3, 0, 0] == 5 and X["t850"][4, 3, 0, 0] == 2 and (X["t850"][:, 2] == 1).all() and Y["t850"][6, 3, 0, 0] == 5 and Y["t850"][4, 3, 0, 0] == 2 and (Y["u250"] == 5).all()
+    assert set(X) == {"z500", "t850", "msl", "z10"} and set(Y) == set(ek7g.ALAN)
+    X, Y, O = motor7g_sabah.tamamla("ifs", run, B, tmp_path, "2026-11-26", time.time() - 1000, None)      # süre dolduysa hiçbir blok başlamaz, alan eksik kalır
+    assert len(istek) == 1 and O["atlanan"] == ["ilk_gunler", "jet"] and np.isnan(Y["u250"]).all()
+
+
+def test_uzak_jet_istenmez(tmp_path, monkeypatch):
+    """Üye yolu 17. günden sonra yazılmaz; GEFS'in o günlerdeki jeti inmez, öbür alanları iner."""
+    run, istek = datetime(2026, 11, 25, 0, tzinfo=timezone.utc), []
+    monkeypatch.setattr(ek7g, "indir", lambda ad, r, ist, ex, k: istek.append(ist) or ({}, {}))
+    A, gun = ek7g.adimlar("gefs", run)
+    motor7g_sabah.tamamla("gefs", run, {"uye": [], "adim": []}, tmp_path, "2026-11-26", time.time(), None)
+    assert max(g for g, s in zip(gun, A) if "u250" in istek[0][s]) == "2026-12-13" and all({"z500", "t850", "u850", "msl"} <= set(istek[0][s]) for s in A)
+    from havadrm.analysis import senaryo7g
+    assert motor7g_sabah.JET_GUN == senaryo7g.UFUK
 
 
 def test_aifs_kesimden_sonra_yayimlanani_almaz(monkeypatch):
@@ -308,8 +323,9 @@ def test_aifs_kesimden_sonra_yayimlanani_almaz(monkeypatch):
     son = {"06": "2026-11-26T09:00:00+00:00", "00": "2026-11-26T06:30:00+00:00", "18": "2026-11-26T01:00:00+00:00"}
     monkeypatch.setattr(arsiv, "_get", lambda u, head=False: u)
     monkeypatch.setattr(net, "_zaman", lambda u: son[re.search(r"/2026112[56]/?(\d\d)z|2026112[56](\d\d)0000", u).group(1) or re.search(r"2026112[56](\d\d)0000", u).group(1)])
-    monkeypatch.setattr(ek7g, "indir", lambda ad, t, alan, ex: ({"t850": np.full((1, 1, 1, 1), 273.15)}, {"alan": 1}))
-    assert motor7g_sabah._aifs(kesim, time.time(), None)[0]["kosu"].startswith("2026-11-25T18")
+    monkeypatch.setattr(ek7g, "indir", lambda ad, t, ist, ex: ({("t850", s): np.full((51, *ek7g.BICIM["sektor"]), 273.15) for s in ist}, {"alan": 1}))
+    u = motor7g_sabah._aifs(kesim, time.time(), None)[0]
+    assert u["kosu"].startswith("2026-11-25T18") and abs(u["alan"]["t850"]).max() < 1e-3
     monkeypatch.setattr(ek7g, "indir", lambda ad, t, alan, ex: ({}, {"alan": 0}))
     assert motor7g_sabah._aifs(kesim, time.time(), None)[0] is None
 

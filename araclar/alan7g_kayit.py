@@ -44,9 +44,10 @@ def alanlar(ad: str, run: datetime, ex) -> tuple[dict, dict]:
     q = eski.HAM / f"{ad}_{run:%Y%m%d%H}.npz"
     if q.exists():
         with np.load(q) as z:
-            X = {a: alan7g.sektor(z[a]).astype("float32") for a in ("z500", "t850", "msl")}
-    Y, o = ek7g.indir(ad, run, [a for a in ek7g.ALAN if a not in X], ex)
-    X |= Y
+            X = {a: alan7g.sektor(z[a]).astype("float32") for a in ("z500", "t850")}
+    al = [a for a in ek7g.ALAN if a not in X]
+    D, o = ek7g.indir(ad, run, {s: dict.fromkeys(al, "sektor") for s in ek7g.adimlar(ad, run)[0]}, ex)
+    X |= ek7g.dizi(ad, run, D, al)
     SAKLA.mkdir(parents=True, exist_ok=True)
     np.savez(p.with_suffix(".yarim.npz"), **X)
     p.with_suffix(".yarim.npz").rename(p)

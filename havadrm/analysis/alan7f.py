@@ -42,6 +42,7 @@ IST = (41.0, 29.0)
 IZ_KM = (400, 800)                                                       # İstanbul'a gelen akış çizgisinin geriye doğru okunduğu uzaklıklar
 ISARET = (*GUNLUK, "blok", "ural", "gronland", *KUTU, "pna")
 TERS = {"oluk", "balkan", "rusya"}
+KUZEY = 31                                                               # ilk satırlar (90–15° kuzey): gün bunlar tamsa okunur; ölçülerin hepsi bu kuşaktadır
 _j = lambda la: int(round((90 - la) / 2.5))
 _i = lambda lo: int(round((lo % 360) / 2.5))
 
@@ -126,7 +127,7 @@ def _uye(is_: tuple) -> tuple:
     M, A, E = np.full((n, 3, 3), np.nan), np.full((n, 2, 4), np.nan), np.full((n, 4), np.nan)
     Z = np.full((n, 2, 2), np.nan)
     for d in range(n):
-        if not all(np.isfinite(x[d]).all() for x in (p, z, t)):
+        if not all(np.isfinite(x[d, :KUZEY]).all() for x in (p, z, t)):
             continue
         L = merkez_bul(p[d], dag, "A", (30, 72, -50, 45))
         Y = merkez_bul(p[d], dag, "Y", (25, 68, -48, 125))
@@ -157,7 +158,7 @@ def kayit(U: dict, gun: str, kesim: str, harita=map) -> dict:
         R = list(harita(_uye, [(X["msl"][m], X["z500"][m], S["z500"][m], X["t850"][m], dag) for m in range(len(u["uye"]))]))
         for k, a in zip(("merkez", "siklon", "eksen", "iz"), zip(*R)):
             out[f"{ad}_{k}"] = np.stack(a).astype("float32")
-        gec = np.isfinite(X["z500"]).all((2, 3)) & np.isfinite(X["msl"]).all((2, 3)) & np.isfinite(X["t850"]).all((2, 3))
+        gec = np.all([np.isfinite(X[f][:, :, :KUZEY]).all((2, 3)) for f in ("z500", "msl", "t850")], 0)
         out[f"{ad}_gecerli"] = gec
         out[f"{ad}_isaret"] = isaretler(X, S, G).astype("float32")
         out[f"{ad}_tm"] = bloklu(X["z500"])

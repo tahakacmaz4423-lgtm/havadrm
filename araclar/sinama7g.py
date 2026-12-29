@@ -139,7 +139,7 @@ def hazirla(M: dict, gun: np.ndarray, w: int, N: Normal, kay: dict | None) -> di
 def rotalar(Q: dict) -> dict[tuple[int, int], str]:
     n = Q["ist"].shape[1]
     return {(m, k): f.rota(f.kanitlar(Q, m, k, Q["iz"][m])) for m, k in zip(*np.nonzero(Q["varis"])) if 1 <= k < n}
-ARA: set[str] = set()                                                    # perşembe dışındaki dosyalardan gelen yeniden tahminler: yalnız eğitimde
+ARA: set[str] = set()                                                    # perşembe dışındaki dosyalardan gelen yeniden tahminler: olay sayan sınamalara (sistem, yol) girmez; olasılık sınamasına girer (aralığı kış kış örneklenir)
 
 
 def kosular(tur: str) -> list[tuple[str, dict]]:
@@ -319,7 +319,7 @@ def sistem_sinama(T: list, W: dict, esik=None) -> dict:
                                 say[x][j, k] += 1
                                 say[x][j, k + 1] += v
     return {f"{b[0]}-{b[1]}": {"gercek": int(s[0, 0]), "yakalanan": int(s[0, 1]), "ilan": int(s[0, 2]), "yanlis": int(s[0, 2] - s[0, 3]), "rastgele_yakalama": round(s[1, 1] / max(s[1, 0], 1), 2),
-                               "rastgele_yanlis": round(1 - s[1, 3] / max(s[1, 2], 1), 2)} for b, s in say.items()}
+                               "rastgele_yanlis": round(1 - s[1, 3] / s[1, 2], 2) if s[1, 2] else None} for b, s in say.items()}
 
 
 def erken(T: list, esik=None) -> dict:
@@ -347,6 +347,8 @@ def rota_sinama(T: list) -> dict:
     for b in BANT:
         S = []
         for r in T:
+            if r["kosu"] in ARA:                                          # haftanın ikinci koşusu: aynı varış iki kez sayılmasın
+                continue
             for k, g in r["GR"].items():
                 if not b[0] <= k <= b[1]:
                     continue
@@ -511,6 +513,64 @@ def karsilik(T: list) -> dict:
     return out
 
 
+def guvenirlik(ecr: list, ec: list) -> dict:
+    """{hedef/vade: [[söylenen olasılık (yüzde), hafta, gerçekleşen, %5, %95]]}: "%40" denen haftaların kaçında oldu. Tahminler kış dışıdır; satır, söylenenin 10 puan altı ve üstüdür, uçtaki iki sözün haftaları ortadakilere girmez
+    (ilk satır %5'ten az, son satır %95'ten çok). Yayımlanmış tahmin ile, onunla aynı olayları paylaşmasın diye ondan 2019/20 öncesi çıkarılan örnek: 2005/06–2018/19 yeniden tahmin, sonrası yayımlanmış. Aralık kışların yeniden örneklenmesindendir."""
+    out = {}
+    T = [r for r in ecr if r["kis"] in KISLAR_ECR] + [r for r in ec if r["kis"] > KISLAR_ECR[-1]]
+    for h in ("duzen", "soguk"):
+        for b in BANT[:2]:
+            S = satirlar(T, b)
+            p, y, k = tahminler(satirlar(ecr, b), S, h)["ikisi"], np.array([r[h] for r in S]), np.array([r["kis"] for r in S])
+            K, L = np.unique(k), []
+            for c in range(0, 101, 5):
+                m = p < .05 if c == 0 else p > .95 if c == 100 else (p >= max(.05, c / 100 - .1)) & (p <= min(.95, c / 100 + .1))
+                if m.sum() < 10:
+                    continue
+                q = np.array([[m[k == w].sum(), y[m & (k == w)].sum()] for w in K])[np.random.default_rng(7).integers(0, len(K), (2000, len(K)))].sum(1)
+                q = q[q[:, 0] > 0]
+                L.append([c, int(m.sum()), int(y[m].sum()), *(round(float(x), 2) for x in np.percentile(q[:, 1] / q[:, 0], (5, 95)))])
+            out[f"{h}/{b[0]}-{b[1]}"] = L
+    return out
+
+
+def kayan(ecr: list, ec: list) -> dict:
+    """{hedef: {arşiv: [[pencerenin ilk günü, kazanç, %5, %95]]}}: yedi günlük pencere gün gün kaydırılınca takvime göre kazanç. Becerinin hangi gün bittiğini değil, nasıl azaldığını gösterir."""
+    out: dict = {}
+    for h in ("duzen", "soguk"):
+        for ad, T in (("ecr", [r for r in ecr if r["kis"] in KISLAR_ECR]), ("ec", ec)):
+            for i in range(1, 30, 2):
+                S = satirlar(T, (i, i + 6))
+                P = tahminler(satirlar(ecr, (i, i + 6)), S, h)
+                out.setdefault(h, {}).setdefault(ad, []).append([i, *brier(P, np.array([r[h] for r in S]), np.array([r["kis"] for r in S]), "takvim", "ikisi")])
+    return out
+
+
+def denetim(T: list) -> dict:
+    """Tablonun paydaları: satırlardaki sistemlerin ayrı sayısı, 35. günde kesilenler ve başlangıcı da tutan ilanlar (bire bir eşleme, sistemin başlangıcı ilanın ±2 gününde)."""
+    ayri, yak, kesik, S = set(), set(), 0, {f"{b[0]}-{b[1]}": [0, 0] for b in BANT}
+    bant = lambda i: next((f"{b[0]}-{b[1]}" for b in BANT if b[0] <= i <= b[1]), None)
+    for r in T:
+        if r["kosu"] in ARA:
+            continue
+        P, E = [p for p in donem(ilan(r["Q"])) if p[1] >= 1], donem(r["G"]["sis"])
+        kesik += bool(r["G"]["sis"][35] and not r["G"]["sis"][33:35].any())
+        bos = [e for e in E if e[0] >= 1]
+        for (i, v), e in zip(_eslesme(P, r["G"]["sis"])[0], E):
+            if bant(i):
+                ayri.add(str(r["gun"][e[0]]))
+                yak |= {str(r["gun"][e[0]])} if v else set()
+        bos = list(E)
+        for p in P:
+            e = next((e for e in bos if p[0] - 2 <= e[0] <= p[1] + 2), None)
+            if e:
+                bos.remove(e)
+            if bant(p[0]):
+                S[bant(p[0])][0] += 1
+                S[bant(p[0])][1] += e is None
+    return {"ayri_sistem": len(ayri), "ayri_yakalanan": len(yak), "gun35_kesilen": kesik, "baslangici_tutmayan": S}
+
+
 def puan() -> None:
     W, r, c, g = yukle()
     print(len(W), len(r), len(c), len(g), {w: sum(x["kis"] == w for x in c) for w in W})
@@ -519,7 +579,7 @@ def puan() -> None:
     e = [x for x in r if x["kis"] in KISLAR_ECR]
     for ad, T in (("ecr", e), ("ec", c), *([("ge", g)] if g else [])):
         S |= {f"karsilik_{ad}": karsilik(T), f"sistem_{ad}": sistem_sinama(T, W), f"sistem50_{ad}": sistem_sinama(T, W, .5), f"erken_{ad}": erken(T), f"erken50_{ad}": erken(T, .5), f"rota_{ad}": rota_sinama(T), **({} if ad == "ge" else {f"degisim_{ad}": degisim_sinama(r, T)})}
-    S |= {"mekanizma": mekanizma(r, W), "kalibre": kalibre(r)}
+    S |= {"mekanizma": mekanizma(r, W), "kalibre": kalibre(r), "guvenirlik": guvenirlik(r, c), "kayan": kayan(r, c), "denetim": {"ec": denetim(c)}}
     for a, v in S.items():
         print("==", a)
         for k, x in v.items():

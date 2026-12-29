@@ -1,6 +1,6 @@
 """7G'nin sabah köprüsü: `python -m havadrm gunluk35-yayin --motor7g` açıkça istenirse çalışır, yoksa hiçbir satırı işlemez.
 
-Sabah çalışmasının zaten indirdiği dünya alanlarını (`arsiv.DUNYA` klasörü) okur, yalnız eksik olanı ister: uzak GEFS koşusunun ilk günleri, 250 hPa rüzgârları ve AIFS.
+Sabah çalışmasının zaten indirdiği dünya alanlarını (`arsiv.DUNYA` klasörü) okur, yalnız eksik olanı ister: uzak GEFS koşusunun ilk günleri, 250 hPa rüzgârları (17. güne kadar) ve AIFS.
 Ayrı süreçte çalışır (`calistir`): çökmesi, belleğinin yetmemesi ya da uzaması deneme raporunu ve ana raporu etkilemez, sonucu `durum` söyler. Yayımlamaz; belgeleri yazar ve bildirir.
 Bir koşu öbürüyle tamamlanmaz. Süre bitince sıradaki blok indirilmez ve raporda eksik yazılır; yerine başka değer konmaz.
 """
@@ -15,7 +15,7 @@ import sys
 import threading
 import time
 from concurrent.futures import ProcessPoolExecutor
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from multiprocessing import get_context
 from pathlib import Path
 
@@ -25,6 +25,7 @@ AD = ("motor", "motor_hafiza")
 SURE = 600                                                                # sn: sürecin bütünü
 BUTCE = {"ilk_gunler": 240, "jet": 330, "aifs": 390, "gem": 500}                      # sn: blok bu andan sonra başlatılmaz
 GEM_SN = 45
+JET = ("u250", "v250")
 SINIR = 240_000                                                           # bayt: uygulama belgesi
 
 
@@ -101,44 +102,58 @@ def secim(dunya: Path, kesim: datetime) -> dict[str, tuple[datetime, dict]]:
     return out
 
 
-def tamamla(ad: str, run: datetime, B: dict, dunya: Path, t0: float, ex) -> tuple[dict, dict]:
-    """({alan: [üye, gün, 61, 144] ham birim}, ölçüm). Saklanan alan okunur; eksik (alan, adım) aynı koşudan iner."""
-    from .analysis import alan7f, anomali
-    from .sources import arsiv, ek7g
-    uye, (A, _) = list(ek7g.KOSU[ad][1]), ek7g.adimlar(ad, run)
+JET_GUN = 17                                                              # gün: bundan sonra üye yolu yazılmaz (`senaryo7g.UFUK`), jet okunmaz
+
+
+def tamamla(ad: str, run: datetime, B: dict, dunya: Path, bugun: str, t0: float, ex) -> tuple[dict, dict, dict]:
+    """({alan: [üye, gün, 61, 144]} 7F'nin dünya alanları, {alan: [üye, gün, LA, LO]} 7G'nin sektörü, ölçüm); ham birim. Saklanan alan okunur; eksik (alan, adım) aynı koşudan iner, güneyi inmez."""
+    from .analysis import alan7f, alan7g, anomali
+    from .sources import ek7g
+    uye, (A, gun) = list(ek7g.KOSU[ad][1]), ek7g.adimlar(ad, run)
     st = alan7f.STRATO[ad][0]
-    X = {}
-    for a in (*ek7g.ALAN, st):
-        X[a] = np.full((len(uye), len(A), *anomali.SHAPE), np.nan, "float32")
+    genis = ("z500", "t850", "msl", st)
+    X, Y = {}, {}
+    for a in dict.fromkeys((*genis, *ek7g.ALAN)):
+        x = np.full((len(uye), len(A), *anomali.SHAPE), np.nan, "float32") if a in genis else None
+        y = np.full((len(uye), len(A), *ek7g.BICIM["sektor"]), np.nan, "float32") if a in ek7g.ALAN else None
         p = Path(dunya) / f"{ek7g.MODEL[ad]}_{run:%Y%m%d%H}_{a}.npy"
         if p.exists():
-            x = np.load(p, mmap_mode="r")
+            z = np.load(p, mmap_mode="r")
             for i, m in enumerate(B["uye"]):
                 for q, s in enumerate(B["adim"]):
                     if m in uye and s in A:
-                        X[a][uye.index(m), A.index(s)] = np.asarray(x[i, q]).reshape(anomali.SHAPE)
-    O = {}
-    for blok, alan in (("ilk_gunler", ("z500", "t850", "msl", "u850", "v850", st)), ("jet", ("u250", "v250"))):
-        eksik: dict[int, set] = {}
-        for a in alan:
-            for q, s in enumerate(A):
-                if np.isfinite(X[a][:, q]).any((1, 2)).mean() < .9:
-                    eksik.setdefault(s, set()).add(a)
-        if not eksik:
-            continue
+                        v = np.asarray(z[i, q]).reshape(anomali.SHAPE)
+                        if x is not None:
+                            x[uye.index(m), A.index(s)] = v
+                        if y is not None:
+                            y[uye.index(m), A.index(s)] = alan7g.sektor(v)
+        X |= {} if x is None else {a: x}
+        Y |= {} if y is None else {a: y}
+    son = (date.fromisoformat(bugun) + timedelta(days=JET_GUN)).isoformat()
+    ist: dict[int, dict] = {}
+    O: dict = {}
+    for blok, alan in (("ilk_gunler", [a for a in dict.fromkeys((*genis, *ek7g.ALAN)) if a not in JET]), ("jet", JET)):
         if time.time() - t0 > BUTCE[blok]:
-            O[blok] = {"atlandi": "süre doldu"}
+            O |= {"atlandi": "süre doldu", "atlanan": [*O.get("atlanan", []), blok]}
             continue
-        t = time.time()
-        idx = [("ge", arsiv._ge_url(run, s, m), w, (m, run, s)) for s, w in eksik.items() for m in uye] if ad == "gefs" else [("ec", arsiv._ec_url(run, s), w, (s,)) for s, w in eksik.items()]
-        T = sorted(arsiv._parallel(ex, arsiv._index_one, idx), key=lambda z: z[:2])
-        n = 0
-        for key, v in arsiv._parallel(ex, arsiv._fetch_one, T, anomali.points()):
-            if key[1] in uye:
-                X[key[0]][uye.index(key[1]), A.index(key[-1])] = v.reshape(anomali.SHAPE)
-                n += 1
-        O[blok] = {"dizin": len(idx), "istek": len(T), "bayt": sum(z[2] - z[1] for z in T), "alan": n, "beklenen": len(uye) * sum(map(len, eksik.values())), "sn": round(time.time() - t, 1)}
-    return X, O
+        for a in alan:
+            D = X.get(a, Y.get(a))
+            for q, s in enumerate(A):
+                if (a not in JET or gun[q] <= son) and np.isfinite(D[:, q]).any((1, 2)).mean() < .9:
+                    ist.setdefault(s, {})[a] = "dunya" if a in X else "sektor"
+    if ist:
+        R, o = ek7g.indir(ad, run, ist, ex, Path(dunya))
+        O = o | O
+        for (a, s), v in R.items():
+            q = A.index(s)
+            v, eski = v.astype("float32"), X.get(a, Y.get(a))[:, q]
+            v = np.where(np.isfinite(eski), eski, v)                      # sabahın sakladığı üye yerinde kalır
+            if a in X:
+                X[a][:, q] = v
+                v = alan7g.sektor(v)
+            if a in Y:
+                Y[a][:, q] = v
+    return X, Y, O
 
 
 def _aifs(kesim: datetime, t0: float, ex):
@@ -152,9 +167,10 @@ def _aifs(kesim: datetime, t0: float, ex):
         R = [arsiv._get(u + ".index", head=True) for u in ek7g.adres("aifs", t, 24 * gun)]
         Y = [net._zaman(r) for r in R if r is not None]
         if len(Y) == 2 and all(Y) and max(map(datetime.fromisoformat, Y)) <= kesim:
-            X, o = ek7g.indir("aifs", t, ek7g.ALAN, ex)
-            if not o["alan"]:
+            D, o = ek7g.indir("aifs", t, {s: dict.fromkeys(ek7g.ALAN, "sektor") for s in ek7g.adimlar("aifs", t)[0]}, ex)
+            if not D:
                 return None, o | {"atlandi": "hiçbir alan inmedi"}
+            X = ek7g.dizi("aifs", t, D, ek7g.ALAN)
             return {"kosu": t.isoformat(timespec="minutes"), "yayin": max(Y), "uye": list(uye), "gun": ek7g.adimlar("aifs", t)[1], "jet_hpa": 250, "alan": ek7g.birim(X)}, o
         t -= timedelta(hours=ara)
     return None, {"atlandi": "yayımlanmış koşu bulunamadı"}
@@ -205,13 +221,13 @@ def uret(dunya: Path, girdi: Path, onceki: Path, cikti: Path, aifs: bool = True)
     F, Y, O = {}, {}, {}
     with ProcessPoolExecutor(arsiv.PROCS, mp_context=get_context("spawn")) as ex:
         for ad, (run, B) in S.items():
-            X, O[ad] = tamamla(ad, run, B, dunya, t0, ex)
+            X, V, O[ad] = tamamla(ad, run, B, dunya, G["bugun"], t0, ex)
             ort = {"kosu": run.isoformat(timespec="minutes"), "yayin": None, "uye": list(ek7g.KOSU[ad][1]), "gun": ek7g.adimlar(ad, run)[1]}
             st = alan7f.STRATO[ad][0]
             F[ad] = ort | {"alan": {a: X[a] for a in ("z500", "msl", "t850", st)}}
-            V = {a: alan7g.sektor(X[a]) for a in ek7g.ALAN if a in ("z500", "t850", "msl") or np.isfinite(X[a]).any()}
-            if not {"u250", "v250"} <= set(V):
-                V = {a: x for a, x in V.items() if a not in ("u250", "v250")}
+            V = {a: x for a, x in V.items() if a in ("z500", "t850") or np.isfinite(x).any()}
+            if not set(JET) <= set(V):
+                V = {a: x for a, x in V.items() if a not in JET}
             Y[ad] = ort | {"jet_hpa": 250, "alan": ek7g.birim(V)}
             del X
         if aifs:
@@ -232,7 +248,8 @@ def uret(dunya: Path, girdi: Path, onceki: Path, cikti: Path, aifs: bool = True)
     alan7g.kaydet(Path(cikti) / f"{G['bugun']}.alan7g.npz", K)
     yaz("motor", motor7g.belge(A, datetime.now(timezone.utc).isoformat(timespec="seconds")))
     yaz("motor_hafiza", {"sema": 1, "gun": G["bugun"], "h7f": h7f, "h7g": h7g})
-    o = {"blok": O, "istek": sum(b.get("istek", 0) + b.get("dizin", 0) for x in O.values() for b in (x.values() if not {"istek", "atlandi"} & set(x) else [x])), "bayt": sum(b.get("bayt", 0) for x in O.values() for b in (x.values() if not {"istek", "atlandi"} & set(x) else [x])),
+    top = lambda *k: sum(x.get(a, 0) for x in O.values() for a in k)
+    o = {"kaynak": O, "istek": top("istek", "dizin"), "bayt": top("bayt", "dizin_bayt"), "tam_bayt": top("tam_bayt", "dizin_bayt"),
          "indirme_sn": round(t1 - t0, 1), "kayit_sn": round(t2 - t1, 1), "motor_sn": round(time.time() - t2, 1), "toplam_sn": round(time.time() - t0, 1),
          "bellek_mb": [resource.getrusage(w).ru_maxrss // 1024 for w in (resource.RUSAGE_SELF, resource.RUSAGE_CHILDREN)]}
     yaz("olcum", o)

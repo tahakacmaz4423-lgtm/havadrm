@@ -79,9 +79,9 @@ def duzelt(ad: str, M: dict[str, np.ndarray], gun: list[str], bugun: str) -> dic
 
 
 def olculer(ad: str, X: dict[str, np.ndarray], gun: list[str]) -> dict[str, np.ndarray]:
-    """X: z500 (m), t850 (°C), msl (hPa), varsa u850/v850/uj/vj (m/s), hepsi [üye, gün, LA, LO] → ölçüler [üye, gün]."""
+    """X: z500 (m), t850 (°C), varsa u850/v850/uj/vj (m/s), hepsi [üye, gün, LA, LO] → ölçüler [üye, gün]."""
     G = [date.fromisoformat(g) for g in gun]
-    S = {a: X[a] - _normal(ad, a, G)[None] for a in ("z500", "t850", "msl") if a in X}
+    S = {a: X[a] - _normal(ad, a, G)[None] for a in ("z500", "t850")}
     n, d = X["t850"].shape[:2]
     ruz = "u850" in X
     M: dict[str, np.ndarray] = {}
@@ -95,7 +95,6 @@ def olculer(ad: str, X: dict[str, np.ndarray], gun: list[str]) -> dict[str, np.n
     M["oluk"] = np.mean([f.nokta(S["z500"], 40, x) for x in (20, 30)], 0)
     for k, q in TURKIYE.items():
         M[f"tr_{k}"] = f.nokta(S["t850"], *q)
-    M["z_tr"], M["p_tr"] = f.nokta(S["z500"], *f.IST), f.nokta(S["msl"], *f.IST) if "msl" in S else np.full((n, d), np.nan)
     M["tm"] = f.bloklu(X["z500"])
     for t in ("oluk", "sirt"):
         M |= {f"{t}_{k}": v for k, v in f.eksen(X["z500"], t).items()}

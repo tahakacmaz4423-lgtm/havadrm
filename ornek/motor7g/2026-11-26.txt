@@ -4,7 +4,7 @@
 30 Kasım – 11 Aralık: üyelerin neredeyse tamamı soğuk hava düzenini ve soğuğun İstanbul'un üstüne ulaştığını gösteriyor.
 Ana senaryo: soğuk Karadeniz üzerinden, kuzeyden ulaşıyor.
 İstanbul'da kar ayrı bir soru: dönemin en az bir gününde GEFS 18/31, ECMWF IFS 32/50 üyede kentin bir yerinde kar var; merkezde GEFS 15/31, ECMWF IFS 11/50.
-Üye payı olasılık değildir. 14. günden sonrası için gösterilmiş beceri yok; o günler yalnız izleniyor.
+Üye payı olasılık değildir. Beceri günden güne azalır; 15. günden sonrası çok küçük ve iki arşivde birden doğrulanmadı. O günleri olasılık yazmadan izliyorum.
 
 SİSTEM 3 · 30 Kasım – 11 Aralık
 — Üç ayrı sonuç
@@ -43,8 +43,8 @@ SİSTEM 3 · 30 Kasım – 11 Aralık
 • 8–14. gün (4 Aralık – 10 Aralık): Düzen: hata iklim bilgisine göre %25 az; pay %80–%100 iken 9 haftanın 8 tanesinde gerçekleşti. Soğuğun ulaşması: hata iklim bilgisine göre %24 az; pay %80–%100 iken 28 haftanın 26 tanesinde gerçekleşti. Yol: Balkan ya da Karadeniz diye ayrılabilen 37 varışın 25 tanesinde öndeki yol doğruydu, hep daha sık olanı söylemek 19 doğru verirdi.
 
 HAFTA HAFTA
-• 27 Kasım – 3 Aralık (1–7. gün): soğuk/alçak düzen GEFS 25/31, ECMWF IFS 47/50, ECMWF AIFS 50/51; İstanbul üstünde soğuk GEFS 30/31, ECMWF IFS 50/50, ECMWF AIFS 51/51. Geçmiş sınamaya göre düzelttiğim olasılık: düzen %92, soğuk %98.
-• 4 Aralık – 10 Aralık (8–14. gün): soğuk/alçak düzen GEFS 27/31, ECMWF IFS 38/50, ECMWF AIFS 37/51; İstanbul üstünde soğuk GEFS 28/31, ECMWF IFS 45/50, ECMWF AIFS 48/51. Geçmiş sınamaya göre düzelttiğim olasılık: düzen %81, soğuk %90.
+• 27 Kasım – 3 Aralık (1–7. gün): soğuk/alçak düzen GEFS 25/31, ECMWF IFS 47/50, ECMWF AIFS 50/51; İstanbul üstünde soğuk GEFS 30/31, ECMWF IFS 50/50, ECMWF AIFS 51/51. Geçmiş sınamaya göre düzelttiğim olasılık: düzen yaklaşık %90 (geçmişte olasılığı %80–95 bulunan 71 haftada 66 kez oldu), soğuk %95'ten çok (geçmişte olasılığı %95'ten çok bulunan 102 haftada 101 kez oldu).
+• 4 Aralık – 10 Aralık (8–14. gün): soğuk/alçak düzen GEFS 27/31, ECMWF IFS 38/50, ECMWF AIFS 37/51; İstanbul üstünde soğuk GEFS 28/31, ECMWF IFS 45/50, ECMWF AIFS 48/51. Geçmiş sınamaya göre düzelttiğim olasılık: düzen yaklaşık %80 (geçmişte olasılığı %70–90 bulunan 75 haftada 59 kez oldu), soğuk yaklaşık %90 (geçmişte olasılığı %80–95 bulunan 75 haftada 61 kez oldu).
 • 11 Aralık – 17 Aralık (15–21. gün): soğuk/alçak düzen GEFS 21/31; İstanbul üstünde soğuk GEFS 19/31. Bu vadede payın iklimden iyi olduğu gösterilemediği ya da hafta eksik kaldığı için olasılık yazılmadı.
 • 18 Aralık – 24 Aralık (22–28. gün): soğuk/alçak düzen GEFS 11/31; İstanbul üstünde soğuk GEFS 17/31. Bu vadede payın iklimden iyi olduğu gösterilemediği ya da hafta eksik kaldığı için olasılık yazılmadı.
 • 25 Aralık – 31 Aralık (29–35. gün): soğuk/alçak düzen GEFS 7/31; İstanbul üstünde soğuk GEFS 17/31. Bu vadede payın iklimden iyi olduğu gösterilemediği ya da hafta eksik kaldığı için olasılık yazılmadı. Ölçülen: GEFS haftanın 6 gününü.
@@ -57,15 +57,19 @@ BÜYÜK ÖLÇEKLİ BAĞLAM
 • Bunlar yalnız bağlamdır, hiçbir payı değiştirmez. AO, NAO, PNA ve MJO sınandı, takvimden fazlasını kattığı gösterilemedi; ENSO ve QBO için sınama yok.
 
 GEÇMİŞ BAŞARI
-• Sınama: 160 yayımlanmış ECMWF tahmini (2015/16–2022/23) ve 434 yeniden tahmin (2005/06–2018/19). Gerçek: ERA5 yeniden analizi; kar için ayrıca METAR gözlemi.
-• 1–7. gün: 45 sistemin 37 tanesi yakalandı, 8 kaçtı; 38 ilanın 5 tanesi yanlıştı (rastgele yakalama %31). İklime göre kazanç: düzen %65, soğuk %81, İstanbul karı %30.
-• 8–14. gün: 44 sistemin 15 tanesi yakalandı, 29 kaçtı; 25 ilanın 6 tanesi yanlıştı (rastgele yakalama %27). İklime göre kazanç: düzen %25, soğuk %24, İstanbul karı %19.
-• 15–21. gün: 45 sistemin 9 tanesi yakalandı, 36 kaçtı; 21 ilanın 10 tanesi yanlıştı (rastgele yakalama %18). İklime göre kazanç: düzen yok, soğuk yok, İstanbul karı yok.
-• 22–28. gün: 47 sistemin 3 tanesi yakalandı, 44 kaçtı; 5 ilanın 2 tanesi yanlıştı (rastgele yakalama %7). İklime göre kazanç: düzen yok, soğuk yok, İstanbul karı yok.
-• 29–35. gün: 34 sistemin 0 tanesi yakalandı, 34 kaçtı; 6 ilanın 5 tanesi yanlıştı (rastgele yakalama %4). İklime göre kazanç: düzen yok, soğuk yok, İstanbul karı yok.
-• Yakalanan sistem kendi başladığı haftada, ilan da ilanın başladığı haftada sayılır; bu yüzden aynı satırdaki iki sayı birbirini tutmayabilir. “Yok”: tahminin iklim bilgisinden iyi olduğu iki arşivde birden gösterilemedi.
-• Önceki iki noktalı yöntemle (7E) kıyas: 1–7. gün düzen %38 daha iyi, soğuk %69 daha iyi; 8–14. gün düzen %4 daha iyi, soğuk %3 daha iyi. Sonraki haftalarda ikisinin de becerisi yok. Kazanç üye payından gelir; jet, blokaj, oluk ve taşınım olasılığa girmez, yalnız yolu ve gelişimi açıklar.
-• GEFS'in geçmiş koşuları ayrıca sınandı, ama yalnız 28 koşu ve 3 kış var, kazanç oranı yazılmadı: 1–7. gün 7 sistemin 5 tanesi yakalandı, 5 ilanın 0 tanesi yanlıştı; 8–14. gün 8 sistemin 3 tanesi yakalandı, 6 ilanın 1 tanesi yanlıştı; 15–21. gün 8 sistemin 2 tanesi yakalandı, 2 ilanın 0 tanesi yanlıştı. Haftalık olasılıkta GEFS'e de ECMWF'ten öğrenilen ayar uygulanır. AIFS ve GEM geçmişte sınanmadı.
+• Sınama: 160 yayımlanmış ECMWF tahmini (2015/16–2022/23; ilk ve son kış kısa) ve 434 yeniden tahmin (2005/06–2018/19). İki arşiv dört kışta aynı olayları paylaşır; ortak olmayan kışlarda sonuç aynı çıktı. Gerçek: ERA5 yeniden analizi; kar için ayrıca METAR gözlemi.
+• 1–7. gün: 45 sistemin 37 tanesi yakalandı, 8 kaçtı (rastgele yakalama %31). 38 ilanın 5 tanesi boşa çıktı. İklime göre kazanç: düzen %65, soğuk %81, İstanbul karı %30.
+• 8–14. gün: 44 sistemin 15 tanesi yakalandı, 29 kaçtı (rastgele yakalama %27). 25 ilanın 6 tanesi boşa çıktı; başlangıç günü de aranırsa 11 tanesi tutmadı. İklime göre kazanç: düzen %25, soğuk %24, İstanbul karı %19.
+• 15–21. gün: 45 sistemin 9 tanesi yakalandı, 36 kaçtı (rastgele yakalama %18). 21 ilanın 10 tanesi boşa çıktı; başlangıç günü de aranırsa 13 tanesi tutmadı. İklime göre kazanç: düzen gösterilemedi, soğuk gösterilemedi, İstanbul karı gösterilemedi.
+• 22–28. gün: 47 sistemin 3 tanesi yakalandı, 44 kaçtı (rastgele yakalama %7). 5 ilanın 2 tanesi boşa çıktı. İklime göre kazanç: düzen gösterilemedi, soğuk gösterilemedi, İstanbul karı gösterilemedi.
+• 29–35. gün: 34 sistemin 0 tanesi yakalandı, 34 kaçtı (rastgele yakalama %4). 6 ilanın 5 tanesi boşa çıktı; başlangıç günü de aranırsa 6 tanesi tutmadı. İklime göre kazanç: düzen gösterilemedi, soğuk gösterilemedi, İstanbul karı gösterilemedi.
+• Paydalar neden farklı: ilk sayı o haftada başlayan gerçek sistemler, ikincisi o haftada başlayan ilanlar, yol satırlarındaki sayı ise yolu Balkan ya da Karadeniz diye ayrılabilen gerçek soğuk varışlarıdır; birbirine bölünmez. Boşa çıkan ilan, ±2 gün içinde hiçbir gerçek sistemle örtüşmeyendir. Son haftada pencerenin sonunda başlayan 11 sistem ölçülemedi.
+• Bir hafta diliminde hiçbir sistem iki kez sayılmaz, ama aynı sistem her vadede yeniden sınanır: beş satır birlikte 52 ayrı sistemdir, toplanmaz.
+• 8–14. günde verilen ilanların çoğu tutuyor, ama sistemlerin çoğu kaçıyor ve bu yakalama rastgeleden ayırt edilemiyor. 15. günden sonra ikisinin de rastgeleden iyi olduğu gösterilemedi.
+• Beceri bir günde bitmiyor, azalıyor. Takvime göre kazanç: 7–13. günlerde %27–32, 9–15. günlerde %18–21, 11–17. günlerde %7–16. 13–19. günlerde yalnız yayımlanmış tahminlerde var, 15–21. günlerde iki arşivde birden gösterilemedi.
+• Eski iki noktalı yaklaşımın (7E) aynı ECMWF verisiyle yeniden kurulmuş hâline göre 1–7. günlerde düzenin olasılığı daha isabetli: hata %38 az (%90 aralık %26–%47). 8–14. günlerde fark küçük (yaklaşık %4), sonra işe yarar fark yok. Asıl 7E başka model, hedef ve yıllarla sınanmıştı; onun kendi hedefinde ikinci haftada belirgin üstünlük gösterilemedi. Eski yöntem İstanbul'a soğuk ulaşmasını tahmin etmek için yapılmadığından o konuda kıyas yazılmaz.
+• Kazanç üye payından gelir; jet, blokaj, oluk ve taşınım olasılığa girmez, yalnız yolu ve gelişimi açıklar.
+• GEFS'in geçmiş koşuları ayrıca sınandı, ama yalnız 28 koşu ve 3 kış var, kazanç oranı yazılmadı: 1–7. gün 7 sistemin 5 tanesi yakalandı, 5 ilanın 0 tanesi boşa çıktı; 8–14. gün 8 sistemin 3 tanesi yakalandı, 6 ilanın 1 tanesi boşa çıktı; 15–21. gün 8 sistemin 2 tanesi yakalandı, 2 ilanın 0 tanesi boşa çıktı. Haftalık olasılıkta GEFS'e ve AIFS'e de ECMWF'ten öğrenilen ayar uygulanır. AIFS ve GEM geçmişte sınanmadı.
 
 KAPSAM VE SINIRLAR
 • GEFS: 2026-11-25 00:00 UTC koşusu, 31 üye, 25 Kasım – 30 Aralık, günde bir an.

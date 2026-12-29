@@ -157,7 +157,8 @@ def gefs(ilk: str = "2020-10-22", son: str = "2022-12-01", ara_gun: str = "7") -
         while str(t.date()) <= son:
             h = KOK / "ge" / f"{t:%Y%m%d}.npz"
             if (t.month >= 11 or t.month <= 3 or (t.month, t.day) >= (10, 20)) and not h.exists():
-                X, o = ek7g.indir("gefs", t, [a for a in ek7g.ALAN if a != "msl"], ex)
+                D, o = ek7g.indir("gefs", t, {s: dict.fromkeys(ek7g.ALAN, "sektor") for s in ek7g.adimlar("gefs", t)[0]}, ex, sakla=False)
+                X = ek7g.dizi("gefs", t, D, ek7g.ALAN)
                 U = ek7g.birim(X)
                 _yaz(h, **{{"uj": "u300", "vj": "v300"}.get(a, a): sikistir(x, {"uj": "u300", "vj": "v300"}.get(a, a)) for a, x in U.items()})
                 print(h.name, o, flush=True)

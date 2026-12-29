@@ -525,21 +525,53 @@ python -m havadrm gunluk35-yayin … --motor7g                        # sabah de
 
 **Geçmiş sınama.** 160 yayımlanmış ECMWF tahmini (2015/16–2022/23, 50 üye) ve 434 yeniden tahmin (2005/06–2018/19, 10 üye). Gerçek: ERA5 (yeniden analiz); kar için METAR (gözlem). Modelin kendi başlangıç analizi gerçek sayılmaz. Normal, sapma ve ayar yalnız tahminden önceki kışlardan öğrenilir. Kazanç, Brier hatasının takvim bilgisine göre azalmasıdır; %90 aralığı sıfırı kapsıyorsa ya da kazanç iki arşivde birden görülmüyorsa "gösterilemedi" yazılır.
 
-| Gün | Düzen | Soğuk | İstanbul karı | 7E'ye göre düzen / soğuk | Yakalanan sistem | Yanlış ilan | Yol doğru (hep Karadeniz ya da hep Balkan dense) |
+| Gün | Düzen | Soğuk | İstanbul karı | İki noktalı yönteme göre düzen | Yakalanan sistem | Boşa çıkan ilan | Yol doğru (hep Karadeniz ya da hep Balkan dense) |
 |---|---|---|---|---|---|---|---|
-| 1–7 | %65 | %81 | %30 | %38 iyi / %69 iyi | 37/45 (rastgele %31) | 5/38 (rastgele %53) | 36/36 (19) |
-| 8–14 | %25 | %24 | %19 | %4 iyi / %3 iyi | 15/44 (rastgele %27) | 6/25 (rastgele %54) | 25/37 (19) |
-| 15–21 | gösterilemedi | gösterilemedi | gösterilemedi | fark yok / fark yok | 9/45 (rastgele %18) | 10/21 (rastgele %55) | 20/35 (18) |
-| 22–28 | gösterilemedi | gösterilemedi | gösterilemedi | fark yok / fark yok | 3/47 (rastgele %7) | 2/5 (rastgele %61) | 18/34 (18) |
-| 29–35 | gösterilemedi | gösterilemedi | gösterilemedi | fark yok / fark yok | 0/34 (rastgele %4) | 5/6 (rastgele %55) | 15/33 (17) |
+| 1–7 | %65 | %81 | %30 | %38 iyi | 37/45 (rastgele %31) | 5/38 (rastgele %53) | 36/36 (19) |
+| 8–14 | %25 | %24 | %19 | %4 iyi | 15/44 (rastgele %27) | 6/25 (rastgele %54) | 25/37 (19) |
+| 15–21 | gösterilemedi | gösterilemedi | gösterilemedi | fark yok | 9/45 (rastgele %18) | 10/21 (rastgele %55) | 20/35 (18) |
+| 22–28 | gösterilemedi | gösterilemedi | gösterilemedi | fark yok | 3/47 (rastgele %7) | 2/5 (rastgele %61) | 18/34 (18) |
+| 29–35 | gösterilemedi | gösterilemedi | gösterilemedi | fark yok | 0/34 (rastgele %4) | 5/6 (rastgele %55) | 15/33 (17) |
 
 Sistemin kesintisiz görülmeye başlaması: 38 dönemde ortanca 5 gün önce; 12 tanesinde en az 8 gün önce, 7 tanesinde hiç. 8–14. günde bir hafta öncesine göre güçlenen 52 haftanın %75 kadarında düzen gerçekleşti, zayıflayan 66 haftanın %39 kadarında; en yeni koşu bilinirken eski koşu ek bilgi katmadı.
 GEFS ayrıca 28 koşuyla (2020/21–2022/23) denendi: 1–7. gün 5/7, 8–14. gün 3/8 sistem yakalandı; örnek küçük olduğundan kazanç oranı verilmez. Ayarı öbür kışlardan (sonrakiler dâhil) öğrenildi. AIFS ve GEM geçmişte sınanmadı.
 Kazanç üye payından gelir. Jet, blokaj, oluk ekseni, taşınım ve yörünge olasılığa girmez; olasılığa katkıları sınanmadı, yalnız yolu ve gelişimi açıklar. Varışların yaklaşık yarısı "karma" ya da "belirsiz"dir ve yol puanına girmez.
 
-**Sabah köprüsü.** `--motor7g` verilirse sabah küpünün zaten indirdiği dünya alanları saklanır (`arsiv.DUNYA`) ve ayrı süreç yalnız eksiği ister: uzak GEFS koşusunun ilk günleri, 250 hPa rüzgârları, AIFS. 29 Aralık 2026'da iki yayımsız denemenin ek yükü: 10.690 istek, 4,9 GB (3,2 GB'ı AIFS), en yüksek bellek 1,1 GB (+ işçi başına 0,6 GB); toplam 79 sn, makine doluyken 141 sn. Bu süreler bulut makinesinin hızındadır. Süreç çökerse, öldürülürse ya da 10 dakikada bitmezse 35 günlük raporun belgeleri aynen kalır. Belgeler ayrı `motor7g` anahtarında döner: `gunluk35/motor` uygulamadaki deneme raporuyla aynı biçimdedir (özet ve açılan bölümler), `gunluk35/motor_hafiza` ertesi sabaha taşınır. Uygulama bu belgeyi henüz okumaz, sabah görevi seçeneği kullanmaz.
+**Tablo nasıl okunur (`denetim`).**
+- Paydalar farklıdır, çünkü üç sütun üç ayrı şeyi sayar: o haftada başlayan gerçek sistemler, o haftada başlayan ilanlar, yolu Balkan ya da Karadeniz diye ayrılabilen gerçek soğuk varışları. Birbirine bölünmez.
+- Bir hafta diliminde hiçbir sistem iki kez sayılmaz. Aynı sistem her vadede yeniden sınanır: beş satırdaki 215 kayıt 52 ayrı sistemdir (40 tanesi en az bir vadede yakalandı). Satırlar toplanmaz. Son satırdaki 34, pencere sonunda başlayan 11 sistem ölçülemediği için düşüktür.
+- "Boşa çıkan" ilan, ±2 gün içinde hiçbir gerçek sistemle örtüşmeyendir. Başlangıç gününün de tutması istenirse 8–14. günde 25 ilanın 11'i, 15–21. günde 21 ilanın 13'ü tutmaz.
+- 8–14. günde ilanların %76'sı tutuyor (rastgele yaklaşık %46), ama 15/44 yakalama rastgeleden ayırt edilemiyor (p ≈ 0,13).
+- İlk ve son kış kısadır (13 ve 7 koşu). Yol puanında aynı haftanın ikinci koşusu yeniden sayılıyordu (`rota_ecr`), düzeltildi.
+- "İki noktalı yöntem", 7E'nin fikrinin aynı ECMWF verisiyle yeniden kurulmuş hâlidir, aynı 160 tahmin ve aynı haftalarla kıyaslanır; asıl 7E başka model ve yıllarla sınanmıştı. Kendi hedefinde ikinci haftada belirgin üstünlük gösterilemedi. O yöntem İstanbul soğuğunu tahmin etmek için yapılmadığından soğuk kıyası kaldırıldı.
+- Olasılık karşılığı (`guvenirlik`): 8–14. günde soğuğa %30–50 denen 133 haftada 59 kez soğuk geldi (%44). Yayımlanmış tahminlerde düzen olasılığı yaklaşık 7 puan düşük kalıyor; yeniden tahminlerde %80'in üstü biraz fazla iddialı. Ayar ECMWF'ten öğrenildi; GEFS ve AIFS için ayrıca kanıtlanmadı.
+- Beceri 14. günde bitmez, azalır (`kayan`, yedi günlük kayan pencere): 7–13. günlerde %27–32, 9–15'te %18–21, 11–17'de %7–16. 13–19. günlerde yalnız yayımlanmış tahminlerde var, 15–21. günlerde iki arşivde birden doğrulanmadı. Bu yüzden 15–35. günler izlenir ama olasılık yazılmaz.
+- Duyarlılık: yeniden tahminlerde yalnız perşembe koşuları alınırsa 8–14. gün kazancı %25 yerine %28–29 çıkar; karar değişmez.
 
-`ornek/motor7g/`: 7F ile aynı iki sabah (26 Kasım, 27 Aralık), alan kayıtları, önceki sabahın hafızası, `fark.txt` (7F ile fark). `ornek/sinama7g/kar_metar.csv`: 1999–2026 havalimanı kar gözlemi.
+**Sabah köprüsü.** `--motor7g` verilirse sabah küpünün zaten indirdiği dünya alanları ve dizin dosyaları saklanır (`arsiv.DUNYA`) ve ayrı süreç yalnız eksiği ister: uzak GEFS koşusunun ilk günleri, 250 hPa rüzgârları (17. güne kadar; sonrasında üye yolu yazılmaz) ve AIFS. GRIB satırları kuzeyden güneye dizildiği için iletinin yalnız gereken enleme kadar olan başı iner (`sources/kismi.py`); çözülen değer bütün iletidekiyle bit bit aynıdır, her iletinin koşusu, saati, üyesi ve alanı denetlenir. Aynı koşu yeniden istenirse koşu adıyla saklanan önbellek okunur.
+
+29 Aralık 2026 sabahı, aynı girdi ve aynı motorla ölçülen ek yük (7G → 7H):
+
+| Kaynak | İstek | İndirme | Ne kalktı |
+|---|---|---|---|
+| GEFS | 3.875 → 3.348 | 713 → 276 MB | 17. günden sonraki jet, güney yarıküre, yinelenen dizin okumaları |
+| ECMWF IFS | 1.611 → 1.845 | 981 → 405 MB | güney yarıküre, yinelenen dizin; parçalar ayrıldığı için istek arttı |
+| ECMWF AIFS | 5.203 → 4.928 | 3.230 → 1.142 MB | kullanılmayan yer basıncı, güney yarıküre |
+| GEM | 1 → 1 | küçük | |
+| Toplam | 10.690 → 10.122 | 4,92 → 1,82 GB (%63 az) | aynı koşu ikinci kez istenirse yalnız GEM'in 1 isteği |
+
+İndirme 72 → 31 sn, bütün süreç 91 → 47 sn, en yüksek bellek 1,08 → 1,04 GB, işçi başına 616 → 379 MB. Rapor ve hafıza belgeleri birebir aynı çıktı; alan kaydında yalnız kullanılmayan iki basınç eğilimi dizisi ve GEFS'in 17. günden sonraki jeti yoktur. Süreler bulut makinesinin hızındadır, eski sütunun baytına dizin dosyaları girmez.
+
+Süreç çökerse, öldürülürse ya da 10 dakikada bitmezse 35 günlük raporun belgeleri aynen kalır. Belgeler ayrı `motor7g` anahtarında döner: `gunluk35/motor` (rapor ve `ekran`), `gunluk35/motor_hafiza` (ertesi sabaha taşınır). Sabah görevi seçeneği kullanmaz.
+
+**Analiz ekranı (7H, deneme).** `analysis/ekran7h.py` raporun sayılarını yapılı `ekran` belgesine çevirir, `uygulama/ekran35.js` onu çizer; ekran kendisi hüküm vermez. 35 günlük deneme sekmesi `gunluk35/motor` belgesini okur; belge yoksa, bozuksa ya da `gunluk35/rapor` belgesinden eskiyse önceki rapor görünümü kalır. Üye payı olasılık diye yazılmaz, 15. günden sonrası soluk ve olasılıksızdır, verisi olmayan gün sıfır değil "veri yok" görünür. Yalnız bir model ailesinin gösterdiği işaret "etkin sistem" diye sunulmaz, kartında yazılır; IFS ile AIFS tek kurumdur. "Beceri" satırı seçilen ölçünündür: soğuk ve düzende kayan pencerelerin iki arşivdeki ortalaması, karda haftalık METAR sınaması.
+
+```
+python -m araclar.onizleme35 ÇIKTI.html                             # iki örnek sabahla tek dosyalık önizleme, ağsız
+node tests/ekran35_ekran.cjs
+```
+
+`ornek/motor7g/`: 7F ile aynı iki sabah (26 Kasım, 27 Aralık), alan kayıtları, önceki sabahın hafızası, `fark.txt` (7F ile fark), `GÜN.belge.json` (ekranın okuduğu belge). `ornek/kismi/`: iki gerçek GRIB iletisi (parça okuma testi). `ornek/sinama7g/kar_metar.csv`: 1999–2026 havalimanı kar gözlemi.
 
 ## AIFS: Avrupa'nın yapay zekâ topluluğu
 

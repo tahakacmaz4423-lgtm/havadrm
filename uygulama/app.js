@@ -1119,6 +1119,7 @@ dugme("oynat"); bolumSec("ozet"); goster(); simdi(); radar(); kar();
   SDB.onSnapshot((s) => { const v = s.exists ? s.data() : null; D.sessiz = v && Array.isArray(v.L) ? v.L.filter((x) => x && x.s && x.e) : []; if (D.snow) sistemler(); }, () => {});
   for (const [k, p] of Object.entries(M)) db.doc(p).onSnapshot((s) => { if (s.exists) yeni(k, s.data()); }, err);
   db.doc("gunluk35/rapor").onSnapshot((s) => GUNLUK35.geldi(s.exists ? s.data() : null), () => { /* deneysel rapor okunamazsa uygulamanın kalanı etkilenmez */ });
+  db.doc("gunluk35/motor").onSnapshot((s) => GUNLUK35.motorGeldi(s.exists ? s.data() : null), () => { /* deneysel motor okunamazsa eski rapor kalır */ });
   db.collection("radar_karne").orderBy("t", "desc").limit(300).onSnapshot((q) => yeni("rk", q.docs.map((x) => x.data())), () => { /* karne yoksa sekme yine çalışır */ });
   db.collection("kar_guncel").orderBy("t", "desc").limit(150).onSnapshot((q) => yeni("kg", q.docs.map((x) => x.data())), () => { /* güncelleme kaydı yoksa harita yine çalışır */ });
   db.collection("history").orderBy("date", "desc").limit(120).onSnapshot((q) => yeni("hist", q.docs.map((x) => x.data())), err);

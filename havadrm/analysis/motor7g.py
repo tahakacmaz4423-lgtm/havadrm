@@ -33,6 +33,7 @@ def sinama() -> dict:
 _tr = lambda x, n=0: (f"{x:.{n}f}").replace("-", "−").replace(".", ",")
 _art = lambda x, n=0: ("+" if x > 0 else "") + _tr(x, n)
 _yuzde = lambda x: ("−" if round(100 * x) < 0 else "") + f"%{abs(round(100 * x))}"
+BECERI = "Beceri günden güne azalır; 15. günden sonrası çok küçük ve iki arşivde birden doğrulanmadı. O günleri olasılık yazmadan izliyorum."
 _boy = lambda x: f"{abs(round(x))}° {'doğu' if x >= 0 else 'batı'}"
 _kes = lambda S: ", ".join(f"{al.KISA[ad]} {k}/{n}" for ad, (k, n) in S.items())
 _kucuk = lambda s: s[0].lower() + s[1:]
@@ -46,6 +47,22 @@ def guvenilir(hedef: str, b: tuple[int, int]) -> bool:
     """Üye payı ile iki bölgesel göstergenin iklimden iyi olduğu iki ayrı arşivde (yeniden tahmin ve yayımlanmış tahmin) gösterildi mi: becerinin %5 alt sınırı ikisinde de sıfırın üstünde."""
     S = sinama()["olasilik"]
     return all(S[f"{t}/{hedef}/{b[0]}-{b[1]}"]["takvime"]["ikisi"][1] > 0 for t in ("ecr", "ec"))
+
+
+def olasilik_soz(p: float) -> str:
+    """Tek puanlık kesinlik gösterilmez: en yakın beş puan, uçlarda sınır."""
+    return "%5'ten az" if p < .05 else "%95'ten çok" if p > .95 else f"yaklaşık %{int(p * 20 + .5) * 5}"
+
+
+def gecmis_karsilik(hedef: str, b: tuple[int, int], p: float) -> list | None:
+    """[söylenen yüzde, hafta, gerçekleşen, %5, %95]: geçmişte bu kadar olasılık verilen haftalarda ne olduğu (`sinama7g.guvenirlik`)."""
+    c = 0 if p < .05 else 100 if p > .95 else int(p * 20 + .5) * 5
+    return next((r for r in sinama()["guvenirlik"].get(f"{hedef}/{b[0]}-{b[1]}", []) if r[0] == c), None)
+
+
+def karsilik_araligi(c: int) -> str:
+    """`gecmis_karsilik` satırının topladığı haftalara söylenmiş olasılık: "%30–50"."""
+    return "%5'ten az" if c == 0 else "%95'ten çok" if c == 100 else f"%{max(5, c - 10)}–{min(95, c + 10)}"
 
 
 # --- haftalık görünüm -----------------------------------------------------------------------------------------
@@ -185,8 +202,46 @@ def ilerlet(H: dict | None, K: dict, S: list[dict], yerel: dict) -> dict:
         L.append({"gun": bugun, "donem": [s["ilk"], s["son"]], "pencere": s["pencere"], "kosu": {ad: u["kosu"] for ad, u in K["bilgi"]["urun"].items()}, "duzen": round(sn.denk(K, {ad: k / n for ad, (k, n) in s["duzen"].items()}), 3),
                   "ulasan": s["yol"]["ulasan_pay"], "yol": {x["tur"]: x["pay"] for x in s["yol"]["L"]}, "kar": yerel.get(s["id"]), "ana": s["yol"]["ana"], "n": min(n for _, n in s["yol"]["ulasan"].values())})
         del L[:-GECMIS]
+    H["hafta"] = [*(H.get("hafta") or [])[-2:], {"gun": bugun, "kosu": {ad: u["kosu"] for ad, u in K["bilgi"]["urun"].items()}, "L": [[ilk, son, hafta_say(K, ilk, son)] for b in BANT for ilk, son in [(a.kaydir(bugun, b[0]), a.kaydir(bugun, b[1]))]]}]
     H["sistem"] = {k: L for k, L in H["sistem"].items() if a.g(bugun) <= a.g(a.kaydir(L[-1]["gun"], 14))}
     return H | {"gun": bugun}
+
+
+def hafta_say(K: dict, ilk: str, son: str) -> dict[str, list[int]]:
+    """{ürün: [düzen, soğuk, üye]}: dönemi bütün günleriyle kapsayan ürünlerde en az bir gün gösteren üyeler."""
+    out, G = {}, a.gunler(ilk, son)
+    for ad, u in K["bilgi"]["urun"].items():
+        if set(G) <= set(u["gun"]):
+            w = [u["gun"].index(g) for g in G]
+            I, s = f.gosterge({k: K[f"{ad}.{k}"] for k in f.GOS_SD})
+            ist = K[f"{ad}.ist"]
+            ok = np.isfinite(ist[:, w]).all(1) & np.isfinite(I["oluk"][:, w]).all(1)
+            if ok.sum() >= len(ok) / 2:
+                out[ad] = [int(s[ok][:, w].any(1).sum()), int((ist[ok][:, w] <= -f.SD).any(1).sum()), int(ok.sum())]
+    return out
+
+
+def belirgin(p: float, q: float, n: int) -> bool:
+    """İki pay arasındaki fark, üye sayısından gelen oynamanın iki katını aşıyor mu."""
+    return abs(q - p) > 2 * (2 * max(p * (1 - p), q * (1 - q), .05) / n) ** .5
+
+
+def hafta_degisimi(H: dict | None, K: dict) -> dict | None:
+    """Önceki sabahın baktığı takvim haftalarına bugünkü koşuyla yeniden bakılır: {"gun", "ayni_kosu", "L": [{ilk, son, urun, duzen: [önce, bugün, belirgin], soguk: ...}]}. Yalnız iki sabahta da haftayı bütünüyle kapsayan ürünler karşılaştırılır."""
+    bugun = K["bilgi"]["gun"]
+    x = next((q for q in reversed((H or {}).get("hafta") or []) if q["gun"] < bugun), None)
+    if not x or (a.g(bugun) - a.g(x["gun"])).days > 7:
+        return None
+    out = []
+    for ilk, son, E in x["L"]:
+        Y = {ad: v for ad, v in hafta_say(K, ilk, son).items() if ad in E}
+        if Y:
+            r = {"ilk": ilk, "son": son, "urun": list(Y)}
+            for i, k in enumerate(("duzen", "soguk")):
+                p, q = (sn.denk(K, {ad: V[ad][i] / V[ad][2] for ad in Y}) for V in (E, Y))
+                r[k] = [round(p, 3), round(q, 3), belirgin(p, q, min(min(E[ad][2], Y[ad][2]) for ad in Y))]
+            out.append(r)
+    return {"gun": x["gun"], "ayni_kosu": x["kosu"] == {ad: u["kosu"] for ad, u in K["bilgi"]["urun"].items()}, "L": out}
 
 
 def _pay(K: dict, b: str, son: str) -> dict | None:
@@ -283,7 +338,7 @@ def _olcu_soz(o: dict, A: str, B: str) -> str:
 
 
 def sistem_bolumu(K: dict, s: dict, L: list[dict], kar: dict, W: list[dict]) -> dict:
-    ad = f"İZLENEN DÖNEM (sistem değil) · {_donem(s)}" if s.get("izlenen") else f"SİSTEM {s['id'] or '?'} · {_donem(s)}"
+    ad = f"İZLENEN DÖNEM (sistem değil) · {_donem(s)}" if s.get("izlenen") else f"İZLENEN İŞARET (yalnız {s['tek']['ad']}, etkin sistem değil) · {_donem(s)}" if s.get("tek") else f"SİSTEM {s['id'] or '?'} · {_donem(s)}"
     if not s["yol"]:
         return {"ad": ad, "satir": [f"Düzen işareti var, ancak {s['neden']}."]}
     Y, S = s["yol"], []
@@ -466,7 +521,7 @@ def haftalik_bolum(K: dict, H: list[dict]) -> dict:
         q += [f"{al.KISA[ad]} payı yazılmadı, haftanın bir bölümü inmedi" for ad, n in h["olculen"].items() if n >= 5 and ad not in h["duzen"]]
         p = h["olasilik"]
         S.append(f"{bas}: soğuk/alçak düzen {_kes(h['duzen'])}; İstanbul üstünde soğuk {_kes(h['soguk'])}."
-                 + (" Geçmiş sınamaya göre düzelttiğim olasılık: " + ", ".join(f"{ad} {_yuzde(p[k])}" for k, ad in (("duzen", "düzen"), ("soguk", "soğuk")) if p[k] is not None) + "." if any(v is not None for v in p.values()) else " Bu vadede payın iklimden iyi olduğu gösterilemediği ya da hafta eksik kaldığı için olasılık yazılmadı.")
+                 + (" Geçmiş sınamaya göre düzelttiğim olasılık: " + ", ".join(f"{ad} {olasilik_soz(p[k])}" + (f" (geçmişte olasılığı {karsilik_araligi(r[0])} bulunan {r[1]} haftada {r[2]} kez oldu)" if (r := gecmis_karsilik(k, b, p[k])) else "") for k, ad in (("duzen", "düzen"), ("soguk", "soğuk")) if p[k] is not None) + "." if any(v is not None for v in p.values()) else " Bu vadede payın iklimden iyi olduğu gösterilemediği ya da hafta eksik kaldığı için olasılık yazılmadı.")
                  + (f" Ölçülen: {', '.join(q)}." if q else "") + (f" {_gem(h['gem'])}." if h.get("gem") else ""))
     return {"ad": "HAFTA HAFTA", "satir": S}
 
@@ -474,26 +529,27 @@ def haftalik_bolum(K: dict, H: list[dict]) -> dict:
 _kazanc = lambda q: _yuzde(q[0]) if q[1] > 0 else "yok"
 
 
-def _art_yuzde(q: list) -> str:
-    return "ayırt edilemiyor" if q[1] <= 0 <= q[2] else f"{_yuzde(abs(q[0]))} daha {'iyi' if q[0] > 0 else 'kötü'}"
-
-
 def basari_bolumu() -> dict:
     S = sinama()
-    B = S["bilgi"]
-    L = [f"Sınama: {B['ec']['kosu']} yayımlanmış ECMWF tahmini ({B['ec']['kis']}) ve {B['ecr']['kosu']} yeniden tahmin ({B['ecr']['kis']}). Gerçek: ERA5 yeniden analizi; kar için ayrıca METAR gözlemi."]
+    B, D = S["bilgi"], S["denetim"]["ec"]
+    L = [f"Sınama: {B['ec']['kosu']} yayımlanmış ECMWF tahmini ({B['ec']['kis']}; ilk ve son kış kısa) ve {B['ecr']['kosu']} yeniden tahmin ({B['ecr']['kis']}). İki arşiv dört kışta aynı olayları paylaşır; ortak olmayan kışlarda sonuç aynı çıktı. Gerçek: ERA5 yeniden analizi; kar için ayrıca METAR gözlemi."]
     for b in BANT:
         k = f"{b[0]}-{b[1]}"
-        s, o = S["sistem_ec"][k], S["olasilik"]
-        L.append(f"{b[0]}–{b[1]}. gün: {s['gercek']} sistemin {s['yakalanan']} tanesi yakalandı, {s['gercek'] - s['yakalanan']} kaçtı; {s['ilan']} ilanın {s['yanlis']} tanesi yanlıştı (rastgele yakalama {_yuzde(s['rastgele_yakalama'])}). "
-                 f"İklime göre kazanç: düzen {_kazanc(o[f'ec/duzen/{k}']['takvime']['ikisi']) if guvenilir('duzen', b) else 'yok'}, soğuk {_kazanc(o[f'ec/soguk/{k}']['takvime']['ikisi']) if guvenilir('soguk', b) else 'yok'}, İstanbul karı {_kazanc(S['kar'][f'ec/metar/{k}']['takvime']['alan']) if S['kar'][f'ecr/era5/{k}']['takvime']['alan'][1] > 0 else 'yok'}.")
-    L.append("Yakalanan sistem kendi başladığı haftada, ilan da ilanın başladığı haftada sayılır; bu yüzden aynı satırdaki iki sayı birbirini tutmayabilir. “Yok”: tahminin iklim bilgisinden iyi olduğu iki arşivde birden gösterilemedi.")
-    q = lambda hd, k: S["olasilik"][f"ec/{hd}/{k}"]["ikiye"]["ikisi"]
-    L.append("Önceki iki noktalı yöntemle (7E) kıyas: " + "; ".join(f"{b[0]}–{b[1]}. gün düzen {_art_yuzde(q('duzen', k))}, soğuk {_art_yuzde(q('soguk', k))}" for b in BANT[:2] for k in [f"{b[0]}-{b[1]}"]) + ". Sonraki haftalarda ikisinin de becerisi yok. Kazanç üye payından gelir; jet, blokaj, oluk ve taşınım olasılığa girmez, yalnız yolu ve gelişimi açıklar.")
+        s, o, y = S["sistem_ec"][k], S["olasilik"], D["baslangici_tutmayan"][k]
+        L.append(f"{b[0]}–{b[1]}. gün: {s['gercek']} sistemin {s['yakalanan']} tanesi yakalandı, {s['gercek'] - s['yakalanan']} kaçtı (rastgele yakalama {_yuzde(s['rastgele_yakalama'])}). {s['ilan']} ilanın {s['yanlis']} tanesi boşa çıktı" + (f"; başlangıç günü de aranırsa {y[1]} tanesi tutmadı" if y[1] != s["yanlis"] else "") + ". "
+                 f"İklime göre kazanç: düzen {_kazanc(o[f'ec/duzen/{k}']['takvime']['ikisi']) if guvenilir('duzen', b) else 'gösterilemedi'}, soğuk {_kazanc(o[f'ec/soguk/{k}']['takvime']['ikisi']) if guvenilir('soguk', b) else 'gösterilemedi'}, İstanbul karı {_kazanc(S['kar'][f'ec/metar/{k}']['takvime']['alan']) if S['kar'][f'ecr/era5/{k}']['takvime']['alan'][1] > 0 else 'gösterilemedi'}.")
+    L.append(f"Paydalar neden farklı: ilk sayı o haftada başlayan gerçek sistemler, ikincisi o haftada başlayan ilanlar, yol satırlarındaki sayı ise yolu Balkan ya da Karadeniz diye ayrılabilen gerçek soğuk varışlarıdır; birbirine bölünmez. Boşa çıkan ilan, ±2 gün içinde hiçbir gerçek sistemle örtüşmeyendir. Son haftada pencerenin sonunda başlayan {D['gun35_kesilen']} sistem ölçülemedi.")
+    L.append(f"Bir hafta diliminde hiçbir sistem iki kez sayılmaz, ama aynı sistem her vadede yeniden sınanır: beş satır birlikte {D['ayri_sistem']} ayrı sistemdir, toplanmaz.")
+    L.append("8–14. günde verilen ilanların çoğu tutuyor, ama sistemlerin çoğu kaçıyor ve bu yakalama rastgeleden ayırt edilemiyor. 15. günden sonra ikisinin de rastgeleden iyi olduğu gösterilemedi.")
+    P = [(i, [round(100 * q[1]) for h in S["kayan"].values() for v in h.values() for q in v if q[0] == i]) for i in (7, 9, 11)]
+    L.append("Beceri bir günde bitmiyor, azalıyor. Takvime göre kazanç: " + ", ".join(f"{i}–{i + 6}. günlerde %{min(v)}–{max(v)}" for i, v in P) + ". 13–19. günlerde yalnız yayımlanmış tahminlerde var, 15–21. günlerde iki arşivde birden gösterilemedi.")
+    q = S["olasilik"]["ec/duzen/1-7"]["ikiye"]["ikisi"]
+    L.append(f"Eski iki noktalı yaklaşımın (7E) aynı ECMWF verisiyle yeniden kurulmuş hâline göre 1–7. günlerde düzenin olasılığı daha isabetli: hata {_yuzde(q[0])} az (%90 aralık {_yuzde(q[1])}–{_yuzde(q[2])}). 8–14. günlerde fark küçük (yaklaşık {_yuzde(S['olasilik']['ec/duzen/8-14']['ikiye']['ikisi'][0])}), sonra işe yarar fark yok. Asıl 7E başka model, hedef ve yıllarla sınanmıştı; onun kendi hedefinde ikinci haftada belirgin üstünlük gösterilemedi. Eski yöntem İstanbul'a soğuk ulaşmasını tahmin etmek için yapılmadığından o konuda kıyas yazılmaz.")
+    L.append("Kazanç üye payından gelir; jet, blokaj, oluk ve taşınım olasılığa girmez, yalnız yolu ve gelişimi açıklar.")
     if g := B.get("ge"):
         s = S["sistem_ge"]
         n = int(g["kis"].split("–")[-1][:4]) - int(g["kis"][:4]) + 1
-        L.append(f"GEFS'in geçmiş koşuları ayrıca sınandı, ama yalnız {g['kosu']} koşu ve {n} kış var, kazanç oranı yazılmadı: " + "; ".join(f"{b[0]}–{b[1]}. gün {s[k]['gercek']} sistemin {s[k]['yakalanan']} tanesi yakalandı, {s[k]['ilan']} ilanın {s[k]['yanlis']} tanesi yanlıştı" for b in BANT[:3] for k in [f"{b[0]}-{b[1]}"]) + ". Haftalık olasılıkta GEFS'e de ECMWF'ten öğrenilen ayar uygulanır. AIFS ve GEM geçmişte sınanmadı.")
+        L.append(f"GEFS'in geçmiş koşuları ayrıca sınandı, ama yalnız {g['kosu']} koşu ve {n} kış var, kazanç oranı yazılmadı: " + "; ".join(f"{b[0]}–{b[1]}. gün {s[k]['gercek']} sistemin {s[k]['yakalanan']} tanesi yakalandı, {s[k]['ilan']} ilanın {s[k]['yanlis']} tanesi boşa çıktı" for b in BANT[:3] for k in [f"{b[0]}-{b[1]}"]) + ". Haftalık olasılıkta GEFS'e ve AIFS'e de ECMWF'ten öğrenilen ayar uygulanır. AIFS ve GEM geçmişte sınanmadı.")
     else:
         L.append("Sınama ECMWF ile yapıldı; GEFS, AIFS ve GEM geçmişte ayrıca sınanmadı.")
     return {"ad": "GEÇMİŞ BAŞARI", "satir": L}
@@ -529,23 +585,24 @@ def _kar_ozet(q: dict) -> str:
 def ozet(K: dict, S: list[dict], H: list[dict], kar: dict, iz: dict | None = None, iz_kar: dict | None = None) -> list[str]:
     """Telefonda ilk görünen kısa anlatım."""
     L = []
-    V = [s for s in S if s["yol"]]
+    V = sorted((s for s in S if s["yol"]), key=lambda s: bool(s.get("tek")))      # iki ailenin gösterdiği önce
     for s in V[:2]:
         Y = s["yol"]
         p, d = Y["ulasan_pay"], sn.denk(K, {ad: k / n for ad, (k, n) in s["duzen"].items()})
         L.append(f"{_donem(s)}: " + (f"{_duzey(d)} soğuk hava düzenini ve soğuğun İstanbul'un üstüne ulaştığını gösteriyor." if _duzey(d) == _duzey(p) else f"soğuk hava düzenini {_duzey(d)}, soğuğun İstanbul'un üstüne ulaştığını {_duzey(p)} gösteriyor."))
+        if s.get("tek"):
+            L.append(f"Bunu yalnız {s['tek']['ad']} gösteriyor, {s['tek']['oteki']}; sessizce izliyorum.")
         L.append((f"Ana senaryo: {_kucuk(sn.AD[Y['ana']])}." if Y["ana"] else f"Tek ana senaryo yok; {Y['neden']}.") + (f" En güçlü alternatif: {_kucuk(x['ad'])}." if (x := next((x for x in Y["L"] if x["tur"] != Y["ana"]), None)) else ""))
         L.append(_kar_ozet(kar.get(s["id"]) or {}))
     if not V:
         h = H[1]
         L.append(f"Önümüzdeki {sn.UFUK} günde hiçbir modelde ölçütü geçen bir soğuk hava sistemi yok.")
         if h["olasilik"].get("soguk") is not None:
-            L.append(f"{a._tarih(h['gun'][0])} – {a._tarih(h['gun'][1])} haftasında İstanbul'un üstüne soğuk ulaşma olasılığı {_yuzde(h['olasilik']['soguk'])}; bu dönemin olağan sıklığı yaklaşık {_yuzde(sinama()['kalibre']['soguk/8-14']['siklik'])}. Bu, kar olasılığı değildir.")
+            L.append(f"{a._tarih(h['gun'][0])} – {a._tarih(h['gun'][1])} haftasında İstanbul'un üstüne soğuk ulaşma olasılığı {olasilik_soz(h['olasilik']['soguk'])}; kış mevsiminin olağan sıklığı {olasilik_soz(sinama()['kalibre']['soguk/8-14']['siklik'])}. Bu, kar olasılığı değildir.")
         if iz:
             L.append(f"O hafta yine de izleniyor: düzen {_kes(iz['duzen'])}, soğuğun İstanbul üstüne ulaşması {_kes(iz['yol']['ulasan'])} üyede var.")
             L.append(_kar_ozet(iz_kar or {}))
-    son = max((b[1] for b in BANT for hd in ("duzen", "soguk") if guvenilir(hd, b)), default=0)
-    L.append(f"Üye payı olasılık değildir. {son}. günden sonrası için gösterilmiş beceri yok; o günler yalnız izleniyor.")
+    L.append(f"Üye payı olasılık değildir. {BECERI}")
     return L
 
 
@@ -557,13 +614,33 @@ def izlenen(K: dict, W: list[dict]) -> dict | None:
         return s if s["yol"] else None
 
 
+def tek_aile(K: dict, s: dict, A: dict) -> dict | None:
+    """İşareti yalnız bir model ailesi gösteriyorsa {"ad", "oteki": öbür ailenin durumu}; sessiz izlenir. A: 7F'nin aile kararları.
+
+    7F tek günlere ve kendi normaline bakar; buradaki düzen payı öbür kurumda daha azsa karar geçerlidir, değilse iki ölçü ayrışıyor demektir ve "yalnız" denmez."""
+    V = [k for k, v in A.items() if v["hal"] == "gösteriyor"]
+    if len(V) != 1:
+        return None
+    k, o = V[0], {"gefs": "ifs", "ifs": "gefs"}[V[0]]
+    P = {}
+    for ad, (x, n) in s.get("duzen", {}).items():
+        P.setdefault(al.AILE[ad], []).append(x / n)
+    p, q = (float(np.mean(P[al.AILE[x]])) if al.AILE[x] in P else None for x in (k, o))
+    if q is not None and q >= (p if p is not None else .5):
+        return None
+    hal = A.get(o, {}).get("hal")
+    return {"ad": {"ifs": "ECMWF", "gefs": "GEFS"}[k], "oteki": {"göstermiyor": "öbür model ailesi göstermiyor", "ölçemiyor": "öbür model ailesi bu günleri ölçemiyor"}.get(hal, "öbür model ailesi bu sabah gelmedi")}
+
+
 def analiz(A7: dict | None, G: dict | None, K: dict, H: dict | None = None, gem: dict | None = None) -> tuple[dict, dict]:
     """A7: aynı günün 7F raporu (`motor7f.analiz`), G: sabah raporunun girdisi, K: `alan7g` kaydı, H: önceki 7G hafızası, gem: `alan7g.gem_olcu`."""
     if A7 and A7["gun"] != K["bilgi"]["gun"]:
         raise ValueError("7F raporu ile 7G alanı ayrı günlerin")
     S = [sistem(K, s) for s in (A7 or {}).get("sistemler", [])]
+    aile = {s["id"]: s.get("aileler") or {} for s in (A7 or {}).get("sistemler", [])}
     for s in S:
         s["gem"] = gem_pay(gem, *s["pencere"])
+        s["tek"] = tek_aile(K, s, aile[s["id"]])
     kar = {s["id"]: _yerel(G, s["ilk"], min(s["son"], a.kaydir(K["bilgi"]["gun"], sn.UFUK))) for s in S}
     enk = {i: round(max((v["donem"] or v["en"])[0] / (v["donem"] or v["en"])[1] for v in q.values()), 3) if q else None for i, q in kar.items()}
     H2 = ilerlet(H, K, S, enk)
@@ -575,12 +652,14 @@ def analiz(A7: dict | None, G: dict | None, K: dict, H: dict | None = None, gem:
         iz["gem"] = gem_pay(gem, iz["ilk"], iz["son"])
         B.append(sistem_bolumu(K, iz, [], iz_kar, W))
     B += [haftalik_bolum(K, W), baglam_bolumu(A7), basari_bolumu(), sinir_bolumu(K)]
-    return {"sema": SEMA, "gun": K["bilgi"]["gun"], "kesim": K["bilgi"]["kesim"], "ozet": ozet(K, S, W, kar, iz, iz_kar), "bolum": B, "sistemler": S, "izlenen": iz, "haftalar": W, "kar": {str(k): v for k, v in kar.items()}}, H2
+    A = {"sema": SEMA, "gun": K["bilgi"]["gun"], "kesim": K["bilgi"]["kesim"], "ozet": ozet(K, S, W, kar, iz, iz_kar), "bolum": B, "sistemler": S, "izlenen": iz, "haftalar": W, "kar": {str(k): v for k, v in kar.items()}}
+    from . import ekran7h
+    return A | {"ekran": ekran7h.ekran(A, A7, G, K, H, H2, iz_kar)}, H2
 
 
 def belge(A: dict, uretim: str) -> dict:
     """Uygulamadaki 35 günlük deneme raporunun belge biçimi: {sema, gun, uretim, kesim, tam, ozet, bolum: [{ad, satir}], gecmis}."""
-    return {"sema": 1, "gun": A["gun"], "uretim": uretim, "kesim": A["kesim"], "tam": True, "ozet": A["ozet"], "bolum": A["bolum"], "gecmis": {"n": max((len(b) for b in A.get("gecmis_n", [])), default=0), "ilk": None}}
+    return {"sema": 1, "gun": A["gun"], "uretim": uretim, "kesim": A["kesim"], "tam": True, "ozet": A["ozet"], "bolum": A["bolum"], "ekran": A.get("ekran"), "gecmis": {"n": max((len(b) for b in A.get("gecmis_n", [])), default=0), "ilk": None}}
 
 
 def metin(A: dict) -> str:
