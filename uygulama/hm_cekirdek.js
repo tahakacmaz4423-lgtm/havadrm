@@ -81,6 +81,18 @@ const HMC = (() => {
   function uzat(g, n) {
     const { nx, ny } = g; let v = g.v; for (let q = 0; q < n; q++) { const o = Float32Array.from(v); for (let j = 0, k = 0; j < ny; j++) for (let i = 0; i < nx; i++, k++) { if (v[k] === v[k]) continue; let t = 0, w = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const x = j + b < 0 || j + b >= ny || i + a < 0 || i + a >= nx ? NaN : v[k + b * nx + a]; if (x === x) { t += x; w++; } } if (w) o[k] = t / w; } v = o; } return { ...g, v };
   }
+  // kaba ızgarada (2,5°) çizgi köşeli görünmesin diye: düğüm değerlerinden aynen geçen üçüncü derece ara değer (Catmull–Rom), k kat sık düğüm. Yalnız çizgi yolu içindir
+  function sik(g, k) {
+    const { nx, ny } = g, ara = (v, NX, NY, x) => {                         // x: satır boyunca mı, sütun boyunca mı
+      const X = x ? (NX - 1) * k + 1 : NX, Y = x ? NY : (NY - 1) * k + 1, o = new Float32Array(X * Y), ad = x ? 1 : NX;
+      for (let j = 0; j < Y; j++) for (let i = 0; i < X; i++) {
+        const q = x ? i : j, n = x ? NX : NY, a = Math.min(n - 2, (q / k) | 0), t = q / k - a, z = x ? j * NX + a : a * NX + i, p1 = v[z], p2 = v[z + ad];
+        if (t === 0 || t === 1) { o[j * X + i] = t ? p2 : p1; continue; } let p0 = a ? v[z - ad] : NaN, p3 = a < n - 2 ? v[z + 2 * ad] : NaN; if (p0 !== p0) p0 = 2 * p1 - p2; if (p3 !== p3) p3 = 2 * p2 - p1;
+        o[j * X + i] = p1 + 0.5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)));
+      }
+      return o; };
+    return { ...g, d: g.d / k, nx: (nx - 1) * k + 1, ny: (ny - 1) * k + 1, v: ara(ara(g.v, nx, ny, true), (nx - 1) * k + 1, ny, false) };
+  }
   const kat = (en, ust, a) => { const L = []; for (let k = Math.ceil(en / a - 1e-6); k * a <= ust + 1e-6; k++) L.push(+(k * a).toFixed(6)); return L; };
   const uclar = (g) => { let a = Infinity, b = -Infinity; for (const x of g.v) { if (x < a) a = x; if (x > b) b = x; } return [a, b]; };
 
@@ -117,6 +129,6 @@ const HMC = (() => {
     }
     return { lo, la, W, H };
   }
-  return { N, L0, R, kay, ileri, geri, donus, uzaklik, ac, kare, deger, ornek, yer, yumusat, uzat, cizgiler, kat, uclar, es, uyar, isle, fark, sapma, hiz, tasinim, ekrana, uygula, duzleme, boyEn };
+  return { N, L0, R, kay, ileri, geri, donus, uzaklik, ac, kare, deger, ornek, yer, yumusat, uzat, sik, cizgiler, kat, uclar, es, uyar, isle, fark, sapma, hiz, tasinim, ekrana, uygula, duzleme, boyEn };
 })();
 if (typeof module !== "undefined") module.exports = HMC;

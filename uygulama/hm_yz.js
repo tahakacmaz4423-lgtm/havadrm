@@ -13,40 +13,52 @@ const HMZ = (() => {
   const DUZ = { T: 850, Z: 500, sz: 500, st: 850 };
   const gecerli = (j) => !!j && j.sema === 1 && dizi(j.bant).length > 0;
   const bant = (j, k) => j.bant.find((b) => b.kimlik === k) || null, senaryo = (j, q) => { const b = q.s && bant(j, q.b); return b ? dizi(b.senaryo).find((x) => x.kimlik === q.s) || null : null; };
-  const uzun = (k) => k !== "g1" && k !== "g2";
-  function urun(j, q) { const n = senaryo(j, q); return n ? (q.uye && n.temsil ? n.temsil.urun || n.temsil : n.urun) : q.b === "hafta" && dizi(j.kayan)[0] ? j.kayan[0].urun || "yz" : "yz"; }
+  const uzun = (k) => k !== "g1" && k !== "g2", OZEL = { gercek: "yzg", benzer: "yzb" };          // tahmin olmayan haritalar: sonradan ölçülen hava, geçmiş benzerlerin ortalaması
+  // dönem düğmeleri: sabit dönemler tarihi, takvim haftaları adıyla
+  const donemler = (j) => { const T = j.bant.filter((b) => b.takvim), g = (k) => BANT[k] && bant(j, k), kayan = dizi(j.kayan); return [...["g1", "g2", "h3", "h4", "h5"].filter(g).map((k) => [k, ara(g(k).ilk, g(k).son, true), BANT[k]]), ...T.map((b) => [b.kimlik, ara(b.ilk, b.son, true), "Takvim haftası"]), ...(kayan.length ? [["hafta", ara(kayan[0].ilk, kayan.at(-1).son, true), "Kaydırarak izle"]] : [])]; };
+  const acilis = (j) => (j.bant.find((b) => b.takvim) || bant(j, "h3") || j.bant[0]).kimlik;
+  // endeks katkıları üç uzun dönem için ölçüldü: başka pencere, başladığı güne en yakın döneminkini gösterir
+  const olculen = (j, b, saat) => (b === "g2" || /^h\d$/.test(b) ? b : b === "g1" ? null : ((g) => (g < 20 ? "h3" : g < 26 ? "h4" : "h5"))((bant(j, b) || {}).s ?? Math.floor((saat || 0) / 24)));
+  function urun(j, q) { if (OZEL[q.s]) return OZEL[q.s]; const n = senaryo(j, q); return n ? (q.uye && n.temsil ? n.temsil.urun || n.temsil : n.urun) : q.b === "hafta" && dizi(j.kayan)[0] ? j.kayan[0].urun || "yz" : "yz"; }
   function saatler(j, q) { if (q.b === "hafta") return dizi(j.kayan).map((k) => k.saat); const b = bant(j, q.b); return b ? b.saat : []; }
   const pencere = (j, q, saat) => (q.b === "hafta" ? dizi(j.kayan).find((k) => k.saat === saat) : uzun(q.b) ? bant(j, q.b) : null) || null;
   const an = (j, q, saat) => { const p = pencere(j, q, saat); return p ? `${ara(p.ilk, p.son)} ortalaması` : null; };
+  // "17–23. gün": haritanın kapsadığı günler
+  const gunleri = (j, q, saat) => { const p = pencere(j, q, saat); if (!p) return null; const g = (x) => Math.round((gunu(x) - gunu(j.gun)) / 864e5); return `${g(p.ilk)}–${g(p.son)}. gün`; };
+  // haritaya konacak yerler: blokajı ya da soğuk rezervi olağandan sık gösteren bölgeler, soğuğun yolu
+  function isaret(j, q) { const x = OZEL[q.s] || q.uye || q.b === "hafta" ? null : senaryo(j, q) || bant(j, q.b), f = { z: "blok", Z: "blok", b: "blok", p: "blok", P: "blok", t: "rezerv", T: "rezerv" }[q.f]; if (!x || !f) return null; const L = dizi(x[f]).map((r) => ({ ...r, tur: f })); return { L, yol: f === "rezerv" ? dizi(x.yol) : [] }; }
+  const olcum = (j, q, saat) => { const p = pencere(j, q, saat), L = dizi((j.gercek || {}).pencere), g = p || { ilk: new Date(gunu(j.gun) + saat * 36e5).toISOString().slice(0, 10) }; return L.find((x) => x.ilk === g.ilk && x.son === (g.son || g.ilk)) || null; };
   const katman = (q) => ALAN[q.f][uzun(q.b) ? 2 : 1];
   const DURUM = { "kanıtlı": ["iyi", "Geçmiş sınamada işe yaradı"], "zayıf": ["orta", "Kanıt zayıf"], "gösterilemedi": ["yok", "Beceri gösterilemedi"] };
   const durumu = (j, q, saat) => (pencere(j, q, saat) || bant(j, q.b) || {}).durum;
+  const kaynakAdi = (s) => String(s).replace(/^(.+), bugünkü durumundan$/, "$1 durumu");
   const alanAdi = { z500: "500 hPa yüksekliği", t850: "850 hPa sıcaklığı", msl: "yer basıncı", z500n: "500 hPa yüksekliği", t850n: "850 hPa sıcaklığı", msln: "yer basıncı" };
   const beceri = (b) => Object.entries((b && b.beceri) || {}).filter(([, v]) => v && Number.isFinite(v.acc)).map(([a, v]) => `${alanAdi[a] || a} ${s(v.acc, 2)}${dizi(v.aralik).length ? ` (${s(v.aralik[0], 2)}–${s(v.aralik[1], 2)})` : ""}`);
 
-  function cubuk(j, q, kat, senaryolarVar) {
-    const b = bant(j, q.b), n = senaryo(j, q), S = b ? dizi(b.senaryo) : [], U = urun(j, q), e = kat.alan, D = DURUM[durumu(j, q, null) || (b || {}).durum];
+  function kan(j, q, saat) { const D = DURUM[durumu(j, q, saat)], w = q.b === "hafta" && pencere(j, q, saat), t = OZEL[q.s] ? (q.s === "gercek" ? "Sonradan ölçülen hava, tahmin değil" : "Geçmişte ne oldu, tahmin değil") : (q.b === "g2" && !dizi((bant(j, q.b) || {}).senaryo).length ? ALT.g1 : ALT[q.b] || "Haftalık senaryolar"); return OZEL[q.s] ? `<span>${t}</span>` : `${D ? `<b class="${D[0]}">${D[1]}</b> ` : ""}<span>${t}</span>${w && w.bant && bant(j, w.bant) ? ` <button data-zb="${esc(w.bant)}">Bu haftanın senaryoları</button>` : ""}`; }
+  function cubuk(j, q, kat, senaryolarVar, saat) {
+    const b = bant(j, q.b), n = senaryo(j, q), S = b ? dizi(b.senaryo) : [], U = urun(j, q), e = kat.alan, saati = (u) => { const x = Object.keys(e).find((a) => a.startsWith(u + "/") && e[a].b); return x ? e[x].b.saat : []; }, T = b ? Object.entries(OZEL).filter(([, u]) => b.saat.some((x) => saati(u).includes(x))).map(([k]) => k) : [];
     const F = Object.entries(ALAN).filter(([, a]) => e[`${U}/${a[3]}`]);
-    return `<div class="hm-bant" role="group" aria-label="Tahmin dönemi">${Object.entries(BANT).filter(([k]) => (k === "hafta" ? dizi(j.kayan).length : bant(j, k))).map(([k, ad]) => { const x = bant(j, k), K1 = dizi(j.kayan); return `<button data-zb="${k}" aria-pressed="${q.b === k}"><b>${ad}</b><small>${x ? ara(x.ilk, x.son, true) : `${ara(K1[0].ilk, K1.at(-1).son, true)}`}</small></button>`; }).join("")}${senaryolarVar ? '<button data-kip="senaryo"><b>Soğuk sistemi</b><small>izlenen dönem</small></button>' : ""}</div>
-${D ? `<p class="hm-kan ${D[0]}"><b>${D[1]}</b> <span>${ALT[q.b]}</span></p>` : `<p class="hm-kan"><span>${ALT[q.b]}</span></p>`}
-${S.length ? `<div class="hm-cip"><button data-zs="" aria-pressed="${!n}">En iyi tahmin</button>${S.map((x) => `<button data-zs="${esc(x.kimlik)}" aria-pressed="${x === n}"><b class="num">${yz(x.pay)}</b> ${esc(x.ad)}</button>`).join("")}</div>${n && n.temsil ? `<div class="hm-cip"><button data-zu="0" aria-pressed="${!q.uye}">Senaryonun ortalaması</button><button data-zu="1" aria-pressed="${!!q.uye}">Temsilî gidiş</button></div>` : ""}` : ""}
+    return `<div class="hm-bant" role="group" aria-label="Tahmin dönemi">${donemler(j).map(([k, ad, alt]) => `<button data-zb="${esc(k)}" aria-pressed="${q.b === k}"><b>${ad}</b><small>${alt}</small></button>`).join("")}${senaryolarVar ? '<button data-kip="senaryo"><b>Soğuk sistemi</b><small>izlenen dönem</small></button>' : ""}</div>
+<p class="hm-kan">${kan(j, q, saat)}</p>
+${S.length || T.length ? `<div class="hm-cip snr"><button data-zs="" aria-pressed="${!q.s}">En iyi tahmin</button>${S.map((x) => `<button data-zs="${esc(x.kimlik)}" aria-pressed="${x === n}"><b class="num">${yz(x.pay)}</b> ${esc(x.ad)}</button>`).join("")}${T.includes("benzer") ? `<button data-zs="benzer" aria-pressed="${q.s === "benzer"}">Geçmiş benzerler</button>` : ""}${T.includes("gercek") ? `<button data-zs="gercek" aria-pressed="${q.s === "gercek"}">Gerçekleşen</button>` : ""}</div>${n && n.temsil ? `<div class="hm-cip"><button data-zu="0" aria-pressed="${!q.uye}">Senaryonun ortalaması</button><button data-zu="1" aria-pressed="${!!q.uye}">Temsilî gidiş</button></div>` : ""}` : ""}
 <div class="hm-cip">${F.map(([k, a]) => `<button data-zf="${k}" aria-pressed="${q.f === k}">${a[0]}</button>`).join("")}</div>`;
   }
 
   // --- haritanın altındaki bölümler ---
   const satir = (a, b) => `<div><dt>${a}</dt><dd>${b}</dd></div>`;
-  function kart(j, q) {
+  function kart(j, q, saat) {
     const b = bant(j, q.b), n = senaryo(j, q), R = [];
     if (b) {
       const B = beceri(b), T = dizi(b.kaynak).filter((x) => x.agirlik > 0);
-      R.push(`<details class="hm-bil"><summary>Bu tahmin neye dayanıyor</summary><div>${B.length ? `<p>Geçmiş kışlarda, o kış hiç görülmeden yapılan sınama. Tahmin haritasıyla gerçekleşen harita arasındaki bağıntı: ${B.join("; ")}. 1 tam uyum, 0 bilgi yok demektir; ayraç içi %90 güven aralığıdır.</p>` : ""}${T.length ? `<ul class="hm-agr">${T.map((x) => `<li><span>${esc(x.ad)}</span><i style="--w:${Math.max(2, 100 * x.agirlik)}%"></i><b class="num">${yz(x.agirlik)}</b></li>`).join("")}</ul>` : ""}${dizi(b.not).map((x) => `<p>${esc(x)}</p>`).join("")}${dizi(b.senaryo).length ? "<p>Senaryonun yüzdesi, o gidişi gösteren üyelerin payıdır; gerçekleşme olasılığı değildir.</p>" : ""}</div></details>`);
+      R.push(`<details class="hm-bil"><summary>Bu tahmin neye dayanıyor</summary><div>${B.length ? `<p>Geçmiş kışlarda, o kış hiç görülmeden yapılan sınama. Tahmin haritasıyla gerçekleşen harita arasındaki bağıntı: ${B.join("; ")}. 1 tam uyum, 0 bilgi yok demektir; ayraç içi %90 güven aralığıdır.</p>` : ""}${T.length ? `<ul class="hm-agr">${T.map((x) => `<li><span>${esc(kaynakAdi(x.ad))}</span><i style="--w:${Math.max(2, 100 * x.agirlik)}%"></i><b class="num">${yz(x.agirlik)}</b></li>`).join("")}</ul>` : ""}${dizi(b.not).map((x) => `<p>${esc(x)}</p>`).join("")}${dizi(b.senaryo).length ? "<p>Senaryonun yüzdesi, o gidişi gösteren üyelerin payıdır; gerçekleşme olasılığı değildir.</p>" : ""}</div></details>`);
     }
     const A = dizi(j.benzer), ist = (x) => (x && Number.isFinite(x.t850n) ? `${si(x.t850n, 1)}` : "–");
-    if (A.length) R.push(`<details class="hm-bil"><summary>Geçmişte buna benzeyen düzenler</summary><div><p>Bugünkü atmosfere en yakın geçmiş günler ve sonrasında İstanbul üstünde 850 hPa sıcaklığının normalden farkı (°C).</p><div class="hm-tab"><table class="num"><thead><tr><th>Gün</th>${["7", "14", "21", "28", "35"].map((d) => `<th>${d}. gün</th>`).join("")}</tr></thead><tbody>${A.slice(0, 12).map((x) => `<tr><th>${bic({ day: "numeric", month: "short", year: "numeric" }).format(gunu(x.gun))}</th>${["7", "14", "21", "28", "35"].map((d) => `<td>${ist((x.sonra || {})[d])}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div></details>`);
-    const E = dizi(j.endeks); if (E.length) R.push(`<details class="hm-bil"><summary>Endeksler ve katkıları</summary><div><dl class="hm-end">${E.map((x) => { const k = (x.katki || {})[q.b === "hafta" ? "h3" : q.b]; return satir(`${esc(x.ad)}${Number.isFinite(x.deger) ? ` <b class="num">${si(x.deger, x.b ?? 1)}</b>` : typeof x.deger === "string" ? ` <b>${esc(x.deger)}</b>` : ' <b>veri yok</b>'}`, k ? (k.kullanildi ? `Bu dönemde kullanıldı${Number.isFinite(k.fark) ? `, sınamadaki katkısı ${si(100 * k.fark, 1)} puan` : ""}` : "Bu dönemde ek katkısı gösterilemedi, yalnız bilgi") : esc(x.not || "Yalnız bilgi")); }).join("")}</dl></div></details>`);
+    if (A.length) R.push(`<details class="hm-bil"><summary>Geçmişte buna benzeyen düzenler</summary><div><p>Bugünkü atmosfere en yakın geçmiş günler ve sonrasında İstanbul üstünde 850 hPa sıcaklığının normalden farkı (°C).${dizi(j.benzer_not).map((x) => ` ${esc(x)}`).join("")}</p><div class="hm-tab"><table class="num"><thead><tr><th>Gün</th>${["7", "14", "21", "28", "35"].map((d) => `<th>${d}. gün</th>`).join("")}</tr></thead><tbody>${A.slice(0, 12).map((x) => `<tr><th>${bic({ day: "numeric", month: "short", year: "numeric" }).format(gunu(x.gun))}</th>${["7", "14", "21", "28", "35"].map((d) => `<td>${ist((x.sonra || {})[d])}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div></details>`);
+    const E = dizi(j.endeks); if (E.length) R.push(`<details class="hm-bil"><summary>Endeksler ve katkıları</summary><div><dl class="hm-end">${E.map((x) => { const k = (x.katki || {})[olculen(j, q.b, saat)]; return satir(`${esc(x.ad)}${Number.isFinite(x.deger) ? ` <b class="num">${si(x.deger, x.b ?? 1)}</b>${x.birim ? ` ${esc(x.birim)}` : ""}` : typeof x.deger === "string" ? ` <b>${esc(x.deger)}</b>` : ' <b>veri yok</b>'}`, k ? (k.kullanildi ? `Bu dönemde kullanıldı${Number.isFinite(k.fark) ? `, sınamadaki katkısı ${si(100 * k.fark, 1)} puan${dizi(k.aralik).length ? ` (${si(100 * k.aralik[0], 1)} … ${si(100 * k.aralik[1], 1)})` : ""}` : ""}` : "Bu dönemde ek katkısı gösterilemedi, yalnız bilgi") : esc(x.not || "Yalnız bilgi")); }).join("")}</dl></div></details>`);
     const Y = dizi(j.eksik); if (Y.length) R.push(`<details class="hm-bil"><summary>Eksik veriler ve nasıl tamamlanır</summary><div><ul>${Y.map((x) => `<li><b>${esc(x.ne)}</b> ${esc(x.neden)}${x.nasil ? ` ${esc(x.nasil)}` : ""}</li>`).join("")}</ul></div></details>`);
     return R.join("");
   }
-  return { gecerli, BANT, ALAN, UST, DUZ, bant, senaryo, urun, saatler, pencere, an, ara, katman, uzun, durumu, cubuk, kart, beceri, yz, esc };
+  return { gecerli, OZEL, BANT, acilis, gunleri, isaret, olcum, olculen, kan, kaynakAdi, ALAN, UST, DUZ, bant, senaryo, urun, saatler, pencere, an, ara, katman, uzun, durumu, cubuk, kart, beceri, yz, esc };
 })();
 if (typeof module !== "undefined") module.exports = HMZ;
