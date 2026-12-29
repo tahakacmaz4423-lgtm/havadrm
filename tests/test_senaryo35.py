@@ -421,9 +421,9 @@ def test_metin_yasakli_soz_yok(R):
 # --- yalıtım ----------------------------------------------------------------------------------------------
 
 def test_hicbir_uretim_dosyasi_baglamaz():
-    """Araç yalnız elle çağrılır: paketin geri kalanı iki modülü de içe aktarmaz. izlem35 de deneme aracıdır; onu kimsenin çağırmadığı tests/test_izlem35.py'dedir."""
+    """Araç yalnız elle çağrılır: paketin geri kalanı iki modülü de içe aktarmaz. izlem35 ile 7F de deneme aracıdır; onları üretimin çağırmadığı tests/test_izlem35.py ve tests/test_7f_motor.py'dedir."""
     for f in Path("havadrm").rglob("*.py"):
-        if f.name in ("senaryo35.py", "dallar35.py", "izlem35.py"):
+        if f.name in ("senaryo35.py", "dallar35.py", "izlem35.py", "motor7f.py", "senaryo7f.py"):
             continue
         for n in ast.walk(ast.parse(f.read_text(encoding="utf-8"))):
             ad = [x.name for x in n.names] + [getattr(n, "module", "") or ""] if isinstance(n, (ast.Import, ast.ImportFrom)) else []

@@ -382,7 +382,7 @@ def test_ornek_metinler_guncel(ad, g, d):
 def test_hicbir_uretim_dosyasi_baglamaz():
     AD = ("izlem35", "uzak35", "senaryo35", "dallar35")
     for f in Path("havadrm").rglob("*.py"):
-        if f.stem in AD:
+        if f.stem in (*AD, "motor7f", "senaryo7f"):            # 7F de kapalı denemedir; onu üretimin çağırmadığı tests/test_7f_motor.py'dedir
             continue
         for n in ast.walk(ast.parse(f.read_text(encoding="utf-8"))):
             ad = [x.name for x in n.names] + [getattr(n, "module", "") or ""] if isinstance(n, (ast.Import, ast.ImportFrom)) else []

@@ -487,6 +487,17 @@ Soğuma, yağış ya da kar verisi yoksa kar sonucu "belirsiz" kalır. Aday yoks
 
 **Sınırlar.** Gerçekleşme yüzdesi boştur: bu dönemler için doğrulanmış geçmiş yok. Zemin sıcaklığı ve İstanbul'da yerdeki kar akışta yok. Blokaj, oluk ve kapı geçişi AIFS ve GEM'den okunmuyor. Dikey profil üç, IVT iki gün ileri gider. 15. günden sonra günlük değer yalnız GEFS'tendir ve 33. günde biter.
 
+## 35 günlük deneysel analiz motoru, 7F (`havadrm/analysis/motor7f.py`)
+
+Kapalıdır: üretim kodu çağırmaz, haber üretmez, tahmini ve takip kayıtlarını değiştirmez. GEFS ile ECMWF üye alanlarından basınç merkezlerini, blokajı, oluk ve sırtı, soğuk rezervi ve siklonları okur; ölçütü geçen dönemlere kalıcı kimlik verir; üyeleri soğuğun ölçülen yoluna göre senaryolara ayırır; ertesi sabah kayıtla karşılaştırır. Sistem yoksa senaryo yazmaz. Üye sayısı olasılık değildir.
+
+```
+python -W ignore -m araclar.alan7f_kayit KLASÖR 2026-11-26                       # üye alanlarını ham arşivden kaydeder; ağ kullanan tek parça, elle çalışır
+python -m araclar.motor7f KLASÖR/2026-11-26.alan.npz --girdi GİRDİ.json --hafiza HAFIZA.json --klasor ÇIKTI   # ağsız rapor; GİRDİ 35 günlük deneme raporunun aynı sabahki girdisidir
+```
+
+`ornek/motor7f/`: sistemli (26 Kasım) ve sistemsiz (27 Aralık) gerçek örnek, alan kayıtları, bir önceki sabahın hafızası ve ardışık sabahların takibi (`takip.txt`).
+
 ## AIFS: Avrupa'nın yapay zekâ topluluğu
 
 `ecmwf_aifs025_ensemble` (51 üye, 15 gün, Open-Meteo) 3–14. günlerde Avrupa'nın yarım payını IFS ile eşit paylaşır (`snow.agirlik`). Alınamazsa eski düzen sürer.
