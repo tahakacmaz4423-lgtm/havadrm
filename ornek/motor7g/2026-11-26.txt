@@ -1,0 +1,82 @@
+35 GÜN ATMOSFER ANALİZİ · 7G deneme · 26 Kasım 2026
+
+ÖZET
+30 Kasım – 11 Aralık: üyelerin neredeyse tamamı soğuk hava düzenini ve soğuğun İstanbul'un üstüne ulaştığını gösteriyor.
+Ana senaryo: soğuk Karadeniz üzerinden, kuzeyden ulaşıyor.
+İstanbul'da kar ayrı bir soru: dönemin en az bir gününde GEFS 18/31, ECMWF IFS 32/50 üyede kentin bir yerinde kar var; merkezde GEFS 15/31, ECMWF IFS 11/50.
+Üye payı olasılık değildir. Beceri günden güne azalır; 15. günden sonrası çok küçük ve iki arşivde birden doğrulanmadı. O günleri olasılık yazmadan izliyorum.
+
+SİSTEM 3 · 30 Kasım – 11 Aralık
+— Üç ayrı sonuç
+• 1) Atmosfer düzeni: GEFS 28/31, ECMWF IFS 49/50, ECMWF AIFS 51/51 üyede kuruluyor.
+• 2) Soğuğun 1.500 metrede ulaşması (normalin en az 4,3 °C altı), İstanbul: GEFS 31/31, ECMWF IFS 50/50, ECMWF AIFS 51/51 üye. Varış günü: GEFS 30 Kasım; ECMWF IFS 30 Kasım; ECMWF AIFS 30 Kasım.
+• Türkiye'nin öbür bölgeleri: Batı %100; İç Anadolu %94; Doğu %62; Güney %89 (kurumlar eşit ağırlıklı üye payı).
+• 3) İstanbul'da kar: dört noktanın en az birinde 1 cm kar, dönemin en az bir gününde: GEFS 18/31 üye, merkezde 15 (30 Kasım – 10 Aralık); en kalabalık gün 9 Aralık, 8/31 (merkezde 6). ECMWF IFS 32/50 üye, merkezde 11 (30 Kasım – 9 Aralık); en kalabalık gün 2 Aralık, 21/50 (merkezde 3). GEFS karı 25 Kasım 18 UTC koşusundan; soğuk sayısıyla aynı koşu değildir.
+— Ana senaryo ve alternatifler
+• Ana senaryo: soğuk Karadeniz üzerinden, kuzeyden ulaşıyor (GEFS 31/31, ECMWF IFS 50/50, ECMWF AIFS 49/51).
+• Senaryo sayılmayacak kadar az üyede: soğuk karma yoldan ulaşıyor: kanıtlar hem Balkanlar'ı hem Karadeniz'i gösteriyor.
+• Fiziksel olarak mümkün, ama bu koşularda hiçbir üyede yok: soğuk Balkanlar üzerinden ulaşıyor; soğuk İtalya'ya iniyor, İstanbul'a ulaşmıyor; soğuk Karadeniz'in doğusu ve Kafkasya'ya kayıyor, İstanbul'a ulaşmıyor.
+• GEFS: soğuğun ulaştığı 31 üyenin 31 tanesinde en az iki kanıt (hava parçasının yolu, soğuk taşınımı, inilen kapı) aynı yolu gösteriyor, hiçbiri karşı çıkmıyor; 0 üyede kanıtlar iki yolu birden gösteriyor.
+• ECMWF IFS: soğuğun ulaştığı 50 üyenin 50 tanesinde en az iki kanıt (hava parçasının yolu, soğuk taşınımı, inilen kapı) aynı yolu gösteriyor, hiçbiri karşı çıkmıyor; 0 üyede kanıtlar iki yolu birden gösteriyor.
+• ECMWF AIFS: soğuğun ulaştığı 51 üyenin 49 tanesinde en az iki kanıt (hava parçasının yolu, soğuk taşınımı, inilen kapı) aynı yolu gösteriyor, hiçbiri karşı çıkmıyor; 2 üyede kanıtlar iki yolu birden gösteriyor.
+— Modeller ve üyeler nerede ayrışıyor
+• Üye yayılımına göre en belirgin ayrılık Kafkasya çevresinde: 29 Kasım günü 850 hPa sıcaklığı GEFS üyelerinde ECMWF IFS üyelerinden 2,2 °C daha soğuk.
+• Üye yayılımına göre en belirgin ayrılık Batı Rusya çevresinde: 29 Kasım günü 850 hPa sıcaklığı GEFS üyelerinde ECMWF AIFS üyelerinden 4,3 °C daha ılık.
+— Eşlik eden atmosferik mekanizma
+• Üyelerin neredeyse hepsi aynı sonucu verdiği için hangi koşulun sonucu değiştirdiği bu koşudan ölçülemiyor.
+• Oluk, 30 Kasım günü, bütün üyeler: GEFS 32° doğu, 57 m, kuzeydoğu–güneybatı uzanıyor, üyelerin %48 kadarında bir günde en az 50 m derinleşiyor; ECMWF IFS 32° doğu, 59 m, kuzeydoğu–güneybatı uzanıyor, üyelerin %50 kadarında bir günde en az 50 m derinleşiyor; ECMWF AIFS 30° doğu, 57 m, kuzeydoğu–güneybatı uzanıyor, üyelerin %29 kadarında bir günde en az 50 m derinleşiyor.
+• Batı sırtı, 30 Kasım günü, bütün üyeler: GEFS 10° batı, 111 m, belirgin eğim yok; ECMWF IFS 22° doğu, 71 m, kuzeydoğu–güneybatı uzanıyor; ECMWF AIFS 22° doğu, 84 m, kuzeydoğu–güneybatı uzanıyor.
+• Kalıcı blokaj (en az 5 gün): GEFS Avrupa 14/31 üye, ortanca 6 gün, 12° doğu, yerinde; ECMWF IFS Avrupa 27/50 üye, ortanca 7 gün, 25° doğu, yerinde; ECMWF AIFS Avrupa 16/51 üye, ortanca 6 gün, 22° doğu, yerinde.
+• Gerçek jet: GEFS 250 hPa güney kol 28° K 47 m/s, kuzey kol 62° K 31 m/s; ECMWF IFS 250 hPa güney kol 28° K 48 m/s, kuzey kol 62° K 32 m/s; ECMWF AIFS 250 hPa güney kol 28° K 49 m/s, kuzey kol 60° K 33 m/s.
+— Güçlendirecek ve bozacak gelişmeler
+• Bu koşudan ölçülmüş bir gösterge yok.
+• Geçmişte bölgeye soğuk indiğinde Karadeniz yolu ile birlikte görülen: Batı Avrupa–Britanya sırtının yeri 5° doğu, öbürlerinde 7° batı; Akdeniz–Balkan oluğunun derinliği 79 m, öbürlerinde 111 m; Avrupa'da blokaj günü payı %39, öbürlerinde %20. Eşlik etmedir, neden kanıtı değildir.
+• Bu koşunun 27 Kasım – 30 Kasım tahmini: Batı Avrupa–Britanya sırtının yeri 6° doğu: bu yola uyuyor; Akdeniz–Balkan oluğunun derinliği 89 m: arada, ayırt etmiyor.
+— Önceki günlerden bugüne
+• Soğuğun İstanbul üstüne ulaştığı üye payı: 24 Kasım %91 → 25 Kasım %100 → 26 Kasım %100. Dönem uzunluğu günden güne değişti; sayılar doğrudan karşılaştırılmaz.
+• 25 Kasım gününe göre düzen belirgin değişmedi (%90 → %95), soğuğun ulaşması belirgin değişmedi (%100 → %100).
+— Sonraki koşuda izlenecekler
+• Soğuğun ulaştığı üye payı: bugün %100; 11 puandan küçük değişim üye sayısından gelen oynamadır, güçlenme ya da zayıflama sayılmaz.
+• Kafkasya çevresinde modeller arasındaki fark kapanıyor mu: 29 Kasım günü 850 hPa sıcaklığı GEFS üyelerinde ECMWF IFS üyelerinden 2,2 °C daha soğuk.
+— Geçmiş sınama bu vade için ne diyor
+• 1–7. gün (27 Kasım – 3 Aralık): Düzen: hata iklim bilgisine göre %65 az; pay %80–%100 iken 45 haftanın 45 tanesinde gerçekleşti. Soğuğun ulaşması: hata iklim bilgisine göre %81 az; pay %80–%100 iken 66 haftanın 66 tanesinde gerçekleşti. Yol: Balkan ya da Karadeniz diye ayrılabilen 36 varışın 36 tanesinde öndeki yol doğruydu, hep daha sık olanı söylemek 19 doğru verirdi.
+• 8–14. gün (4 Aralık – 10 Aralık): Düzen: hata iklim bilgisine göre %25 az; pay %80–%100 iken 9 haftanın 8 tanesinde gerçekleşti. Soğuğun ulaşması: hata iklim bilgisine göre %24 az; pay %80–%100 iken 28 haftanın 26 tanesinde gerçekleşti. Yol: Balkan ya da Karadeniz diye ayrılabilen 37 varışın 25 tanesinde öndeki yol doğruydu, hep daha sık olanı söylemek 19 doğru verirdi.
+
+HAFTA HAFTA
+• 27 Kasım – 3 Aralık (1–7. gün): soğuk/alçak düzen GEFS 25/31, ECMWF IFS 47/50, ECMWF AIFS 50/51; İstanbul üstünde soğuk GEFS 30/31, ECMWF IFS 50/50, ECMWF AIFS 51/51. Geçmiş sınamaya göre düzelttiğim olasılık: düzen yaklaşık %90 (geçmişte olasılığı %80–95 bulunan 71 haftada 66 kez oldu), soğuk %95'ten çok (geçmişte olasılığı %95'ten çok bulunan 102 haftada 101 kez oldu).
+• 4 Aralık – 10 Aralık (8–14. gün): soğuk/alçak düzen GEFS 27/31, ECMWF IFS 38/50, ECMWF AIFS 37/51; İstanbul üstünde soğuk GEFS 28/31, ECMWF IFS 45/50, ECMWF AIFS 48/51. Geçmiş sınamaya göre düzelttiğim olasılık: düzen yaklaşık %80 (geçmişte olasılığı %70–90 bulunan 75 haftada 59 kez oldu), soğuk yaklaşık %90 (geçmişte olasılığı %80–95 bulunan 75 haftada 61 kez oldu).
+• 11 Aralık – 17 Aralık (15–21. gün): soğuk/alçak düzen GEFS 21/31; İstanbul üstünde soğuk GEFS 19/31. Bu vadede payın iklimden iyi olduğu gösterilemediği ya da hafta eksik kaldığı için olasılık yazılmadı.
+• 18 Aralık – 24 Aralık (22–28. gün): soğuk/alçak düzen GEFS 11/31; İstanbul üstünde soğuk GEFS 17/31. Bu vadede payın iklimden iyi olduğu gösterilemediği ya da hafta eksik kaldığı için olasılık yazılmadı.
+• 25 Aralık – 31 Aralık (29–35. gün): soğuk/alçak düzen GEFS 7/31; İstanbul üstünde soğuk GEFS 17/31. Bu vadede payın iklimden iyi olduğu gösterilemediği ya da hafta eksik kaldığı için olasılık yazılmadı. Ölçülen: GEFS haftanın 6 gününü.
+
+BÜYÜK ÖLÇEKLİ BAĞLAM
+• İzlanda alçağı: GEFS'te 1–3. gün 62°K 38°B, 969 hPa; 11–17. gün 58°K 32°B, 985 hPa (güneye kayıyor); ECMWF'de 1–3. gün 62°K 35°B, 968 hPa; 11–17. gün 58°K 32°B, 992 hPa (güneye kayıyor).
+• Azor yükseği: GEFS'te 1–3. gün 38°K 34°B, 1028 hPa; 11–17. gün 40°K 25°B, 1029 hPa (doğuya kayıyor); ECMWF'de 1–3. gün 38°K 38°B, 1027 hPa; 11–17. gün 42°K 28°B, 1033 hPa (kuzeye ve doğuya kayıyor).
+• Sibirya yükseği: GEFS'te 1–3. gün 50°K 85°D, 1030 hPa; 11–17. gün 50°K 95°D, 1044 hPa (doğuya kayıyor); ECMWF'de 1–3. gün 45°K 80°D, 1031 hPa; 11–17. gün 52°K 95°D, 1041 hPa (kuzeye ve doğuya kayıyor).
+• Polar vorteks, 60° kuzey rüzgârının ortancası: GEFS 50 hPa'da 11 m/s (25 Kasım) → 24 m/s (30 Aralık), ters dönen üye 0/31; ECMWF 10 hPa'da 29 m/s (26 Kasım) → 38 m/s (10 Aralık), ters dönen üye 0/50. Düzeyler ayrı, birbirine karşılaştırılmaz.
+• Bunlar yalnız bağlamdır, hiçbir payı değiştirmez. AO, NAO, PNA ve MJO sınandı, takvimden fazlasını kattığı gösterilemedi; ENSO ve QBO için sınama yok.
+
+GEÇMİŞ BAŞARI
+• Sınama: 160 yayımlanmış ECMWF tahmini (2015/16–2022/23; ilk ve son kış kısa) ve 434 yeniden tahmin (2005/06–2018/19). İki arşiv dört kışta aynı olayları paylaşır; ortak olmayan kışlarda sonuç aynı çıktı. Gerçek: ERA5 yeniden analizi; kar için ayrıca METAR gözlemi.
+• 1–7. gün: 45 sistemin 37 tanesi yakalandı, 8 kaçtı (rastgele yakalama %31). 38 ilanın 5 tanesi boşa çıktı. İklime göre kazanç: düzen %65, soğuk %81, İstanbul karı %30.
+• 8–14. gün: 44 sistemin 15 tanesi yakalandı, 29 kaçtı (rastgele yakalama %27). 25 ilanın 6 tanesi boşa çıktı; başlangıç günü de aranırsa 11 tanesi tutmadı. İklime göre kazanç: düzen %25, soğuk %24, İstanbul karı %19.
+• 15–21. gün: 45 sistemin 9 tanesi yakalandı, 36 kaçtı (rastgele yakalama %18). 21 ilanın 10 tanesi boşa çıktı; başlangıç günü de aranırsa 13 tanesi tutmadı. İklime göre kazanç: düzen gösterilemedi, soğuk gösterilemedi, İstanbul karı gösterilemedi.
+• 22–28. gün: 47 sistemin 3 tanesi yakalandı, 44 kaçtı (rastgele yakalama %7). 5 ilanın 2 tanesi boşa çıktı. İklime göre kazanç: düzen gösterilemedi, soğuk gösterilemedi, İstanbul karı gösterilemedi.
+• 29–35. gün: 34 sistemin 0 tanesi yakalandı, 34 kaçtı (rastgele yakalama %4). 6 ilanın 5 tanesi boşa çıktı; başlangıç günü de aranırsa 6 tanesi tutmadı. İklime göre kazanç: düzen gösterilemedi, soğuk gösterilemedi, İstanbul karı gösterilemedi.
+• Paydalar neden farklı: ilk sayı o haftada başlayan gerçek sistemler, ikincisi o haftada başlayan ilanlar, yol satırlarındaki sayı ise yolu Balkan ya da Karadeniz diye ayrılabilen gerçek soğuk varışlarıdır; birbirine bölünmez. Boşa çıkan ilan, ±2 gün içinde hiçbir gerçek sistemle örtüşmeyendir. Son haftada pencerenin sonunda başlayan 11 sistem ölçülemedi.
+• Bir hafta diliminde hiçbir sistem iki kez sayılmaz, ama aynı sistem her vadede yeniden sınanır: beş satır birlikte 52 ayrı sistemdir, toplanmaz.
+• 8–14. günde verilen ilanların çoğu tutuyor, ama sistemlerin çoğu kaçıyor ve bu yakalama rastgeleden ayırt edilemiyor. 15. günden sonra ikisinin de rastgeleden iyi olduğu gösterilemedi.
+• Beceri bir günde bitmiyor, azalıyor. Takvime göre kazanç: 7–13. günlerde %27–32, 9–15. günlerde %18–21, 11–17. günlerde %7–16. 13–19. günlerde yalnız yayımlanmış tahminlerde var, 15–21. günlerde iki arşivde birden gösterilemedi.
+• Eski iki noktalı yaklaşımın (7E) aynı ECMWF verisiyle yeniden kurulmuş hâline göre 1–7. günlerde düzenin olasılığı daha isabetli: hata %38 az (%90 aralık %26–%47). 8–14. günlerde fark küçük (yaklaşık %4), sonra işe yarar fark yok. Asıl 7E başka model, hedef ve yıllarla sınanmıştı; onun kendi hedefinde ikinci haftada belirgin üstünlük gösterilemedi. Eski yöntem İstanbul'a soğuk ulaşmasını tahmin etmek için yapılmadığından o konuda kıyas yazılmaz.
+• Kazanç üye payından gelir; jet, blokaj, oluk ve taşınım olasılığa girmez, yalnız yolu ve gelişimi açıklar.
+• GEFS'in geçmiş koşuları ayrıca sınandı, ama yalnız 28 koşu ve 3 kış var, kazanç oranı yazılmadı: 1–7. gün 7 sistemin 5 tanesi yakalandı, 5 ilanın 0 tanesi boşa çıktı; 8–14. gün 8 sistemin 3 tanesi yakalandı, 6 ilanın 1 tanesi boşa çıktı; 15–21. gün 8 sistemin 2 tanesi yakalandı, 2 ilanın 0 tanesi boşa çıktı. Haftalık olasılıkta GEFS'e ve AIFS'e de ECMWF'ten öğrenilen ayar uygulanır. AIFS ve GEM geçmişte sınanmadı.
+
+KAPSAM VE SINIRLAR
+• GEFS: 2026-11-25 00:00 UTC koşusu, 31 üye, 25 Kasım – 30 Aralık, günde bir an.
+• ECMWF IFS: 2026-11-25 12:00 UTC koşusu, 50 üye, 26 Kasım – 10 Aralık, günde bir an.
+• ECMWF AIFS: 2026-11-25 18:00 UTC koşusu, 51 üye, 26 Kasım – 10 Aralık, günde bir an.
+• 31 Aralık hiçbir koşuda yok; boş bırakıldı.
+• AIFS, IFS ile aynı başlangıç bozulmalarını kullanır; ikisi tek kurum sayılır.
+• Hava parçasının yolu günde bir alandan hesaplanır: 24 saatte ortanca 120 km, 48 saatte 200 km hata ölçüldü. Yön içindir, yer için değil.
+• ECMWF'in 46 günlük tahmininin üst seviye alanları açık değil; yalnız yer basıncı ve yer sıcaklığı açık ve bu motorda oy değildir.
+• İstanbul ve kapılar için soğuk eşiği son 20 kışın (ERA5) normaline göredir, Türkiye'nin öbür bölgeleri 1991–2020 (NCEP) normaline; GEFS'in ölçülmüş vade kayması çıkarılır, ECMWF ve AIFS'inki bugünkü sürümde ölçülmediği için çıkarılmaz. Üye payı olasılık değildir. 17. günden sonra üye yolu yazılmaz.

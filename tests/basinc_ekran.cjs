@@ -2,10 +2,11 @@ const assert=require('node:assert/strict'), fs=require('node:fs'), vm=require('n
 const read = name=>fs.readFileSync(__dirname+'/../uygulama/'+name+'.js','utf8');
 const app=read('app');
 const part=(a,b)=>app.slice(app.indexOf(a),app.indexOf(b,app.indexOf(a)+1));
-const ctx={createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(){},beginPath(){},fill(){},getImageData:()=>({data:new Uint8Array(1440*720*4)})};
+const ctx=new Proxy({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)})},{get:(o,k)=>k in o?o[k]:()=>{},set:()=>true});
 const canvas={getContext:()=>ctx},svg={setAttribute(){},querySelector:()=>null};
-const sandbox={atob,MAP_DUNYA:[],MAP_TR:[],MAP_SINIR:[],document:{createElement:()=>canvas}};
-const {A,kart,lej}=vm.runInNewContext(read('anomali')+'\nconst AN={f:"msl"};\n'+part('function basincKart','function aKart')+part('function aLejant','const anHafta')+'\n({A:ANOMALI,kart:basincKart,lej:aLejant})',sandbox);
+const Yol=class{moveTo(){}lineTo(){}closePath(){}rect(){}addPath(){}};
+const sandbox={atob,Path2D:Yol,MAP_DUNYA:[],MAP_SINIR:[],HMC:require('../uygulama/hm_cekirdek.js'),HM_ZEMIN:require('../uygulama/hm_zemin.js'),document:{createElement:()=>({...canvas})}};
+const {A,kart}=vm.runInNewContext(read('anomali')+'\nconst AN={f:"msl"};\n'+part('function basincKart','function aKart')+'\n({A:ANOMALI,kart:basincKart})',sandbox);
 const raw=Buffer.alloc(49*144*2);
 for(let j=0;j<49;j++) for(let i=0;i<144;i++){
  const x=i>72?i-144:i, peak=(a,b)=>Math.exp(-((j-a)**2+(x-b)**2)/20);
@@ -22,22 +23,29 @@ assert.ok(Number.isNaN(F(0,60)));
 for(const g of ['avrupa','dunya','yakin']){
  const {ileri,geri,w:wd,h}=A.G[g], [x,y]=ileri(29,41);
  assert.ok(geri(x,y).every((q,i)=>Math.abs(q-[29,41][i])<1e-6));
- A.ciz(canvas,svg,doc,0,'msl',g,true);
- assert.doesNotMatch(svg.innerHTML,/geliyor|Sibirya|NaN|Infinity|uzanıyor/);
+ A.ciz(canvas,svg,doc,0,'msl',g);
+ assert.doesNotMatch(svg.innerHTML,/geliyor|Sibirya|NaN|Infinity|uzanıyor|undefined/);
  if(g==='avrupa'){
    assert.match(svg.innerHTML,/data-hpa="997"/);
    assert.match(svg.innerHTML,/data-hpa="1030"/);
    assert.match(svg.innerHTML,/data-isobar="1015"/);
+   assert.doesNotMatch(svg.innerHTML,/<circle[^>]*r="(?:[6-9]|\d\d)/);            // merkezlerde dolu daire, İstanbul'da kutu yok
  }
  const p=A.oku(svg,doc,0,'msl',g,x/wd,y/h);
  assert.ok(kart(doc,0).b.includes(Math.round(p.top)+' hPa'));
 }
-assert.doesNotMatch(lej(false,false),/kar için/);
-assert.match(lej(true,false),/1020–1027 hPa/);
+assert.match(A.lejant(doc,0,'msl'),/5 hPa aralıklı eş basınç.*yüksek.*alçak.*Veri yok/);
+assert.doesNotMatch(A.lejant(doc,0,'msl'),/olcek/);                                            // basınç renk sınıfı değil çizgidir
+// eş basınç eğrisinin her noktası gerçekten o değerdedir
+{ A.ciz(canvas,svg,doc,0,'msl','avrupa'); let n=0,en=0; for(const [,l,d] of svg.innerHTML.matchAll(/data-isobar="(\d+)" d="([^"]+)"/g)) for(const p of d.split(/[ML]/).filter(Boolean)){ const [x,y]=p.split(' ').map(Number),[lo,la]=A.G.avrupa.geri(x,y),v=F(lo,la); if(Number.isFinite(v)){n++;en=Math.max(en,Math.abs(v-l));} } assert.ok(n>200&&en<0.6,`${n} ${en}`); }
+// uzak hafta: basınç değeri yoktur; başlık sıklık, çizgi ve merkez yok
+{ const kat=(v)=>Buffer.alloc(13*72,v).toString('base64'),uz={weeks:[{erken:true,start:'2027-01-18',end:'2027-01-24',alan:{},basinc:w.basinc,eg:{msl:{alt:kat(100),ust:kat(40)}}}],dag:Buffer.alloc(882).toString('base64')};
+  for(const g of ['avrupa','yakin','dunya']){ A.ciz(canvas,svg,uz,0,'msl',g); assert.match(svg.innerHTML,/Basınç sıklığı/); assert.doesNotMatch(svg.innerHTML,/data-isobar|data-hpa|hPa|NaN/); }
+  A.ciz(canvas,svg,uz,0,'msl','avrupa'); assert.match(svg.innerHTML,/alçak sık.*en çok 2,0 kat/); assert.match(A.ad(uz.weeks[0],'msl'),/sıklığı/); assert.match(A.lejant(uz,0,'msl'),/alçak sık.*yüksek sık/); }
 const old={...doc,weeks:[{...w,alan:{msl:{d:z}},basinc:[]}]};
 assert.equal(A.gercek(old,0,'msl')(29,41),1010);
 assert.match(kart(old,0).t,/Eski rapor/);
-A.ciz(canvas,svg,old,0,'msl','avrupa',false);
+A.ciz(canvas,svg,old,0,'msl','avrupa');
 assert.doesNotMatch(svg.innerHTML,/data-hpa|İzlanda|Sibirya|geliyor/);
 assert.match(kart({...doc,weeks:[{alan:{}}]},0).b,/verisi yok/);
-console.log("Basınç, maske, eski belge, üç görünüm, merkezler, imleç ve renk kontrolleri geçti.");
+console.log("Basınç, maske, eski belge, üç görünüm, merkezler, eş basınç eğrisi, uzak hafta sıklığı ve imleç kontrolleri geçti.");

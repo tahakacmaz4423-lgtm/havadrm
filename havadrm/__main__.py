@@ -16,6 +16,16 @@ def main() -> None:
     u.add_argument("--parca", choices=("radar", "kar", "hepsi"), default="hepsi")
     u.add_argument("--gecmis", help="Önceki raporlar (history koleksiyonu, satır başına bir belge): bildirim kararı için")
     u.add_argument("--cikti", default="uygulama_veri", help="Çıktı klasörü")
+    u.add_argument("--gunluk35", metavar="KLASÖR", help="Deneme: günde bir kez 35 günlük analiz raporunu bu klasöre yaz (kapalıysa hiçbir şey değişmez)")
+    u.add_argument("--gunluk35-gecmis", metavar="DOSYA", help="Deneme: önceki sabahın 35 günlük analiz kaydı; verilirse saklanacak yeni kayıt çıktıda bildirilir")
+    a = sub.add_parser("gunluk35", help="Deneme: kayıtlı girdiden 35 günlük analizi üret ya da bugünün raporunu göster; ağ kullanmaz")
+    a.add_argument("--klasor", required=True, help="Raporların, girdilerin ve deneysel geçmişin klasörü")
+    a.add_argument("--girdi", help="Kayıtlı girdi dosyası; verilmezse yalnız bugünün raporu okunur")
+    y = sub.add_parser("gunluk35-yayin", help="Deneme: 35 günlük raporu uygulamaya yazılacak ayrı belgeler olarak üret; ana rapora dokunmaz")
+    y.add_argument("--gecmis", required=True, help="Ana geçmiş (history koleksiyonunun dökümü); yalnız okunur")
+    y.add_argument("--depo", required=True, help="gunluk35 koleksiyonunun dökümü; ilk çalıştırmada boş dosya")
+    y.add_argument("--cikti", default="gunluk35_veri", help="Çıktı klasörü")
+    y.add_argument("--motor7g", action="store_true", help="Deneme: 7G atmosfer motorunu da çalıştır (kapalı gelir); belgeleri ayrı anahtarda döner")
     n = sub.add_parser("nobet", help="Kar beklenen saatlerde radarı tazele, kar yaklaşınca bitip haber metnini yaz")
     n.add_argument("--cikti", default="uygulama_veri", help="Çıktı klasörü")
     n.add_argument("--dakika", type=float, default=105, help="En çok ne kadar sürsün")
@@ -24,7 +34,18 @@ def main() -> None:
 
     if args.cmd == "uygulama":
         from .app_data import build
-        json.dump(build(args.parca, args.cikti, args.gecmis), sys.stdout, ensure_ascii=False, indent=1)
+        json.dump(build(args.parca, args.cikti, args.gecmis, gunluk35=args.gunluk35, gunluk35_gecmis=args.gunluk35_gecmis), sys.stdout, ensure_ascii=False, indent=1)
+        print()
+        return
+
+    if args.cmd == "gunluk35":
+        from . import gunluk35
+        print(gunluk35.komut(args.klasor, args.girdi))
+        return
+
+    if args.cmd == "gunluk35-yayin":
+        from .gunluk35_yayin import yayinla
+        json.dump(yayinla(args.gecmis, args.depo, args.cikti, motor7g=args.motor7g), sys.stdout, ensure_ascii=False, indent=1)
         print()
         return
 

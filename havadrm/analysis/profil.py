@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 from math import isfinite, ceil
 from zoneinfo import ZoneInfo
 import numpy as np
+from .. import dogrula, kaynak, net
 from ..config import MAIN_POINT, TZ, now_local
 from ..net import FetchError, fetch_json
 from ..sources import arsiv, om
@@ -82,6 +83,8 @@ def _arsiv(now):
         return np.array([v.get(h,np.nan) for h in saat],float)
     t,rh = al(jobs[0]),al(jobs[1])
     z = om.yuzey(yer,[MAIN_POINT])[0]                 # 2 m sıcaklığının ait olduğu zemin; basınç da oraya indirilir
+    if z is None:
+        raise FetchError("GFS zemin yüksekliği okunamadı")
     h = {"temperature_2m":t,"dew_point_2m":arsiv.dew_point(t,rh),"precipitation":al(jobs[2]),
          "surface_pressure":al(jobs[3])*(1-.0065*z/(t+.0065*z+273.15))**5.257}
     for p in LEVELS:
@@ -92,15 +95,31 @@ def _arsiv(now):
                       **{k:np.round(v,2).tolist() for k,v in h.items()}}}
 
 
+KAYNAK="İstanbul dikey profili (GFS)"
+URL="https://api.open-meteo.com/v1/gfs"
+ISTEK={"latitude":MAIN_POINT.lat,"longitude":MAIN_POINT.lon,"timezone":TZ,"forecast_days":4,"hourly":",".join(FIELDS)}
+
+
 def load():
     now = now_local()
     try:
-        return select(_arsiv(now),now)
+        r = select(_arsiv(now),now)
+        k = om.kosu("ncep_gfs025")
+        kaynak.yaz(KAYNAK,"güncel" if k["baslangic"] is None or now-k["baslangic"]<=timedelta(hours=30) else "eski",yer="Open-Meteo açık arşivi",**k,indirme=now,
+                   gecerli=(now,now+timedelta(hours=72)),not_="" if k["baslangic"] else "Model başlangıcı okunamadı.")
+        return r
     except FetchError:                                # arşiv okunamazsa kotalı API
-        return select(_api(),now)
+        pass
+    try:
+        r = select(_api(now),now)
+    except FetchError as e:
+        kaynak.eksik(KAYNAK,"Open-Meteo",e)
+        raise
+    kaynak.yaz(KAYNAK,"güncel",yer="Open-Meteo API",indirme=net.bilgi(URL,ISTEK)["indirme"],gecerli=(now,now+timedelta(hours=72)),not_="Model başlangıcını kaynak bildirmiyor.")
+    return r
 
 
-def _api():
-    return fetch_json("https://api.open-meteo.com/v1/gfs", params={
-        "latitude":MAIN_POINT.lat,"longitude":MAIN_POINT.lon,"timezone":TZ,
-        "forecast_days":4,"hourly":",".join(FIELDS)},ttl=3600,timeout=20,max_stale=3*3600)
+def _api(now):
+    d = dogrula.noktalar(fetch_json(URL,params=ISTEK,ttl=3600,timeout=20,max_stale=3*3600),[(MAIN_POINT.lat,MAIN_POINT.lon)],ad="GFS profili",degisken=FIELDS,tz=TZ,ilk=now.date())[0]
+    dogrula.saatler(d["hourly"]["time"],"GFS profili")
+    return d

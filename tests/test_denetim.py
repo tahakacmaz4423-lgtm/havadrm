@@ -194,6 +194,7 @@ def test_uzun_boslukta_ara_deger_uretilmez(monkeypatch):
     a = np.full((1, len(t)), 5.0)
     a[0, 10:22], a[0, 30:33] = np.nan, np.nan                   # 12 saatlik ve 3 saatlik boşluk
     monkeypatch.setattr(hourly.om, "series", lambda alan, *k: {x: (t, a if x[1] != "precipitation" else np.zeros_like(a)) for x in alan})
+    monkeypatch.setattr(hourly.om, "yuzey", lambda model, points: [0.0] * len(points))
     r = next(iter(hourly._archive([Point("a", "A", 41.0, 29.0)])["a"].values()))
     o = lambda s: (r.get(datetime(2027, 1, 5, tzinfo=UTC) + timedelta(hours=s)) or {}).get("t")
     assert o(15) is None and o(31) == 5.0 and o(5) == 5.0

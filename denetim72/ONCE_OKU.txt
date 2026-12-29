@@ -1,0 +1,40 @@
+İSTANBUL 35 GÜN  •  7A.2  •  Karar motoru ve veri bütünlüğü
+
+Claude, bu paketi güncel geliştirme dalında uygula. Referans 4967cf2. Sonraki değişiklikleri koru. İşleri aşağıdaki sırayla ayrı değişiklikler halinde yap, sonunda dur. 7B, radar, görsel tasarım, yayın, gerçek bildirim ve zamanlanmış görevin açılması kapsam dışında. Eşik ayarlama. Mevcut 7A.1 raporlama seçeneği kapalı kalsın. Düzeltme karar motorunda yapılacak. Gerekçeli sonuç değişikliği kabul edilir.
+
+Önceki sürüm için kanıt
+ZIP içindeki 115 test geçti. Üç metin, üç JSON ve üç bağımsız sayım kayıtlı veriden yeniden üretildi. Bu, tahmin başarısı ölçümü değildir. Bilinen kusurları belgeleyen testler bugünkü davranışı bekliyor. Düzeltme sırasında o beklentileri gerekçesiyle güncelle. Gönderilen yeni testleri de projeye taşı. Gerekirse iç arayüzü uyarla, doğrulanan anlamı koru.
+
+Bu klasörü depo köküne denetim72 olarak çıkar. Komutları depo kökünden çalıştır.
+python denetim72/prova_7a2.py
+python -m pytest -q denetim72/test_7a2.py
+python -m pytest -q tests/test_gunluk35.py
+
+4967cf2 üzerinde ek altı denemenin üçü geçti, üçü kaldı. İki hatalı senaryo payı ve bir çelişkili yön. 4967cf2-sonuc.txt referans çıktısıdır. Eski .girdi.json kayıtları önceki motorun ürettiği sayıları taşır. Onları yeniden metne çevirmek motorun düzeldiğini kanıtlamaz. Uygun ham girdiden başla, mümkün değilse yeniden kurulabilen kısmı ve sentetik kontrolleri ayrı raporla.
+
+1. Model koşuları ve üye kimliği
+
+havadrm/sources/arsiv.py içindeki plan, enterpolasyon ve toplamların kökenini saat veya aralık düzeyinde izle. Kimlik model ürünü + gerçek başlangıç zamanı UTC + üye kimliği olmalı. Farklı koşulardaki aynı satır numarasıyla zaman serisi oluşturma. İki koşu arasını tek üye gibi enterpole etme. Saatlik değişkenlerin farklı kaynak saatlerinden gelen uç değerlerini kontrol et. Başlangıç bilinmiyorsa bağı kurma.
+
+tasinim.scan, baglanti, outbreak ve bu hesapların günlük, dönemlik, rapor, senaryo ve bildirim tüketicilerini tara. Geçiş ve sonraki 6–48 saat aynı doğrulanmış koşudan gelmeli. Mevcut tam pencere ve geçerli üye ölçütlerini koru. Uygun tek koşu eksiksiz karşılıyorsa onu kullan. Karşılamıyorsa yalnız etkilenen bağa belirsiz sonucu ve gerekçesini yaz. Tek başına geçerli olan ölçümü silme. Dönem hesabında farklı koşuların üyelerini birleştirme. Kaynağın zamanını sabit 16. gün varsayımıyla belirleme.
+
+Kontrol — Aynı numaralı üyenin bir koşuda geçişi, yalnız sonraki koşuda İstanbul soğuması olsun. Eşleşme oluşmasın. Aynı koşudaki 6 ve 48 saatlik olumlu kontroller geçsin. 26 Kasım girdisinde 11 ve 12 Aralık için kayıtlı 4/31 değerlerini özellikle incele. Bunlar riskli sonuçlar, dört üyenin de yanlış olduğu kanıtlanmadı. 27 Aralık örneklerine de bak. Geçiş günü tek koşulu olsa bile izleyen 48 saat sınırı aşabilir.
+
+2. Son saat ve kapsama
+
+Arşiv ve API yollarında İstanbul gününe ait anlık saatleri 00–23, önceki saatin birikimini taşıyan damgaları 01–ertesi 00 olarak ayır. Son gece yarısını kaynakta varsa kullan, sonraki güne tekrar yazma. Sırf son damgayı almak için sahte bir tahmin günü üretme. Modelin gerçek ufku bittiğinde 23 saati tam gün gibi kullanma. Veri eksikliğini açıklayıp eşik aşılmamışsa olumsuz oy vermekten kaçın. Son saate tek başına kar konan testte 24 saat tam kaynakta 1/10 bekleniyor, eksik kaynakta 0/10 kesin sonuç olamaz. 15 günlük pencereyi, gece yarısını ve yıl değişimini sınayan, gerçek yükleyici üzerinden geçen test ekle.
+
+27 Aralık 15.40 raporunda mevcut özet 32/153. Ayrıntıdaki dağılım 32 gösteren, 33 göstermeyen, 88 belirsiz. Paket içindeki bağımsız ham sayım IFS’in son saatini de kullanınca 32 gösteren, 77 göstermeyen, 44 belirsiz elde ediliyor. AIFS için kaynak 23 saatle sınırlı. Bu kapsam korunursa kısa özet de bu üç sayıyı birlikte vermeli. Eski üye sayısı sabit kalsın diye veriyi zorlama. 32/153 veya 32/109 kalibre edilmiş kar olasılığı değildir.
+
+3. Geçerli üye kuralı
+
+snow.model_daily geçerlilik maskesini dört noktada birleştiriyor. senaryo.uyeler ile pay aynı maskeyi kullanmıyor. Hem eksik üyeyi karşı oy sayma hem de geçersiz üyeden olumlu oy üretme tekrarlanabildi. Tek günlük aynı tanımda aynı veriyle iki hesap uyuşsun. Mevcut asgari kapsama kuralını koru. Birden çok günde satır silip kalan satırları yeniden numaralandırma. Üye kimliğini sabit tut. Geçerli bir günde eşik aşılmışsa o üyeyi dönem içinde bir kez say. Hiçbir geçerli günde aşılmadı ve bir gün eksikse bilinmiyor. Tüm günler tam ve eşik yoksa olumsuz. Kimlik bağı kanıtlanamıyorsa dönem toplamı çıkarma. Pencere seçimi, tarif, pay ve özet aynı sınıflandırmayı kullansın. Değişen geçerli satırlar, 8/10 ve 7/10 kapsama ve tüm üyeler eksik örneklerini ekle.
+
+4. Eşleşme ile fiziksel yönü ayır
+
+sistem_takip.py içinde eşleşmeyen pencerenin puanı iz dizisine ekleniyor. uyari.karar içinde bu hem eğilim hem tekrar hesabına girebiliyor. Gerçek eşleşme ve aynı tarihin karşılaştırma puanını ayır. Eşleşmemiş puan eğilim veya süreklilik kanıtı olmasın. Eski kayıtların uyumluluğunu test et. Mevcut sekiz durumu koru, eşleşme belirsizliğini ayrı bir alan ve gerekçe ile göster. Kayıp eşleşme tek başına zayıflama sayılmasın. Aynı kayda bir anda güçleniyor ve zayıflıyor atanamasın.
+
+Sadece kacan kontrolünü silmek, eşleşmesi belirsiz kayda yanlış bildirim açabilir. Güncel ayrı eşleşme yoksa gerekçesiyle sessiz takip et. Geri gelen kayıt yeniden değerlendirilsin. Başka kaydın kullandığı pencere ikinci bildirim üretmesin. Aile değişimi, gerçek zayıflama, tekrar ve susturma korumalarını test et. 26 Kasım kayıt 1 ve 3 için karar izini sun. Tek karar fonksiyonunu koru.
+
+Teslim
+Önce ve sonra aynı girdide değişen sayıları, haberleri ve nedenlerini tabloyla göster. Üç örneği üret, eski ve yeni testleri çalıştır. Projedeki tam test sayısını, çalışmayanları ve canlıda sınanmayanları ayrı yaz. Geliştirme kayıtlarını, değişiklik yamasını, ilgili kaynakları, testleri ve tekrar üretilebilen örnekleri ZIP olarak ver. Gizli bilgi ekleme. 7B’ye geçme.

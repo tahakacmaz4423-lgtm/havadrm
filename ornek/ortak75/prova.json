@@ -1,0 +1,624 @@
+{
+ "surumler": {
+  "ana": "d71b699",
+  "yayin": "70ee97e",
+  "deneme": "7a7c575"
+ },
+ "kayit": {
+  "an": "2026-12-27T12:40:00+00:00",
+  "notlar": [
+   "GEM ve AIFS nokta yanıtlarının 17 ve 16 günlük kayıtları, aynı sabahın 16 ve 15 günlük gerçek yanıtlarından kopyadır; ek gün içermez.",
+   "GRIB başlık yanıtları kaydedilmemişti. Bir koşunun yayında olup olmadığı, elde işlenmiş dosyası bulunan son koşudan türetilir.",
+   "Ana sürümün işlenmiş GEFS arşivi 00Z, deneme sürümününki 06Z koşusudur; ikisi ayrı saatlerde kaydedildi.",
+   "Sunucunun yayın saati yalnız .bilgi dosyası bulunan yanıtlarda var."
+  ],
+  "gecmis": "verildi"
+ },
+ "zaman": {
+  "ana_sure": 338,
+  "ara": 740
+ },
+ "istek": {
+  "kapali": {
+   "kaynak": {
+    "api.open-meteo.com forecast ecmwf_ifs025,icon_eu,gfs_seamless,meteofrance_arpege_europe": {
+     "ana": 1,
+     "deneme": 1,
+     "ayni_istek": 1
+    },
+    "ensemble-api.open-meteo.com ensemble ecmwf_aifs025_ensemble": {
+     "ana": 2,
+     "deneme": 2,
+     "ayni_istek": 1
+    },
+    "ensemble-api.open-meteo.com ensemble gem_global": {
+     "ana": 1,
+     "deneme": 2,
+     "ayni_istek": 0
+    },
+    "ensemble-api.open-meteo.com ensemble gfs05": {
+     "ana": 1,
+     "deneme": 1,
+     "ayni_istek": 1
+    },
+    "ftp.cpc.ncep.noaa.gov": {
+     "ana": 6,
+     "deneme": 6,
+     "ayni_istek": 6
+    },
+    "marine-api.open-meteo.com marine": {
+     "ana": 1,
+     "deneme": 1,
+     "ayni_istek": 1
+    },
+    "mesonet.agron.iastate.edu": {
+     "ana": 3,
+     "deneme": 3,
+     "ayni_istek": 3
+    },
+    "openmeteo.s3.amazonaws.com": {
+     "ana": 0,
+     "deneme": 3,
+     "ayni_istek": 0
+    },
+    "www.bom.gov.au": {
+     "ana": 1,
+     "deneme": 1,
+     "ayni_istek": 1
+    }
+   },
+   "sunucu": {
+    "api.open-meteo.com": {
+     "ana": 1,
+     "deneme": 1
+    },
+    "ensemble-api.open-meteo.com": {
+     "ana": 4,
+     "deneme": 5
+    },
+    "ftp.cpc.ncep.noaa.gov": {
+     "ana": 6,
+     "deneme": 6
+    },
+    "marine-api.open-meteo.com": {
+     "ana": 1,
+     "deneme": 1
+    },
+    "mesonet.agron.iastate.edu": {
+     "ana": 3,
+     "deneme": 3
+    },
+    "openmeteo.s3.amazonaws.com": {
+     "ana": 0,
+     "deneme": 3
+    },
+    "www.bom.gov.au": {
+     "ana": 1,
+     "deneme": 1
+    }
+   },
+   "toplam": {
+    "ana": 16,
+    "deneme": 20
+   },
+   "tekrar": {
+    "ana": 0,
+    "deneme": 0
+   },
+   "429": {
+    "ana": 0,
+    "deneme": 0
+   },
+   "aktarim_hatasi": {
+    "ana": 0,
+    "deneme": 0
+   },
+   "yedek": {
+    "ana": [],
+    "deneme": []
+   },
+   "eski_onbellek": {
+    "ana": [],
+    "deneme": []
+   },
+   "kayitta_yok": {
+    "ana": {
+     "ham GRIB (GEFS, ECMWF)": 1674
+    },
+    "deneme": {}
+   },
+   "s3_okuma": {
+    "ana": {
+     "açma": 146,
+     "okuma": 573,
+     "var mı": 4,
+     "dosya": 2
+    },
+    "deneme": {
+     "açma": 226,
+     "okuma": 573,
+     "var mı": 2,
+     "dosya": 1
+    },
+    "ayni_okuma": 650,
+    "farkli": {
+     "ana": 650,
+     "deneme": 650
+    }
+   },
+   "grib": {
+    "ana": {
+     "başlık": 73,
+     "içerik": 1674
+    },
+    "deneme": {
+     "başlık": 63
+    }
+   }
+  },
+  "acik": {
+   "kaynak": {
+    "api.open-meteo.com forecast ecmwf_ifs025,icon_eu,gfs_seamless,meteofrance_arpege_europe": {
+     "ana": 1,
+     "deneme": 1,
+     "ayni_istek": 1
+    },
+    "ensemble-api.open-meteo.com ensemble ecmwf_aifs025_ensemble": {
+     "ana": 2,
+     "deneme": 2,
+     "ayni_istek": 1
+    },
+    "ensemble-api.open-meteo.com ensemble gem_global": {
+     "ana": 1,
+     "deneme": 2,
+     "ayni_istek": 0
+    },
+    "ensemble-api.open-meteo.com ensemble gfs05": {
+     "ana": 1,
+     "deneme": 1,
+     "ayni_istek": 1
+    },
+    "ftp.cpc.ncep.noaa.gov": {
+     "ana": 6,
+     "deneme": 6,
+     "ayni_istek": 6
+    },
+    "marine-api.open-meteo.com marine": {
+     "ana": 1,
+     "deneme": 1,
+     "ayni_istek": 1
+    },
+    "mesonet.agron.iastate.edu": {
+     "ana": 3,
+     "deneme": 3,
+     "ayni_istek": 3
+    },
+    "openmeteo.s3.amazonaws.com": {
+     "ana": 0,
+     "deneme": 3,
+     "ayni_istek": 0
+    },
+    "www.bom.gov.au": {
+     "ana": 1,
+     "deneme": 1,
+     "ayni_istek": 1
+    }
+   },
+   "sunucu": {
+    "api.open-meteo.com": {
+     "ana": 1,
+     "deneme": 1
+    },
+    "ensemble-api.open-meteo.com": {
+     "ana": 4,
+     "deneme": 5
+    },
+    "ftp.cpc.ncep.noaa.gov": {
+     "ana": 6,
+     "deneme": 6
+    },
+    "marine-api.open-meteo.com": {
+     "ana": 1,
+     "deneme": 1
+    },
+    "mesonet.agron.iastate.edu": {
+     "ana": 3,
+     "deneme": 3
+    },
+    "openmeteo.s3.amazonaws.com": {
+     "ana": 0,
+     "deneme": 3
+    },
+    "www.bom.gov.au": {
+     "ana": 1,
+     "deneme": 1
+    }
+   },
+   "toplam": {
+    "ana": 16,
+    "deneme": 20
+   },
+   "tekrar": {
+    "ana": 0,
+    "deneme": 0
+   },
+   "429": {
+    "ana": 0,
+    "deneme": 0
+   },
+   "aktarim_hatasi": {
+    "ana": 0,
+    "deneme": 0
+   },
+   "yedek": {
+    "ana": [],
+    "deneme": []
+   },
+   "eski_onbellek": {
+    "ana": [],
+    "deneme": []
+   },
+   "kayitta_yok": {
+    "ana": {
+     "ham GRIB (GEFS, ECMWF)": 1674
+    },
+    "deneme": {}
+   },
+   "s3_okuma": {
+    "ana": {
+     "açma": 146,
+     "okuma": 573,
+     "var mı": 4,
+     "dosya": 2
+    },
+    "deneme": {
+     "açma": 226,
+     "okuma": 573,
+     "var mı": 2,
+     "dosya": 1
+    },
+    "ayni_okuma": 650,
+    "farkli": {
+     "ana": 650,
+     "deneme": 650
+    }
+   },
+   "grib": {
+    "ana": {
+     "başlık": 73,
+     "içerik": 1674
+    },
+    "deneme": {
+     "başlık": 63
+    }
+   }
+  },
+  "defter": {
+   "kaynak": {
+    "api.open-meteo.com forecast ecmwf_ifs025,icon_eu,gfs_seamless,meteofrance_arpege_europe": {
+     "ana": 1,
+     "deneme": 1,
+     "ayni_istek": 1
+    },
+    "ensemble-api.open-meteo.com ensemble ecmwf_aifs025_ensemble": {
+     "ana": 2,
+     "deneme": 1,
+     "ayni_istek": 0
+    },
+    "ensemble-api.open-meteo.com ensemble gem_global": {
+     "ana": 1,
+     "deneme": 2,
+     "ayni_istek": 0
+    },
+    "ensemble-api.open-meteo.com ensemble gfs05": {
+     "ana": 1,
+     "deneme": 1,
+     "ayni_istek": 1
+    },
+    "ftp.cpc.ncep.noaa.gov": {
+     "ana": 6,
+     "deneme": 6,
+     "ayni_istek": 6
+    },
+    "marine-api.open-meteo.com marine": {
+     "ana": 1,
+     "deneme": 1,
+     "ayni_istek": 1
+    },
+    "mesonet.agron.iastate.edu": {
+     "ana": 3,
+     "deneme": 3,
+     "ayni_istek": 3
+    },
+    "openmeteo.s3.amazonaws.com": {
+     "ana": 0,
+     "deneme": 3,
+     "ayni_istek": 0
+    },
+    "www.bom.gov.au": {
+     "ana": 1,
+     "deneme": 1,
+     "ayni_istek": 1
+    }
+   },
+   "sunucu": {
+    "api.open-meteo.com": {
+     "ana": 1,
+     "deneme": 1
+    },
+    "ensemble-api.open-meteo.com": {
+     "ana": 4,
+     "deneme": 4
+    },
+    "ftp.cpc.ncep.noaa.gov": {
+     "ana": 6,
+     "deneme": 6
+    },
+    "marine-api.open-meteo.com": {
+     "ana": 1,
+     "deneme": 1
+    },
+    "mesonet.agron.iastate.edu": {
+     "ana": 3,
+     "deneme": 3
+    },
+    "openmeteo.s3.amazonaws.com": {
+     "ana": 0,
+     "deneme": 3
+    },
+    "www.bom.gov.au": {
+     "ana": 1,
+     "deneme": 1
+    }
+   },
+   "toplam": {
+    "ana": 16,
+    "deneme": 19
+   },
+   "tekrar": {
+    "ana": 0,
+    "deneme": 0
+   },
+   "429": {
+    "ana": 0,
+    "deneme": 0
+   },
+   "aktarim_hatasi": {
+    "ana": 0,
+    "deneme": 0
+   },
+   "yedek": {
+    "ana": [],
+    "deneme": []
+   },
+   "eski_onbellek": {
+    "ana": [],
+    "deneme": []
+   },
+   "kayitta_yok": {
+    "ana": {
+     "ham GRIB (GEFS, ECMWF)": 1674
+    },
+    "deneme": {
+     "openmeteo.s3.amazonaws.com": 3
+    }
+   },
+   "s3_okuma": {
+    "ana": {
+     "açma": 146,
+     "okuma": 573,
+     "var mı": 4,
+     "dosya": 2
+    },
+    "deneme": {
+     "açma": 226,
+     "okuma": 573,
+     "var mı": 2,
+     "dosya": 1
+    },
+    "ayni_okuma": 650,
+    "farkli": {
+     "ana": 650,
+     "deneme": 650
+    }
+   },
+   "grib": {
+    "ana": {
+     "başlık": 73,
+     "içerik": 1674
+    },
+    "deneme": {
+     "başlık": 63
+    }
+   }
+  }
+ },
+ "tasarruf": {
+  "acik": {
+   "kaynak": {
+    "api.open-meteo.com forecast ecmwf_ifs025,icon_eu,gfs_seamless,meteofrance_arpege_europe": 0,
+    "ensemble-api.open-meteo.com ensemble ecmwf_aifs025_ensemble": 0,
+    "ensemble-api.open-meteo.com ensemble gem_global": 0,
+    "ensemble-api.open-meteo.com ensemble gfs05": 0,
+    "ftp.cpc.ncep.noaa.gov": 0,
+    "marine-api.open-meteo.com marine": 0,
+    "mesonet.agron.iastate.edu": 0,
+    "openmeteo.s3.amazonaws.com": 0,
+    "www.bom.gov.au": 0
+   },
+   "toplam": 0
+  },
+  "defter": {
+   "kaynak": {
+    "api.open-meteo.com forecast ecmwf_ifs025,icon_eu,gfs_seamless,meteofrance_arpege_europe": 0,
+    "ensemble-api.open-meteo.com ensemble ecmwf_aifs025_ensemble": 1,
+    "ensemble-api.open-meteo.com ensemble gem_global": 0,
+    "ensemble-api.open-meteo.com ensemble gfs05": 0,
+    "ftp.cpc.ncep.noaa.gov": 0,
+    "marine-api.open-meteo.com marine": 0,
+    "mesonet.agron.iastate.edu": 0,
+    "openmeteo.s3.amazonaws.com": null,
+    "www.bom.gov.au": 0
+   },
+   "toplam": null
+  }
+ },
+ "paylasim": {
+  "acik": {
+   "vurus": 0,
+   "farkli_vurus": 0,
+   "kararlar": {}
+  },
+  "defter": {
+   "vurus": 1,
+   "farkli_vurus": 1,
+   "kararlar": {
+    "koşu eşlemesi yok": 2,
+    "aynı koşu": 1,
+    "koşu okunamadı": 1
+   }
+  }
+ },
+ "ana_fark": {
+  "acik": {
+   "anomali": [],
+   "diyagram": [],
+   "gozlem": [],
+   "history": [],
+   "snow": [],
+   "status_kar": [],
+   "_yok": []
+  },
+  "defter": {
+   "anomali": [],
+   "diyagram": [],
+   "gozlem": [],
+   "history": [],
+   "snow": [],
+   "status_kar": [],
+   "_yok": []
+  },
+  "kesik": {
+   "anomali": [],
+   "diyagram": [],
+   "gozlem": [],
+   "history": [],
+   "snow": [],
+   "status_kar": [],
+   "_yok": []
+  }
+ },
+ "deneme_fark": {
+  "yayin": {
+   "35 gün yeniden/gecmis.json": [],
+   "35 gün yeniden/gecmis.onceki.json": [],
+   "35 gün yeniden/girdi/2026-12-26.json": [],
+   "35 gün yeniden/girdi/2026-12-27.json": [],
+   "35 gün yeniden/rapor/2026-12-26.json": [],
+   "35 gün yeniden/rapor/2026-12-26.txt": [],
+   "35 gün yeniden/rapor/2026-12-27.json": [],
+   "35 gün yeniden/rapor/2026-12-27.txt": [],
+   "anomali": [],
+   "diyagram": [],
+   "gozlem": [],
+   "history": [],
+   "snow": [],
+   "status_kar": [],
+   "_yok": []
+  },
+  "acik": {
+   "35 gün yeniden/gecmis.json": [],
+   "35 gün yeniden/gecmis.onceki.json": [],
+   "35 gün yeniden/girdi/2026-12-26.json": [],
+   "35 gün yeniden/girdi/2026-12-27.json": [],
+   "35 gün yeniden/rapor/2026-12-26.json": [],
+   "35 gün yeniden/rapor/2026-12-26.txt": [],
+   "35 gün yeniden/rapor/2026-12-27.json": [],
+   "35 gün yeniden/rapor/2026-12-27.txt": [],
+   "anomali": [],
+   "diyagram": [],
+   "gozlem": [],
+   "history": [],
+   "snow": [],
+   "status_kar": [],
+   "_yok": []
+  },
+  "defter": {
+   "35 gün yeniden/gecmis.json": [],
+   "35 gün yeniden/gecmis.onceki.json": [],
+   "35 gün yeniden/girdi/2026-12-26.json": [],
+   "35 gün yeniden/girdi/2026-12-27.json": [],
+   "35 gün yeniden/rapor/2026-12-26.json": [],
+   "35 gün yeniden/rapor/2026-12-26.txt": [],
+   "35 gün yeniden/rapor/2026-12-27.json": [],
+   "35 gün yeniden/rapor/2026-12-27.txt": [],
+   "anomali": [],
+   "diyagram": [],
+   "gozlem": [],
+   "history": [],
+   "snow": [],
+   "status_kar": [],
+   "_yok": []
+  }
+ },
+ "karar": {
+  "ana_kapali": {
+   "bildirim": null,
+   "eksik_rapor": false,
+   "hatalar": [
+    "SSW senaryoları: GEFS 10 hPa: yalnız 0 tam üye"
+   ]
+  },
+  "ana_acik": {
+   "bildirim": null,
+   "eksik_rapor": false,
+   "hatalar": [
+    "SSW senaryoları: GEFS 10 hPa: yalnız 0 tam üye"
+   ]
+  },
+  "ana_defter": {
+   "bildirim": null,
+   "eksik_rapor": false,
+   "hatalar": [
+    "SSW senaryoları: GEFS 10 hPa: yalnız 0 tam üye"
+   ]
+  },
+  "deneme_kapali": {
+   "bildirim": null,
+   "eksik_rapor": false,
+   "hatalar": []
+  },
+  "deneme_yayin": {
+   "bildirim": null,
+   "eksik_rapor": false,
+   "hatalar": []
+  },
+  "deneme_acik": {
+   "bildirim": null,
+   "eksik_rapor": false,
+   "hatalar": []
+  },
+  "deneme_defter": {
+   "bildirim": null,
+   "eksik_rapor": false,
+   "hatalar": []
+  }
+ },
+ "tam": {
+  "kapali": true,
+  "yayin": true,
+  "acik": true,
+  "defter": true
+ },
+ "ana_dosyalar_degismedi": {
+  "kapali": true,
+  "acik": true,
+  "defter": true,
+  "kesik": true
+ },
+ "kesik": {
+  "cikis": 3,
+  "sonuc_yazildi": false
+ },
+ "engellenen_ag_denemesi": 0
+}

@@ -75,6 +75,8 @@ def daily(row, pool):
     hours = min(r["saat"] for r in records.values())
     if hours < 24:
         parts.append(f"Kısmi gün. En kısa model kapsamı {hours} saat.")
+    for m, x in (e.get("eksik") or {}).items():
+        parts.append(f"{m} bu günün yalnız {x['saat']} saatini veriyor, ortalamaya katılmadı. O saatlerde il genelinde {x['uye']} üyenin {x['gosteren']} tanesi kar gösteriyor, kalanı bilinmiyor.")
     if n < total:
         parts.append(f"Eksik alanlar nedeniyle {total-n} üye dışarıda kaldı.")
     if n < .9*total or hours < 24:                 # birkaç üyenin eksiği güveni düşürmez
@@ -92,6 +94,9 @@ def paths(days, pool):
     votes = {}
     for m in sorted(shared):
         tracks = []
+        K = {pool[m][date.fromisoformat(g["date"])].get("kosu", "") for g in days}
+        if len(K) != 1 or None in K:                   # aynı numara, başka koşuda başka üyedir
+            continue
         for g in days:
             ids, snowy, wet = pool[m][date.fromisoformat(g["date"])]["_rows"]
             tracks.append(dict(zip(ids, zip(snowy, wet))))

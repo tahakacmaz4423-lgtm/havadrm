@@ -94,6 +94,9 @@ function radarHata(t) {
   if (!d || !m || y === undefined || y === d.generated || new Date(m.generated) <= new Date(d.generated)) return "";
   return `${saat(new Date(m.generated))} denemesinde ${t === "radar" ? "radar görüntüsü" : "saatlik tahmin"} alınamadı; ${saat(new Date(t === "radar" ? d.radar_time : d.generated))} verisi gösteriliyor.`;
 }
+// Dönem toplamı saatlere eşit bölünen yağış ve iklim normaliyle yapılan hesap açıkça söylenir
+const dagitim = (h) => Object.entries(h.yagis_esit || {}).map(([m, n]) => `${m} yağışı ${n} saatlik toplamın saatlere eşit bölünmüş halidir, o saatte ölçülmüş şiddet değildir. `).join("") +
+  (h.sst_yedek ? "Karadeniz su sıcaklığı için güncel ölçüm alınamadı, iklim normali kullanıldı. " : "");
 function durum() {
   const t = tab(), kar = t === "kar" || t === "takip";
   const doc = kar ? D.snow : t === "radar" ? D.info : D.hourly;
@@ -122,7 +125,7 @@ function durum() {
   const eksik = (m) => { const a = m && m.errors ? [...new Set(m.errors.filter((e) => !/önceki veri kullanıldı/.test(e)).map((e) => e.split(":")[0]))] : []; return !a.length ? "" : a.length > 3 ? `Bu güncellemede ${a.length} kaynaktan veri alınamadı; eldekilerle hazırlandı.` : "Bu güncellemede alınamayan kaynak: " + a.join(", ") + "."; }, bayatlar = (m) => { const a = ((m && m.errors) || []).filter((e) => /önceki veri kullanıldı/.test(e)); return a.length ? ` ${a.length} kaynağa ulaşılamadı, birkaç saat önceki verisi kullanıldı.` : ""; };
   $("not2").textContent = eksik(D.mr) + bayatlar(D.mr); $("not3").textContent = $("not4").textContent = eksik(D.mk) + bayatlar(D.mk);
   if (olmadi && D.snow) $("not3").textContent = $("not4").textContent = "Son denemede yeni rapor çıkmadı; ekrandaki, bir önceki rapordur.";
-  $("not1").textContent = (D.hourly ? `${D.hourly.yaklasan ? "Kendi modelim; ham atmosfer verisi" : "Kaynak"}: ${(D.hourly.sources || []).join(", ") || "yalnız radar"}${D.hourly.radar_time ? "; ilk 3 saatte MGM radarı" : ""}. ` : "") + eksik(D.mr) + bayatlar(D.mr);
+  $("not1").textContent = (D.hourly ? `${D.hourly.yaklasan ? "Kendi modelim; ham atmosfer verisi" : "Kaynak"}: ${(D.hourly.sources || []).join(", ") || "yalnız radar"}${D.hourly.radar_time ? "; ilk 3 saatte MGM radarı" : ""}. ${dagitim(D.hourly)}` : "") + eksik(D.mr) + bayatlar(D.mr);
 }
 setInterval(durum, 30000);
 
@@ -403,7 +406,7 @@ function erkenYaz(s,bugun){
   const focus=e.weeks.find(w=>w.start===e.focus && w.start>=bugun);
   const ad=w=>tarih(w.start)+" – "+tarih(w.end);
   const title=focus ? ad(focus)+" · "+focus.level : e.weeks.some(w=>w.lead>=7&&w.lead<=21&&w.level==="İzleme eşiğinin altında")?"Öne çıkan bir hafta yok":"İzleme için yeterli güncel veri yok";
-  return '<h2>Erken takip · İstanbul</h2><div class="pick"><strong>'+esc(title)+'</strong><p class="soft small" style="margin-top:6px">Aynı işaret farklı model çalıştırmalarında sürüyor mu? EC46 destekliyor mu? 21 günden uzaktaki haftalar yalnız izlenir.</p></div><details><summary><span>Bugünkü göstergeler</span></summary>'+
+  return '<h2>Erken takip · İstanbul</h2><div class="pick"><strong>'+esc(title)+'</strong><p class="soft small" style="margin-top:6px">Aynı işaret yeni çalıştırmalarda sürüyor mu, bağımsız bir model de görüyor mu? 21 günden uzaktaki haftalar yalnız izlenir.</p></div><details><summary><span>Bugünkü göstergeler</span></summary>'+
     e.now.map(t=>'<p style="margin:7px 0">'+esc(t)+'</p>').join("")+'</details>';
 }
 function sinyaller(s,w){
@@ -412,14 +415,39 @@ function sinyaller(s,w){
   return '<p style="margin:8px 0;font-weight:700">'+esc(a.level)+'</p>'+
     a.lines.map(t=>'<p class="soft" style="margin:8px 0">'+esc(t)+'</p>').join("");
 }
+function atmosfer43Yaz(s) {
+  const A=s.atmosfer43;
+  if(!Array.isArray(A)||!A.length)return "";
+  const count=A.filter(r=>r.state==="tam").length;
+  const rows=A.map(r=>{
+    const meta=[r.source,r.error?"Neden: "+String(r.error).replace(/^ValueError: /,""):"",r.read?"Alındı "+r.read.slice(0,16).replace("T"," ")+" UTC":""].filter(Boolean).join(" · ");
+    return '<div style="padding:10px 0"><strong>'+esc(r.name)+'</strong> · '+esc(r.state)+
+      '<p style="margin:4px 0">'+esc(r.text)+'</p><span class="soft small">'+esc(meta)+'</span></div>';
+  }).join("");
+  return '<details><summary><span>Atmosfer göstergeleri</span><span>'+count+'/'+A.length+' tam</span></summary>'+
+    '<p class="soft small">Rapor anındaki durum. Bu deneysel göstergeler kar olasılığını ve uyarıları değiştirmez.</p>'+
+    rows+'<p class="soft small">Kaynaklar · NOAA CPC, USNIC IMS ve <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>. Nem taşınımı GFS profilinden hesaplanır.</p></details>';
+}
+function kaynakYaz(s) {
+  // Kaynağın bildirmediği an "bilinmiyor" yazılır; indirme saatinden türetilmez
+  const K = [...(s.kaynaklar || [])];
+  if (!K.length) return "";
+  const an = (t) => !t ? "bilinmiyor" : t.length < 11 ? tarih(t, { day: "numeric", month: "short", year: "numeric" }) : tarih(isoGun(new Date(t)), { day: "numeric", month: "short" }) + " " + saat(new Date(t));
+  const aralik = (g) => !g || !g[1] ? "bilinmiyor" : g[0] && g[0] !== g[1] ? an(g[0]) + " – " + an(g[1]) : an(g[1]);
+  const guncel = K.filter((r) => r.durum === "güncel").length;
+  return '<details id="kaynakdurum"><summary><span>Veri kaynakları</span><span>' + guncel + "/" + K.length + ' güncel</span></summary><p class="soft small">Rapor hazırlanırken her kaynağın durumu. Saatler İstanbul saatidir.</p>' +
+    K.map((r) => '<div style="padding:10px 0"><strong>' + esc(r.ad) + "</strong> · " + esc(r.durum) + '<p class="soft small" style="margin:4px 0">' +
+      esc([r.yer, "Model başlangıcı: " + an(r.baslangic), "Yayımlanma: " + an(r.yayin), "İndirilme: " + an(r.indirme), "Geçerlilik: " + aralik(r.gecerli)].join(" · ")) + "</p>" +
+      (r.not ? '<p class="soft small" style="margin:4px 0">' + esc(r.not) + "</p>" : "") + "</div>").join("") + "</details>";
+}
 function haftaYaz(s, bugun) {
   const el = $("haftayorum");
   if (!el) return;
   const rows = ((s.yorum || {}).weeks || []).filter(w => w.end >= bugun);
   const short = d => tarih(d, {day:"numeric",month:"short"});
-  el.innerHTML = erkenYaz(s,bugun) + (!rows.length ? "" : "<h2>Hafta hafta İstanbul</h2>" +
+  el.innerHTML = erkenYaz(s,bugun) + atmosfer43Yaz(s) + (!rows.length ? "" : "<h2>Hafta hafta İstanbul</h2>" +
     rows.map((w,i) => `<details${(s.erken?.focus ? w.start===s.erken.focus : i===0)?" open":""}><summary><span>${esc(short(w.start))} – ${esc(short(w.end))}</span><span class="soft small">${s.erken?.focus===w.start?"Takip":w.covered ? w.covered+" gün" : "Eğilim"}</span></summary><p style="padding:8px 0 14px">${esc(w.text)}</p>${sinyaller(s,w)}</details>`).join("") +
-    '<p class="soft small">Merkezde yağış eşiği günde 1 mm. Kar hesabında İstanbul’daki dört noktadan herhangi birinde günde en az 1 cm yağan kar aranır. Senaryo payları doğrudan model çıktılarından gelir. Kar takviminde ayrıca mevsim normali ve tahmin süresi hesaba katılır.</p>') + profilYaz(s);
+    '<p class="soft small">Merkezde yağış eşiği günde 1 mm. Kar hesabında İstanbul’daki dört noktadan herhangi birinde günde en az 1 cm yağan kar aranır. Senaryo payları doğrudan model çıktılarından gelir. Kar takviminde ayrıca mevsim normali ve tahmin süresi hesaba katılır.</p>') + profilYaz(s) + kaynakYaz(s);
 }
 function kar() {
   const s = D.snow;
@@ -562,7 +590,7 @@ function hareketDetay(h) {
   d.hidden = !w; if (!w) return;
   const L = D.snow.commentary.haftalar || [], v = L.find((x) => x.start === w.start);
   d.innerHTML = `<h3>${esc(w.ad)}: ${esc(w.duzey)}</h3><p style="margin-top:6px">${esc(EMIN[w.guven])} Hareket puanı ${w.iz.map((x) => x[1]).join(" → ")} (en çok 16).</p>`
-    + (w.isaret.length ? `<h4>Ne kıpırdıyor?</h4>` + w.isaret.map((i) => `<div class="et"><i class="${i.kar >= 1.5 ? "a" : "o"}">${i.kar >= 1.5 ? "+" : "·"}</i><span><b>${metin(i.ad)}${i.g > 1 ? ", belirgin" : ""}</b><br>${metin(buyuk(i.ne))}. Geçmişte böyle görününce ${pct(i.p)} kuruldu, olağanı ${pct(i.hep)}.${i.ec ? EC[i.ec] : ""}</span></div>`).join("") : `<h4>Ne kıpırdıyor?</h4><p>İzlediğim sekiz düzenin hiçbiri olağanından belirgin ayrılmıyor.</p>`)
+    + ((w.karar ? `<p style="margin-top:8px"><b>${esc(w.karar.hal)}.</b> ${metin(w.karar.metin)}</p>` : "") + (w.isaret.length ? `<h4>Ne kıpırdıyor?</h4>` + w.isaret.map((i) => `<div class="et"><i class="${i.kar >= 1.5 ? "a" : "o"}">${i.kar >= 1.5 ? "+" : "·"}</i><span><b>${metin(i.ad)}${i.g > 1 ? ", belirgin" : ""}</b><br>${metin(buyuk(i.ne))}. Geçmişte böyle görününce ${pct(i.p)} kuruldu, olağanı ${pct(i.hep)}.${i.ec ? EC[i.ec] : ""}</span></div>`).join("") : `<h4>Ne kıpırdıyor?</h4><p>İzlediğim sekiz düzenin hiçbiri olağanından belirgin ayrılmıyor.</p>`))
     + (w.mjo === "+" || w.mjo === "−" ? `<div class="et"><i class="${w.mjo === "+" ? "a" : "e"}">${w.mjo}</i><span><b>${w.mjo === "+" ? "MJO biraz lehte" : "MJO fren yapıyor"}</b><br>${w.mjo === "+" ? "Böyle haftalarda Türkiye'ye yağışlı sistem normalden biraz sık geldi; etki küçük ve kesin değil." : "Böyle haftalarda Türkiye'ye yağışlı sistem normalden belirgin seyrek geldi."}</span></div>` : "")
     + `<h4>Kar için ne demek?</h4><p>${metin(w.kar.t)}</p>` + (v ? `<details class="cok" open><summary><span>Haftanın bütün ayrıntıları</span><span></span></summary><div id="hanaliz"></div></details>` : "");
   if (v) haftaAnaliz(L);
@@ -769,7 +797,7 @@ const AAD={g850:"Kar soğuğu",t850:"Sıcaklık farkı",z500:"500 hPa",msl:"Bas�
 const agor=(w,f)=>ANOMALI.erken(w)||f==="msl"||f==="z500"?"avrupa":"yakin";
 const hukSoz=k=>k.soz;
 const eOzet=w=>w.kar8&&Number.isFinite(w.kar8.ist)?`İstanbul’da 850 hPa sıcaklığının −8 °C veya altına indiği senaryoların düzeltilmiş payı ${pct(w.kar8.ist)}. Yüzeyde kar için günlük koşullar ayrıca incelenir.`:"Bu vadede yalnızca haftalık eğilim değerlendirilebilir.";
-const uzakTerim={g850:["Soğuk sık","Belirgin değil","Soğuk seyrek"],t850:["Soğuk sık","Belirgin değil","Ilık sık"],z500:["Düşük değer sık","Belirgin değil","Yüksek değer sık"],msl:["Alçak basınç sık","Belirgin değil","Yüksek basınç sık"]};
+const uzakTerim={g850:["Soğuk sık","Belirgin değil",""],t850:["Soğuk sık","Belirgin değil","Ilık sık"],z500:["Düşük değer sık","Belirgin değil","Yüksek değer sık"],msl:["Alçak basınç sık","Belirgin değil","Yüksek basınç sık"]};
 function basincKart(doc,i){
   const L=ANOMALI.katman(doc,i,"msl"),v=L.V(29,41),b=Number.isFinite(v)?"İstanbul’da yaklaşık "+Math.round(v)+" hPa":"İstanbul için basınç verisi yok";
   return {h:"arada",soz:"Ortalama",k:L.describe(29,41),b,t:"Deniz seviyesi basıncı. Y yüksek, A alçak basınç merkezini gösterir. Çizgi aralığı 5 hPa."+(L.old?" Eski rapor yaklaşık değerler içeriyor.":"")};
@@ -777,20 +805,20 @@ function basincKart(doc,i){
 function aKart(w){
   const doc=D.anomali,i=doc.weeks.indexOf(w),O={};
   for(const f of Object.keys(AAD)){
-    const L=ANOMALI.katman(doc,i,f),v=L.V(29,41),b=L.B(29,41),n=L.index(v,b),k=L.describe(29,41);
+    const L=ANOMALI.katman(doc,i,f),v=L.V(29,41),b=L.B(29,41),n=L.index(v,b),y=L.taraf(v,b)+1,k=L.describe(29,41);
     let card={h:"arada",soz:L.er?"Eğilim":"Ortalama",k,b:"İstanbul’da "+k,t:""};
     if(!L.ready)card={...card,soz:"Eksik",b:"Harita verisi eksik",t:"Bu hafta için gerekli alan yok. Yeni rapor bekleniyor."};
     else if(L.k8) card={...card,soz:"850 hPa",b:"İstanbul’da −8 °C eşiği · "+k,t:"En az bir gün bu eşiğe inen senaryoların düzeltilmiş payı İstanbul çevresinde "+k+". Kalın çizgi %50 sınırıdır. Bu oran kar olasılığını göstermez."};
     else if(L.er){
       const names={g850:"soğuk hava",t850:"850 hPa sıcaklığı",z500:"500 hPa yüksekliği",msl:"deniz seviyesi basıncı"};
-      card={...card,k:uzakTerim[f][n],b:"İstanbul’da "+names[f]+" · "+(uzakTerim[f][n]||"veri yok").toLocaleLowerCase("tr"),t:k+". Oranlar modelin olağan sıklığına göredir. "+(w.vade>24?"Bu vadede belirsizlik çok yüksek.":"Bu vadede gün ve rota belirsiz.")};
+      card={...card,k:uzakTerim[f][y],b:"İstanbul’da "+names[f]+" · "+uzakTerim[f][y].toLocaleLowerCase("tr"),t:k+". Oranlar modelin olağan sıklığına göredir. "+(w.vade>24?"Bu vadede belirsizlik çok yüksek.":"Bu vadede gün ve rota belirsiz.")};
     }else if(f==="msl")card=basincKart(doc,i);
     else if(f==="g850") {
       const p=w.soguk?.p;
       card={...card,soz:"850 hPa",b:"İstanbul’da en soğuk gün · "+k,t:"Haritadaki değer, senaryoların en soğuk günlük ortalamalarının ortancası. Kalın çizgi −8 °C eşiği."+(Number.isFinite(p)?" İstanbul’da eşiğe ulaşan senaryoların payı "+pct(p)+".":"")};
     }else if(f==="t850")card={...card,soz:"850 hPa",b:"İstanbul’da sıcaklık farkı "+k,t:"850 hPa seviyesinde haftalık ortalamanın 1991–2020 normalinden farkı. Nötr renk, farkın 1 °C’den küçük olduğu alanları gösterir."};
     else card={...card,soz:"500 hPa",b:"İstanbul’da yükseklik farkı "+k,t:"Renkler 500 hPa yüzeyinin haftalık ortalama yüksekliğinin normalden farkını gösterir."+(L.contour?" Çizgiler 60 m aralıklı eş yükseklik eğrileridir.":"")};
-    if(L.ready&&n<0)card={...card,k:"Veri yok",b:"İstanbul noktası için veri yok",t:"Gri alanlar hesap dışı. Diğer noktalar için haritaya dokun."};
+    if(L.ready&&n<0)card={...card,k:"Veri yok",b:"İstanbul noktası için veri yok",t:"Çizgili gri alanlar hesap dışı. Diğer noktalar için haritaya dokun."};
     const coverage=f==="g850"&&w.soguk?.gun||w.kapsam;
     if(coverage&&coverage[0]<coverage[1])card={...card,soz:"Kısmi",t:`${coverage[1]} günün ${coverage[0]} günü mevcut. `+card.t};
     if(L.old&&f!=="msl")card.t+=" Eski rapordaki çizim yaklaşık.";
@@ -798,26 +826,13 @@ function aKart(w){
   }
   return O;
 }
-function aLejant(koyu,er,k8,f=AN.f) {
-  const t=koyu?"koyu":"acik",A=ANOMALI;
-  const s=(c,ad)=>`<span><i style="--c:${c}"></i>${ad}</span>`;
-  const dis=s(koyu?"#555963":"#cdcdd2","Veri yok");
-  const key=(palette,labels)=>labels.map((v,i)=>s(palette[i],v)).join("")+dis;
-  if(er&&f==="g850"&&k8?.d)return key(A.PAYRENK[t],["≥ %50","%25 – &lt;%50","%10 – &lt;%25","&lt; %10"]);
-  if(er){
-    const p=f==="msl"?A.BASINC[t]:f==="z500"?A.ZRENK[t]:A.FARK[t];
-    return key([p[0],p[Math.floor(p.length/2)],p.at(-1)],uzakTerim[f]);
-  }
-  if(f==="g850")return key(A.BOLGE[t],["≤ −16 °C","−16 &lt; T ≤ −8","−8 &lt; T ≤ 0","&gt; 0 °C"]);
-  if(f==="t850")return key(A.FARK[t],["≤ −6 °C","−6 &lt; Δ ≤ −3","−3 &lt; Δ ≤ −1","−1 &lt; Δ &lt; 1","1 ≤ Δ &lt; 3","3 ≤ Δ &lt; 6","≥ 6 °C"]);
-  if(f==="z500")return key(A.ZRENK[t],["≤ −120 m","−120 &lt; Δ ≤ −60","−60 &lt; Δ ≤ −30","−30 &lt; Δ &lt; 30","30 ≤ Δ &lt; 60","60 ≤ Δ &lt; 120","≥ 120 m"]);
-  const e=A.BASINC.e;
-  return key(A.BASINC[t],[`≤ ${e[0]}`,...e.slice(1).map((x,i)=>`${e[i]+1}–${x}`),`≥ ${e.at(-1)+1}`].map(x=>x+" hPa"));
-}
 const anHafta=()=>((D.anomali?.weeks)||[]).filter(w=>w.end>=isoGun(new Date()));
+// yeni harita: yayımlanmış kataloğu yoksa yeri gizli kalır, haftalık haritalar olduğu gibi durur
+let hmVar=false;
+if(typeof HM!=="undefined")HM.kur($("hm"),{kaynak:"harita/"}).then(h=>{if(h){hmVar=true;anomali();if(typeof GUNLUK35!=="undefined")GUNLUK35.haritaGeldi({gunler:h.gunler,git:async(gun,q)=>{bolumSec("harita");$("bolum").scrollIntoView({block:"start"});if(h.durum().gun!==gun)await h.gunAc(gun);return h.git(q);}});}}).catch(()=>{});
 function anomali(){
-  const L=anHafta();$("haritab").hidden=!L.length;
-  if(!L.length){if(bolum==="harita")bolumSec("ozet");return;}
+  const L=anHafta();$("haritab").hidden=!L.length&&!hmVar;$("haftalik").hidden=!L.length;
+  if(!L.length){if(bolum==="harita"&&!hmVar)bolumSec("ozet");return;}
   AN.i=Math.min(AN.i,L.length-1);
   const d=t=>esc(tarih(t,{day:"numeric",month:"short"}));
   $("ahafta").innerHTML=L.map((w,i)=>`<button data-i="${i}"><span>${d(w.start)}</span><span>${d(w.end)}</span></button>`).join("");
@@ -835,18 +850,19 @@ function yonTablo(L, w) {
 function anomaliCiz(){
   const L=anHafta(),w=L[AN.i]; if(!w)return;
   const doc=D.anomali,i=doc.weeks.indexOf(w),er=ANOMALI.erken(w),K=aKart(w),k=K[AN.f],g=ANOMALI.G[AN.g];
-  const koyu=(document.documentElement.dataset.theme||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"))==="dark";
   $("ahukum").hidden=true;
-  $("akat").innerHTML=Object.keys(AAD).map(f=>`<button data-f="${f}" data-h="arada">${er&&f==="g850"&&!w.kar8?.d?"Soğuk sıklığı":AAD[f]}<small>${esc(K[f].k)}</small></button>`).join("");
+  $("akat").innerHTML=Object.keys(AAD).map(f=>`<button data-f="${f}" data-h="arada">${ANOMALI.ad(w,f)}<small>${esc(K[f].k)}</small></button>`).join("");
   for(const [id,a,v] of [["ahafta","i",String(AN.i)],["agor","g",AN.g],["akat","f",AN.f]])
     for(const b of $(id).children)b.setAttribute("aria-pressed",b.dataset[a]===v);
   $("amap").style.aspectRatio=`${g.w}/${g.h}`;
-  ANOMALI.ciz($("acan"),$("asvg"),doc,i,AN.f,AN.g,koyu);
-  $("acan").setAttribute("aria-label",`${tarih(w.start)} – ${tarih(w.end)}. ${AAD[AN.f]}. ${k.b}`);
+  ANOMALI.ciz($("acan"),$("asvg"),doc,i,AN.f,AN.g);
+  $("acan").setAttribute("aria-label",`${tarih(w.start)} – ${tarih(w.end)}. ${ANOMALI.ad(w,AN.f)}. ${k.b}`);
   $("aozet").textContent=k.b; $("aalt").textContent=k.t;
-  $("alej").innerHTML=aLejant(koyu,er,w.kar8);
+  $("alej").innerHTML=ANOMALI.lejant(doc,i,AN.f);
   $("aoku").textContent="Bir noktadaki değeri görmek için haritaya dokun.";
-  $("akatt").textContent=er&&AN.f==="g850"&&w.kar8?.d?"Uzak hafta. Renkler her noktada 850 hPa seviyesinde −8 °C eşiğine inen senaryoların düzeltilmiş payını gösterir.":er&&AN.f==="g850"?"Soğuk sıklığı olağanın 1,3 katına çıkarsa mavi, 0,6 katına inerse turuncu görünür.":er?"Uzak hafta. Renkli alanlar haftalık eğilimleri gösterir. Sıklık haritalarında bir yönün öne çıkması için olağanın en az 1,3 katı olması ve karşı yönden %15’ten fazla ayrışması gerekir.":"Haftalık model verileri 2,5° aralıklıdır. Ara noktalar komşu hücrelerden hesaplanır. Gri alanlar kapsam dışıdır.";
+  $("akatt").textContent=er?(AN.f==="g850"&&w.kar8?.d?"Uzak hafta. Renkler, 850 hPa seviyesinde en az bir gün −8 °C eşiğine inen üyelerin düzeltilmiş payını gösterir.":"Uzak hafta. Renkler, o yöndeki sapmanın olağanın kaç katı sıklıkta görüldüğünü anlatır; basınç, yükseklik ya da sıcaklık değeri değildir. Bir yanın öne çıkması için en az 1,3 kat olması ve karşı yandan %15’ten fazla ayrışması gerekir."):"Renkler ve çizgiler haftanın ortalamasındandır, tek bir günü göstermez.";
+  const kat=er&&!(AN.f==="g850"&&w.kar8?.d);
+  $("akatt").textContent+=(kat?" Alanın düğümleri 5° aralıklıdır; ":" Alanın düğümleri 2,5° (yaklaşık 200–280 km) aralıklıdır; ")+"ara noktalar komşu düğümlerden hesaplanır, daha küçük ayrıntı içermez. "+(kat?"Olağan sıklık, 1991–2020 ikliminden ve modelin kendi eski tahminlerinden gelir.":"Normal, NCEP/NCAR yeniden çözümlemesinin 1991–2020 ortalamasıdır.")+" Çizgili gri yerler yüksek dağ ya da kapsam dışıdır, orada değer yoktur.";
   $("aist").textContent=AN.f==="g850"?"850 hPa sıcaklığı tek başına yerde kar yağacağını göstermez.":"";
   $("anot").textContent=(w.modeller||[]).map(m=>({ecmwf_ifs025:"ECMWF",gfs05:"GEFS"})[m]||m).join(" + ")+" · "+hesap(doc.generated);
   const details=w.yorum?.maddeler||[];
@@ -876,7 +892,6 @@ $("amap").onclick=e=>{
   $("aoku").textContent=coord+" · "+text;
 };
 
-matchMedia("(prefers-color-scheme:dark)").addEventListener("change", () => { if (bolum === "harita") anomaliCiz(); });
 function gecikme(g) {
   if (!g) return "";
   const im = { "+": '<i class="a">+</i>', "−": '<i class="e">−</i>', "~": '<i class="o">·</i>' };
@@ -909,55 +924,41 @@ function gun() {
 }
 
 // --- takip -------------------------------------------------------------------------
-const LCC = (() => { const r = Math.PI / 180, p1 = 45 * r, p2 = 70 * r, p0 = 55 * r, q = (p) => Math.tan(Math.PI / 4 + p / 2), n = Math.log(Math.cos(p1) / Math.cos(p2)) / Math.log(q(p2) / q(p1)), F = Math.cos(p1) * q(p1) ** n / n, r0 = F / q(p0) ** n;
-  return (lat, lon) => { const o = F / q(lat * r) ** n, th = n * (lon - 40) * r; return [1000 * o * Math.sin(th), -1000 * (r0 - o * Math.cos(th))]; }; })();
+// harita: haftalık haritalarla aynı koyu zemin ve konik izdüşüm; yazılar 1120 birim genişlikte
+const LCC = (lat, lon) => ANOMALI.G.takip.ileri(lon, lat).map((v) => (v * 1120) / 360);
 const CLS = { tamam: "tamam", "yaklaşıyor": "yakin", uzak: "uzak", "veri yok": "yok" };
-// Gerçek koordinat aynı kalır. Yazılar iki kenarda çakışmadan sıralanır.
-function takipCiz(w){
-  const ad={vorteks:"Kutup vorteksi",sibirya:"Sibirya",kirim:"Kırım",balkan:"Balkanlar",istanbul:"İstanbul",karadeniz:"Karadeniz"};
-  const P=w.steps.flatMap((s,i)=>{
-    if(!Number.isFinite(s.lat)||!Number.isFinite(s.lon)||Math.abs(s.lat)>=90||Math.abs(s.lon)>180)return [];
-    const [x,y]=LCC(s.lat,s.lon);
-    if(x < -550 || x>550 || y< -535 || y>325)return [];
-    const name=s.key==="blok"?s.name.replace(/ bloğu$/,""):ad[s.key]||s.name;
-    return [{s,i,x,y,c:CLS[s.state]||"yok",name,side:s.key==="karadeniz"||s.key==="kirim"?1:x<0?-1:1}];
+const FILL = { tamam: "#5b95ff", yakin: "#fff", uzak: "#121822", yok: "#7b889c" };
+function takipCiz(w) {
+  const W = 1120, H = 880, ad = { vorteks: "Kutup vorteksi", sibirya: "Sibirya", kirim: "Kırım", balkan: "Balkanlar", istanbul: "İstanbul", karadeniz: "Karadeniz" };
+  const P = w.steps.flatMap((s, i) => {
+    if (!Number.isFinite(s.lat) || !Number.isFinite(s.lon) || Math.abs(s.lat) >= 90 || Math.abs(s.lon) > 180) return [];
+    const [x, y] = LCC(s.lat, s.lon); if (x < 20 || x > W - 20 || y < 20 || y > H - 20) return [];
+    return [{ s, i, x, y, c: CLS[s.state] || "yok", name: s.key === "blok" ? s.name.replace(/ bloğu$/, "") : ad[s.key] || s.name }];
   });
-  for(const side of [-1,1]){
-    const R=P.filter(q=>q.side===side).sort((a,b)=>a.y-b.y);
-    let last=-580;
-    R.forEach((q,j)=>{
-      q.v=Math.min(282-86*(R.length-1-j),Math.max(last+86,q.y));
-      q.u=side*248;last=q.v;
-    });
+  // ad, noktanın çevresinde boş bulduğu ilk yere yazılır; noktalar birbirinin yazısını kapatmaz
+  const F = 36, dolu = P.map((q) => [q.x - 13, q.y - 13, q.x + 13, q.y + 13]), bos = (a) => a[0] > 8 && a[2] < W - 8 && a[1] > 8 && a[3] < H - 8 && dolu.every((b) => a[0] >= b[2] || a[2] <= b[0] || a[1] >= b[3] || a[3] <= b[1]), yer = {};
+  for (const q of [...P].sort((a, b) => (b.s.key === w.focus) - (a.s.key === w.focus))) {
+    const n = (String(q.i + 1).length + q.name.length + 1) * F * 0.54;
+    for (const [dx, dy] of [[23, 0], [-23 - n, 0], [14, 30], [14, -30], [-14 - n, 30], [-14 - n, -30], [-n / 2, 38], [-n / 2, -38], [22, 62], [-22 - n, 62], [22, -62], [-22 - n, -62]]) { const k = [q.x + dx, q.y + dy - F * 0.48, q.x + dx + n, q.y + dy + F * 0.48]; if (bos(k)) { dolu.push(k); yer[q.i] = [k[0], q.y + dy + F * 0.34]; break; } }
   }
-  const coast=`<path d="${MAP_WIDE.d}" fill="var(--takip-kara)" stroke="#c4dedc" stroke-width="1.8"/>`;
-  const links=P.map(({x,y,u,v})=>`<path d="M${x} ${y} L${u} ${v}" stroke="#d8eeec" stroke-width="2.6" fill="none"/>`).join("");
-  const dots=P.map(({s,x,y,c})=>`<circle data-place="${esc(s.key)}" cx="${x}" cy="${y}" r="7" fill="${FILL[c]}" stroke="#fff" stroke-width="3"/>`).join("");
-  const labels=P.map(({s,i,u,v,c,name,side})=>{
-    const focus=s.key===w.focus;
-    const fs=Math.min(35,376/Math.max(1,name.length));
-    return `<g><title>${esc(s.name)} · ${esc(s.state)}</title>${focus?`<circle cx="${u}" cy="${v}" r="39" fill="#fff" opacity=".35"/>`:""}
-    <circle cx="${u}" cy="${v}" r="28" stroke="#fff" stroke-width="4" fill="${FILL[c]}" ${c==="yok"?'stroke-dasharray="7 6"':""}/>
-    <text x="${u}" y="${v+11}" font-size="32" text-anchor="middle" fill="${c==="yakin"?"#0b5c66":"#fff"}">${i+1}</text>
-    <text x="${u+side*43}" y="${v+11}" text-anchor="${side>0?"start":"end"}" font-size="${fs}" fill="#fff" stroke="var(--alan-takip)" stroke-width="8">${esc(name)}</text></g>`;
-  }).join("");
-  $("tmap").innerHTML=coast+links+labels+dots;
-  $("tmap").setAttribute("aria-label","Takip noktaları. "+P.map(q=>(q.i+1)+" "+q.name+" "+q.s.state).join(", "));
+  const nokta = [...P].sort((a, b) => (b.s.key === w.focus) - (a.s.key === w.focus)).map(({ s, x, y, c }) => `<g><title>${esc(s.name)} · ${esc(s.state)}</title>${s.key === w.focus ? `<circle cx="${x}" cy="${y}" r="15" fill="none" stroke="#ffd34d" stroke-width="4"/>` : ""}<circle data-place="${esc(s.key)}" cx="${x}" cy="${y}" r="7.5" fill="${FILL[c]}" stroke="${c === "yok" ? "#c3ccdb" : "#fff"}" stroke-width="3"/></g>`).join("");
+  const yazi = P.map(({ s, i, name }) => (yer[i] ? `<text x="${yer[i][0].toFixed(1)}" y="${yer[i][1].toFixed(1)}" font-size="${F}" fill="${s.key === w.focus ? "#ffe08a" : "#fff"}" stroke="#0b0f16" stroke-width="8"><tspan fill="#b9c6da">${i + 1}</tspan> ${esc(name)}</text>` : "")).join("");
+  ANOMALI.altlik($("tcan"), "takip"); $("tmap").innerHTML = nokta + yazi;
+  $("tmap").setAttribute("aria-label", "Takip noktaları. " + P.map((q) => q.i + 1 + " " + q.name + " " + q.s.state).join(", "));
 }
-
-const FILL = { tamam: "#1f43b8", yakin: "#fff", uzak: "var(--alan-takip)", yok: "none" };
 const kucuk = (t) => t.charAt(0).toLocaleLowerCase("tr") + t.slice(1);
 const DURUM = { tamam: "Tahminde oluşuyor", "yaklaşıyor": "Yaklaşıyor", uzak: "Uzak", "veri yok": "Veri yok" };
+const HAL = { "Bağımsız modellerle destekleniyor": "tamam", "Güçleniyor": "yakin", "Tekrarlanan sinyal": "yakin" };
 const ASAMA = { "yakın takip": "tamam", izleme: "yakin", tarama: "" };
 // Susturulan dönemler history/sessiz belgesinde durur; sabah raporu okur, o dönemin uzaktan haberini göndermez
-// kural sunucudakiyle aynıdır (hareket.haber): aynı sistem ya da dönemin en az 4 günü
-const susar = (s, x) => (s.id != null && s.id === x.id && Math.abs(gunNo(s.s) - gunNo(x.start)) <= 14) || Math.min(gunNo(s.e), gunNo(x.end)) - Math.max(gunNo(s.s), gunNo(x.start)) >= 3;
+// kural sunucudakiyle aynıdır (uyari.sessizde): aynı sistem ya da dönemin en az 4 günü
+const susar = (s, x) => (s.id != null && (s.id === x.id || s.id === x.onceki) && Math.abs(gunNo(s.s) - gunNo(x.start)) <= 14) || Math.min(gunNo(s.e), gunNo(x.end)) - Math.max(gunNo(s.s), gunNo(x.start)) >= 3;
 const susmus = (x) => D.sessiz.some((s) => susar(s, x));
 const kayan = (x) => { const s = D.sessiz.find((q) => susar(q, x)); return s && s.s !== x.start ? `${tarih(s.s)} – ${tarih(s.e)}` : ""; };
-const sus = (x) => (SDB ? `<button class="sus" data-s="${esc(x.start)}" data-e="${esc(x.end)}" data-i="${x.id == null ? "" : x.id}" aria-pressed="${susmus(x)}">${susmus(x) ? "Haberleri aç" : "Bu dönemi sessize al"}</button>${susmus(x) ? '<p class="soft small">Sessizde: uzaktan hareket haberi gelmez. Kar yaklaşırsa yine haber veririm.</p>' + (kayan(x) ? `<p class="soft small">${esc(kayan(x))} için istemiştin; dönem kaydı, sessizlik onunla geldi.</p>` : "") : ""}` : "");
+const sus = (x) => (SDB ? `<button class="sus" data-s="${esc(x.start)}" data-e="${esc(x.end)}" data-i="${x.id == null ? "" : x.id}" data-o="${x.onceki == null ? "" : x.onceki}" aria-pressed="${susmus(x)}">${susmus(x) ? "Haberleri aç" : "Bu dönemi sessize al"}</button>${susmus(x) ? '<p class="soft small">Sessizde: uzaktan hareket haberi gelmez. Kar yaklaşırsa yine haber veririm.</p>' + (kayan(x) ? `<p class="soft small">${esc(kayan(x))} için istemiştin; dönem kaydı, sessizlik onunla geldi.</p>` : "") : ""}` : "");
 $("sistem").onclick = async (e) => {
   const b = e.target.closest(".sus"); if (!b || b.disabled) return;
-  const x = { start: b.dataset.s, end: b.dataset.e, id: b.dataset.i ? +b.dataset.i : null }, eski = D.sessiz, g = isoGun(new Date());
+  const x = { start: b.dataset.s, end: b.dataset.e, id: b.dataset.i ? +b.dataset.i : null, onceki: b.dataset.o ? +b.dataset.o : null }, eski = D.sessiz, g = isoGun(new Date());
   $("sistem").querySelectorAll(".sus").forEach((q) => { q.disabled = true; });
   D.sessiz = susmus(x) ? eski.filter((s) => !susar(s, x)) : [...eski.filter((s) => s.e >= g), { s: x.start, e: x.end, ...(x.id == null ? {} : { id: x.id }) }];
   try { await SDB.set({ L: D.sessiz }); sistemler(); } catch { D.sessiz = eski; sistemler(); $("sistem").insertAdjacentHTML("afterbegin", '<p role="alert" style="margin-top:16px">Kaydedilemedi, sessize alma değişmedi. Biraz sonra yeniden dene.</p>'); }
@@ -972,9 +973,9 @@ function yollar() {
 function sistemler() {
   const t = D.snow.takip, e = $("sistem"); if (!t) { e.innerHTML = ""; return; }
   const bugun = gunNo(isoGun(new Date())), kisa = (iso) => tarih(iso, { day: "numeric", month: "short" });
-  const kart = (x) => { const n = gunNo(x.start) - bugun; return `<div class="sis"><div class="ust2"><h3>${esc(x.ad)}</h3><span class="etk ${x.zayif ? "" : ASAMA[x.asama]}">${esc(x.zayif ? "Zayıflıyor" : buyuk(x.asama))}</span></div><p class="soft small">${n > 0 ? `${n} gün kaldı` : "içindeyiz"}${x.kayma ? `, ${esc(x.kayma)}` : ""}</p>`
+  const kart = (x) => { const n = gunNo(x.start) - bugun; return `<div class="sis"><div class="ust2"><h3>${esc(x.ad)}</h3><span class="etk ${x.hal ? HAL[x.hal] || "" : x.zayif ? "" : ASAMA[x.asama]}">${esc(x.hal || (x.zayif ? "Zayıflıyor" : buyuk(x.asama)))}</span></div><p class="soft small">${x.hal ? esc(buyuk(x.asama)) + ". " : ""}${n > 0 ? `${n} gün kaldı` : "içindeyiz"}${x.kayma ? `, ${esc(x.kayma)}` : ""}</p>`
     + `<div class="koc num" role="img" aria-label="Hareket puanı ${esc(x.iz.map((i) => `${kisa(i[0])}: ${i[1]}`).join(", "))}">${x.iz.slice(-6).map((i) => `<span><b>${i[1]}</b><i style="height:${4 + 3.5 * i[1]}px"></i>${esc(kisa(i[0]))}</span>`).join("")}</div><p>${metin(x.gidis)}</p>`
-    + `<dl><dt>Görünen</dt><dd>${x.isaret.length ? metin(x.isaret.join(", ")) : "Artık belirgin işaret yok"}</dd><dt>Avrupa</dt><dd>${metin(x.avrupa.t)}</dd>${x.mjo ? `<dt>MJO</dt><dd>${esc(x.mjo)}</dd>` : ""}<dt>Risk</dt><dd>${metin(x.risk)}</dd><dt>Sırada</dt><dd>${metin(x.sirada)}</dd><dt>Geçmiş</dt><dd>${esc(x.ilk)}</dd></dl>${n > 7 ? sus(x) : ""}</div>`; };
+    + `<dl><dt>Görünen</dt><dd>${x.isaret.length ? metin(x.isaret.join(", ")) : "Artık belirgin işaret yok"}</dd>${x.destek ? `<dt>Modeller</dt><dd>${metin(x.destek)} ${esc(x.onay)}</dd>` : ""}<dt>EC46</dt><dd>${metin(x.avrupa.t)}</dd>${x.mjo ? `<dt>MJO</dt><dd>${esc(x.mjo)}</dd>` : ""}<dt>Risk</dt><dd>${metin(x.risk)}</dd><dt>Sırada</dt><dd>${metin(x.sirada)}</dd><dt>Geçmiş</dt><dd>${esc(x.ilk)}${(x.haller || []).length > 1 ? ` ${esc(x.haller.map((h) => `${kisa(h[0])}: ${h[1]}`).join(", "))}.` : ""}</dd>${x.haber ? `<dt>Haber</dt><dd>${esc(x.haber)}</dd>` : ""}</dl>${n > 7 ? sus(x) : ""}</div>`; };
   const one = t.acik.filter((x) => x.asama !== "tarama").slice(0, 2), oteki = t.acik.filter((x) => !one.includes(x));
   e.innerHTML = `<h2 style="margin-top:26px">İzlediğim sistemler</h2><p class="hukm">${esc(t.ozet.b)}</p>${one.length ? "" : `<p style="margin-bottom:14px">${esc(t.ozet.t)}</p>`}` + one.map(kart).join("")
     + (oteki.length ? `<details class="cok"><summary><span>Uzakta kaydını tuttuklarım</span><span class="soft small">${oteki.length}</span></summary>${oteki.map(kart).join("")}</details>` : "")
@@ -1055,13 +1056,13 @@ $("yenile").onclick = $("rapor").onclick = guncelle;
 // --- görsel indirme ----------------------------------------------------------------------
 const metni = (e) => (e ? e.innerText.replace(/\s+/g, " ").trim() : "");
 const hRenk = { iyi: "#14703a", kotu: "#b8261a", arada: "#555b66" }, hesap = (g) => `${tarih(g.slice(0, 10))} ${saat(new Date(g))} hesabı`;
-const aBaslik = (w, f, k, doc=D.anomali) => ({ ust: `${tarih(w.start)} – ${tarih(w.end)}, ${(f === "g850" && ANOMALI.erken(w) && !w.kar8?.d ? "Soğuk sıklığı" : AAD[f]).toLocaleLowerCase("tr").replace("hpa", "hPa")}`, h: [hukSoz(k), k.uz ? hRenk.arada : hRenk[k.h]], bas: k.b, alt: hesap(doc.generated) });
+const aBaslik = (w, f, k, doc=D.anomali) => ({ ust: `${tarih(w.start)} – ${tarih(w.end)}, ${ANOMALI.ad(w, f).toLocaleLowerCase("tr").replace("hpa", "hPa")}`, h: [hukSoz(k), k.uz ? hRenk.arada : hRenk[k.h]], bas: k.b, alt: hesap(doc.generated) });
 async function dortKart() { // dört harita görünmeyen bir kutuda çizilir, ekrandaki harita değişmez
-  const w = anHafta()[AN.i], K = aKart(w), koyu = (document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme:dark)").matches ? "dark" : "light")) === "dark", L = [], doc=D.anomali, selected=AN.g;
+  const w = anHafta()[AN.i], K = aKart(w), L = [], doc=D.anomali, selected=AN.g;
   for (const f of Object.keys(AAD)) {
     const G = selected, g = ANOMALI.G[G], e = document.createElement("div"); e.style.cssText = "position:fixed;left:-2000px;top:0;width:390px"; e.innerHTML = `<div class="map amap" style="margin:0;aspect-ratio:${g.w}/${g.h}"><canvas></canvas><svg></svg></div><p>${K[f].h2 || esc(K[f].t)}</p>`;
-    e.insertAdjacentHTML("beforeend", `<div class="alej small">${aLejant(koyu, ANOMALI.erken(w) && (w.vade || 1), w.kar8, f)}</div>`); document.body.append(e);
-    try { ANOMALI.ciz(e.querySelector("canvas"), e.querySelector("svg"), doc, doc.weeks.indexOf(w), f, G, koyu); const nd = [...e.querySelectorAll(".nd")];
+    e.insertAdjacentHTML("beforeend", `<div class="alej small">${ANOMALI.lejant(doc, doc.weeks.indexOf(w), f)}</div>`); document.body.append(e);
+    try { ANOMALI.ciz(e.querySelector("canvas"), e.querySelector("svg"), doc, doc.weeks.indexOf(w), f, G); const nd = [...e.querySelectorAll(".nd")];
       L.push(await INDIR.kart({ ...aBaslik(w, f, K[f],doc), metin: nd.length ? nd.map(metni) : [metni(e.querySelector("p"))], el: e.querySelector(".map"), lej: e.querySelector(".alej") })); } finally { e.remove(); }
   }
   return INDIR.birlestir(L);
@@ -1089,6 +1090,8 @@ dugme("oynat"); bolumSec("ozet"); goster(); simdi(); radar(); kar();
   SDB = db.doc("history/sessiz");
   SDB.onSnapshot((s) => { const v = s.exists ? s.data() : null; D.sessiz = v && Array.isArray(v.L) ? v.L.filter((x) => x && x.s && x.e) : []; if (D.snow) sistemler(); }, () => {});
   for (const [k, p] of Object.entries(M)) db.doc(p).onSnapshot((s) => { if (s.exists) yeni(k, s.data()); }, err);
+  db.doc("gunluk35/rapor").onSnapshot((s) => GUNLUK35.geldi(s.exists ? s.data() : null), () => { /* deneysel rapor okunamazsa uygulamanın kalanı etkilenmez */ });
+  db.doc("gunluk35/motor").onSnapshot((s) => GUNLUK35.motorGeldi(s.exists ? s.data() : null), () => { /* deneysel motor okunamazsa eski rapor kalır */ });
   db.collection("radar_karne").orderBy("t", "desc").limit(300).onSnapshot((q) => yeni("rk", q.docs.map((x) => x.data())), () => { /* karne yoksa sekme yine çalışır */ });
   db.collection("kar_guncel").orderBy("t", "desc").limit(150).onSnapshot((q) => yeni("kg", q.docs.map((x) => x.data())), () => { /* güncelleme kaydı yoksa harita yine çalışır */ });
   db.collection("history").orderBy("date", "desc").limit(120).onSnapshot((q) => yeni("hist", q.docs.map((x) => x.data())), err);

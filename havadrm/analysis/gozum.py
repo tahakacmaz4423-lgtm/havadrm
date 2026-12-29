@@ -16,8 +16,9 @@ ESIK = 6                             # 8–14 gün kala karın belirgin arttığ
 
 def _duzey(h: dict | None, w: dict | None) -> int:
     d = (h or {}).get("duzey")
-    if d in ("hareketli", "kıpırdanma"):
-        return 3 if d == "hareketli" else 2
+    if d in ("hareketli", "kıpırdanma"):                          # "kritik" için bağımsız bir model de görmeli; karar bildirimle aynıdır
+        k = (h or {}).get("karar") or {}
+        return 3 if d == "hareketli" and len(k.get("destek", [])) >= 2 and not k["karsi"] else 2
     return 1 if w and w["hbase"] > .005 and w["hp"] >= 1.2 * w["hbase"] else 0
 
 
@@ -80,12 +81,12 @@ def build(snow: dict, gecmis: list[dict] = ()) -> dict | None:
     baslik = {3: f"{ad} haftası kritik", 2: f"{ad} haftasında kıpırdanma var", 1: f"{ad} haftası için erken bir işaret var", 0: "Şu an kritik hafta yok"}[n]
     yalniz = not any(x["d"] == "+" for x in var)
     alt = {3: f"{kala} gün kaldı. Hava düzeni bu haftada olağanından belirgin ayrılıyor; bu mesafede böyle işaretler eski tahminlerde karı artırdı, ama bağımsız sınavda yalnız 4 örneği var.",
-           2: f"{kala} gün kaldı. Düzen hareketleniyor ama kar için henüz yeterli değil.",
+           2: f"{kala} gün kaldı. " + ("Hava düzeni olağanından belirgin ayrılıyor ama bunu bağımsız bir model doğrulamadı." if (h or {}).get("duzey") == "hareketli" else "Düzen hareketleniyor ama kar için henüz yeterli değil."),
            1: f"{kala} gün kaldı. Avrupa modeli karı normalin üstünde görüyor; bu kadar uzakta bu işaret sık sık boşa çıkar.",
            0: f"En yatkını {ad}, {kala} gün sonra. " + ("Onu öne çıkaran takvim; havada destekleyen bir işaret yok." if yalniz else "Lehine zayıf işaretler var ama kar beklentisine yetmiyor.")}[n]
     izle = izlenecek(pzt, g)
     a, b = pzt + timedelta(3 - 14), pzt + timedelta(3 - 8)
-    if n < 3 and b >= g:
+    if n < 3 and (h or {}).get("duzey") != "hareketli" and b >= g:
         izle.append({"t": _aralik(max(a, g).isoformat(), b.isoformat()), "ne": f"Hareket puanı {ESIK} olmalı" + (f" (şimdi {h['puan']})" if h else "") + ". Eski tahminlerde kar bu eşikten sonra belirgin arttı.", "_": max(a, g)})
     izle.sort(key=lambda x: x["_"])
     return {"start": s, "end": son, "ad": ad, "kala": kala, "duzey": DUZEY[n], "baslik": baslik, "alt": alt, "neden": var, "eksik": yok,

@@ -19,6 +19,7 @@ from ..net import FetchError
 from ..sources import ensemble, om
 from . import systems
 from .commentary import GUN_VADESI, _aralik, _tarih, pct
+from .snow import biten_gun
 from .thermo import wet_bulb
 
 MODELS = (("gfs", "GFS", "gfs05", 35, "ncep_gfs025"), ("ecmwf", "ECMWF", "ecmwf_ifs025", 15, "ecmwf_ifs025"),
@@ -40,13 +41,17 @@ def _clim(k: str, d: date) -> float:
     return climate()[k][min(d.timetuple().tm_yday, 365) - 1]
 
 
-def six_hourly(rec: dict, toplam: np.ndarray | None = None) -> tuple[list[datetime], np.ndarray, np.ndarray]:
-    """Saatlik ya da 6 saatlik kayıt → (yerel 03/09/15/21 anları, t850[üye, an], önceki 6 saatin yağışı ya da `toplam`ı[üye, an])."""
+def six_hourly(rec: dict, toplam: np.ndarray | None = None, kural=None) -> tuple[list[datetime], np.ndarray, np.ndarray]:
+    """Saatlik ya da 6 saatlik kayıt → (yerel 03/09/15/21 anları, t850[üye, an], önceki 6 saatin yağışı ya da `toplam`ı[üye, an]). kural: `toplam`ı veren işlev."""
     ts, t, p = rec["times"], rec["data"][VARS[0]], rec["data"][VARS[1]] if toplam is None else toplam
     if len(ts) > 1 and ts[1] - ts[0] >= timedelta(hours=6):
         return ts, t, p
     ix = [i for i, x in enumerate(ts) if x.hour % 6 == 3 and i >= 5]          # ilk dilim altı saatin tamamını içermiyorsa atılır
     pr = np.stack([p[:, max(0, i - 5):i + 1].sum(axis=1) for i in ix], axis=1)
+    for d, e in (rec.get("dikis") or {}).items():                             # 21–03 dilimi koşu değişimine düştü: altı saatin hepsi başlayan günün koşusundan
+        if d + 3 in ix:
+            on = e["baslayan"]
+            pr[:, ix.index(d + 3)] = (on["precipitation"] if toplam is None else kural(on)).sum(axis=1) + p[:, d + 1:d + 4].sum(axis=1)
     return [ts[i] for i in ix], t[:, ix], pr
 
 
@@ -72,13 +77,15 @@ def kar_yagisi(d: dict[str, np.ndarray], t850: float = T850_COLD, tw: float = KA
 
 
 def kar_ozeti(ts: list[datetime], k: np.ndarray, saatlik: tuple | None = None) -> dict:
-    """k[üye, an] mm; saatlik: (anlar, [üye, an] mm) verilirse gün payları ondan, takvim gününün kendi saatleriyle hesaplanır.
+    """k[üye, an] mm; saatlik: (anlar, [üye, an] mm, [an] yağışı biliniyor mu) verilirse gün payları ondan, takvim gününün kendi 24 saatiyle hesaplanır; saati eksik günün payı yazılmaz.
     → {kar: her anda kar yağdıran üye sayısı, karg: {gün: o gün kar yağdıran üyelerin sıra numaraları}}"""
     v = k >= KAR
-    T, K = saatlik or (ts, k)
+    T, K, *bilinen = saatlik or (ts, k)
     gun = np.array([(t - timedelta(hours=1)).date().isoformat() for t in T])          # damga, biten aralığın sonudur
     q = lambda g: np.nan_to_num(K[:, gun == g]).sum(axis=1) >= KAR if saatlik else v[:, gun == g].any(axis=1)
     G = {t.date().isoformat() for t in ts}
+    if bilinen:
+        G &= {str(g) for g in set(gun) if bilinen[0][gun == g].sum() >= 24}
     return {"kar": [int(x) for x in v.sum(axis=0)], "karg": {str(g): [int(i) for i in np.flatnonzero(q(g))] for g in dict.fromkeys(gun) if g in G}}
 
 
@@ -258,7 +265,29 @@ def main_run(model: str | None, ts: list[datetime]) -> list | None:
     ok = np.isfinite(v[0])
     if ok.sum() < 10:
         return None
-    return _ints(np.interp(hrs, t[ok], v[0][ok], right=np.nan)[None], 10)[0]
+    T = t[ok]
+    j = np.clip(np.searchsorted(T, hrs), 1, len(T) - 1)
+    x = np.where(T[j] - T[j - 1] <= 6, np.interp(hrs, T, v[0][ok], left=np.nan, right=np.nan), np.nan)      # 6 saatten uzun boşluk ve baştaki eksik doldurulmaz
+    return _ints(x[None], 10)[0]
+
+
+bilinen_saat = lambda rec: np.isfinite(rec["data"]["precipitation"]).mean(axis=0) > .8
+
+
+def uye_kosulari(rec: dict, code: str, n: int, today: date) -> dict:
+    """Bütün günler tek koşudansa boş. Değilse kosug: {gün: koşu sırası, bilinmiyorsa None}; kargek: koşu değişen yeri tek koşudan veren günler, [{uye, gun: {gün: [üye]}}].
+    Uygulama birkaç günlük dilimde üyeleri ancak aynı koşudan sayar; aynı sıra başka koşuda başka üyedir."""
+    K = {d.isoformat(): k for d, k in ensemble.gun_kosulari(rec).items() if d >= today}
+    if len(set(K.values())) == 1 and None not in K.values():
+        return {}
+    sira = {k: i for i, k in enumerate(dict.fromkeys(k for k in K.values() if k))}
+    ek = []
+    for x in ensemble.kollar(code, forecast_days=n):
+        r = x[MAIN_POINT.key]
+        ts, _, _ = six_hourly(r)
+        kh = kar_yagisi(biten_gun(r))
+        ek.append({"uye": len(kh), "gun": kar_ozeti(ts, six_hourly(r, kh, kar_yagisi)[2], (r["times"], kh, bilinen_saat(r)))["karg"]})
+    return {"kosug": {d: sira.get(k) for d, k in K.items()}, "kargek": ek}
 
 
 def build(today: date) -> dict:
@@ -267,8 +296,9 @@ def build(today: date) -> dict:
         try:
             rec = ensemble.load(code, forecast_days=n)[MAIN_POINT.key]          # kar tahminiyle aynı istek: önbellekten gelir
             ts, t, p = six_hourly(rec)
-            kh, karma = kar_yagisi(rec["data"]), kar_yagisi(rec["data"], *KARMA)
-            k = six_hourly(rec, kh)[2]
+            biten = biten_gun(rec)
+            kh, karma = kar_yagisi(biten), kar_yagisi(biten, *KARMA)
+            k = six_hourly(rec, kh, kar_yagisi)[2]
         except (FetchError, KeyError) as e:
             errs.append(f"{ad}: {e}")
             continue
@@ -277,10 +307,10 @@ def build(today: date) -> dict:
         ts, t, p = [ts[i] for i in keep], t[ok][:, keep], np.nan_to_num(p[ok][:, keep])
         k = np.nan_to_num(k[ok][:, keep])
         days[key] = daily(ts, t, p, today, k)
-        recs.append({"key": key, "ad": ad, "uye": len(t), "t0": ts[0].isoformat(timespec="hours"), "t": _ints(t, 10), "p": _ints(p, 10), **kar_ozeti(ts, k, (rec["times"], kh[ok])),
-                     "ana": main_run(op, ts), "anaad": "ana koşu" if op else None})
+        recs.append({"key": key, "ad": ad, "uye": len(t), "t0": ts[0].isoformat(timespec="hours"), "t": _ints(t, 10), "p": _ints(p, 10), **kar_ozeti(ts, k, (rec["times"], kh[ok], bilinen_saat(rec))),
+                     "ana": main_run(op, ts), "anaad": "ana koşu" if op else None} | uye_kosulari(rec, code, n, today))
         son = (today + timedelta(days=KARMA_VADESI)).isoformat()
-        recs[-1]["karmag"] = {g: u for g, u in kar_ozeti(ts, k, (rec["times"], karma[ok]))["karg"].items() if g <= son}
+        recs[-1]["karmag"] = {g: u for g, u in kar_ozeti(ts, k, (rec["times"], karma[ok], bilinen_saat(rec)))["karg"].items() if g <= son}
         if key == "gem":                                 # GEM'de üye 0, bozulmamış kontrol koşusudur
             recs[-1].update(ana=recs[-1]["t"][0], anaad="kontrol koşusu")
     if not recs:

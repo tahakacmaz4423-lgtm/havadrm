@@ -1,0 +1,414 @@
+Atmosferik senaryolar, deneme. 26 Kasım, veri kesimi 26.11 05.41 UTC.
+Bu girdi o sabah canlı alınmadı, arşivden sonradan kuruldu.
+
+TELEFON İÇİN ÖRNEK
+2 Aralık için GEFS ve IFS Türkiye–Balkan üzerindeki 500 hPa yüksekliği konusunda ayrılıyor: GEFS'te 31 üyeden 30'u, IFS'te 50 üyeden 36'sı 30 Kasım – 1 Aralık boyunca bu yüksekliği normalden düşük gösteriyor.
+Sonraki koşuda 30 Kasım – 1 Aralık için Türkiye–Balkan üzerindeki 500 hPa yüksekliği yeniden ölçülünce fark kapanırsa yorum değişir.
+Tarih 2–4 Aralık inceleme aralığından alındı; bu bir kar tahmini değildir ve GEFS'in bilinen kayması çıkarılınca ayrılık sınırın altına iniyor.
+
+TEKNİK EK
+Grup, hedef günden önceki iki günde iki sapmanın da aynı yönde kalmasıdır. Üye sayısı olasılık değildir; günler toplanmaz.
+İki model, ancak fark 10 puana ve az üyeden doğan oynamanın iki katına ulaşırsa “ayrılıyor” diye yazılır. Bu sınır sınanmadı.
+Dar sınır (1 °C ve 20 m) yalnız duyarlılık denemesidir. Bir noktanın eşiği geçmesi bütün şehir için kar demek değildir.
+GEFS günlük (NCEP): İstanbul gününün 00, 06, 12, 18 UTC ortalaması; 500 hPa'nın 06 ve 18 UTC değeri komşu 12 saatlik anlardan ara hesap. Normal: NCEP/NCAR 1991–2020 günlük ortalama, 21 günlük pencere (desen.json).
+IFS günlük (ECMWF): İstanbul gününün 00, 06, 12, 18 UTC ortalaması; 500 hPa'nın 06 ve 18 UTC değeri komşu 12 saatlik anlardan ara hesap. Normal: NCEP/NCAR 1991–2020 günlük ortalama, 21 günlük pencere (desen.json).
+GEFS 00 UTC (NCEP): günde bir an, 00 UTC (İstanbul 03.00). Normal: NCEP/NCAR 1991–2020, yedi günlük ortalamadan (hareket.json).
+İki GEFS satırı aynı ailedendir ve örneklemeleri ayrıdır; birleştirilmez, tek görüş sayılır.
+
+KAYITLI DÖNEMLER
+Aday 4, 30 Kasım – 6 Aralık (takip kaydı, burada değerlendirilmedi):
+  GEFS günlük: ölçülen 30 Kasım – 6 Aralık.
+  IFS günlük: ölçülen 30 Kasım – 6 Aralık.
+  GEFS 00 UTC: ölçülen 2–6 Aralık; 30 Kasım – 1 Aralık eksik (iki öncü gün tam değil).
+Aday 1, 2–8 Aralık (takip kaydı, burada değerlendirilmedi):
+  GEFS günlük: ölçülen 2–8 Aralık.
+  IFS günlük: ölçülen 2–8 Aralık.
+  GEFS 00 UTC: ölçülen 2–8 Aralık.
+Aday 2, 8–14 Aralık (takip kaydı, burada değerlendirilmedi):
+  GEFS günlük: ölçülen 8–10 Aralık; 11–14 Aralık eksik (hedef gün kaynakta yok).
+  IFS günlük: ölçülen 8–10 Aralık; 11–14 Aralık eksik (hedef gün kaynakta yok).
+  GEFS 00 UTC: ölçülen 8–14 Aralık.
+Aday 3, 9–15 Aralık (takip kaydı, burada değerlendirilmedi):
+  GEFS günlük: ölçülen 9–10 Aralık; 11–15 Aralık eksik (hedef gün kaynakta yok).
+  IFS günlük: ölçülen 9–10 Aralık; 11–15 Aralık eksik (hedef gün kaynakta yok).
+  GEFS 00 UTC: ölçülen 9–15 Aralık.
+İnceleme aralığı 2–4 Aralık; aday değildir:
+  GEFS günlük: ölçülen 2–4 Aralık.
+  IFS günlük: ölçülen 2–4 Aralık.
+  GEFS 00 UTC: ölçülen 2–4 Aralık.
+
+BLOKLAR
+
+1. gün, 27 Kasım
+  GEFS günlük: ölçülen gün yok; 27 Kasım eksik (iki öncü gün tam değil).
+  IFS günlük: ölçülen gün yok; 27 Kasım eksik (iki öncü gün tam değil).
+  GEFS 00 UTC: ölçülen gün yok; 27 Kasım eksik (hedef gün kaynakta yok).
+
+2. gün, 28 Kasım
+  GEFS günlük, koşu 25.11 18.00 UTC, 31 üye, öncü 26–27 Kasım
+    Ilık ve yüksek: 31 üye, dar sınırda 28.
+    Kar eşiğini hiçbir grupta geçen üye yok.
+    Öteki normal tablosuyla 0 üye grup değiştirirdi. Kayma bu kadar yakın vadede ölçülmedi.
+  IFS günlük, koşu 25.11 12.00 UTC, 50 üye, öncü 26–27 Kasım
+    Ilık ve yüksek: 50 üye, dar sınırda 49.
+    Kar eşiğini hiçbir grupta geçen üye yok.
+    Öteki normal tablosuyla 0 üye grup değiştirirdi. Bu modelin kayması ölçülmedi.
+  GEFS 00 UTC: ölçülemedi, hedef gün kaynakta yok.
+  Balkanlar'da 850 hPa sıcaklığı: GEFS serin 0, ılık 31, değişken 0 (31 üye); IFS serin 0, ılık 50, değişken 0 (50 üye). Belirgin ayrılık yok.
+  Türkiye–Balkan 500 hPa yüksekliği: GEFS düşük 0, yüksek 31, değişken 0 (31 üye); IFS düşük 0, yüksek 50, değişken 0 (50 üye). Belirgin ayrılık yok.
+
+3. gün, 29 Kasım
+  GEFS günlük, koşu 25.11 18.00 UTC, 31 üye, öncü 27–28 Kasım
+    İşareti değişen ya da sıfır: 31 üye.
+    Kar eşiğini hiçbir grupta geçen üye yok.
+    Öteki normal tablosuyla 0 üye grup değiştirirdi. Kayma bu kadar yakın vadede ölçülmedi.
+  IFS günlük, koşu 25.11 12.00 UTC, 50 üye, öncü 27–28 Kasım
+    İşareti değişen ya da sıfır: 50 üye.
+    Kar eşiğini hiçbir grupta geçen üye yok.
+    Öteki normal tablosuyla 0 üye grup değiştirirdi. Bu modelin kayması ölçülmedi.
+  GEFS 00 UTC: ölçülemedi, hedef gün kaynakta yok.
+  Balkanlar'da 850 hPa sıcaklığı: GEFS serin 0, ılık 1, değişken 30 (31 üye); IFS serin 0, ılık 0, değişken 50 (50 üye). Belirgin ayrılık yok.
+  Türkiye–Balkan 500 hPa yüksekliği: GEFS düşük 0, yüksek 25, değişken 6 (31 üye); IFS düşük 0, yüksek 49, değişken 1 (50 üye). Ayrılıyorlar.
+
+4. gün, 30 Kasım
+  GEFS günlük, koşu 25.11 18.00 UTC, 31 üye, öncü 28–29 Kasım
+    Serin ve düşük: 4 üye, dar sınırda 0.
+    Serin ve yüksek: 1 üye, dar sınırda 0.
+    İşareti değişen ya da sıfır: 26 üye.
+    Kar eşiğini hiçbir grupta geçen üye yok.
+    Öteki normal tablosuyla 1 üye grup değiştirirdi. GEFS'in bilinen kayması çıkarılsa 3 üye değiştirirdi; serin ve düşük grubu 2 üye olurdu.
+  IFS günlük, koşu 25.11 12.00 UTC, 50 üye, öncü 28–29 Kasım
+    Serin ve yüksek: 6 üye, dar sınırda 0. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 6 geçmiyor. Merkez: 0 üye geçiyor, 6 geçmiyor.
+    İşareti değişen ya da sıfır: 44 üye. Kar eşiği, herhangi bir nokta: 1 üye geçiyor, 43 geçmiyor. Merkez: 0 üye geçiyor, 44 geçmiyor.
+      Kar eşiği nokta nokta İstanbul merkez 0, Çatalca / Arnavutköy 1, Şile (Karadeniz kıyısı) 0, Sancaktepe / Çekmeköy 0; kalan üye: Çatalca / Arnavutköy çıkınca 0.
+    Öteki normal tablosuyla 1 üye grup değiştirirdi. Bu modelin kayması ölçülmedi.
+    Karşı örnek: bu grubun dışında geçen 1 (işareti değişen ya da sıfır 1).
+  GEFS 00 UTC: ölçülemedi, iki öncü gün tam değil.
+  Balkanlar'da 850 hPa sıcaklığı: GEFS serin 30, ılık 0, değişken 1 (31 üye); IFS serin 50, ılık 0, değişken 0 (50 üye). Belirgin ayrılık yok.
+  Türkiye–Balkan 500 hPa yüksekliği: GEFS düşük 4, yüksek 1, değişken 26 (31 üye); IFS düşük 0, yüksek 6, değişken 44 (50 üye). Ayrılıyorlar, ama GEFS kayması çıkarılınca bu sonuç değişiyor.
+
+5. gün, 1 Aralık
+  GEFS günlük, koşu 25.11 18.00 UTC, 31 üye, öncü 29–30 Kasım
+    Serin ve düşük: 29 üye, dar sınırda 11. Kar eşiği, herhangi bir nokta: 2 üye geçiyor, 27 geçmiyor. Merkez: 1 üye geçiyor, 28 geçmiyor.
+      Kar eşiği nokta nokta İstanbul merkez 1, Çatalca / Arnavutköy 2, Şile (Karadeniz kıyısı) 1, Sancaktepe / Çekmeköy 1; kalan üye: Çatalca / Arnavutköy çıkınca 1.
+    İşareti değişen ya da sıfır: 2 üye. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 2 geçmiyor. Merkez: 0 üye geçiyor, 2 geçmiyor.
+    Öteki normal tablosuyla 0 üye grup değiştirirdi. GEFS'in bilinen kayması çıkarılsa 3 üye değiştirirdi; serin ve düşük grubu 26 üye olurdu.
+    Karşı örnek: serin ve düşük olup kar eşiğini geçmeyen 27.
+  IFS günlük, koşu 25.11 12.00 UTC, 50 üye, öncü 29–30 Kasım
+    Serin ve düşük: 35 üye, dar sınırda 4. Kar eşiği, herhangi bir nokta: 11 üye geçiyor, 24 geçmiyor. Merkez: 1 üye geçiyor, 34 geçmiyor.
+      Kar eşiği nokta nokta İstanbul merkez 1, Çatalca / Arnavutköy 11, Şile (Karadeniz kıyısı) 2, Sancaktepe / Çekmeköy 3; kalan üye: Çatalca / Arnavutköy çıkınca 3.
+    Serin ve yüksek: 3 üye, dar sınırda 0. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 3 geçmiyor. Merkez: 0 üye geçiyor, 3 geçmiyor.
+    İşareti değişen ya da sıfır: 12 üye. Kar eşiği, herhangi bir nokta: 1 üye geçiyor, 11 geçmiyor. Merkez: 0 üye geçiyor, 12 geçmiyor.
+      Kar eşiği nokta nokta İstanbul merkez 0, Çatalca / Arnavutköy 1, Şile (Karadeniz kıyısı) 0, Sancaktepe / Çekmeköy 0; kalan üye: Çatalca / Arnavutköy çıkınca 0.
+    Öteki normal tablosuyla 0 üye grup değiştirirdi. Bu modelin kayması ölçülmedi.
+    Karşı örnek: serin ve düşük olup kar eşiğini geçmeyen 24; bu grubun dışında geçen 1 (işareti değişen ya da sıfır 1).
+  GEFS 00 UTC: ölçülemedi, iki öncü gün tam değil.
+  Balkanlar'da 850 hPa sıcaklığı: GEFS serin 31, ılık 0, değişken 0 (31 üye); IFS serin 50, ılık 0, değişken 0 (50 üye). Belirgin ayrılık yok.
+  Türkiye–Balkan 500 hPa yüksekliği: GEFS düşük 29, yüksek 0, değişken 2 (31 üye); IFS düşük 35, yüksek 3, değişken 12 (50 üye). Ayrılıyorlar, ama GEFS kayması çıkarılınca bu sonuç değişiyor.
+
+6. gün, 2 Aralık
+  GEFS günlük, koşu 25.11 18.00 UTC, 31 üye, öncü 30 Kasım – 1 Aralık
+    Serin ve düşük: 30 üye, dar sınırda 22. Kar eşiği, herhangi bir nokta: 3 üye geçiyor, 27 geçmiyor. Merkez: 2 üye geçiyor, 28 geçmiyor.
+      Kar eşiği nokta nokta İstanbul merkez 2, Çatalca / Arnavutköy 1, Şile (Karadeniz kıyısı) 2, Sancaktepe / Çekmeköy 2; kalan üye: Çatalca / Arnavutköy çıkınca 2.
+    İşareti değişen ya da sıfır: 1 üye. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 1 geçmiyor. Merkez: 0 üye geçiyor, 1 geçmiyor.
+    Öteki normal tablosuyla 0 üye grup değiştirirdi. GEFS'in bilinen kayması çıkarılsa 3 üye değiştirirdi; serin ve düşük grubu 28 üye olurdu.
+    Karşı örnek: serin ve düşük olup kar eşiğini geçmeyen 27.
+  IFS günlük, koşu 25.11 12.00 UTC, 50 üye, öncü 30 Kasım – 1 Aralık
+    Serin ve düşük: 36 üye, dar sınırda 8. Kar eşiği, herhangi bir nokta: 17 üye geçiyor, 19 geçmiyor. Merkez: 3 üye geçiyor, 33 geçmiyor.
+      Kar eşiği nokta nokta İstanbul merkez 3, Çatalca / Arnavutköy 16, Şile (Karadeniz kıyısı) 4, Sancaktepe / Çekmeköy 6; kalan üye: Çatalca / Arnavutköy çıkınca 6, Sancaktepe / Çekmeköy çıkınca 16.
+    Serin ve yüksek: 4 üye, dar sınırda 0. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 4 geçmiyor. Merkez: 0 üye geçiyor, 4 geçmiyor.
+    İşareti değişen ya da sıfır: 10 üye. Kar eşiği, herhangi bir nokta: 4 üye geçiyor, 6 geçmiyor. Merkez: 0 üye geçiyor, 10 geçmiyor.
+      Kar eşiği nokta nokta İstanbul merkez 0, Çatalca / Arnavutköy 4, Şile (Karadeniz kıyısı) 1, Sancaktepe / Çekmeköy 1; kalan üye: Çatalca / Arnavutköy çıkınca 1.
+    Öteki normal tablosuyla 0 üye grup değiştirirdi. Bu modelin kayması ölçülmedi.
+    Karşı örnek: serin ve düşük olup kar eşiğini geçmeyen 19; bu grubun dışında geçen 4 (işareti değişen ya da sıfır 4).
+  GEFS 00 UTC, koşu 25.11 00.00 UTC, 31 üye, öncü 30 Kasım – 1 Aralık; aynı koşunun İstanbul satırı yok
+    Serin ve düşük: 26 üye, dar sınırda 19. Kar eşiği, herhangi bir nokta: bilinmiyor. Merkez: bilinmiyor.
+    İşareti değişen ya da sıfır: 5 üye. Kar eşiği, herhangi bir nokta: bilinmiyor. Merkez: bilinmiyor.
+    Öteki normal tablosuyla 1 üye grup değiştirirdi. Kayma bu kadar yakın vadede ölçülmedi.
+  Balkanlar'da 850 hPa sıcaklığı: GEFS serin 31, ılık 0, değişken 0 (31 üye); IFS serin 49, ılık 0, değişken 1 (50 üye). Belirgin ayrılık yok.
+  Türkiye–Balkan 500 hPa yüksekliği: GEFS düşük 30, yüksek 0, değişken 1 (31 üye); IFS düşük 36, yüksek 5, değişken 9 (50 üye). Ayrılıyorlar, ama GEFS kayması çıkarılınca bu sonuç değişiyor.
+
+7. gün, 3 Aralık
+  GEFS günlük, koşu 25.11 18.00 UTC, 31 üye, öncü 1–2 Aralık
+    Serin ve düşük: 31 üye, dar sınırda 24. Kar eşiği, herhangi bir nokta: 3 üye geçiyor, 28 geçmiyor. Merkez: 1 üye geçiyor, 30 geçmiyor.
+      Kar eşiği nokta nokta İstanbul merkez 1, Çatalca / Arnavutköy 1, Şile (Karadeniz kıyısı) 1, Sancaktepe / Çekmeköy 1; kalan üye: Çatalca / Arnavutköy çıkınca 2, Şile (Karadeniz kıyısı) çıkınca 2, aynı hücredeki İstanbul merkez ve Sancaktepe / Çekmeköy birlikte çıkınca 2.
+    Öteki normal tablosuyla 0 üye grup değiştirirdi. GEFS'in bilinen kayması çıkarılsa 2 üye değiştirirdi; serin ve düşük grubu 29 üye olurdu.
+    Karşı örnek: serin ve düşük olup kar eşiğini geçmeyen 28.
+  IFS günlük, koşu 25.11 12.00 UTC, 50 üye, öncü 1–2 Aralık
+    Serin ve düşük: 41 üye, dar sınırda 32. Kar eşiği, herhangi bir nokta: 15 üye geçiyor, 26 geçmiyor. Merkez: 1 üye geçiyor, 40 geçmiyor.
+      Kar eşiği nokta nokta İstanbul merkez 1, Çatalca / Arnavutköy 14, Şile (Karadeniz kıyısı) 7, Sancaktepe / Çekmeköy 7; kalan üye: Çatalca / Arnavutköy çıkınca 7.
+    Serin ve yüksek: 2 üye, dar sınırda 0. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 2 geçmiyor. Merkez: 0 üye geçiyor, 2 geçmiyor.
+    İşareti değişen ya da sıfır: 7 üye. Kar eşiği, herhangi bir nokta: 1 üye geçiyor, 6 geçmiyor. Merkez: 0 üye geçiyor, 7 geçmiyor.
+      Kar eşiği nokta nokta İstanbul merkez 0, Çatalca / Arnavutköy 1, Şile (Karadeniz kıyısı) 0, Sancaktepe / Çekmeköy 0; kalan üye: Çatalca / Arnavutköy çıkınca 0.
+    Öteki normal tablosuyla 2 üye grup değiştirirdi. Bu modelin kayması ölçülmedi.
+    Karşı örnek: serin ve düşük olup kar eşiğini geçmeyen 26; bu grubun dışında geçen 1 (işareti değişen ya da sıfır 1).
+  GEFS 00 UTC, koşu 25.11 00.00 UTC, 31 üye, öncü 1–2 Aralık
+    Serin ve düşük: 28 üye, dar sınırda 26. Kar eşiği, herhangi bir nokta: 1 üye geçiyor, 27 geçmiyor. Merkez: 0 üye geçiyor, 28 geçmiyor.
+      Kar eşiği nokta nokta İstanbul merkez 0, Çatalca / Arnavutköy 1, Şile (Karadeniz kıyısı) 0, Sancaktepe / Çekmeköy 0; kalan üye: Çatalca / Arnavutköy çıkınca 0.
+    İşareti değişen ya da sıfır: 3 üye. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 3 geçmiyor. Merkez: 0 üye geçiyor, 3 geçmiyor.
+    Öteki normal tablosuyla 0 üye grup değiştirirdi. Kayma bu kadar yakın vadede ölçülmedi.
+    Karşı örnek: serin ve düşük olup kar eşiğini geçmeyen 27.
+  Balkanlar'da 850 hPa sıcaklığı: GEFS serin 31, ılık 0, değişken 0 (31 üye); IFS serin 47, ılık 0, değişken 3 (50 üye). Belirgin ayrılık yok.
+  Türkiye–Balkan 500 hPa yüksekliği: GEFS düşük 31, yüksek 0, değişken 0 (31 üye); IFS düşük 42, yüksek 4, değişken 4 (50 üye). Ayrılıyorlar, ama GEFS kayması çıkarılınca bu sonuç değişiyor.
+
+8. gün, 4 Aralık
+  GEFS günlük, koşu 25.11 18.00 UTC, 31 üye, öncü 2–3 Aralık
+    Serin ve düşük: 27 üye, dar sınırda 18. Kar eşiği, herhangi bir nokta: 5 üye geçiyor, 22 geçmiyor. Merkez: 1 üye geçiyor, 26 geçmiyor.
+      Kar eşiği nokta nokta İstanbul merkez 1, Çatalca / Arnavutköy 3, Şile (Karadeniz kıyısı) 2, Sancaktepe / Çekmeköy 2; kalan üye: Çatalca / Arnavutköy çıkınca 2.
+    İşareti değişen ya da sıfır: 4 üye. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 4 geçmiyor. Merkez: 0 üye geçiyor, 4 geçmiyor.
+    Öteki normal tablosuyla 0 üye grup değiştirirdi. GEFS'in bilinen kayması çıkarılsa 2 üye değiştirirdi; serin ve düşük grubu 25 üye olurdu.
+    Karşı örnek: serin ve düşük olup kar eşiğini geçmeyen 22.
+  IFS günlük, koşu 25.11 12.00 UTC, 50 üye, öncü 2–3 Aralık
+    Serin ve düşük: 35 üye, dar sınırda 29. Kar eşiği, herhangi bir nokta: 6 üye geçiyor, 29 geçmiyor. Merkez: 2 üye geçiyor, 33 geçmiyor.
+      Kar eşiği nokta nokta İstanbul merkez 2, Çatalca / Arnavutköy 4, Şile (Karadeniz kıyısı) 4, Sancaktepe / Çekmeköy 4; kalan üye: Çatalca / Arnavutköy çıkınca 5, Şile (Karadeniz kıyısı) çıkınca 5.
+    Serin ve yüksek: 1 üye, dar sınırda 1. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 1 geçmiyor. Merkez: 0 üye geçiyor, 1 geçmiyor.
+    Ilık ve yüksek: 1 üye, dar sınırda 0. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 1 geçmiyor. Merkez: 0 üye geçiyor, 1 geçmiyor.
+    İşareti değişen ya da sıfır: 13 üye. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 13 geçmiyor. Merkez: 0 üye geçiyor, 13 geçmiyor.
+    Öteki normal tablosuyla 1 üye grup değiştirirdi. Bu modelin kayması ölçülmedi.
+    Karşı örnek: serin ve düşük olup kar eşiğini geçmeyen 29.
+  GEFS 00 UTC, koşu 25.11 00.00 UTC, 31 üye, öncü 2–3 Aralık
+    Serin ve düşük: 27 üye, dar sınırda 23. Kar eşiği, herhangi bir nokta: 2 üye geçiyor, 25 geçmiyor. Merkez: 1 üye geçiyor, 26 geçmiyor.
+      Kar eşiği nokta nokta İstanbul merkez 1, Çatalca / Arnavutköy 1, Şile (Karadeniz kıyısı) 2, Sancaktepe / Çekmeköy 1; kalan üye: Şile (Karadeniz kıyısı) çıkınca 1.
+    Serin ve yüksek: 1 üye, dar sınırda 0. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 1 geçmiyor. Merkez: 0 üye geçiyor, 1 geçmiyor.
+    İşareti değişen ya da sıfır: 3 üye. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 3 geçmiyor. Merkez: 0 üye geçiyor, 3 geçmiyor.
+    Öteki normal tablosuyla 0 üye grup değiştirirdi. Kayma bu kadar yakın vadede ölçülmedi.
+    Karşı örnek: serin ve düşük olup kar eşiğini geçmeyen 25.
+  Balkanlar'da 850 hPa sıcaklığı: GEFS serin 30, ılık 0, değişken 1 (31 üye); IFS serin 43, ılık 3, değişken 4 (50 üye). Belirgin ayrılık yok.
+  Türkiye–Balkan 500 hPa yüksekliği: GEFS düşük 27, yüksek 0, değişken 4 (31 üye); IFS düşük 38, yüksek 2, değişken 10 (50 üye). Belirgin ayrılık yok.
+
+9. gün, 5 Aralık
+  GEFS günlük, koşu 25.11 18.00 UTC, 31 üye, öncü 3–4 Aralık
+    Serin ve düşük: 22 üye, dar sınırda 14. Kar eşiği, herhangi bir nokta: 3 üye geçiyor, 19 geçmiyor. Merkez: 2 üye geçiyor, 20 geçmiyor.
+      Kar eşiği nokta nokta İstanbul merkez 2, Çatalca / Arnavutköy 2, Şile (Karadeniz kıyısı) 3, Sancaktepe / Çekmeköy 2; kalan üye: Şile (Karadeniz kıyısı) çıkınca 2.
+    Serin ve yüksek: 3 üye, dar sınırda 0. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 3 geçmiyor. Merkez: 0 üye geçiyor, 3 geçmiyor.
+    İşareti değişen ya da sıfır: 6 üye. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 6 geçmiyor. Merkez: 0 üye geçiyor, 6 geçmiyor.
+    Öteki normal tablosuyla 1 üye grup değiştirirdi. GEFS'in bilinen kayması çıkarılsa 3 üye değiştirirdi; serin ve düşük grubu 21 üye olurdu.
+    Karşı örnek: serin ve düşük olup kar eşiğini geçmeyen 19.
+  IFS günlük, koşu 25.11 12.00 UTC, 50 üye, öncü 3–4 Aralık
+    Serin ve düşük: 31 üye, dar sınırda 24. Kar eşiği, herhangi bir nokta: 6 üye geçiyor, 25 geçmiyor. Merkez: 2 üye geçiyor, 29 geçmiyor.
+      Kar eşiği nokta nokta İstanbul merkez 2, Çatalca / Arnavutköy 5, Şile (Karadeniz kıyısı) 3, Sancaktepe / Çekmeköy 3; kalan üye: Çatalca / Arnavutköy çıkınca 3.
+    Serin ve yüksek: 5 üye, dar sınırda 1. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 5 geçmiyor. Merkez: 0 üye geçiyor, 5 geçmiyor.
+    Ilık ve düşük: 2 üye, dar sınırda 0. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 2 geçmiyor. Merkez: 0 üye geçiyor, 2 geçmiyor.
+    Ilık ve yüksek: 2 üye, dar sınırda 1. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 2 geçmiyor. Merkez: 0 üye geçiyor, 2 geçmiyor.
+    İşareti değişen ya da sıfır: 10 üye. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 10 geçmiyor. Merkez: 0 üye geçiyor, 10 geçmiyor.
+    Öteki normal tablosuyla 1 üye grup değiştirirdi. Bu modelin kayması ölçülmedi.
+    Karşı örnek: serin ve düşük olup kar eşiğini geçmeyen 25.
+  GEFS 00 UTC, koşu 25.11 00.00 UTC, 31 üye, öncü 3–4 Aralık
+    Serin ve düşük: 27 üye, dar sınırda 21. Kar eşiği, herhangi bir nokta: 2 üye geçiyor, 25 geçmiyor. Merkez: 1 üye geçiyor, 26 geçmiyor.
+      Kar eşiği nokta nokta İstanbul merkez 1, Çatalca / Arnavutköy 2, Şile (Karadeniz kıyısı) 1, Sancaktepe / Çekmeköy 1; kalan üye: Çatalca / Arnavutköy çıkınca 1.
+    İşareti değişen ya da sıfır: 4 üye. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 4 geçmiyor. Merkez: 0 üye geçiyor, 4 geçmiyor.
+    Öteki normal tablosuyla 0 üye grup değiştirirdi. Kayma bu kadar yakın vadede ölçülmedi.
+    Karşı örnek: serin ve düşük olup kar eşiğini geçmeyen 25.
+  Balkanlar'da 850 hPa sıcaklığı: GEFS serin 28, ılık 1, değişken 2 (31 üye); IFS serin 39, ılık 5, değişken 6 (50 üye). Belirgin ayrılık yok.
+  Türkiye–Balkan 500 hPa yüksekliği: GEFS düşük 24, yüksek 3, değişken 4 (31 üye); IFS düşük 34, yüksek 9, değişken 7 (50 üye). Belirgin ayrılık yok.
+
+10. gün, 6 Aralık
+  GEFS günlük, koşu 25.11 18.00 UTC, 31 üye, öncü 4–5 Aralık
+    Serin ve düşük: 20 üye, dar sınırda 17. Kar eşiği, herhangi bir nokta: 4 üye geçiyor, 16 geçmiyor. Merkez: 4 üye geçiyor, 16 geçmiyor.
+      Kar eşiği nokta nokta İstanbul merkez 4, Çatalca / Arnavutköy 2, Şile (Karadeniz kıyısı) 4, Sancaktepe / Çekmeköy 4; tek nokta çıkınca sayı değişmiyor.
+    Serin ve yüksek: 5 üye, dar sınırda 2. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 5 geçmiyor. Merkez: 0 üye geçiyor, 5 geçmiyor.
+    İşareti değişen ya da sıfır: 6 üye. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 6 geçmiyor. Merkez: 0 üye geçiyor, 6 geçmiyor.
+    Öteki normal tablosuyla 0 üye grup değiştirirdi. GEFS'in bilinen kayması çıkarılsa 4 üye değiştirirdi; serin ve düşük grubu 18 üye olurdu.
+    Karşı örnek: serin ve düşük olup kar eşiğini geçmeyen 16.
+  IFS günlük, koşu 25.11 12.00 UTC, 50 üye, öncü 4–5 Aralık
+    Serin ve düşük: 28 üye, dar sınırda 19. Kar eşiği, herhangi bir nokta: 6 üye geçiyor, 22 geçmiyor. Merkez: 0 üye geçiyor, 28 geçmiyor.
+      Kar eşiği nokta nokta İstanbul merkez 0, Çatalca / Arnavutköy 2, Şile (Karadeniz kıyısı) 5, Sancaktepe / Çekmeköy 3; kalan üye: Şile (Karadeniz kıyısı) çıkınca 5, Sancaktepe / Çekmeköy çıkınca 5.
+    Serin ve yüksek: 4 üye, dar sınırda 1. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 4 geçmiyor. Merkez: 0 üye geçiyor, 4 geçmiyor.
+    Ilık ve yüksek: 3 üye, dar sınırda 1. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 3 geçmiyor. Merkez: 0 üye geçiyor, 3 geçmiyor.
+    İşareti değişen ya da sıfır: 15 üye. Kar eşiği, herhangi bir nokta: 1 üye geçiyor, 14 geçmiyor. Merkez: 0 üye geçiyor, 15 geçmiyor.
+      Kar eşiği nokta nokta İstanbul merkez 0, Çatalca / Arnavutköy 1, Şile (Karadeniz kıyısı) 0, Sancaktepe / Çekmeköy 0; kalan üye: Çatalca / Arnavutköy çıkınca 0.
+    Öteki normal tablosuyla 0 üye grup değiştirirdi. Bu modelin kayması ölçülmedi.
+    Karşı örnek: serin ve düşük olup kar eşiğini geçmeyen 22; bu grubun dışında geçen 1 (işareti değişen ya da sıfır 1).
+  GEFS 00 UTC, koşu 25.11 00.00 UTC, 31 üye, öncü 4–5 Aralık
+    Serin ve düşük: 26 üye, dar sınırda 18. Kar eşiği, herhangi bir nokta: 3 üye geçiyor, 23 geçmiyor. Merkez: 0 üye geçiyor, 26 geçmiyor.
+      Kar eşiği nokta nokta İstanbul merkez 0, Çatalca / Arnavutköy 1, Şile (Karadeniz kıyısı) 3, Sancaktepe / Çekmeköy 0; kalan üye: Şile (Karadeniz kıyısı) çıkınca 1.
+    Serin ve yüksek: 1 üye, dar sınırda 0. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 1 geçmiyor. Merkez: 0 üye geçiyor, 1 geçmiyor.
+    İşareti değişen ya da sıfır: 4 üye. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 4 geçmiyor. Merkez: 0 üye geçiyor, 4 geçmiyor.
+    Öteki normal tablosuyla 0 üye grup değiştirirdi. GEFS'in bilinen kayması çıkarılsa 3 üye değiştirirdi; serin ve düşük grubu 23 üye olurdu.
+    Karşı örnek: serin ve düşük olup kar eşiğini geçmeyen 23.
+  Balkanlar'da 850 hPa sıcaklığı: GEFS serin 28, ılık 0, değişken 3 (31 üye); IFS serin 38, ılık 3, değişken 9 (50 üye). Belirgin ayrılık yok.
+  Türkiye–Balkan 500 hPa yüksekliği: GEFS düşük 21, yüksek 6, değişken 4 (31 üye); IFS düşük 29, yüksek 11, değişken 10 (50 üye). Belirgin ayrılık yok.
+
+11–17. gün, 7–13 Aralık
+  GEFS günlük: ölçülen 7–10 Aralık; 11–13 Aralık eksik (hedef gün kaynakta yok).
+  IFS günlük: ölçülen 7–10 Aralık; 11–13 Aralık eksik (hedef gün kaynakta yok).
+  GEFS 00 UTC: ölçülen 7–13 Aralık.
+  11–13 Aralık: yalnız bir aile ölçülebildi; senaryo anlatılmadı.
+  7 Aralık
+  GEFS günlük, koşu 25.11 18.00 UTC, 31 üye, öncü 5–6 Aralık
+    Serin ve düşük: 20 üye, dar sınırda 19. Kar eşiği, herhangi bir nokta: 5 üye geçiyor, 15 geçmiyor. Merkez: 5 üye geçiyor, 15 geçmiyor.
+      Kar eşiği nokta nokta İstanbul merkez 5, Çatalca / Arnavutköy 3, Şile (Karadeniz kıyısı) 4, Sancaktepe / Çekmeköy 5; tek nokta çıkınca sayı değişmiyor.
+    Serin ve yüksek: 5 üye, dar sınırda 3. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 5 geçmiyor. Merkez: 0 üye geçiyor, 5 geçmiyor.
+    İşareti değişen ya da sıfır: 6 üye. Kar eşiği, herhangi bir nokta: 1 üye geçiyor, 5 geçmiyor. Merkez: 0 üye geçiyor, 6 geçmiyor.
+      Kar eşiği nokta nokta İstanbul merkez 0, Çatalca / Arnavutköy 0, Şile (Karadeniz kıyısı) 1, Sancaktepe / Çekmeköy 0; kalan üye: Şile (Karadeniz kıyısı) çıkınca 0.
+    Öteki normal tablosuyla 0 üye grup değiştirirdi. GEFS'in bilinen kayması çıkarılsa 2 üye değiştirirdi; serin ve düşük grubu 19 üye olurdu.
+    Karşı örnek: serin ve düşük olup kar eşiğini geçmeyen 15; bu grubun dışında geçen 1 (işareti değişen ya da sıfır 1).
+  IFS günlük, koşu 25.11 12.00 UTC, 50 üye, öncü 5–6 Aralık
+    Serin ve düşük: 26 üye, dar sınırda 17. Kar eşiği, herhangi bir nokta: 7 üye geçiyor, 19 geçmiyor. Merkez: 4 üye geçiyor, 22 geçmiyor.
+      Kar eşiği nokta nokta İstanbul merkez 4, Çatalca / Arnavutköy 5, Şile (Karadeniz kıyısı) 6, Sancaktepe / Çekmeköy 5; kalan üye: Çatalca / Arnavutköy çıkınca 6, Şile (Karadeniz kıyısı) çıkınca 6.
+    Serin ve yüksek: 8 üye, dar sınırda 4. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 8 geçmiyor. Merkez: 0 üye geçiyor, 8 geçmiyor.
+    Ilık ve yüksek: 3 üye, dar sınırda 1. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 3 geçmiyor. Merkez: 0 üye geçiyor, 3 geçmiyor.
+    İşareti değişen ya da sıfır: 13 üye. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 13 geçmiyor. Merkez: 0 üye geçiyor, 13 geçmiyor.
+    Öteki normal tablosuyla 1 üye grup değiştirirdi. Bu modelin kayması ölçülmedi.
+    Karşı örnek: serin ve düşük olup kar eşiğini geçmeyen 19.
+  GEFS 00 UTC, koşu 25.11 00.00 UTC, 31 üye, öncü 5–6 Aralık
+    Serin ve düşük: 22 üye, dar sınırda 18. Kar eşiği, herhangi bir nokta: 5 üye geçiyor, 17 geçmiyor. Merkez: 4 üye geçiyor, 18 geçmiyor.
+      Kar eşiği nokta nokta İstanbul merkez 4, Çatalca / Arnavutköy 4, Şile (Karadeniz kıyısı) 4, Sancaktepe / Çekmeköy 4; kalan üye: Çatalca / Arnavutköy çıkınca 4.
+    Serin ve yüksek: 2 üye, dar sınırda 0. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 2 geçmiyor. Merkez: 0 üye geçiyor, 2 geçmiyor.
+    İşareti değişen ya da sıfır: 7 üye. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 7 geçmiyor. Merkez: 0 üye geçiyor, 7 geçmiyor.
+    Öteki normal tablosuyla 0 üye grup değiştirirdi. GEFS'in bilinen kayması çıkarılsa 2 üye değiştirirdi; serin ve düşük grubu 21 üye olurdu.
+    Karşı örnek: serin ve düşük olup kar eşiğini geçmeyen 17.
+  Balkanlar'da 850 hPa sıcaklığı: GEFS serin 29, ılık 0, değişken 2 (31 üye); IFS serin 42, ılık 3, değişken 5 (50 üye). Belirgin ayrılık yok.
+  Türkiye–Balkan 500 hPa yüksekliği: GEFS düşük 21, yüksek 6, değişken 4 (31 üye); IFS düşük 27, yüksek 14, değişken 9 (50 üye). Belirgin ayrılık yok.
+  8 Aralık
+  GEFS günlük, koşu 25.11 18.00 UTC, 31 üye, öncü 6–7 Aralık
+    Serin ve düşük: 23 üye, dar sınırda 18. Kar eşiği, herhangi bir nokta: 6 üye geçiyor, 17 geçmiyor. Merkez: 4 üye geçiyor, 19 geçmiyor.
+      Kar eşiği nokta nokta İstanbul merkez 4, Çatalca / Arnavutköy 3, Şile (Karadeniz kıyısı) 5, Sancaktepe / Çekmeköy 5; kalan üye: Şile (Karadeniz kıyısı) çıkınca 5.
+    Serin ve yüksek: 2 üye, dar sınırda 1. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 2 geçmiyor. Merkez: 0 üye geçiyor, 2 geçmiyor.
+    Ilık ve yüksek: 1 üye, dar sınırda 1. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 1 geçmiyor. Merkez: 0 üye geçiyor, 1 geçmiyor.
+    İşareti değişen ya da sıfır: 5 üye. Kar eşiği, herhangi bir nokta: 1 üye geçiyor, 4 geçmiyor. Merkez: 1 üye geçiyor, 4 geçmiyor.
+      Kar eşiği nokta nokta İstanbul merkez 1, Çatalca / Arnavutköy 0, Şile (Karadeniz kıyısı) 1, Sancaktepe / Çekmeköy 1; tek nokta çıkınca sayı değişmiyor.
+    Öteki normal tablosuyla 0 üye grup değiştirirdi. GEFS'in bilinen kayması çıkarılsa 3 üye değiştirirdi; serin ve düşük grubu 20 üye olurdu.
+    Karşı örnek: serin ve düşük olup kar eşiğini geçmeyen 17; bu grubun dışında geçen 1 (işareti değişen ya da sıfır 1).
+  IFS günlük, koşu 25.11 12.00 UTC, 50 üye, öncü 6–7 Aralık
+    Serin ve düşük: 21 üye, dar sınırda 16. Kar eşiği, herhangi bir nokta: 5 üye geçiyor, 16 geçmiyor. Merkez: 2 üye geçiyor, 19 geçmiyor.
+      Kar eşiği nokta nokta İstanbul merkez 2, Çatalca / Arnavutköy 2, Şile (Karadeniz kıyısı) 4, Sancaktepe / Çekmeköy 2; kalan üye: Çatalca / Arnavutköy çıkınca 4, Şile (Karadeniz kıyısı) çıkınca 3.
+    Serin ve yüksek: 4 üye, dar sınırda 1. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 4 geçmiyor. Merkez: 0 üye geçiyor, 4 geçmiyor.
+    Ilık ve yüksek: 2 üye, dar sınırda 1. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 2 geçmiyor. Merkez: 0 üye geçiyor, 2 geçmiyor.
+    İşareti değişen ya da sıfır: 23 üye. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 23 geçmiyor. Merkez: 0 üye geçiyor, 23 geçmiyor.
+    Öteki normal tablosuyla 1 üye grup değiştirirdi. Bu modelin kayması ölçülmedi.
+    Karşı örnek: serin ve düşük olup kar eşiğini geçmeyen 16.
+  GEFS 00 UTC, koşu 25.11 00.00 UTC, 31 üye, öncü 6–7 Aralık
+    Serin ve düşük: 22 üye, dar sınırda 12. Kar eşiği, herhangi bir nokta: 3 üye geçiyor, 19 geçmiyor. Merkez: 3 üye geçiyor, 19 geçmiyor.
+      Kar eşiği nokta nokta İstanbul merkez 3, Çatalca / Arnavutköy 3, Şile (Karadeniz kıyısı) 3, Sancaktepe / Çekmeköy 3; tek nokta çıkınca sayı değişmiyor.
+    Serin ve yüksek: 3 üye, dar sınırda 0. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 3 geçmiyor. Merkez: 0 üye geçiyor, 3 geçmiyor.
+    Ilık ve düşük: 1 üye, dar sınırda 0. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 1 geçmiyor. Merkez: 0 üye geçiyor, 1 geçmiyor.
+    İşareti değişen ya da sıfır: 5 üye. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 5 geçmiyor. Merkez: 0 üye geçiyor, 5 geçmiyor.
+    Öteki normal tablosuyla 2 üye grup değiştirirdi. GEFS'in bilinen kayması çıkarılsa 5 üye değiştirirdi; serin ve düşük grubu 21 üye olurdu.
+    Karşı örnek: serin ve düşük olup kar eşiğini geçmeyen 19.
+  Balkanlar'da 850 hPa sıcaklığı: GEFS serin 26, ılık 2, değişken 3 (31 üye); IFS serin 36, ılık 3, değişken 11 (50 üye). Belirgin ayrılık yok.
+  Türkiye–Balkan 500 hPa yüksekliği: GEFS düşük 23, yüksek 5, değişken 3 (31 üye); IFS düşük 22, yüksek 11, değişken 17 (50 üye). Ayrılıyorlar, ama GEFS kayması çıkarılınca bu sonuç değişiyor.
+  9 Aralık
+  GEFS günlük, koşu 25.11 18.00 UTC, 31 üye, öncü 7–8 Aralık
+    Serin ve düşük: 19 üye, dar sınırda 17. Kar eşiği, herhangi bir nokta: 7 üye geçiyor, 12 geçmiyor. Merkez: 5 üye geçiyor, 14 geçmiyor.
+      Kar eşiği nokta nokta İstanbul merkez 5, Çatalca / Arnavutköy 4, Şile (Karadeniz kıyısı) 5, Sancaktepe / Çekmeköy 5; kalan üye: Çatalca / Arnavutköy çıkınca 6, Şile (Karadeniz kıyısı) çıkınca 6.
+    Ilık ve düşük: 1 üye, dar sınırda 0. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 1 geçmiyor. Merkez: 0 üye geçiyor, 1 geçmiyor.
+    Ilık ve yüksek: 2 üye, dar sınırda 1. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 2 geçmiyor. Merkez: 0 üye geçiyor, 2 geçmiyor.
+    İşareti değişen ya da sıfır: 9 üye. Kar eşiği, herhangi bir nokta: 1 üye geçiyor, 8 geçmiyor. Merkez: 1 üye geçiyor, 8 geçmiyor.
+      Kar eşiği nokta nokta İstanbul merkez 1, Çatalca / Arnavutköy 0, Şile (Karadeniz kıyısı) 1, Sancaktepe / Çekmeköy 1; tek nokta çıkınca sayı değişmiyor.
+    Öteki normal tablosuyla 0 üye grup değiştirirdi. GEFS'in bilinen kayması çıkarılsa 4 üye değiştirirdi; serin ve düşük grubu 18 üye olurdu.
+    Karşı örnek: serin ve düşük olup kar eşiğini geçmeyen 12; bu grubun dışında geçen 1 (işareti değişen ya da sıfır 1).
+  IFS günlük, koşu 25.11 12.00 UTC, 50 üye, öncü 7–8 Aralık
+    Serin ve düşük: 24 üye, dar sınırda 18. Kar eşiği, herhangi bir nokta: 8 üye geçiyor, 16 geçmiyor. Merkez: 3 üye geçiyor, 21 geçmiyor.
+      Kar eşiği nokta nokta İstanbul merkez 3, Çatalca / Arnavutköy 6, Şile (Karadeniz kıyısı) 6, Sancaktepe / Çekmeköy 6; kalan üye: Çatalca / Arnavutköy çıkınca 6.
+    Serin ve yüksek: 3 üye, dar sınırda 1. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 3 geçmiyor. Merkez: 0 üye geçiyor, 3 geçmiyor.
+    Ilık ve yüksek: 8 üye, dar sınırda 4. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 8 geçmiyor. Merkez: 0 üye geçiyor, 8 geçmiyor.
+    İşareti değişen ya da sıfır: 15 üye. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 15 geçmiyor. Merkez: 0 üye geçiyor, 15 geçmiyor.
+    Öteki normal tablosuyla 0 üye grup değiştirirdi. Bu modelin kayması ölçülmedi.
+    Karşı örnek: serin ve düşük olup kar eşiğini geçmeyen 16.
+  GEFS 00 UTC, koşu 25.11 00.00 UTC, 31 üye, öncü 7–8 Aralık
+    Serin ve düşük: 16 üye, dar sınırda 12. Kar eşiği, herhangi bir nokta: 2 üye geçiyor, 14 geçmiyor. Merkez: 1 üye geçiyor, 15 geçmiyor.
+      Kar eşiği nokta nokta İstanbul merkez 1, Çatalca / Arnavutköy 1, Şile (Karadeniz kıyısı) 1, Sancaktepe / Çekmeköy 1; kalan üye: Çatalca / Arnavutköy çıkınca 1.
+    Serin ve yüksek: 4 üye, dar sınırda 2. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 4 geçmiyor. Merkez: 0 üye geçiyor, 4 geçmiyor.
+    Ilık ve düşük: 1 üye, dar sınırda 0. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 1 geçmiyor. Merkez: 0 üye geçiyor, 1 geçmiyor.
+    İşareti değişen ya da sıfır: 10 üye. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 10 geçmiyor. Merkez: 0 üye geçiyor, 10 geçmiyor.
+    Öteki normal tablosuyla 0 üye grup değiştirirdi. GEFS'in bilinen kayması çıkarılsa 4 üye değiştirirdi; serin ve düşük grubu 14 üye olurdu.
+    Karşı örnek: serin ve düşük olup kar eşiğini geçmeyen 14.
+  Balkanlar'da 850 hPa sıcaklığı: GEFS serin 24, ılık 3, değişken 4 (31 üye); IFS serin 31, ılık 10, değişken 9 (50 üye). Belirgin ayrılık yok.
+  Türkiye–Balkan 500 hPa yüksekliği: GEFS düşük 20, yüksek 4, değişken 7 (31 üye); IFS düşük 27, yüksek 15, değişken 8 (50 üye). Belirgin ayrılık yok.
+  10 Aralık
+  GEFS günlük, koşu 25.11 18.00 UTC, 31 üye, öncü 8–9 Aralık
+    Serin ve düşük: 21 üye, dar sınırda 18. Kar eşiği, herhangi bir nokta: 5 üye geçiyor, 16 geçmiyor. Merkez: 4 üye geçiyor, 17 geçmiyor.
+      Kar eşiği nokta nokta İstanbul merkez 4, Çatalca / Arnavutköy 5, Şile (Karadeniz kıyısı) 4, Sancaktepe / Çekmeköy 4; kalan üye: Çatalca / Arnavutköy çıkınca 4.
+    Serin ve yüksek: 3 üye, dar sınırda 1. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 3 geçmiyor. Merkez: 0 üye geçiyor, 3 geçmiyor.
+    Ilık ve yüksek: 1 üye, dar sınırda 1. Kar eşiği, herhangi bir nokta: 1 üye geçiyor, 0 geçmiyor. Merkez: 0 üye geçiyor, 1 geçmiyor.
+      Kar eşiği nokta nokta İstanbul merkez 0, Çatalca / Arnavutköy 1, Şile (Karadeniz kıyısı) 0, Sancaktepe / Çekmeköy 0; kalan üye: Çatalca / Arnavutköy çıkınca 0.
+    İşareti değişen ya da sıfır: 6 üye. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 6 geçmiyor. Merkez: 0 üye geçiyor, 6 geçmiyor.
+    Öteki normal tablosuyla 0 üye grup değiştirirdi. GEFS'in bilinen kayması çıkarılsa 6 üye değiştirirdi; serin ve düşük grubu 20 üye olurdu.
+    Karşı örnek: serin ve düşük olup kar eşiğini geçmeyen 16; bu grubun dışında geçen 1 (ılık ve yüksek 1).
+  IFS günlük, koşu 25.11 12.00 UTC, 50 üye, öncü 8–9 Aralık; aynı koşunun İstanbul satırı yok
+    Serin ve düşük: 22 üye, dar sınırda 18. Kar eşiği, herhangi bir nokta: bilinmiyor. Merkez: bilinmiyor.
+    Serin ve yüksek: 2 üye, dar sınırda 1. Kar eşiği, herhangi bir nokta: bilinmiyor. Merkez: bilinmiyor.
+    Ilık ve düşük: 1 üye, dar sınırda 0. Kar eşiği, herhangi bir nokta: bilinmiyor. Merkez: bilinmiyor.
+    Ilık ve yüksek: 8 üye, dar sınırda 5. Kar eşiği, herhangi bir nokta: bilinmiyor. Merkez: bilinmiyor.
+    İşareti değişen ya da sıfır: 17 üye. Kar eşiği, herhangi bir nokta: bilinmiyor. Merkez: bilinmiyor.
+    Öteki normal tablosuyla 1 üye grup değiştirirdi. Bu modelin kayması ölçülmedi.
+  GEFS 00 UTC, koşu 25.11 00.00 UTC, 31 üye, öncü 8–9 Aralık
+    Serin ve düşük: 18 üye, dar sınırda 13. Kar eşiği, herhangi bir nokta: 2 üye geçiyor, 16 geçmiyor. Merkez: 2 üye geçiyor, 16 geçmiyor.
+      Kar eşiği nokta nokta İstanbul merkez 2, Çatalca / Arnavutköy 1, Şile (Karadeniz kıyısı) 2, Sancaktepe / Çekmeköy 2; tek nokta çıkınca sayı değişmiyor.
+    Serin ve yüksek: 4 üye, dar sınırda 0. Kar eşiği, herhangi bir nokta: 1 üye geçiyor, 3 geçmiyor. Merkez: 0 üye geçiyor, 4 geçmiyor.
+      Kar eşiği nokta nokta İstanbul merkez 0, Çatalca / Arnavutköy 1, Şile (Karadeniz kıyısı) 0, Sancaktepe / Çekmeköy 0; kalan üye: Çatalca / Arnavutköy çıkınca 0.
+    Ilık ve düşük: 2 üye, dar sınırda 0. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 2 geçmiyor. Merkez: 0 üye geçiyor, 2 geçmiyor.
+    İşareti değişen ya da sıfır: 7 üye. Kar eşiği, herhangi bir nokta: 0 üye geçiyor, 7 geçmiyor. Merkez: 0 üye geçiyor, 7 geçmiyor.
+    Öteki normal tablosuyla 1 üye grup değiştirirdi. GEFS'in bilinen kayması çıkarılsa 7 üye değiştirirdi; serin ve düşük grubu 14 üye olurdu.
+    Karşı örnek: serin ve düşük olup kar eşiğini geçmeyen 16; bu grubun dışında geçen 1 (serin ve yüksek 1).
+  Balkanlar'da 850 hPa sıcaklığı: GEFS serin 25, ılık 2, değişken 4 (31 üye); IFS serin 28, ılık 11, değişken 11 (50 üye). Ayrılıyorlar, ama GEFS kayması çıkarılınca bu sonuç değişiyor.
+  Türkiye–Balkan 500 hPa yüksekliği: GEFS düşük 22, yüksek 7, değişken 2 (31 üye); IFS düşük 25, yüksek 13, değişken 12 (50 üye). Belirgin ayrılık yok.
+
+18–24. gün, 14–20 Aralık
+  GEFS günlük: ölçülen gün yok; 14–20 Aralık eksik (hedef gün kaynakta yok).
+  IFS günlük: ölçülen gün yok; 14–20 Aralık eksik (hedef gün kaynakta yok).
+  GEFS 00 UTC: ölçülen 14–20 Aralık.
+  14–20 Aralık: yalnız bir aile ölçülebildi; senaryo anlatılmadı.
+
+25–31. gün, 21–27 Aralık
+  GEFS günlük: ölçülen gün yok; 21–27 Aralık eksik (hedef gün kaynakta yok).
+  IFS günlük: ölçülen gün yok; 21–27 Aralık eksik (hedef gün kaynakta yok).
+  GEFS 00 UTC: ölçülen 21–27 Aralık.
+  21–27 Aralık: yalnız bir aile ölçülebildi; senaryo anlatılmadı.
+
+32–35. gün, 28–31 Aralık
+  GEFS günlük: ölçülen gün yok; 28–31 Aralık eksik (hedef gün kaynakta yok).
+  IFS günlük: ölçülen gün yok; 28–31 Aralık eksik (hedef gün kaynakta yok).
+  GEFS 00 UTC: ölçülen 28–30 Aralık; 31 Aralık eksik (hedef gün kaynakta yok).
+  28–30 Aralık: yalnız bir aile ölçülebildi; senaryo anlatılmadı.
+
+DÜNDEN FARK (aynı hedef gün, yalnız grup büyüklüğü; üyeler eşleştirilmez)
+Karşılaştırılan girdilerden en az biri sonradan kuruldu.
+28 Kasım
+  GEFS günlük: ılık ve yüksek 29 → 31 benzer, işareti değişen ya da sıfır 2 → 0 benzer (31 üye).
+  IFS günlük: ılık ve yüksek 50 → 50 aynı (50 üye).
+29 Kasım
+  GEFS günlük: serin ve yüksek 2 → 0 benzer, ılık ve yüksek 1 → 0 benzer, işareti değişen ya da sıfır 28 → 31 benzer (31 üye).
+  IFS günlük: ılık ve yüksek 2 → 0 benzer, işareti değişen ya da sıfır 48 → 50 benzer (50 üye).
+30 Kasım
+  GEFS günlük: serin ve düşük 3 → 4 benzer, serin ve yüksek 5 → 1 benzer, işareti değişen ya da sıfır 23 → 26 benzer (31 üye).
+  IFS günlük: serin ve düşük 6 → 0 azaldı, serin ve yüksek 5 → 6 benzer, işareti değişen ya da sıfır 39 → 44 benzer (50 üye).
+1 Aralık
+  GEFS günlük: serin ve düşük 23 → 29 arttı, serin ve yüksek 1 → 0 benzer, işareti değişen ya da sıfır 7 → 2 benzer (31 üye).
+  IFS günlük: serin ve düşük 41 → 35 benzer, serin ve yüksek 2 → 3 benzer, işareti değişen ya da sıfır 7 → 12 benzer (50 üye).
+2 Aralık
+  GEFS günlük: serin ve düşük 26 → 30 benzer, serin ve yüksek 1 → 0 benzer, işareti değişen ya da sıfır 4 → 1 benzer (31 üye).
+  IFS günlük: serin ve düşük 41 → 36 benzer, serin ve yüksek 2 → 4 benzer, işareti değişen ya da sıfır 7 → 10 benzer (50 üye).
+  GEFS 00 UTC: serin ve düşük 26 → 26 aynı, serin ve yüksek 1 → 0 benzer, ılık ve düşük 1 → 0 benzer, işareti değişen ya da sıfır 3 → 5 benzer (31 üye).
+3 Aralık
+  GEFS günlük: serin ve düşük 23 → 31 arttı, ılık ve düşük 1 → 0 benzer, ılık ve yüksek 1 → 0 benzer, işareti değişen ya da sıfır 6 → 0 azaldı (31 üye).
+  IFS günlük: serin ve düşük 37 → 41 benzer, serin ve yüksek 0 → 2 benzer, işareti değişen ya da sıfır 13 → 7 benzer (50 üye).
+  GEFS 00 UTC: serin ve düşük 25 → 28 benzer, ılık ve yüksek 1 → 0 benzer, işareti değişen ya da sıfır 5 → 3 benzer (31 üye).
+4 Aralık
+  GEFS günlük: serin ve düşük 20 → 27 arttı, serin ve yüksek 1 → 0 benzer, ılık ve yüksek 1 → 0 benzer, işareti değişen ya da sıfır 9 → 4 benzer (31 üye).
+  IFS günlük: serin ve düşük 29 → 35 benzer, serin ve yüksek 4 → 1 benzer, ılık ve düşük 1 → 0 benzer, ılık ve yüksek 2 → 1 benzer, işareti değişen ya da sıfır 14 → 13 benzer (50 üye).
+  GEFS 00 UTC: serin ve düşük 26 → 27 benzer, serin ve yüksek 0 → 1 benzer, ılık ve yüksek 2 → 0 benzer, işareti değişen ya da sıfır 3 → 3 aynı (31 üye).
+5 Aralık
+  GEFS günlük: serin ve düşük 21 → 22 benzer, serin ve yüksek 6 → 3 benzer, ılık ve yüksek 2 → 0 benzer, işareti değişen ya da sıfır 2 → 6 benzer (31 üye).
+  IFS günlük: serin ve düşük 27 → 31 benzer, serin ve yüksek 5 → 5 aynı, ılık ve düşük 0 → 2 benzer, ılık ve yüksek 3 → 2 benzer, işareti değişen ya da sıfır 15 → 10 benzer (50 üye).
+  GEFS 00 UTC: serin ve düşük 23 → 27 benzer, serin ve yüksek 1 → 0 benzer, ılık ve yüksek 1 → 0 benzer, işareti değişen ya da sıfır 6 → 4 benzer (31 üye).
+6 Aralık
+  GEFS günlük: serin ve düşük 18 → 20 benzer, serin ve yüksek 4 → 5 benzer, işareti değişen ya da sıfır 9 → 6 benzer (31 üye).
+  IFS günlük: serin ve düşük 29 → 28 benzer, serin ve yüksek 5 → 4 benzer, ılık ve yüksek 6 → 3 benzer, işareti değişen ya da sıfır 10 → 15 benzer (50 üye).
+  GEFS 00 UTC: serin ve düşük 21 → 26 benzer, serin ve yüksek 1 → 1 aynı, ılık ve yüksek 1 → 0 benzer, işareti değişen ya da sıfır 8 → 4 benzer (31 üye).
+7 Aralık
+  GEFS günlük: serin ve düşük 19 → 20 benzer, serin ve yüksek 2 → 5 benzer, işareti değişen ya da sıfır 10 → 6 benzer (31 üye).
+  IFS günlük: serin ve düşük 28 → 26 benzer, serin ve yüksek 2 → 8 benzer, ılık ve yüksek 6 → 3 benzer, işareti değişen ya da sıfır 14 → 13 benzer (50 üye).
+  GEFS 00 UTC: serin ve düşük 22 → 22 aynı, serin ve yüksek 1 → 2 benzer, ılık ve yüksek 3 → 0 benzer, işareti değişen ya da sıfır 5 → 7 benzer (31 üye).
+8 Aralık
+  GEFS günlük: serin ve düşük 19 → 23 benzer, serin ve yüksek 2 → 2 aynı, ılık ve yüksek 3 → 1 benzer, işareti değişen ya da sıfır 7 → 5 benzer (31 üye).
+  IFS günlük: serin ve düşük 23 → 21 benzer, serin ve yüksek 2 → 4 benzer, ılık ve yüksek 7 → 2 benzer, işareti değişen ya da sıfır 18 → 23 benzer (50 üye).
+  GEFS 00 UTC: serin ve düşük 14 → 22 arttı, serin ve yüksek 0 → 3 benzer, ılık ve düşük 0 → 1 benzer, ılık ve yüksek 1 → 0 benzer, işareti değişen ya da sıfır 16 → 5 azaldı (31 üye).
+9 Aralık
+  GEFS günlük: serin ve düşük 19 → 19 aynı, serin ve yüksek 2 → 0 benzer, ılık ve düşük 0 → 1 benzer, ılık ve yüksek 3 → 2 benzer, işareti değişen ya da sıfır 7 → 9 benzer (31 üye).
+  IFS günlük: serin ve düşük 20 → 24 benzer, serin ve yüksek 2 → 3 benzer, ılık ve düşük 2 → 0 benzer, ılık ve yüksek 7 → 8 benzer, işareti değişen ya da sıfır 19 → 15 benzer (50 üye).
+  GEFS 00 UTC: serin ve düşük 12 → 16 benzer, serin ve yüksek 2 → 4 benzer, ılık ve düşük 0 → 1 benzer, ılık ve yüksek 2 → 0 benzer, işareti değişen ya da sıfır 15 → 10 benzer (31 üye).
+Karşılaştırılmayan günler: 27 Kasım, 10–30 Aralık. Eksik kapsam azalma sayılmadı.
+
+Birlikte görülme neden göstermez. Hava gözlemiyle karşılaştırma yapılmadı; tahmin başarısı bilinmiyor. Bildirim üretilmez.

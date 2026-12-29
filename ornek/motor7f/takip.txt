@@ -1,0 +1,34 @@
+Senaryo takibi: ardışık sabahlar, gerçek kayıtlı koşular (her sabah yalnız kesim anına kadar yayımlanmış GEFS ve ECMWF üyeleri).
+
+2026-11-21: S1 2026-11-25 – 2026-11-26 (GEFS göstermiyor, ECMWF gösteriyor); S2 2026-12-03 – 2026-12-05 (GEFS göstermiyor, ECMWF gösteriyor)
+    S1: ilk kez görüldü
+    S2: ilk kez görüldü
+2026-11-22: S2 2026-12-02 – 2026-12-06 (GEFS göstermiyor, ECMWF gösteriyor)
+    S1: aynı günler ölçüldü ama ölçüt geçilmedi; bir sabah daha görülmezse kapanır
+    S2: sürüyor; kayma (başlangıç, bitiş, zirve) [-1, 1, 1] gün
+2026-11-23: S2 2026-11-30 – 2026-12-10 (GEFS gösteriyor, ECMWF gösteriyor)
+    S1: iki sabah üst üste görülmedi, kapandı
+    S2: sürüyor; kayma (başlangıç, bitiş, zirve) [-2, 4, 1] gün
+2026-11-24: S1 2026-11-24 – 2026-11-25 (GEFS göstermiyor, ECMWF gösteriyor); S3 2026-11-30 – 2026-12-03 (GEFS gösteriyor, ECMWF gösteriyor); S2 2026-12-07 – 2026-12-10 (GEFS gösteriyor, ECMWF gösteriyor)
+    S2: sürüyor; kayma (başlangıç, bitiş, zirve) [7, 0, 3] gün
+    S1: kapandıktan sonra aynı tarih ve desenle geri geldi; aynı kimlikle sürüyor
+    S3: ilk kez görüldü; S2 döneminden ayrıldı
+2026-11-25: S3 2026-11-30 – 2026-12-08 (GEFS gösteriyor, ECMWF gösteriyor)
+    S1: son günü; ölçüt art arda iki gün istediği için yeniden sınanamadı, zayıflama sayılmadı
+    S2: bugünkü daha uzun bir sistemin içinde kaldı → S3
+    S3: sürüyor; kayma (başlangıç, bitiş, zirve) [0, 5, 0] gün
+2026-11-26: S3 2026-11-30 – 2026-12-11 (GEFS gösteriyor, ECMWF gösteriyor)
+    S1: dönemi geride kaldı
+    S3: sürüyor; kayma (başlangıç, bitiş, zirve) [0, 3, -1] gün
+2026-11-27: S3 2026-11-30 – 2026-12-08 (GEFS gösteriyor, ECMWF gösteriyor)
+    S3: sürüyor; kayma (başlangıç, bitiş, zirve) [0, -3, 0] gün
+2026-11-28: S3 2026-11-29 – 2026-12-10 (GEFS gösteriyor, ECMWF gösteriyor)
+    S3: sürüyor; kayma (başlangıç, bitiş, zirve) [-1, 2, 0] gün
+
+2026-12-23: sistem yok
+2026-12-24: sistem yok
+2026-12-25: sistem yok
+2026-12-26: S1 2027-01-06 – 2027-01-09 (GEFS göstermiyor, ECMWF gösteriyor)
+    S1: ilk kez görüldü
+2026-12-27: sistem yok
+    S1: aynı günler ölçüldü ama ölçüt geçilmedi; bir sabah daha görülmezse kapanır

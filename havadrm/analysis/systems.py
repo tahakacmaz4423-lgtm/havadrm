@@ -70,10 +70,13 @@ def _logit(p: float) -> float:
     return math.log(p / (1 - p))
 
 
-def _smooth(a: np.ndarray, n: int) -> np.ndarray:
-    """Zaman ekseninde ortalanmış n günlük ortalama; uçlarda eldeki günler kullanılır. a: [gün, üye]"""
+def _smooth(a: np.ndarray, n: int, kosu: list | None = None) -> np.ndarray:
+    """Zaman ekseninde ortalanmış n günlük ortalama; uçlarda eldeki günler kullanılır. a: [gün, üye].
+
+    kosu: her günün koşusu. Başka koşunun günü o üyenin komşu günü değildir, ortalamaya girmez; koşusu bilinmeyen gün yalnız kendisiyle kalır."""
     h = n // 2
-    return np.stack([np.nanmean(a[max(0, i - h):i + h + 1], axis=0) for i in range(len(a))])
+    kom = lambda i: [j for j in range(max(0, i - h), min(len(a), i + h + 1)) if kosu is None or j == i or kosu[j] is not None and kosu[j] == kosu[i]]
+    return np.stack([np.nanmean(a[kom(i)], axis=0) for i in range(len(a))])
 
 
 def _daily_mean(rec: dict, var: str) -> dict[date, np.ndarray]:
@@ -103,14 +106,16 @@ def analyse(pts: dict, model: str | None = None, today: date | None = None) -> d
     days = sorted(set.intersection(*(set(v) for v in means.values())))
     if not days:
         return {}
+    gk = ensemble.gun_kosulari(pts[next(iter(need))[0]])
+    kosu = [gk[d] for d in days]
     logit = daily["intercept"]
     z = {}
     for k, spec in daily["index"].items():
-        z[k] = _smooth(_index(means, days, spec), daily["smooth"]) / spec["sd"]
+        z[k] = _smooth(_index(means, days, spec), daily["smooth"], kosu) / spec["sd"]
         if k in DRIFT.get(model, {}):
             z[k] = z[k] - np.interp([(d - (today or days[0])).days for d in days], DRIFT_LEAD, DRIFT[model][k])[:, None]
         logit = logit + spec["coef"] * z[k]
-    isk = _smooth(_index(means, days, c["isk"]), 7) / c["isk"]["sd"]
+    isk = _smooth(_index(means, days, c["isk"]), 7, kosu) / c["isk"]["sd"]
     off = np.array([_logit(daily["base"][_doy(d)]) for d in days])[:, None]
     p = np.nanmean(_sigmoid(logit + off), axis=1)
     return {d: {"p_pattern": float(p[i]), "p_trough": float((z["oluk"][i] >= 1).mean()),
@@ -118,9 +123,33 @@ def analyse(pts: dict, model: str | None = None, today: date | None = None) -> d
                 "p_isk": float((isk[i] >= 1.3).mean())} for i, d in enumerate(days)}
 
 
-def load(model: str, days: int) -> dict[date, dict]:
-    return analyse(ensemble.load(model, points=grid(), forecast_days=days, variables=list(FIELD_VAR.values()),
-                                 six_hourly=True), model, today_local())
+def uye_sapmalari(pts: dict) -> dict[date, dict]:
+    """{gün: {no, kosu, d: {gösterge: [üye] günün dört saatinin ortalaması − normal, ham birimle}}}. Günler arası yumuşatma yok: öncü gün sonraki günü görmez.
+
+    Bir saati eksik üye NaN kalır. Üye numarası yoksa, noktalar arasında tutmuyorsa ya da gün tek koşudan değilse gün yazılmaz. Yalnız 35 günlük deneysel analiz okur."""
+    c = coefficients()
+    spec = c["daily"]["index"] | {"blok": c["isk"]}
+    ilk = next(iter(pts.values()))
+    no = ilk.get("member_ids")
+    if no is None or any(r.get("member_ids") != no or r["times"] != ilk["times"] for r in pts.values()):
+        return {}
+    gun: dict[date, list[int]] = {}
+    for i, t in enumerate(ilk["times"]):
+        gun.setdefault(t.date(), []).append(i)
+    kosu, out = ensemble.gun_kosulari(ilk), {}
+    for d, ix in gun.items():
+        if len(ix) == 4 and kosu.get(d) and kosu[d] != ensemble.TEK:
+            ort = lambda la, lo, f: pts[_key(la, lo)]["data"][FIELD_VAR[f]][:, ix].mean(1)
+            out[d] = {"no": no, "kosu": kosu[d], "d": {k: sum(s * np.mean([ort(la, lo, x["field"]) for la, lo in ps], axis=0) for s, ps in x["terms"]) - x["clim"][_doy(d)] for k, x in spec.items()}}
+    return out
+
+
+def load(model: str, days: int, uye: dict | None = None) -> dict[date, dict]:
+    """uye verilirse üye değerleri (`uye_sapmalari`) aynı okumadan içine konur; dönen sonuç değişmez."""
+    pts = ensemble.load(model, points=grid(), forecast_days=days, variables=list(FIELD_VAR.values()), six_hourly=True)
+    if uye is not None:
+        uye[model] = uye_sapmalari(pts)
+    return analyse(pts, model, today_local())
 
 
 def combine(models: dict[str, dict[date, dict]]) -> dict[date, dict]:
