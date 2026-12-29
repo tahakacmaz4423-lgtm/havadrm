@@ -223,10 +223,11 @@ def test_kapali_gelir(monkeypatch, capsys):
 
 
 def test_uretim_7g_cagirmaz():
-    """7G ve 7I modüllerini kapalı köprü ve kendi araçları dışında kimse içe aktarmaz; köprüyü yalnız `gunluk35_yayin`, yalnız seçenek açıkken yükler."""
+    """7G, 7I ve 7J modüllerini kapalı köprü ve kendi araçları dışında kimse içe aktarmaz; köprüyü yalnız `gunluk35_yayin`, yalnız seçenek açıkken yükler."""
     ad = ("alan7g", "fizik7g", "senaryo7g", "motor7g", "ek7g", "sinama7g", "arsiv7g", "ekran7h", "kismi", "onizleme35",
           "harita_kaynak", "harita_alan", "harita_paket", "harita_senaryo", "harita7i", "harita_dogrula", "harita_iklim", "onizleme7i",
-          "ek7i", "arsiv7i_gefs", "canli7i", "durum7i", "arsiv7i", "ufuk7i", "sinama7i", "ufuk7i_senaryo")   # 7I haritaları da kapalıdır: üretim onları çağırmaz
+          "ek7i", "arsiv7i_gefs", "canli7i", "durum7i", "arsiv7i", "ufuk7i", "sinama7i", "ufuk7i_senaryo",
+          "denetim7j", "rejim7j", "ufuk7j", "sinama7j", "senaryo7j", "rapor7j")   # 7I haritaları da kapalıdır: üretim onları çağırmaz
     for p in [*(KOK / "havadrm").rglob("*.py"), *(KOK / "araclar").glob("*.py")]:
         s = p.read_text(encoding="utf-8")
         if p.stem in (*ad, "alan7g_kayit", "motor7g_sabah"):

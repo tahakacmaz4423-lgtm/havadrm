@@ -1,9 +1,9 @@
-// Harita motoru (7I), ekran: paketleri gerektikçe yükler, çizer, dokunmayı ve zaman çizelgesini yürütür. Her kare gerçek bir tahmin anıdır; ara kare üretilmez.
+// Harita motoru (7I, 7J), ekran: paketleri gerektikçe yükler, çizer, dokunmayı ve zaman çizelgesini yürütür. Her kare gerçek bir tahmin anıdır; ara kare üretilmez.
 const HM = (() => {
   const C = HMC, K = HMK, RAD = Math.PI / 180, TZ = "Europe/Istanbul", SA = 36e5;
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const IST = [28.98, 41.01];
-  const GORUNUM = { atlantik: ["Atlantik–Avrupa", [-46, 47, 24, 78]], avrupa: ["Avrupa", [-14, 46, 32, 71]], turkiye: ["Türkiye", [24.6, 46, 33.6, 44.6]], marmara: ["Marmara", [25.6, 31.6, 38.9, 42.6]] };
+  const GORUNUM = { atlantik: ["Atlantik–Avrupa", null], avrupa: ["Avrupa", [-9, 41, 37, 66]], turkiye: ["Türkiye", [24.6, 46, 33.6, 44.6]], marmara: ["Marmara", [25.6, 31.6, 38.9, 42.6]] };
   const SEHIR = [["İstanbul", 28.98, 41.01, 0], ["Ankara", 32.86, 39.93, 0.14], ["İzmir", 27.14, 38.42, 0.14], ["Antalya", 30.7, 36.9, 0.16], ["Adana", 35.32, 37, 0.18], ["Trabzon", 39.72, 41, 0.16], ["Erzurum", 41.27, 39.9, 0.16], ["Diyarbakır", 40.23, 37.91, 0.18], ["Van", 43.38, 38.49, 0.18], ["Samsun", 36.33, 41.29, 0.18], ["Sivas", 37.02, 39.75, 0.2], ["Konya", 32.48, 37.87, 0.2],
     ["Bursa", 29.06, 40.18, 0.45], ["Edirne", 26.56, 41.68, 0.45], ["Çanakkale", 26.41, 40.15, 0.45], ["Tekirdağ", 27.51, 40.98, 0.45], ["Balıkesir", 27.89, 39.65, 0.45], ["İzmit", 29.92, 40.77, 0.45], ["Şile", 29.61, 41.18, 0.6], ["Kırklareli", 27.22, 41.74, 0.5], ["Bolu", 31.61, 40.73, 0.45],
     ["Londra", -0.13, 51.5, 0.085], ["Paris", 2.35, 48.86, 0.085], ["Berlin", 13.4, 52.52, 0.085], ["Roma", 12.5, 41.9, 0.085], ["Madrid", -3.7, 40.42, 0.085], ["Moskova", 37.62, 55.75, 0.085], ["Kyiv", 30.52, 50.45, 0.085], ["Atina", 23.73, 37.98, 0.12], ["Sofya", 23.32, 42.7, 0.14], ["Bükreş", 26.1, 44.43, 0.12], ["Oslo", 10.75, 59.91, 0.085], ["Helsinki", 24.94, 60.17, 0.085], ["Reykjavik", -21.9, 64.15, 0.085], ["Tiflis", 44.79, 41.72, 0.14], ["Lefkoşa", 33.38, 35.17, 0.18]];
@@ -29,10 +29,10 @@ const HM = (() => {
     }
     // → {g, y}: geniş alan ve varsa Türkiye çevresinin ayrıntılı karesi; veri yoksa null
     async function oku(kat, urun, alan, saat, yakin) {
-      const e = ek(kat, urun, alan); if (!e) return null; const a = kod(e), [g, y] = await Promise.all([a ? parca(kat, e, a, saat) : null, e.y && (yakin || !a) ? parca(kat, e, "y", saat) : null]);
+      const e = ek(kat, urun, alan); if (!e) return null; if (urun === "yj" && kat.es) saat = kat.es[saat] ?? saat; const a = kod(e), [g, y] = await Promise.all([a ? parca(kat, e, a, saat) : null, e.y && (yakin || !a) ? parca(kat, e, "y", saat) : null]);
       if (!g && !y) return null; hazir.set(`${kat.gun}/${urun}/${alan}/${saat}`, { g, y }); return { g, y };
     }
-    return { json, ek, kod, oku, bellekte: (kat, urun, alan, saat) => hazir.get(`${kat.gun}/${urun}/${alan}/${saat}`), katalog: (gun) => json(`${gun}/katalog.json`), };
+    return { json, ek, kod, oku, bellekte: (kat, urun, alan, saat) => hazir.get(`${kat.gun}/${urun}/${alan}/${(urun === "yj" && kat.es && kat.es[saat]) ?? saat}`), katalog: (gun) => json(`${gun}/katalog.json`), };
   }
 
   // --- alan → harita katmanı ---
@@ -71,27 +71,35 @@ const HM = (() => {
 
   // --- görünüm ---
   const yumusa = (x) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
-  const aci = (g) => C.N * Math.max(-60, Math.min(60, C.kay(C.geri(g.x, g.y)[0] - C.L0))) * RAD * yumusa((g.s - 0.095) / 0.09);      // yakınlaştıkça kuzey yukarı döner
+  // geniş görünümde harita hafifçe saat yönünde yatar: Grönland ile Türkiye dar ekranda birlikte sığar, Afrika azalır. Yakınlaştıkça kuzey yukarı döner
+  const egim = (w, h) => Math.max(0, Math.min(18, 7 + (h / w - 1.04) * 28)) * RAD;
+  const aci = (g, w, h) => { const y = yumusa((g.s - 0.095) / 0.09); return C.N * Math.max(-60, Math.min(60, C.kay(C.geri(g.x, g.y)[0] - C.L0))) * RAD * y + egim(w, h) * (1 - y); };
   function sigdir(kutu, w, h) {
     const [a, b, c, d] = kutu, P = []; for (let i = 0; i <= 8; i++) for (const la of [c, d]) P.push([a + ((b - a) * i) / 8, la]);
     let g = { x: 0, y: 0, s: 0.1, a: 0 };
-    for (let k = 0; k < 4; k++) { const M = C.ekrana({ ...g, x: 0, y: 0 }, 0, 0), Q = P.map((p) => C.uygula(M, ...C.ileri(...p))), X = Q.map((q) => q[0]), Y = Q.map((q) => q[1]), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y), s = g.s * Math.min(w / (x1 - x0), h / (y1 - y0)), c = Math.cos(g.a), n = Math.sin(g.a), mx = (x0 + x1) / 2 / g.s, my = (y0 + y1) / 2 / g.s; g = { x: c * mx + n * my, y: -n * mx + c * my, s, a: 0 }; g.a = aci(g); }
+    for (let k = 0; k < 4; k++) { const M = C.ekrana({ ...g, x: 0, y: 0 }, 0, 0), Q = P.map((p) => C.uygula(M, ...C.ileri(...p))), X = Q.map((q) => q[0]), Y = Q.map((q) => q[1]), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y), s = g.s * Math.min(w / (x1 - x0), h / (y1 - y0)), c = Math.cos(g.a), n = Math.sin(g.a), mx = (x0 + x1) / 2 / g.s, my = (y0 + y1) / 2 / g.s; g = { x: c * mx + n * my, y: -n * mx + c * my, s, a: 0 }; g.a = aci(g, w, h); }
     return g;
   }
-  // açılış: verinin kapladığı alan ekranı doldurur, kenarda boşluk kalmaz
-  const DOLU = { x0: -4300, x1: 4500, y0: -3350, y1: 3720 };
-  function acilis(w, h) { const s = Math.max(w / 6350, h / 7050), y = C.ileri(4, 50)[1]; return { x: Math.min(0, 2980 - w / 2 / s), y: Math.max(DOLU.y0 + h / 2 / s, Math.min(DOLU.y1 - h / 2 / s, y)), s, a: 0 }; }
+  // açılış: Grönland'ın güneyi solda, Türkiye'nin doğusu sağda kalacak kadar yakın; üst kenar verinin 80° K sınırına dayanır, artan yükseklik güneye değil ölçeğe gider
+  function acilis(w, h) {
+    const a = egim(w, h), M = C.ekrana({ x: 0, y: 0, s: 1, a }, 0, 0), D = (lo, la) => C.uygula(M, ...C.ileri(lo, la)), K = [[-44, 59.8], [-51.7, 64.2], [36.2, 36.2], [44, 38.5]].map((p) => D(...p)[0]), x0 = Math.min(...K), x1 = Math.max(...K), X = (x0 + x1) / 2;
+    const s = Math.max(h / 6400, w / 8600, Math.min((w - 32) / (x1 - x0), h / 5750)); let ust = -1e9; for (let lo = -90; lo <= 75; lo += 5) { const q = D(lo, 80); if (Math.abs(q[0] - X) < w / 2 / s) ust = Math.max(ust, q[1]); }
+    const Y = Math.max(ust + (0.485 * h) / s, D(...IST)[1] - (0.32 * h) / s), c = Math.cos(a), n = Math.sin(a); return { x: c * X + n * Y, y: -n * X + c * Y, s, a };
+  }
   const SINIR = { x: 5600, y0: -3700, y1: 3600 };
   function kistir(g, enaz) { g.s = Math.max(enaz, Math.min(2.4, g.s)); g.x = Math.max(-SINIR.x, Math.min(SINIR.x, g.x)); g.y = Math.max(SINIR.y0, Math.min(SINIR.y1, g.y)); return g; }
 
   // --- boyama: her pikselin boylam/enlemi bulunur, ızgaradan değeri okunur, renk sınıfına gider ---
+  // çizgi altındaki rengi örtmez: koyu rengin açığı, açık rengin koyusu
+  const karis = (c) => { const R = c & 255, g = (c >> 8) & 255, b = (c >> 16) & 255, h = 0.3 * R + 0.59 * g + 0.11 * b < 150 ? 255 : 12, k = 0.42, f = (v) => Math.round(v + (h - v) * k); return (0xff000000 | (f(b) << 16) | (f(g) << 8) | f(R)) >>> 0; };
   function boya(ctx, W, H, Q, G, T, nokta, tara, yari = 0, sol = 0, sag = W, D) {
+    const ADIM = Math.max(5, Math.round((9 * W) / (Q.w || W))), KAL = Math.max(1, Math.round((1.1 * W) / (Q.w || W)));      // tarama çizgisi ekranda 9 pikselde bir, 1 piksel kalınlıkta
     const im = D || ctx.createImageData(W, H), px = new Uint32Array(im.data.buffer), { lo, la } = Q, { T: R, a, k, n } = T, g = G.g, y = G.y;
     const al = (z, x, q, yak) => { if (yak) { const i = Math.round(x), j = Math.round(q); return i >= 0 && j >= 0 && i < z.nx && j < z.ny ? z.v[j * z.nx + i] : NaN; } return C.ornek(z, x, q); };
     for (let j = 0; j < H; j++) for (let i = sol, p = j * W + sol; i < sag; i++, p++) {
       let v = NaN; if (y) v = al(y, (lo[p] - y.lo) / y.d, (y.la - la[p]) / y.d, nokta); if (v !== v && g) v = al(g, (lo[p] - g.lo) / g.d, (g.la - la[p]) / g.d, nokta);
       px[p] = v !== v ? 0 : R[Math.max(0, Math.min(n + 1, Math.floor((v + yari - a) * k) + 1))];
-      if (tara && ((i + j) & 7) < 2) { const b = tara.g; if (al(b, (lo[p] - b.lo) / b.d, (b.la - la[p]) / b.d, true) >= 0.5) px[p] = 0xffb9ecff; }
+      if (tara && (v === v || !tara.veri) && (i + j) % ADIM < KAL) { const b = tara.g; if (al(b, (lo[p] - b.lo) / b.d, (b.la - la[p]) / b.d, true) >= 0.5) px[p] = karis(px[p] || 0xff39302a); }
     }
     return im;
   }
@@ -116,11 +124,12 @@ const HM = (() => {
       for (const { l, p } of P) { const k = (U.kalin && l % U.kalin === 0) || (U.dizi && l === U.dizi[0]) ? 1.75 : 1; if (U.kesik) x.setLineDash(U.kesik.map((v) => v / g.s)); x.strokeStyle = U.kasa || "rgba(5,8,14,.55)"; x.lineWidth = (U.w * k + 1.6) / g.s; if (!U.kesik) x.stroke(p); x.strokeStyle = U.renk; x.lineWidth = (U.w * k) / g.s; x.stroke(p); } x.setLineDash([]); x.restore(); };
     x.save(); x.transform(...M); sec(Z.g, Z.y ? zem.dis : null); if (Z.y) sec(Z.y, zem.kutu); x.restore();
     if (!etiket) return;
-    x.font = `600 11px ${YAZI}`; x.textAlign = "center"; x.textBaseline = "middle";
-    for (const { l, L } of [...(Z.y || []), ...(Z.g || [])]) for (const q of L) {
-      let yol = 0, son = 70, o = null;
+    const genis = g.s < 0.09, atla = genis && !U.dizi && !U.kalin ? null : genis && U.kalin ? 2 * U.ara(false) : null;      // geniş görünümde izobarların yarısı etiketlenir
+    x.font = `700 12px ${YAZI}`; x.textAlign = "center"; x.textBaseline = "middle";
+    for (const { l, L } of [...(Z.y || []), ...(Z.g || [])]) if (!atla || l % atla === 0) for (const q of L) {
+      let yol = 0, son = genis ? 46 : 80, o = null;
       for (let i = 0; i < q.length; i += 2) {
-        const a = C.uygula(M, q[i], q[i + 1]); if (o) { const s = Math.hypot(a[0] - o[0], a[1] - o[1]); yol += s; if (yol >= son && a[0] > 0 && a[0] < w && a[1] > 0 && a[1] < h && i + 6 < q.length) { const b = C.uygula(M, q[Math.max(0, i - 6)], q[Math.max(1, i - 5)]), c = C.uygula(M, q[i + 6], q[i + 7]), t = K.sayi(l), e = x.measureText(t).width; let r = Math.atan2(c[1] - b[1], c[0] - b[0]); if (r > Math.PI / 2) r -= Math.PI; if (r < -Math.PI / 2) r += Math.PI; const bx = Math.abs(Math.cos(r)) * e + 12, by = Math.abs(Math.sin(r)) * e + 12; if (yer.koy(a[0], a[1], bx, by)) { x.save(); x.translate(a[0], a[1]); x.rotate(r); halo(x, t, 0, 0.5, U.kasa && U.renk < "#4" ? "#ffffff" : U.renk); x.restore(); son = yol + 260; } else son = yol + 30; } } o = a;
+        const a = C.uygula(M, q[i], q[i + 1]); if (o) { const s = Math.hypot(a[0] - o[0], a[1] - o[1]); yol += s; if (yol >= son && a[0] > 0 && a[0] < w && a[1] > 0 && a[1] < h && i + 6 < q.length) { const b = C.uygula(M, q[Math.max(0, i - 6)], q[Math.max(1, i - 5)]), c = C.uygula(M, q[i + 6], q[i + 7]), t = K.sayi(l), e = x.measureText(t).width; let r = Math.atan2(c[1] - b[1], c[0] - b[0]); if (r > Math.PI / 2) r -= Math.PI; if (r < -Math.PI / 2) r += Math.PI; const bx = Math.abs(Math.cos(r)) * e + 18, by = Math.abs(Math.sin(r)) * e + 18; if (yer.koy(a[0], a[1], bx, by)) { x.save(); x.translate(a[0], a[1]); x.rotate(r); halo(x, t, 0, 0.5, U.kasa && U.renk < "#4" ? "#ffffff" : U.renk); x.restore(); son = yol + 340; } else son = yol + 30; } } o = a;
       }
     }
   }
@@ -168,13 +177,23 @@ const HM = (() => {
   }
   // yapay zekâ haritası: blokajın ya da soğuk rezervin olağandan sık olduğu yerler, soğuğun yolu
   function yzIsaret(x, I, M, saat, w, h, yer) {
-    if (!I) return; const yap = (lo, la) => C.uygula(M, ...C.ileri(lo, la));
+    if (!I) return () => {}; const yap = (lo, la) => C.uygula(M, ...C.ileri(lo, la)), G = I.L.map((r) => [r, ...yap(r.lo, r.la)]).filter(([, a, b]) => a >= 8 && b >= 8 && a <= w - 8 && b <= h - 8);
+    x.font = `700 12px ${YAZI}`; for (const [, a, b] of G) yer.koy(a, b, 14, 14, true); for (const q of G) { const [r, a, b] = q, ad = `${r.tur === "blok" ? "Blokaj" : "Soğuk"} %${r.pay}`, e = x.measureText(ad).width; q.push(ad, [b - 19, b + 19].find((y) => yer.koy(a, y, e, 15))); }      // yer çizgi sayılarından önce tutulur
+    return () => {
     for (const y of I.yol) { const P = (y.tur === "hava" ? [...y.p].reverse() : y.p).map((p) => [p[0], ...yap(p[2], p[1])]); if (P.length < 2) continue; const renk = y.tur === "hava" ? "#ffe45c" : "#7ff0ff";
       for (const [r, k] of [["rgba(5,8,14,.75)", 6], [renk, 2.8]]) { x.beginPath(); P.forEach((p, i) => x[i ? "lineTo" : "moveTo"](p[1], p[2])); x.lineWidth = k; x.strokeStyle = r; x.lineJoin = x.lineCap = "round"; x.stroke(); }
       const [o, s] = P.slice(-2), t = Math.atan2(s[2] - o[2], s[1] - o[1]); x.save(); x.translate(s[1], s[2]); x.rotate(t); x.beginPath(); x.moveTo(4, 0); x.lineTo(-8, 6); x.lineTo(-8, -6); x.closePath(); x.fillStyle = renk; x.strokeStyle = "rgba(5,8,14,.75)"; x.lineWidth = 1.5; x.stroke(); x.fill(); x.restore();
       if (y.tur === "merkez") { const p = P.find((q) => q[0] === saat); if (p) { x.beginPath(); x.arc(p[1], p[2], 5.5, 0, 7); x.fillStyle = renk; x.fill(); x.lineWidth = 1.5; x.strokeStyle = "rgba(5,8,14,.8)"; x.stroke(); } } }
     x.textAlign = "center"; x.textBaseline = "middle"; x.font = `700 12px ${YAZI}`;
-    for (const r of I.L) { const [a, b] = yap(r.lo, r.la); if (a < 8 || b < 8 || a > w - 8 || b > h - 8) continue; const renk = r.tur === "blok" ? "#ffd98a" : "#7ff0ff", ad = `${r.tur === "blok" ? "Blokaj" : "Soğuk"} %${r.pay}`; for (const [k, c] of [[5, "rgba(5,8,14,.75)"], [2.4, renk]]) { x.beginPath(); x.arc(a, b, 9, 0, 7); x.lineWidth = k; x.strokeStyle = c; x.stroke(); } const e = x.measureText(ad).width; for (const y of [b - 19, b + 19]) if (yer.koy(a, y, e, 15)) { halo(x, ad, a, y, renk); break; } }
+    for (const [r, a, b, ad, y] of G) { const renk = r.tur === "blok" ? "#ffd98a" : "#7ff0ff"; for (const [k, c] of [[5, "rgba(5,8,14,.75)"], [2.4, renk]]) { x.beginPath(); x.arc(a, b, 9, 0, 7); x.lineWidth = k; x.strokeStyle = c; x.stroke(); } if (y !== undefined) halo(x, ad, a, y, renk); }
+    };
+  }
+  // yeni motorun senaryo raporu: sırt ve oluk eksenleri (dolu: bu dönem, kesikli: önceki), basınç merkezleri ve geldikleri yer
+  function j7Ciz(x, I, M, w, h, yer) {
+    if (!I) return; const yap = (p) => C.uygula(M, ...C.ileri(p[1], p[0])), ic = (a, b) => a > 10 && b > 10 && a < w - 10 && b < h - 10, hat = (P, renk, kes, k) => { for (const [r, n] of [["rgba(5,8,14,.7)", k + 3], [renk, k]]) { x.beginPath(); P.forEach((p, i) => x[i ? "lineTo" : "moveTo"](...p)); x.setLineDash(kes); x.lineWidth = n; x.strokeStyle = r; x.stroke(); } x.setLineDash([]); };
+    x.lineJoin = x.lineCap = "round"; x.textAlign = "center"; x.textBaseline = "middle";
+    for (const e of I.eksen) { const renk = e.tur === "oluk" ? RENK.A : RENK.Y; if (Array.isArray(e.onceki) && e.onceki.length > 1) hat(e.onceki.map(yap), renk, [5, 7], 1.8); const P = e.iz.map(yap); hat(P, renk, [], 3); x.font = `700 12px ${YAZI}`; for (const [a, b] of [P[P.length >> 1], P[0], P.at(-1)]) if (ic(a, b) && yer.koy(a + 24, b, 34, 15)) { halo(x, e.tur === "oluk" ? "Oluk" : "Sırt", a + 24, b, renk); break; } }
+    for (const m of I.merkez) { const [a, b] = yap([m.la, m.lo]), o = m.onceki, renk = RENK[m.tur] || "#fff"; if (o && Number.isFinite(o.la) && Number.isFinite(o.lo)) { const q = yap([o.la, o.lo]); if (Math.hypot(q[0] - a, q[1] - b) > 14) { hat([q, [a, b]], renk, [2, 5], 1.6); x.beginPath(); x.arc(...q, 4, 0, 7); x.lineWidth = 2; x.strokeStyle = renk; x.stroke(); } } if (!ic(a, b)) continue; x.font = `800 19px ${YAZI}`; halo(x, m.tur, a, b - 1, renk, undefined, 4); if (Number.isFinite(m.hpa)) { x.font = `700 12px ${YAZI}`; halo(x, K.sayi(m.hpa), a, b + 15, "#fff"); } }
   }
   // tek değerin sınırı: rezervin −4,3 °C sapma çizgisi, −8 °C sınırının şimdiki ve 24 saat önceki yeri
   function sinirCiz(x, H, ad, g, v, M, gor, renk, kesik, w = 2.2) {
@@ -193,6 +212,7 @@ const HM = (() => {
 <div class="hm-ara"><button data-ac="katman"><small>Harita</small><b></b></button><button data-ac="urun"><small>Model</small><b></b></button><button data-ac="duzey"><small>Düzey</small><b></b></button><button data-ac="kars"><small>Karşılaştır</small><b></b></button></div>
 <div class="hm-lej"></div>
 <div class="hm-yor"><h3>Yapay zekânın bu haritadan çıkardığı</h3><div aria-live="polite"></div></div>
+<div class="hm-7j" hidden></div>
 <div class="hm-yz" hidden></div>
 <details class="hm-bil son"><summary>Veri, yöntem ve eksikler</summary><div></div></details>
 <dialog class="hm-dlg" aria-label="Harita seçenekleri"></dialog>`;
@@ -205,17 +225,17 @@ const HM = (() => {
     el.hidden = false; el.classList.add("hm"); el.innerHTML = iskelet();
     const $ = (s) => el.querySelector(s), $$ = (s) => [...el.querySelectorAll(s)], dlg = $(".hm-dlg"), sahne = $(".hm-sahne"), cz = $(".hm-z"), cr = $(".hm-r"), cv = $(".hm-v"), xz = cz.getContext("2d"), xr = cr.getContext("2d"), xv = cv.getContext("2d");
     const H = { src, kare: new Bellek(140), cizgi: new Bellek(120), gun: null, kat: null, olgu: null, sen: null, kip: "tahmin", G: null, w: 0, h: 0, oynuyor: false, sira: 0, bas: null };
-    const S = (H.S = { urun: "ifs", f: "t", d: 850, ud: null, ust: ["izobar", "merkez"], saat: 0, iki: null, fark: false, perde: 0.5, gor: "atlantik", kat: null, sis: null, nokta: null, tercih: null, not: "", yz: null });
+    const S = (H.S = { urun: "ifs", f: "t", d: 850, ud: null, ust: ["izobar", "merkez"], saat: 0, iki: null, fark: false, perde: 0.5, gor: "atlantik", kat: null, sis: null, nokta: null, tercih: null, not: "", yz: null, tara: true, motor: null });      // tara: beceri taraması; seçim ekran açık kaldıkça geçerlidir
     const dpr = () => Math.min(3, window.devicePixelRatio || 1);
 
     // --- veri hazırlığı: bir kareyi çizmek için gereken her şey ---
     const yakinMi = () => H.G && H.G.s > 0.13, dd = () => (K.K[S.f].d ? S.d : 0), ustD = (u) => (K.UST[u].duzey ? S.ud ?? (K.K[S.f].d && S.d > 2 ? S.d : u === "ruzgar" ? 0 : 500) : 0);
-    const kareler = () => { let L = saatler(H, S.f, dd(), S.urun); if (H.kip === "yz") { const Q = HMZ.saatler(H.yz, S.yz); L = L.filter((x) => Q.includes(x)); } if (K.K[S.f].tek) L = [0]; if (S.iki) { const B = saatler(H, S.f, dd(), S.iki); L = L.filter((x) => B.includes(x)); } return L; };
+    const kareler = () => { let L = saatler(H, S.f, dd(), S.urun); if (H.kip === "yz") { const Q = HMZ.saatler(H.yz, S.yz); if (Q) L = L.filter((x) => Q.includes(x)); } if (K.K[S.f].tek) L = [0]; if (S.iki) { const B = saatler(H, S.f, dd(), S.iki); L = L.filter((x) => B.includes(x)); } return L; };
     async function takim(saat, urun, yakin) {
       const d = dd(), T = { saat, urun, yakin, ust: {} }, is = [katman(H, S.f, d, urun, saat, yakin).then((g) => { T.g = g; })];
       for (const u of S.ust) { const U = K.UST[u]; if (!U.alan) continue; const q = ustD(u); if (U.ok) is.push(Promise.all(U.alan(q).map((a) => src.oku(H.kat, urun, a, saat, yakin))).then(([a, b]) => { if (a && b) T.ust[u] = { u: a, v: b }; })); else is.push(katman(H, u, q, urun, saat, yakin).then((g) => { if (g) T.ust[u] = g; })); }
       if (S.ust.includes("onceki")) is.push(...[0, -24].map((k) => src.oku(H.kat, urun, "t850", saat + k, yakin).then((g) => { (T.sinir ||= {})[k] = g && (g.g || g.y); })));
-      if (H.kip === "yz") { const a = { z: "z500b", Z: "z500b", t: "t850b", T: "t850b", p: "mslb", P: "mslb" }[S.yz.f]; if (a && urun !== "yzg" && urun !== "yzb" && src.ek(H.kat, "yz", a)) is.push(src.oku(H.kat, "yz", a, saat, false).then((g) => { if (g && g.g) T.zayif = { g: C.isle((v) => (v === v ? 1 - v : 1), g.g, g.g) }; }).catch(() => {})); }
+      if (H.kip === "yz") { const a = { z: "z500b", Z: "z500b", t: "t850b", T: "t850b", p: "mslb", P: "mslb" }[S.yz.f]; const b = urun !== "yj" ? "yz" : src.ek(H.kat, "yj", a) ? "yj" : HMZ.motoru(H.yz, S.yz, saat) === "acik" ? null : "yz"; if (a && b && !/-ayr$/.test(urun) && urun !== "yzg" && urun !== "yzb" && src.ek(H.kat, b, a)) is.push(src.oku(H.kat, b, a, saat, false).then((g) => { if (g && g.g) T.zayif = { veri: true, g: C.isle((v) => (v === v ? 1 - v : 1), g.g, g.g) }; }).catch(() => {})); }
       if (S.kat === "senaryo") is.push(katman(H, "ta", 850, urun, saat, false).then((g) => { T.rez = g && g.g; }).catch(() => {}));
       await Promise.all(is); return T;
     }
@@ -224,20 +244,21 @@ const HM = (() => {
       const no = ++H.sira, y = yakinMi(), bek = $(".hm-bek"), zam = setTimeout(() => { bek.hidden = false; }, 180);
       try {
         const [A, B] = await Promise.all([takim(S.saat, S.urun, y), S.iki ? takim(S.saat, S.iki, y) : null]); if (no !== H.sira) return false;
-        cizim = { A, B, yakin: y, saat: S.saat }; if (S.fark && A.g && B && B.g) { const f = (a, b) => (a && b ? C.fark(a, b) : null); cizim.F = { g: f(A.g.g, B.g.g), y: f(A.g.y, B.g.y) }; }
+        cizim = { A, B, yakin: y, saat: S.saat }; if (S.fark && A.g && B && B.g) { const f = (a, b) => (a && b ? C.fark(a, b) : null), [P, Q] = cift()[0] === S.urun ? [A.g, B.g] : [B.g, A.g]; cizim.F = { g: f(P.g, Q.g), y: f(P.y, Q.y) }; }
         bek.textContent = "Harita verisi iniyor"; ciz(); return true;
       } catch (e) { if (no === H.sira) { bek.textContent = "Bu haritanın verisi inemedi. Bağlantını denetleyip yeniden dene."; bek.hidden = false; H.hata = String(e); } return false; } finally { clearTimeout(zam); if (no === H.sira && !H.hata) bek.hidden = true; H.hata = null; }
     }
 
     // --- çizim ---
-    const palet = () => (S.fark ? K.farkPal(S.f, dd()) : K.K[S.f].pal(dd())), tablolar = new Bellek(40), tabloAl = () => tablolar.al([S.f, dd(), S.fark ? 1 : 0].join(), () => K.tablo(palet()));
+    const cift = () => (H.kip === "yz" ? HMZ.cift(S.urun, S.iki) : [S.urun, S.iki]), ikiMotor = () => S.fark && cift().join() === "yj,yz";
+    const palet = () => (ikiMotor() ? K.motorPal(S.f) : S.fark ? K.farkPal(S.f, dd()) : K.K[S.f].pal(dd())), tablolar = new Bellek(40), tabloAl = () => tablolar.al([S.f, dd(), ikiMotor() ? 2 : S.fark ? 1 : 0].join(), () => K.tablo(palet()));
     // değerler ölçeğin katına yuvarlıdır; sınıf sınırı yarım ölçek aşağıda aranır ki yuvarlanınca sınıra eşit çıkan değer o sınıfta kalsın
     const yariAl = (f, d, urun) => { const k = K.K[f] || K.UST[f], a = cozAlan(k.alan(d)[0]), e = !k.kesik && src.ek(H.kat, a.iklim ? iklimi(H) : urun, a.alan); return e ? 0.499 * e.olcek : 0; };
     let boy = null;
     function ciz(hizli) {
       const { w, h, G: g } = H; if (!w || !cizim || !g) return; const q = hizli ? 0.34 : Math.min(1.5, dpr()), W = Math.max(8, Math.round(w * q)), Y = Math.max(8, Math.round(h * q)), ad = [g.x, g.y, g.s, g.a, W, Y].join();
-      if (!boy || boy.ad !== ad) boy = { ad, Q: C.boyEn(g, w, h, W, Y) }; if (cr.width !== W || cr.height !== Y) { cr.width = W; cr.height = Y; }
-      const { A, B, F } = cizim, sg = (t) => (K.K[S.f].su && t ? (t.ciz ||= { g: t.g && C.uzat(t.g, 1), y: t.y && C.uzat(t.y, 2) }) : t), T = tabloAl(), kes = K.K[S.f].kesik, px = Math.round(W * S.perde), bos = { g: null, y: null }, yf = !!F && H.kip === "yz", tr = (t) => (yf ? null : t && (t.ust.blokaj || t.zayif));
+      if (!boy || boy.ad !== ad) { boy = { ad, Q: C.boyEn(g, w, h, W, Y) }; boy.Q.w = w; } if (cr.width !== W || cr.height !== Y) { cr.width = W; cr.height = Y; }
+      const { A, B, F } = cizim, sg = (t) => (K.K[S.f].su && t ? (t.ciz ||= { g: t.g && C.uzat(t.g, 1), y: t.y && C.uzat(t.y, 2) }) : t), T = tabloAl(), kes = K.K[S.f].kesik, px = Math.round(W * S.perde), bos = { g: null, y: null }, yf = !!F && H.kip === "yz", tr = (t) => (yf ? null : t && (t.ust.blokaj || (S.tara && t.zayif)));
       const yari = yariAl(S.f, dd(), S.urun); let im; if (F) im = boya(xr, W, Y, boy.Q, sg(F), T, kes, tr(A), yari); else if (B) { im = boya(xr, W, Y, boy.Q, sg(A.g) || bos, T, kes, tr(A), yari, 0, px); im = boya(xr, W, Y, boy.Q, sg(B.g) || bos, T, kes, tr(B), yari, px, W, im); } else im = boya(xr, W, Y, boy.Q, sg(A.g) || bos, T, kes, tr(A), yari);
       xr.putImageData(im, 0, 0);
       const r = dpr(); if (cv.width !== Math.round(w * r) || cv.height !== Math.round(h * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); }
@@ -257,13 +278,14 @@ const HM = (() => {
       const parca = (t, sol, sag) => {
         x.save(); x.beginPath(); x.rect(sol, 0, sag - sol, h); x.clip();
         const cz = (u) => { const U = K.UST[u], G = t.ust[u]; if (G) cizgiCiz(H, x, U, cizgiAl(H, u, ustD(u), t.urun, t.saat, t.yakin, G), M, g, w, h, yer, !hizli); };
-        let mer = null; if (!hizli && S.ust.includes("merkez")) { const o = merkezleri(t.urun, t.saat); if (o) mer = merkezCiz(x, o, M, w, h, yer, "", g.s < 0.075); } sehirKoy();
+        let mer = null; if (!hizli && S.ust.includes("merkez")) { const o = merkezleri(t.urun, t.saat); if (o) mer = merkezCiz(x, o, M, w, h, yer, "", g.s < 0.075); } sehirKoy(); const isr = H.kip === "yz" && !yf ? yzIsaret(x, HMZ.isaret(H.yz, S.yz, t.urun), M, t.saat, w, h, hizli ? yerlesim(0, 0) : yer) : null;
+        const j7i = H.kip === "yz" && !yf ? HMJ.isaret(H.yj, j7B(), t.urun) : null; if (j7i) for (const m of j7i.merkez) { const [a, b] = C.uygula(M, ...C.ileri(m.lo, m.la)); yer.koy(a, b + 5, 34, 36, true); }
         if (!yf) for (const u of ["zc", "tc", "kalc", "jet", "izobar"]) if (S.ust.includes(u)) cz(u);
         if (t.sinir) { if (t.sinir[-24]) sinirCiz(x, H, `${H.gun}${t.urun}${t.saat - 24}`, t.sinir[-24], -8, M, g, "#ffffff", true); if (t.sinir[0]) sinirCiz(x, H, `${H.gun}${t.urun}${t.saat}`, t.sinir[0], -8, M, g, "#ff4fd8"); }
         if (S.kat === "senaryo" && t.rez) sinirCiz(x, H, `${H.gun}${t.urun}${t.saat}r`, t.rez, -4.3, M, g, "#7ff0ff", true);
         if (!hizli && t.ust.ruzgar) okCiz(x, t.ust.ruzgar, yer, g, w, h);
         if (S.ust.includes("iz")) yolCiz(x, H, M, g, t.saat);
-        if (H.kip === "yz" && !yf) yzIsaret(x, HMZ.isaret(H.yz, S.yz, t.urun), M, t.saat, w, h, hizli ? yerlesim(0, 0) : yer);
+        if (isr) isr(); j7Ciz(x, j7i, M, w, h, hizli ? yerlesim(0, 0) : yer);
         if (mer) mer(); senaryoCiz(x, H, M, g, t.saat, t.urun, w, h, hizli ? yerlesim(0, 0) : yer); x.restore();
       };
       if (B && !F) { parca(A, 0, w * S.perde); parca(B, w * S.perde, w); } else parca(A, 0, w);
@@ -282,11 +304,11 @@ const HM = (() => {
     const aralik = ([a, b]) => (a === b ? gunUzun(Date.parse(a + "T12:00:00Z")) : hafta([a, b])), kisaHafta = (u) => { const q = haftaGun(u); return q.n < 7 ? `haftanın 7 gününden ${q.n}${["", "'i", "'si", "'ü", "'ü", "'i", "'sı"][q.n]}, ${aralik(q.yok)} koşuda tam yok` : ""; };
     const an = (saat = S.saat) => (H.kip === "yz" && HMZ.an(H.yz, S.yz, saat)) || (H.kip === "haftalik" ? ((q) => (q.h ? aralik(q.h) : ""))(haftaGun(S.urun, saat)) : anUzun(t0(H.gun) + saat * SA));
     const anYazi = () => (K.K[S.f].tek ? `${gunUzun(t0(H.gun))} çözümlemesi` : !L.length && H.kip === "yz" ? "Bu dönemde veri yok" : an() + (H.kip !== "haftalik" ? "" : haftaGun().n < 7 ? " ortalaması" : " haftasının ortalaması"));
-    const baslik = () => (S.kat === "degisim" ? `Bugünkü eksi dünkü tahmin, ${K.K[S.f].uzun.split(", ")[1]}` : S.fark && S.iki ? `${K.adi(S.f, dd())}, ${kisa(S.urun)} − ${kisa(S.iki)}` : K.adi(S.f, dd()));
+    const baslik = () => (S.kat === "degisim" ? `Bugünkü eksi dünkü tahmin, ${K.K[S.f].uzun.split(", ")[1]}` : H.kip === "yz" && S.yz.s === "ayr" ? `${{ z: "500 hPa yüksekliği", t: "850 hPa sıcaklığı", p: "Yer basıncı" }[S.yz.f] || K.adi(S.f, dd())}, üye gruplarının farkı` : S.fark && S.iki ? `${K.adi(S.f, dd())}, ${cift().map(kisa).join(" − ")}` : K.adi(S.f, dd()));
     const KISA = { ifs: "IFS", gfs: "GFS", aifs: "AIFS", ecort: "ECMWF ort.", geort: "GEFS ort.", geh: "GEFS ort.", ech: "ECMWF ort.", ec46: "ECMWF 46 gün" }, kisa = (u) => (H.kip === "yz" ? HMZ.kisaAd(H.yz, S.yz, u) : 0) || KISA[u] || (H.kat.urun[u] || {}).kisa || (H.kat.urun[u] || {}).ad || u;
-    const kosuSoz = (u) => { const q = H.kat.urun[u] || {}; return q.kosu && q.tur !== "yzuye" ? `${esc(q.ad)}, ${anKisa(q.kosu)} koşusu` : esc(q.ad); };      // tek üyenin adı koşusunu zaten taşır
+    const kosuSoz = (u) => { const q = H.kat.urun[u] || {}; if (u === "yz" && H.yz.yj) return "Yapay zekâ, eski motor"; return q.kosu && q.tur !== "yzuye" ? `${esc(q.ad)}, ${anKisa(q.kosu)} koşusu` : esc(q.ad); };      // tek üyenin adı koşusunu zaten taşır
     const kosuYaz = () => { const g = S.saat / 24, k = K.K[S.f], h = H.kip === "haftalik" && [...new Set([S.urun, S.iki].filter(Boolean).map(kisaHafta).filter(Boolean))].join("; "); $(".hm-kosu").innerHTML = kosuSoz(S.urun) + (S.iki ? ` · ${kosuSoz(S.iki)}` : "") + (k.tek || !L.length ? "" : H.kip === "haftalik" ? (h ? ` · ${h}` : "") : ` · ${(H.kip === "yz" && HMZ.gunleri(H.yz, S.yz, S.saat)) || (g < 1 ? "bugün" : `${Math.floor(g)}. gün`)}`) + (S.not ? `<br>${esc(S.not)}` : ""); };
-    const yzDurum = () => ({ fark: S.fark && !!S.iki, iki: S.iki, bos: !L.length }), kanYaz = () => { const e = $(".hm-kan"); if (H.kip === "yz" && e) e.innerHTML = HMZ.kan(H.yz, S.yz, S.saat, yzDurum()); el.classList.toggle("ozel", H.kip === "yz" && (!!HMZ.OZEL[S.yz.s] || !!S.iki)); };
+    const j7B = () => (H.yj && H.kip === "yz" ? HMJ.donemi(H.yj, H.yz, S.yz, S.saat) : null), yzDurum = () => ({ yeni: HMJ.kan(H.yz, j7B(), S.yz, S.saat), fark: S.fark && !!S.iki, iki: S.iki, bos: !L.length }), kanYaz = () => { const e = $(".hm-kan"); if (H.kip === "yz" && e) e.innerHTML = HMZ.kan(H.yz, S.yz, S.saat, yzDurum()); const y = H.kip === "yz" && $('[data-zs="yeni"]'); if (y) y.innerHTML = HMZ.yeniAd(H.yz, S.yz, H.kat, S.saat); el.classList.toggle("ozel", H.kip === "yz" && (!!HMZ.OZEL[S.yz.s] || S.yz.s === "ayr" || !!S.iki)); };
     function yazilar() {
       const k = K.K[S.f]; $(".hm-bas h3").textContent = baslik(); $(".hm-an").textContent = anYazi(); kosuYaz(); kanYaz();
       const A = $$(".hm-ara button b"); const sn = H.kip === "senaryo", zk = H.kip === "yz"; $$(".hm-ara button").forEach((b, i) => { b.hidden = zk ? i < 3 || urunler().length < 2 : sn && (i < 3 || S.kat !== "senaryo"); }); A[0].textContent = sn || zk ? k.ad : (K.HAZIR.find((p) => p.f === S.f && (p.d || 0) === (dd() || 0) && !p.fark === !S.fark && !p.h === (H.kip !== "haftalik")) || {}).ad || K.adi(S.f, dd(), 1); A[1].textContent = kisa(S.urun); A[2].textContent = dd() ? (S.f === "yas" && S.d === 2 ? "2 metre" : `${S.d} hPa`) : "yer"; A[3].textContent = S.iki ? `${kisa(S.iki)}${S.fark ? ", fark" : ""}` : "kapalı";
@@ -298,17 +320,24 @@ const HM = (() => {
       const pr = $(".hm-perde"); pr.hidden = !S.iki || S.fark; if (!pr.hidden) { pr.style.setProperty("--x", `${100 * S.perde}%`); const [a, b] = pr.querySelectorAll("b"); a.textContent = kisa(S.urun); b.textContent = kisa(S.iki); }
       lejant(); zamanYaz();
     }
+    // taranan yerin, haritada verisi olan alandaki payı (yüzde, enlemle ağırlıklı); taranacak yer yoksa null
+    const taraPay = () => { let a = 0, b = 0; for (const t of [cizim.A, cizim.B]) if (t && t.zayif && t.g && t.g.g) { const g = t.zayif.g, z = t.g.g, es = z.nx === g.nx && z.ny === g.ny && z.la === g.la && z.lo === g.lo; for (let j = 0, k = 0; j < g.ny; j++) { const w = Math.cos((g.la - j * g.d) * RAD); for (let i = 0; i < g.nx; i++, k++) { const v = es ? z.v[k] : C.deger(z, g.lo + i * g.d, g.la - j * g.d); if (v !== v) continue; b += w; if (g.v[k] >= 0.5) a += w; } } } return a > 0 ? Math.max(1, Math.round((100 * a) / b)) : null; };
+    // açık fark haritasının normalinin dönemi: paketin kendi kaydından
+    const donem = () => { const q = K.K[S.f].alan(dd()).map(cozAlan).find((x) => x.iklim); return (q && (src.ek(H.kat, iklimi(H), q.alan) || {}).donem) || "1990–2019"; };
+    // iki ürünün sapması aynı normale göre mi: yayımcının kendi iklimine göre verilen sapma (ec46) ile ERA5 sapmasının farkı alınmaz
+    const uyumlu = (a, b) => !!(H.kat.urun[a] || {}).referans === !!(H.kat.urun[b] || {}).referans;
     const senVar = () => !!(H.sen && H.sen.sistem.length);
     function lejant() {
       const p = palet(), k = K.K[S.f], n = p.r.length, her = Math.ceil(p.e.length / 9), b = k.b && p.e.some((e) => e % 1) ? (p.e.some((e) => (e * 10) % 1) ? 2 : 1) : p.e.some((e) => e % 1) ? (p.e.some((e) => Math.abs(((e * 10) % 1)) > 1e-6) ? 2 : 1) : 0, orta = p.e.length / 2, goster = (i) => (S.fark || k.isaret ? (i < orta ? orta - 1 - i : i - orta) % her === 0 : i % her === 0);
       const UL = S.ust.map((u) => { const U = K.UST[u], d = ustD(u); return { izobar: `<span><i style="--c:#fff"></i>Yer basıncı, ${U.ara && U.ara(yakinMi())} hPa arayla</span>`, zc: `<span><i style="--c:#0b0d12;--k:#fff"></i>${d} hPa yüksekliği, ${U.ara && U.ara(0, d)} m arayla</span>`, tc: `<span><i class="ks" style="--c:#ffe08a"></i>${d} hPa sıcaklığı, 4 °C arayla</span>`, kalc: '<span><i class="ks" style="--c:#ffb3c8"></i>1000–500 kalınlığı, 60 m arayla</span>', jet: '<span><i style="--c:#ff9d2e"></i>250 hPa hızı: 30, 45, 60, 75, 90 m/s</span>', ruzgar: `<span><em>⚑</em>${d ? d + " hPa" : "10 metre"} rüzgârı: yarım çentik 9, tam çentik 19, üçgen 93 km/sa</span>`, merkez: '<span><em class="y">Y</em> yüksek, <em class="a">A</em> alçak basınç, hPa</span>', iz: "<span><i class=\"iz\"></i>Merkezin izi: dolu geçmiş, kesikli sonrası, nokta 24 saat. Rüzgâr yönü değildir</span>", onceki: '<span><i style="--c:#ff4fd8"></i>−8 °C sınırı şimdi <i class="ks" style="--c:#fff"></i>24 saat önce</span>', blokaj: '<span><i class="tr"></i>Blokaj bölgesi</span>' }[u]; });
-      const yf = H.kip === "yz" && S.fark && !!S.iki; if (yf) UL.length = 0; if (H.kip === "yz" && !yf && cizim && cizim.A && (cizim.A.zayif || cizim.B && cizim.B.zayif)) UL.push('<span><i class="tr"></i>Taralı yer: geçmiş sınamada beceri gösterilemedi</span>');
+      let tara = null; const yjMi = H.kip === "yz" && [S.urun, S.iki].includes("yj"), yf = H.kip === "yz" && S.fark && !!S.iki; if (yf) UL.length = 0; if (H.kip === "yz" && !yf && cizim && cizim.A && (cizim.A.zayif || cizim.B && cizim.B.zayif)) tara = taraPay();
       if (H.kip === "yz" && !yf) { const I = [S.urun, S.iki].filter(Boolean).map((u) => HMZ.isaret(H.yz, S.yz, u)).filter(Boolean), Q = I.flatMap((x) => x.L.map((y) => y.tur)), Y = I.flatMap((x) => x.yol.map((y) => y.tur));      // çizilen işaretler; yan yana görünümde iki yanınkiler
         if (Q.includes("blok")) UL.push('<span><i class="hl" style="--c:#ffd98a"></i>Blokajın olağandan sık olduğu yer ve üye payı</span>'); if (Q.includes("rezerv")) UL.push('<span><i class="hl" style="--c:#7ff0ff"></i>Soğuk rezervin olağandan sık olduğu yer ve üye payı</span>');
-        if (Y.includes("hava")) UL.push('<span><i style="--c:#ffe45c;height:3px"></i>İstanbul\'a inen soğuk havanın son iki günlük yolu</span>'); if (Y.includes("merkez")) UL.push('<span><i style="--c:#7ff0ff;height:3px"></i>Soğuk hava merkezinin yolu</span>'); }
+        if (Y.includes("hava")) UL.push('<span><i style="--c:#ffe45c;height:3px"></i>İstanbul\'a inen soğuk havanın son iki günlük yolu</span>'); if (Y.includes("merkez")) UL.push('<span><i style="--c:#7ff0ff;height:3px"></i>Soğuk hava merkezinin yolu</span>');
+        const J = [S.urun, S.iki].filter(Boolean).map((u) => HMJ.isaret(H.yj, j7B(), u)).filter(Boolean); if (J.some((q) => q.eksen.length)) UL.push('<span><i style="--c:#8fd0ff;height:3px"></i>Sırt ekseni</span><span><i style="--c:#ff7b6b;height:3px"></i>Oluk ekseni</span>', '<span><i class="ks" style="--c:#fff"></i>Kesikli: önceki dönemdeki yeri</span>'); if (J.some((q) => q.merkez.length)) UL.push('<span><em class="y">Y</em> yüksek, <em class="a">A</em> alçak basınç merkezi, hPa</span>'); }
       if (S.kat === "senaryo") UL.push('<span><i class="ks" style="--c:#7ff0ff"></i>Soğuk rezerv: normalden en az 4,3 °C soğuk alan</span>', '<span><i style="--c:#ffe45c;height:3px"></i>Soğuğun muhtemel yolu</span>');
       $(".hm-lej").innerHTML = `<div class="hm-ska" style="--n:${n}">${p.r.map((c, i) => `<i style="background:${K.css(c)}"${c ? "" : ' class="bos"'}></i>`).join("")}</div><div class="hm-say num" style="--n:${n}">${p.e.map((e, i) => (goster(i) ? `<span${(S.fark || k.isaret) && n > 13 ? (i === orta - 1 ? ' class="sol"' : i === orta ? ' class="sag"' : "") : ""} style="--i:${i + 1}">${K.sayi(e, e % 1 ? b : 0, S.fark || k.isaret)}</span>` : "")).join("")}</div>
-<p>${esc(birimi()) || "Boyalı yer: bölge"}${k.ref ? `. Normal: ${esc((H.kat.urun[iklimi(H)] || {}).ad || "ERA5 1990–2019").replace(/,.*/, "")}, aynı ${H.kip === "haftalik" ? "haftanın" : "günün"} ortalaması` : ""}${H.kip === "yz" && k.isaret && !S.fark ? ". Normal: ERA5 1991–2020" : k.hafta46 ? ". Normal: modelin kendi geçmiş tahminleri" : ""}${S.fark ? `. Artı değer: ${esc(kisa(S.urun))} daha yüksek` : S.kat === "ayrisma" ? ". Artı değer: GEFS daha yüksek" : S.kat === "degisim" ? ". Artı değer: bugünkü tahmin daha yüksek" : ""}</p>${UL.length ? `<div class="hm-an2">${UL.join("")}</div>` : ""}`;
+<p>${esc(birimi()) || "Boyalı yer: bölge"}${k.ref ? `. Normal: ERA5 ${esc(donem())}, aynı ${H.kip === "haftalik" ? "haftanın" : "günün"} ortalaması` : ""}${H.kip === "yz" && S.yz.s === "ayr" ? `. Artı değer: ${HMJ.ceyrek(H.yj, j7B()) ? "Türkiye'nin en soğuk kaldığı çeyrek" : "soğuk ulaşan"} üyelerde daha yüksek` : H.kip === "yz" && k.isaret && !S.fark ? ". Normal: ERA5 1991–2020" : k.hafta46 ? ". Normal: ECMWF'nin kendi geçmiş tahminleri (model iklimi), ERA5 değil" : ""}${S.fark ? `. Artı değer: ${esc(kisa(cift()[0]))} daha yüksek` : S.kat === "ayrisma" ? ". Artı değer: GEFS daha yüksek" : S.kat === "degisim" ? ". Artı değer: bugünkü tahmin daha yüksek" : ""}</p>${tara === null ? "" : `<div class="hm-tar"><span>${S.tara ? '<i class="tr"></i>Taralı yer: ' + (yjMi ? "eski motorun geçmiş sınamasında beceri gösterilemedi; yeni motor nokta nokta sınanmadı" : "geçmiş sınamada beceri gösterilemedi") : `Tarama kapalı. Haritanın yaklaşık ${`%${tara}`} kadarında geçmiş sınamada beceri gösterilemedi`}</span><button data-tara aria-pressed="${S.tara}">${S.tara ? "Taramayı kapat" : "Taramayı aç"}</button></div>`}${UL.length ? `<div class="hm-an2">${UL.join("")}</div>` : ""}`;
     }
 
     // --- zaman çizelgesi ---
@@ -316,7 +345,7 @@ const HM = (() => {
     function zamanYaz() {
       L = kareler(); const ser = $(".hm-ser"), kutu = $(".hm-zaman"), tek = L.length < 2; kutu.hidden = tek; if (tek) return; const a = L[0], b = L.at(-1), x = (s) => (100 * (s - a)) / (b - a), T = t0(H.gun);
       const hf = H.kip === "haftalik"; ser.classList.toggle("hm-hf", hf); let g = ""; const zh = H.kip === "yz" && S.yz.b === "hafta";
-      if (zh) { const adim = Math.ceil(L.length / (H.w < 520 ? 3 : 5)); g = L.map((s, i) => { const p = HMZ.pencere(H.yz, S.yz, s); return i % adim === Math.floor(adim / 2) ? `<span style="left:${Math.min(86, Math.max(8, x(s)))}%">${HMZ.ara(p.ilk, p.son, true)}</span>` : ""; }).join(""); } else
+      if (zh) { const adim = Math.ceil(L.length / (H.w < 520 ? 3 : 5)); g = L.map((s, i) => { const p = HMZ.pencere(H.yz, S.yz, s); return i % adim === Math.floor(((L.length - 1) % adim) / 2) ? `<span style="left:${Math.min(86, Math.max(8, x(s)))}%">${HMZ.ara(p.ilk, p.son, true)}</span>` : ""; }).join(""); } else
       if (hf) g = L.map((s) => { const [p, q] = haftaGun(S.urun, s).h; return `<span style="left:${x(s)}%">${H.w < 520 ? HMZ.ara(p, p, true) : HMZ.ara(p, q, true)}</span>`; }).join("");
       else { const her = Math.max(1, Math.ceil((b - a) / 24 / (H.w < 520 ? 6 : 12))); for (let s = Math.ceil((a + 3) / 24) * 24 - 3, i = 0; s <= b; s += 24, i++) g += `<u style="left:${x(s)}%"></u>${i % her === 0 && x(s + 12) < 97 ? `<span style="left:${x(s + 12)}%">${gunAd(T + (s + 12) * SA)}<b>${gunNo(T + (s + 12) * SA)}</b></span>` : ""}`; }
       $(".hm-gun").innerHTML = g; $(".hm-cet").innerHTML = L.map((s) => `<i style="left:${x(s)}%"></i>`).join(""); ser.style.setProperty("--x", `${x(S.saat)}%`);
@@ -337,14 +366,14 @@ const HM = (() => {
     // --- yorum ---
     let yorZaman = 0; const yorumla = () => { clearTimeout(yorZaman); yorZaman = setTimeout(async () => {
       const kut = $(".hm-yor div"), no = H.sira; if (!cizim || cizim.saat !== S.saat || typeof HMY === "undefined") return; const bitti = () => { if (no === H.sira) eski(false); };
-      if (H.kip === "yz") { try { const o = await HMY.yz({ H, S, cizim, yz: H.yz, urunAd, kisa, oku: (a) => src.oku(H.kat, S.urun, a, S.saat, false).catch(() => null) }); if (no === H.sira) kut.innerHTML = o.filter((x) => x && x.length).map((x) => (Array.isArray(x) ? `<ul>${x.map((y) => `<li>${esc(y)}</li>`).join("")}</ul>` : `<p>${esc(x)}</p>`)).join(""); } catch (e) { H.hata2 = String(e && e.stack); kut.innerHTML = "<p>Bu harita için yorum kurulamadı.</p>"; } return bitti(); }
+      if (H.kip === "yz") { try { const o = S.yz.s === "ayr" ? HMJ.ayrYorum({ S, cizim }, H.yj, j7B() || S.yz.b) : await HMY.yz({ H, ...(S.yz.s === "yeni" ? HMJ.yeni(H.yz, S.yz, S.saat, j7B() || S.yz.b) : {}), S: S.yz.s === "yeni" ? { ...S, yz: { ...S.yz, s: null } } : S, cizim, yz: H.yz, urunAd, kisa, oku: (a) => src.oku(H.kat, S.urun, a, S.saat, false).catch(() => null) }); if (no === H.sira) kut.innerHTML = o.filter((x) => x && x.length).map((x) => (Array.isArray(x) ? `<ul>${x.map((y) => `<li>${esc(y)}</li>`).join("")}</ul>` : `<p>${esc(x)}</p>`)).join(""); } catch (e) { H.hata2 = String(e && e.stack); kut.innerHTML = "<p>Bu harita için yorum kurulamadı.</p>"; } return bitti(); }
       try { const o = await HMY.yorum({ H, S: { ...S, d: dd() }, cizim, katman: (f, d, u, s) => katman(H, f, d, u, s, false), saatler: (f, d, u) => saatler(H, f, d, u), an, urunAd, kisa, merkezler: merkezleri(S.urun, S.saat), senaryo: senaryoBul(H), bolge: farkBolge(), kareler: L, hafta: H.kip === "haftalik" ? { ad: aralik(haftaGun().h || [H.gun, H.gun]), ek: kisaHafta(S.urun) } : null, zaman: (s) => t0(H.gun) + s * SA }); if (no === H.sira) kut.innerHTML = o.map((x) => (Array.isArray(x) ? `<ul>${x.map((y) => `<li>${esc(y)}</li>`).join("")}</ul>` : `<p>${esc(x)}</p>`)).join(""); } catch (e) { H.hata2 = String(e && e.stack); kut.innerHTML = "<p>Bu harita için yorum kurulamadı.</p>"; } bitti();
     }, 160); };
 
     // --- noktaya dokunma ---
     function nokta() {
       const o = $(".hm-oku"); if (!S.nokta || !cizim) { o.hidden = true; return; } const [lo, la] = S.nokta, R = [], k = K.K[S.f], b = k.b, A = cizim.A;
-      if (cizim.F) R.push([`${kisa(S.urun)} − ${kisa(S.iki)}`, K.sayi(degerAl(cizim.F, lo, la), b, true), k.birim]); else { const v = degerAl(A.g, lo, la); R.push([S.iki ? `${kisa(S.urun)}: ${k.ad.toLocaleLowerCase("tr")}` : K.adi(S.f, dd(), 1), K.sayi(k.kesik ? Math.round(v) : v, b, k.isaret), k.birim]); if (cizim.B) R.push([`${kisa(S.iki)}`, K.sayi(degerAl(cizim.B.g, lo, la), b, k.isaret), k.birim]); }
+      if (cizim.F) R.push([cift().map(kisa).join(" − "), K.sayi(degerAl(cizim.F, lo, la), b, true), k.birim]); else { const v = degerAl(A.g, lo, la); R.push([S.iki ? `${kisa(S.urun)}: ${k.ad.toLocaleLowerCase("tr")}` : K.adi(S.f, dd(), 1), K.sayi(k.kesik ? Math.round(v) : v, b, k.isaret), k.birim]); if (cizim.B) R.push([`${kisa(S.iki)}`, K.sayi(degerAl(cizim.B.g, lo, la), b, k.isaret), k.birim]); }
       const eklenen = new Set([S.f + dd()]), ek = (ad, a, f = (v) => v, bas = 0, bir = "") => { const g = src.bellekte(H.kat, S.urun, a, S.saat); if (!g) return; const v = degerAl(g, lo, la); if (Number.isFinite(v)) R.push([ad, K.sayi(f(v), bas), bir]); };
       const tam = H.kip !== "yz" && S.kat !== "ayrisma" && S.kat !== "degisim"; if (tam) { if (S.f !== "msl") ek("Yer basıncı", "msl", undefined, 1, "hPa"); if (!eklenen.has("t850")) ek("850 hPa sıcaklığı", "t850", undefined, 1, "°C"); if (!eklenen.has("z500")) ek("500 hPa yüksekliği", "z500", undefined, 0, "m"); if (S.f !== "t2") ek("2 metre sıcaklığı", "t2", undefined, 1, "°C");
       for (const [ad, u, v] of [["10 metre rüzgârı", "u10", "v10"], ...(S.d > 2 ? [[`${S.d} hPa rüzgârı`, ...K.RZ(S.d)]] : [])]) { const U = src.bellekte(H.kat, S.urun, u, S.saat), V = src.bellekte(H.kat, S.urun, v, S.saat); if (!U || !V) continue; const a = degerAl(U, lo, la), c = degerAl(V, lo, la); if (a === a && c === c) R.push([ad, `${yonAd((Math.atan2(-a, -c) / RAD + 360) % 360)} ${K.sayi(Math.hypot(a, c) * 3.6)}`, "km/sa"]); } }
@@ -364,25 +393,38 @@ const HM = (() => {
       if (!k) return;
     }
     const senaryoUrun = () => { const s = S.sis && H.sen && H.sen.sistem.find((x) => x.kimlik === S.sis.kimlik); return s && S.kat === "senaryo" ? s.senaryo.map((n) => n.urun) : []; };
-    const urunler = () => Object.keys(H.kat.urun).filter((u) => { const t = H.kat.urun[u].tur; if (H.kip === "yz") { const b = HMZ.bant(H.yz, S.yz.b); return u === "yz" ? !!b : !!b && (u === "yzb" ? HMZ.uzun(S.yz.b) : u === "yzg" ? b.saat.some((x) => saatler(H, S.f, dd(), u).includes(x)) : (b.senaryo || []).some((n) => n.urun === u)); } return H.kip === "haftalik" ? t === "haftalık" || u === "geh" || u === "ech" : H.kip === "senaryo" ? senaryoUrun().includes(u) : t === "tek" || t === "topluluk"; });
+    const urunler = () => Object.keys(H.kat.urun).filter((u) => { const t = H.kat.urun[u].tur; if (H.kip === "yz") { const b = HMZ.bant(H.yz, S.yz.b); if (u === "yj") return HMZ.varMi(H.yz, { ...S.yz, s: null }, H.kat, S.yz.f, u); if (/^yj-/.test(u)) return u === S.urun; return u === "yz" ? !!b : !!b && (u === "yzb" ? HMZ.uzun(S.yz.b) : u === "yzg" ? b.saat.some((x) => saatler(H, S.f, dd(), u).includes(x)) : (b.senaryo || []).some((n) => n.urun === u)); } return H.kip === "haftalik" ? t === "haftalık" || u === "geh" || u === "ech" : H.kip === "senaryo" ? senaryoUrun().includes(u) : t === "tek" || t === "topluluk"; });
     // fark haritasının ikinci ürünü: önce başka kurumun aynı türden ürünü, sonra başka kurum, en son aynı kurumun öbür ürünü
     const esUrun = () => { const B = H.kat.urun, a = B[S.urun], L = urunler().filter((u) => u !== S.urun && varMi(H, S.f, dd(), u)); return L.find((u) => B[u].kurum !== a.kurum && B[u].tur === a.tur) || L.find((u) => B[u].kurum !== a.kurum) || L[0] || null; };
-    function hazir(p) { const hft = p.h ? haftaTut() : null; if (H.kip === "senaryo" || H.kip === "yz" || (H.kip === "haftalik") !== !!p.h) { S.saat = p.h ? 0 : enYakinGun(); H.kip = p.h ? "haftalik" : "tahmin"; S.kat = S.sis = null; if (!urunler().includes(S.urun)) S.urun = urunler()[0]; $(".hm-sen").hidden = $(".hm-yz").hidden = true; } S.f = p.f; if (p.d) S.d = p.d; S.ust = [...p.u]; S.ud = p.ud ?? null; S.fark = !!p.fark; if (p.fark) S.iki = S.iki || esUrun(); else S.iki = null; uydur(p.urun); haftaEsle(hft); if (p.gor) gorunum(p.gor); return yenile(); }
+    function hazir(p) { const hft = p.h ? haftaTut() : null; if (H.kip === "senaryo" || H.kip === "yz" || (H.kip === "haftalik") !== !!p.h) { S.saat = p.h ? 0 : enYakinGun(); H.kip = p.h ? "haftalik" : "tahmin"; S.kat = S.sis = null; if (!urunler().includes(S.urun)) S.urun = urunler()[0]; $(".hm-sen").hidden = $(".hm-yz").hidden = $(".hm-7j").hidden = true; } S.f = p.f; if (p.d) S.d = p.d; S.ust = [...p.u]; S.ud = p.ud ?? null; S.fark = !!p.fark; if (p.fark) S.iki = S.iki || esUrun(); else S.iki = null; uydur(p.urun); haftaEsle(hft); if (p.gor) gorunum(p.gor); return yenile(); }
     const enYakinGun = () => 0;
-    function gorunum(ad) { S.gor = ad; H.G = ad === "atlantik" ? acilis(H.w, H.h) : sigdir(GORUNUM[ad][1], H.w, H.h); boy = null; }
+    function gorunum(ad) { S.gor = ad; H.G = !(GORUNUM[ad] || [])[1] ? acilis(H.w, H.h) : sigdir(GORUNUM[ad][1], H.w, H.h); boy = null; }
 
     // --- senaryo kipi ---
     // --- yapay zekâ haritaları ---
+    // yeni motor, kendi haritasını verdiği dönem ve alanda kendiliğinden açılır; elle seçilen motor (S.motor) ekran açık kaldıkça geçerlidir. O alanın yeni motor paketi yoksa eski motor. Kaydırarak izlemede eski motor açılır: yeni motor haftaların yalnız bir bölümü için kurulduğundan kareler arasında iki motor karışır
+    const motorSec = (n) => { if (n.s !== null && n.s !== "yeni") return n.s; if (!HMZ.varMi(H.yz, { ...n, s: null }, H.kat, n.f, "yj")) return null; if (S.iki) return n.s; if (S.motor) return S.motor === "yj" ? "yeni" : null; return n.b !== "hafta" && HMZ.motoru(H.yz, n, 0) === "acik" ? "yeni" : null; };
     function yzAc(q = {}) {
-      if (!H.yz) return senaryoAc({}); const o = S.yz || {}, b = q.b || o.b || HMZ.acilis(H.yz), n = { b, s: "s" in q ? q.s : b === o.b ? o.s : null, uye: !!q.uye, f: q.f || o.f || "z" }, geldi = H.kip !== "yz", es = o.b; H.kip = "yz"; S.kat = S.sis = null; S.fark = S.fark && !geldi && !("s" in q || "uye" in q); S.not = ""; S.yz = n;
+      if (!H.yz) return senaryoAc({}); const o = S.yz || {}, b = q.b || o.b || HMZ.acilis(H.yz), n = { b, s: "s" in q ? q.s : b === o.b ? o.s : null, uye: !!q.uye, f: q.f || o.f || "z" }, geldi = H.kip !== "yz", es = o.b; H.kip = "yz"; if (geldi) S.iki = null; if (n.s === undefined) n.s = null; if (!("s" in q)) n.s = motorSec(n); S.kat = S.sis = null; S.fark = S.fark && !geldi && !("s" in q || "uye" in q); S.not = ""; S.yz = n;
       S.urun = HMZ.urun(H.yz, n); if (!HMZ.varMi(H.yz, n, H.kat)) n.f = Object.keys(HMZ.ALAN).find((f) => HMZ.varMi(H.yz, n, H.kat, f)) || "z"; S.f = HMZ.katman(n); S.d = HMZ.DUZ[n.f] || S.d; S.ud = n.f === "z" || n.f === "b" || n.f === "sz" ? 500 : null; S.ust = HMZ.UST[n.f].filter((u) => K.UST[u].alan(500).every((a) => src.ek(H.kat, S.urun, a))); if (S.iki && (S.iki === S.urun || !urunler().includes(S.iki) || !HMZ.varMi(H.yz, n, H.kat, n.f, S.iki))) S.iki = null; if (!S.iki) S.fark = false;
-      L = kareler(); if (q.saat !== undefined) S.saat = enYakin(q.saat); else if (geldi || es !== b) S.saat = b === "hafta" ? enYakin(24 * 17) : L[0] ?? 0; cubukYaz(); return yenile();
+      L = kareler(); if (q.saat !== undefined) S.saat = enYakin(q.saat); else if (geldi || es !== b || n.s !== o.s && (n.s === "ayr" || o.s === "ayr")) S.saat = b === "hafta" ? enYakin(24 * 17) : L[0] ?? 0; cubukYaz(); return yenile();
     }
     // haritanın altındaki bölümler kareye bağlıdır (kaynak payları güne, endeks katkısı pencereye): değişen metin yeniden yazılır, açık bölümler açık kalır
-    function kartYaz() { if (H.kip !== "yz") return; const z = $(".hm-yz"), m = HMZ.kart(H.yz, S.yz, S.saat); if (z.kart === m && z.innerHTML) return; const ad = (x) => x.querySelector("summary").textContent, a = [...z.querySelectorAll("details[open]")].map(ad); z.kart = m; z.innerHTML = m; for (const d of z.querySelectorAll("details")) if (a.includes(ad(d))) d.open = true; }
+    function kartYaz() { if (H.kip !== "yz") return; const j = $(".hm-7j"), m7 = j7Kart(); j.hidden = !m7; bolumYaz(j, m7); bolumYaz($(".hm-yz"), HMZ.kart(H.yz, S.yz, S.saat)); }
+    function bolumYaz(z, m) { if (z.kart === m && (z.innerHTML || !m)) return; const ad = (x) => x.querySelector("summary").textContent, a = [...z.querySelectorAll("details[open]")].map(ad); z.kart = m; z.innerHTML = m; for (const d of z.querySelectorAll("details")) if (a.includes(ad(d))) d.open = true; }
+    const urunVar = (u) => !!u && !!H.kat.urun[u] && (/^yj/.test(u) ? Object.keys(H.kat.alan).some((k) => k.startsWith(`${u}/`)) : !/^yz-/.test(u) || ((HMZ.bant(H.yz, j7B() || S.yz.b) || {}).senaryo || []).some((n) => n.urun === u));
+    const j7Kart = () => HMJ.kart(H.yj, { b: j7B(), q: S.yz, urun: S.urun, var: urunVar, yz: H.yz, saat: S.saat });
     function cubukYaz() { const k = $(".hm-sen"); k.hidden = false; k.innerHTML = HMZ.cubuk(H.yz, S.yz, H.kat, senVar(), S.saat, yzDurum()); $(".hm-yz").hidden = false; kartYaz(); for (const s of k.querySelectorAll('[data-zb][aria-pressed="true"], .hm-cip [aria-pressed="true"]')) { const u = s.parentElement; u.scrollLeft += s.getBoundingClientRect().left - u.getBoundingClientRect().left - 16; } }
+    // rapordaki düğmeler: senaryoyu, ayrışmayı, eski–yeni çiftini ya da izlenecek yeri haritada açar
+    async function j7Git(tur, v) {
+      oynat(false); const b = j7B(); sahne.scrollIntoView({ block: "center" });
+      if (tur === "sen") return yzAc({ b: b || S.yz.b, s: v, saat: S.saat });
+      if (tur === "ayr") { S.iki = null; S.fark = false; return yzAc({ b: S.yz.b === "hafta" ? b : S.yz.b, s: "ayr", saat: 0 }); }
+      if (tur === "kars") { const ac = (f) => HMZ.varMi(H.yz, { ...S.yz, s: null }, H.kat, f, "yj") && HMZ.motoru(H.yz, { ...S.yz, f }, S.saat) === "acik", f = [S.yz.f, "z", "t", "p"].find(ac) || S.yz.f; S.iki = null; S.fark = false; await yzAc({ s: null, f, saat: S.saat }); S.iki = "yj"; S.perde = 0.5; cubukYaz(); return yenile(); }
+      if (tur === "izle") { const x = ((H.yj || {}).izle || [])[+v]; if (!x) return; S.iki = null; S.fark = false; await yzAc({ b: "g1", s: null, f: { msl: "p", t850: "t", z500: "z" }[x.alan] || (x.tur === "sib_yuk" ? "p" : "z"), saat: 24 * ((x.gun || []).at(-1) || 1) }); S.gor = ""; const [X, Y] = C.ileri(x.lo, x.la); H.G = kistir({ x: X, y: Y, s: Math.max(0.12, H.G.s), a: 0 }, 0.05); H.G.a = aci(H.G, H.w, H.h); boy = null; S.nokta = [x.lo, x.la]; return yenile(); }
+    }
     function senaryoCubugu() {
-      if (H.kip !== "yz") $(".hm-yz").hidden = true; else return;
+      if (H.kip !== "yz") $(".hm-yz").hidden = $(".hm-7j").hidden = true; else return;
       const k = $(".hm-sen"), Q = H.sen && S.sis; k.hidden = H.kip !== "senaryo" || !Q; if (k.hidden) return; const s = H.sen.sistem.find((x) => x.kimlik === S.sis.kimlik), n = s.senaryo.find((x) => x.tur === S.sis.tur) || s.senaryo[0], yz = (p) => `%${Math.round(100 * p)}`;
       k.innerHTML = `${H.yz ? '<div class="hm-cip"><button data-tur="yz">← 35 günlük haritalar</button></div>' : ""}${H.sen.sistem.length > 1 ? `<div class="hm-cip">${H.sen.sistem.map((x) => `<button data-sis="${esc(x.kimlik)}" aria-pressed="${x === s}">${esc(x.baslik)}</button>`).join("")}</div>` : `<p>${s.sistem ? "Sistem" : "İzlenen hafta, sistem değil"}: <b>${esc(s.baslik)}</b></p>`}
 <div class="hm-cip">${s.senaryo.map((x) => `<button data-sen="${esc(x.tur)}" aria-pressed="${S.kat === "senaryo" && x === n}"><b class="num">${yz(x.pay)}</b> ${x.ana ? "Ana: " : ""}${esc(x.ad)}</button>`).join("")}</div>
@@ -409,13 +451,13 @@ const HM = (() => {
 <h4>Çizgi ve rüzgârın düzeyi</h4><div class="hm-cip"><button data-ud="" aria-pressed="${S.ud === null}">Haritayla aynı</button>${[850, 700, 500, 300, 250].map((d) => `<button data-ud="${d}" aria-pressed="${S.ud === d}">${d} hPa</button>`).join("")}</div>`);
       } else if (tur === "urun") ic = kap("Model", `<div class="hm-lis">${urunler().map((u) => { const q = H.kat.urun[u], v = varMi(H, S.f, dd(), u) || !!hafta46(u); return `<button data-ur="${u}" aria-pressed="${u === S.urun}"${v ? "" : " disabled"}>${esc(q.ad)}<small>${v ? `${anKisa(q.kosu)} koşusu${q.uye ? `, ${q.uye} üye` : ""}` : "bu haritayı yayımlamıyor"}</small></button>`; }).join("")}</div>`);
       else if (tur === "duzey") ic = kap("Düzey", `<p>Sayı küçüldükçe yükseğe çıkılır.</p><div class="hm-cip buyuk">${(k.d || []).map((d) => `<button data-dz="${d}" aria-pressed="${d === S.d}"${varMi(H, S.f, d, S.urun) || urunler().some((u) => varMi(H, S.f, d, u)) ? "" : " disabled"}>${S.f === "yas" && d === 2 ? "2 metre" : `${d} hPa`}</button>`).join("")}</div>`);
-      else if (tur === "kars") ic = kap(H.kip === "senaryo" ? "İki senaryoyu karşılaştır" : H.kip === "yz" ? "İki haritayı karşılaştır" : "İki modeli karşılaştır", `<p>Aynı geçerlilik anı yan yana gelir. Haritadaki dikey çizgiyi kaydır.</p><div class="hm-lis"><button data-ik="" aria-pressed="${!S.iki}">Kapalı</button>${urunler().filter((u) => u !== S.urun).map((u) => { const q = H.kat.urun[u], v = varMi(H, S.f, dd(), u) && (H.kip !== "yz" || HMZ.varMi(H.yz, S.yz, H.kat, S.yz.f, u)); return `<button data-ik="${u}" aria-pressed="${u === S.iki}"${v ? "" : " disabled"}>${esc(H.kip === "yz" ? HMZ.urunAdi(H.yz, S.yz, u) : q.ad)}<small>${!v ? "bu haritayı yayımlamıyor" : u === "yzg" ? "sonradan ölçülen hava, tahmin değil" : u === "yzb" ? `${Number.isFinite(q.uye) ? `${q.uye} geçmiş gün` : "geçmiş günler"}, tahmin değil` : q.kosu ? anKisa(q.kosu) + " koşusu" : Number.isFinite(q.uye) ? `${q.uye} üye` : ""}</small></button>`; }).join("")}</div>${S.iki ? `<h4>Gösterim</h4><div class="hm-cip"><button data-fk="0" aria-pressed="${!S.fark}">Yan yana</button><button data-fk="1" aria-pressed="${S.fark}">Fark haritası</button></div>` : ""}`);
+      else if (tur === "kars") ic = kap(H.kip === "senaryo" ? "İki senaryoyu karşılaştır" : H.kip === "yz" ? "İki haritayı karşılaştır" : "İki modeli karşılaştır", `<p>Aynı geçerlilik anı yan yana gelir. Haritadaki dikey çizgiyi kaydır.</p><div class="hm-lis"><button data-ik="" aria-pressed="${!S.iki}">Kapalı</button>${urunler().filter((u) => u !== S.urun).map((u) => { const q = H.kat.urun[u], v = varMi(H, S.f, dd(), u) && (H.kip !== "yz" || HMZ.varMi(H.yz, S.yz, H.kat, S.yz.f, u)); return `<button data-ik="${u}" aria-pressed="${u === S.iki}"${v ? "" : " disabled"}>${esc(H.kip === "yz" ? HMZ.urunAdi(H.yz, S.yz, u) : q.ad)}<small>${!v ? "bu haritayı yayımlamıyor" : u === "yj" && HMZ.motoru(H.yz, S.yz, S.saat) !== "acik" ? "bu haritada eski motorla aynı" : u === "yj" ? "bu aşamada sınanan motor" : u === "yzg" ? "sonradan ölçülen hava, tahmin değil" : u === "yzb" ? `${Number.isFinite(q.uye) ? `${q.uye} geçmiş gün` : "geçmiş günler"}, tahmin değil` : q.kosu ? anKisa(q.kosu) + " koşusu" : Number.isFinite(q.uye) ? `${q.uye} üye` : ""}</small></button>`; }).join("")}</div>${H.kip === "haftalik" && H.kat.urun.ec46 ? `<p>ECMWF 46 günün sapmaları modelin kendi iklimine, öbür haritalarınki ERA5 normaline göredir; haftaları da ayrı günlerde başlar. Bu yüzden aralarında fark haritası verilmez.</p>` : ""}${S.iki && !uyumlu(S.urun, S.iki) ? "<h4>Gösterim</h4><p>Yalnız yan yana: iki haritanın normali farklı, farkları alınamaz.</p>" : S.iki ? `<h4>Gösterim</h4><div class="hm-cip"><button data-fk="0" aria-pressed="${!S.fark}">Yan yana</button><button data-fk="1" aria-pressed="${S.fark}">Fark haritası</button></div>` : ""}`);
       dlg.innerHTML = ic; if (!dlg.open) dlg.showModal(); dlg.dataset.tur = tur;
     }
     function bilgi() {
       const k = K.K[S.f], L2 = k.alan(dd()).map(cozAlan).map(({ iklim, alan }) => [iklim ? iklimi(H) : S.urun, alan]), kay = L2.map(([u, a]) => { const e = src.ek(H.kat, u, a) || {}, iz = src.kod(e) || "y", q = H.kat.izgara[iz] || {}; return `<li>${esc(urunAd(u))}, <code>${esc(a)}</code>: ${iz === "y" && !e.g ? "" : `${K.sayi(q.d, q.d % 1 ? 2 : 0)}° ızgara`}${e.y ? `${iz !== "y" ? ", Türkiye çevresinde " : ""}0,25°` : ""}. ${e.kaynak && e.kaynak !== "ham" ? esc(e.kaynak.charAt(0).toLocaleUpperCase("tr") + e.kaynak.slice(1)) : "Modelin yayımladığı alan"}.</li>`; });
       const E = (H.kat.eksik || []).filter((x) => x.urun === S.urun), eks = E.filter((x) => !x.saat).slice(0, 14), kis = [...new Set(E.filter((x) => x.saat && L2.some(([, a]) => a === x.alan)).map((x) => x.neden))].slice(0, 6), q0 = H.kat.urun[S.urun] || {};
-      $(".hm-bil.son div").innerHTML = `${S.not ? `<p>${esc(S.not)}</p>` : ""}<ul>${kay.join("")}</ul>${[q0.not, q0.referans && `Normali: ${q0.referans}`, k.not, ...kis.map((x) => `${x.replace(/^./, (c) => c.toLocaleUpperCase("tr"))}.`)].filter(Boolean).map((x) => `<p>${esc(x)}</p>`).join("")}<p>İzdüşüm Lambert konformal koniktir; bütün katmanlar aynı koordinatlardadır. Izgara noktaları arasındaki renk doğrusal ara değerdir, yeni ayrıntı değildir. İzobarlar çizilmeden önce komşu düğümlerle hafifçe yumuşatılır, çünkü dağlık yerde deniz seviyesine indirgeme küçük titreşimler bırakır; dokununca okunan basınç ve merkez değerleri ham alandandır. Yüksek arazide 1000, 925 ve 850 hPa yerin altında kalabilir; oradaki değer modelin uzatmasıdır.</p>${k.ref ? `<p>Normal: ERA5'in 1990–2019 ortalaması, aynı takvim günü. Modelin kendi kayması düzeltilmedi${H.kip === "haftalik" ? "; GEFS uzak haftalarda Balkanlar'da yaklaşık 1 °C fazla soğuktur" : ""}.</p>` : ""}${eks.length ? `<p>${esc(kisa(S.urun))} için kaynakta olmayan alanlar: ${esc(eks.map((x) => x.alan).join(", "))}.</p>` : ""}<p>Bu ekran şimdiye kadar ${K.sayi(bayt.inen / 1e6, 1)} MB indirdi${bayt.paket ? `, ${bayt.paket} paket` : ""}.</p>`;
+      $(".hm-bil.son div").innerHTML = `${S.not ? `<p>${esc(S.not)}</p>` : ""}<ul>${kay.join("")}</ul>${[q0.not, q0.referans && `Normali: ${q0.referans}`, k.not, ...kis.map((x) => `${x.replace(/^./, (c) => c.toLocaleUpperCase("tr"))}.`)].filter(Boolean).map((x) => `<p>${esc(x)}</p>`).join("")}<p>İzdüşüm Lambert konformal koniktir; bütün katmanlar aynı koordinatlardadır. Izgara noktaları arasındaki renk doğrusal ara değerdir, yeni ayrıntı değildir. İzobarlar çizilmeden önce komşu düğümlerle hafifçe yumuşatılır, çünkü dağlık yerde deniz seviyesine indirgeme küçük titreşimler bırakır; dokununca okunan basınç ve merkez değerleri ham alandandır. Yüksek arazide 1000, 925 ve 850 hPa yerin altında kalabilir; oradaki değer modelin uzatmasıdır.</p>${k.ref ? `<p>Normal: ERA5'in ${esc(donem())} ortalaması, aynı takvim günü. 500 hPa yüksekliği, 850 hPa sıcaklığı ve yer basıncında dönem yapay zekâ haritalarıyla aynıdır (1991–2020); öbür alanlarda 1990–2019 kullanılır. Modelin kendi kayması düzeltilmedi${H.kip === "haftalik" ? "; GEFS uzak haftalarda Balkanlar'da yaklaşık 1 °C fazla soğuktur" : ""}.</p>` : ""}${eks.length ? `<p>${esc(kisa(S.urun))} için kaynakta olmayan alanlar: ${esc(eks.map((x) => x.alan).join(", "))}.</p>` : ""}<p>Bu ekran şimdiye kadar ${K.sayi(bayt.inen / 1e6, 1)} MB indirdi${bayt.paket ? `, ${bayt.paket} paket` : ""}.</p>`;
     }
 
     // --- olaylar ---
@@ -426,13 +468,14 @@ const HM = (() => {
       if (v.y) { const g = { ...H.G }; yakinlas(H.w / 2, H.h / 2, v.y === "+" ? 1.6 : 1 / 1.6, H.w / 2, H.h / 2); S.gor = ""; return yenile(); }
       if ("tam" in v) return tamEkran(); if ("oyn" in v) return oynat(!H.oynuyor);
       if (v.tur) { oynat(false); if (v.tur === "yz") return H.kip === "yz" ? undefined : yzAc({}); if (H.kip !== "yz" && H.kip !== "senaryo") return; return hazir(K.HAZIR[0]).then(senaryoCubugu); }
-      if (v.zb) { oynat(false); return yzAc({ b: v.zb }); } if ("zs" in v) return yzAc({ s: v.zs || null, saat: S.saat }); if (v.zu) return yzAc({ uye: v.zu === "1", saat: S.saat }); if (v.zf) { const u = S.yz.uye; return yzAc({ f: v.zf, ...(u ? { uye: u } : {}), saat: S.saat }); };
+      if (v.zb) { oynat(false); return yzAc({ b: v.zb }); } if ("zs" in v) { if (!v.zs || v.zs === "yeni") S.motor = v.zs ? "yj" : "yz"; return yzAc({ s: v.zs || null, saat: S.saat }); } if (v.zu) return yzAc({ uye: v.zu === "1", saat: S.saat }); if (v.zf) { const u = S.yz.uye; return yzAc({ f: v.zf, ...(u ? { uye: u } : {}), saat: S.saat }); };
+      if ("tara" in v) { S.tara = !S.tara; ciz(); lejant(); return; } if (v.j7) return j7Git(v.j7, v.v);
       if (v.kip) { if (v.kip === H.kip) return; oynat(false); if (v.kip === "senaryo") return senaryoAc({}); return hazir(K.HAZIR[v.kip === "haftalik" ? K.HAZIR.findIndex((p) => p.h) : 0]).then(senaryoCubugu); }
       if (v.hz) { dlg.close(); oynat(false); hazir(K.HAZIR[+v.hz]); return; }
       if (v.f) { dlg.close(); S.f = v.f; const k = K.K[v.f]; if (H.kip === "senaryo") { H.kip = "tahmin"; S.kat = S.sis = null; $(".hm-sen").hidden = true; } if (k.d && !k.d.includes(S.d)) S.d = k.d.includes(850) ? 850 : k.d[0]; S.fark = false; uydur(); return yenile(); }
       if (v.ur) { dlg.close(); const p = hafta46(v.ur); if (p) return hazir({ ...p, urun: v.ur }); uydur(v.ur); return yenile(); }
       if (v.dz) { dlg.close(); S.d = +v.dz; uydur(); return yenile(); }
-      if ("ik" in v) { S.iki = v.ik || null; if (!S.iki) S.fark = false; pencere("kars"); return yenile(); }
+      if ("ik" in v) { S.iki = v.ik || null; if (!S.iki || !uyumlu(S.urun, S.iki)) S.fark = false; pencere("kars"); return yenile(); }
       if ("fk" in v) { S.fark = v.fk === "1"; dlg.close(); return yenile(); }
       if ("ud" in v) { S.ud = v.ud ? +v.ud : null; pencere("katman"); return yenile(); }
       if (v.sis) return senaryoAc({ kimlik: v.sis }); if (v.sen) return senaryoAc({ kimlik: S.sis.kimlik, tur: v.sen, f: S.kat === "senaryo" ? S.f : undefined }); if (v.skat) return senaryoAc({ kimlik: S.sis.kimlik, tur: S.sis.tur, kat: v.skat === "uye" ? "senaryo" : v.skat, uye: v.skat === "uye", f: (v.skat === "senaryo" || v.skat === "uye") && S.kat === "senaryo" ? S.f : undefined }); if (v.sf) return senaryoAc({ kimlik: S.sis.kimlik, tur: S.sis.tur, kat: S.kat, uye: S.sis.uye, f: v.sf });
@@ -442,7 +485,7 @@ const HM = (() => {
 
     // parmak: tek parmak kaydırır, iki parmak yakınlaştırır, kısa dokunuş değer okur
     const P = new Map(); let bas = null, kare = 0, cek = 0; const yer = (e) => { const r = sahne.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-    function yakinlas(px, py, k, qx, qy) { const g = H.G, [X, Y] = C.duzleme(g, H.w, H.h, px, py), enaz = 0.62 * acilis(H.w, H.h).s; g.s = Math.max(enaz, Math.min(2.4, g.s * k)); for (let i = 0; i < 3; i++) { g.a = aci(g); const c = Math.cos(g.a), s = Math.sin(g.a), a = (qx - H.w / 2) / g.s, b = (qy - H.h / 2) / g.s; g.x = X - (c * a + s * b); g.y = Y - (-s * a + c * b); } kistir(g, enaz); }
+    function yakinlas(px, py, k, qx, qy) { const g = H.G, [X, Y] = C.duzleme(g, H.w, H.h, px, py), enaz = 0.62 * acilis(H.w, H.h).s; g.s = Math.max(enaz, Math.min(2.4, g.s * k)); for (let i = 0; i < 3; i++) { g.a = aci(g, H.w, H.h); const c = Math.cos(g.a), s = Math.sin(g.a), a = (qx - H.w / 2) / g.s, b = (qy - H.h / 2) / g.s; g.x = X - (c * a + s * b); g.y = Y - (-s * a + c * b); } kistir(g, enaz); }
     const hizliCiz = () => { if (!kare) kare = requestAnimationFrame(() => { kare = 0; ciz(true); }); };
     const bitir = () => { clearTimeout(cek); cek = setTimeout(() => { cancelAnimationFrame(kare); kare = 0; if (cizim && cizim.yakin !== yakinMi()) hazirla().then((o) => { if (o) { lejant(); if (S.nokta) nokta(); } }); else ciz(); $$("[data-gor]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.gor === S.gor)); }, 60); };
     sahne.addEventListener("pointerdown", (e) => { if (e.target.closest(".hm-dug,.hm-oku")) return; const p = yer(e); if (S.iki && !S.fark && !P.size && Math.abs(p[0] - H.w * S.perde) < 22) { bas = { perde: true, id: e.pointerId }; sahne.setPointerCapture(e.pointerId); return; } try { sahne.setPointerCapture(e.pointerId); } catch { /* yapay olay */ } P.set(e.pointerId, p); if (P.size === 1) bas = { p, t: performance.now(), oyn: false }; else if (bas) bas.oyn = true; });
@@ -470,16 +513,19 @@ const HM = (() => {
 
     async function gunAc(gun) {
       const once = H.kip === "yz" && S.yz ? { ...S.yz } : null;
-      oynat(false); H.sira++; const [kat, olgu, sen, yz] = await Promise.all([src.katalog(gun), src.json(`${gun}/olgu.json`).catch(() => null), src.json(`${gun}/senaryo.json`).catch(() => null), src.json(`${gun}/yz.json`).catch(() => null)]);
-      if (kat.sema !== 1) throw new Error("şema"); Object.assign(H, { gun, kat, olgu, sen: sen && sen.sema === 1 && sen.sistem.length ? sen : null, yz: HMZ.gecerli(yz) ? yz : null, kip: "tahmin" }); cizim = null; Object.assign(S, { urun: urunler()[0], f: "t", d: 850, ust: ["izobar", "merkez"], saat: 0, iki: null, fark: false, kat: null, sis: null, nokta: null, ud: null, tercih: null, not: "", yz: null }); $(".hm-sen").hidden = $(".hm-yz").hidden = true; el.classList.remove("ozel"); if (once && H.yz && H.w) await yzAc({ b: HMZ.saatler(H.yz, once).length ? once.b : HMZ.acilis(H.yz), s: null, f: once.f }); else if (H.w) await yenile(); return true;
+      oynat(false); H.sira++; const [kat, olgu, sen, yz, yj] = await Promise.all([src.katalog(gun), src.json(`${gun}/olgu.json`).catch(() => null), src.json(`${gun}/senaryo.json`).catch(() => null), src.json(`${gun}/yz.json`).catch(() => null), src.json(`${gun}/yj.json`).catch(() => null)]);
+      if (kat.sema !== 1) throw new Error("şema"); Object.assign(H, { gun, kat, olgu, sen: sen && sen.sema === 1 && sen.sistem.length ? sen : null, yz: HMZ.gecerli(yz) ? yz : null, yj: HMJ.gecerli(yj) ? yj : null, kip: "tahmin" }); cizim = null;
+      // iki motor aynı ekranda: hm_yz.js adları ve düğmeleri buna göre yazar. Kayan haftanın günleri sabit bir dönemle aynıysa yeni motorun karesi o dönemden okunur (paket yalnız orada yenidir, eski motorun iki karesi aynıdır)
+      if (H.yz && H.yj && Object.keys(kat.alan).some((k) => k.startsWith("yj/"))) { H.yz.yj = H.yj; kat.es = {}; for (const w of H.yz.kayan || []) { const b = HMZ.esBant(H.yz, w); if (b && b.saat.length === 1 && b.saat[0] !== w.saat) kat.es[w.saat] = b.saat[0]; } } Object.assign(S, { urun: urunler()[0], f: "t", d: 850, ust: ["izobar", "merkez"], saat: 0, iki: null, fark: false, kat: null, sis: null, nokta: null, ud: null, tercih: null, not: "", yz: null }); $(".hm-sen").hidden = $(".hm-yz").hidden = $(".hm-7j").hidden = true; el.classList.remove("ozel"); if (once && H.yz && H.w) await yzAc({ b: HMZ.saatler(H.yz, once).length ? once.b : HMZ.acilis(H.yz), f: once.f }); else if (H.w) await yenile(); return true;
     }
     // çözümleme kartından geliş: {tur: "sistem"|"ayrisma"|"degisim", kart, senaryo}
     async function git(q = {}) {
       if (q.tur === "yz" && H.yz) { S.iki = null; S.fark = false; await yzAc(q); return true; }
       if (!H.sen) return false; const s = H.sen.sistem.find((x) => x.karttaki === q.kart) || H.sen.sistem[0]; await senaryoAc({ kimlik: s.kimlik, tur: q.senaryo, kat: q.tur === "sistem" || !q.tur ? "senaryo" : s[q.tur] ? q.tur : "senaryo" }); return true;
     }
+    HMJ.grafik(el, () => H.yj);
     try { await gunAc(sec.gun && gunler.includes(sec.gun) ? sec.gun : gunler[0]); } catch (e) { el.hidden = true; el.innerHTML = ""; delete el.dataset.hm; console.warn("harita açılamadı:", e); return null; }
     return (el.hm = { gunler, gunAc, git, hazir: (ad) => hazir(K.HAZIR.find((p) => p.ad === ad)), durum: () => ({ ...S, kip: H.kip, gun: H.gun, L: [...L], G: { ...H.G }, w: H.w, h: H.h }), ayarla: (o) => { Object.assign(S, o); uydur(); return yenile(); }, deger: (lo, la) => degerAl(cizim && (cizim.F || cizim.A.g), lo, la), bayt, H });
   }
-  return { kur, katman, saatler, kaynakKur, GORUNUM };
+  return { kur, katman, saatler, kaynakKur, GORUNUM, acilis, sigdir, egim };
 })();

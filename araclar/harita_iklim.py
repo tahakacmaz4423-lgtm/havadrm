@@ -4,6 +4,13 @@
 
 Atmosfer 1,5° (00/06/12/18 UTC, 366 gün), deniz yüzeyi 0,25° (18 UTC). Her düğümde günlük ortalama yıllık ortalama + HARM harmonikle, saatin günlük ortalamadan sapması yıllık ortalama + SAAT_HARM
 harmonikle saklanır. Uydurma hatası özgün değerlere göre ölçülür, yazdırılır ve dosyaya konur. 30 ve 10 hPa bu kaynakta yoktur. ERA5: Copernicus Climate Change Service.
+
+  python -m araclar.harita_iklim donem GÜN_KLASÖRÜ [GÜN_KLASÖRÜ …]        # 7J: normal paketlerinde referans dönemini eşitler; harita7i'den sonra çalışır, ağ istemez
+
+`donem`: 500 hPa yüksekliği, 850 hPa sıcaklığı ve yer basıncının normali (iklim/ ve iklimh/) 1991–2020'ye taşınır; 35 günlük motorun haritaları o döneme göredir. Yeni normal = 1990–2019 eğrisi + dönem farkı.
+Dönem farkı .cache/7i_ufuk/era'nın 2,5° günlük ortalamalarından, iki dönem için aynı yolla (iki yıllık harmonik, ekim–15 mayıs) bulunur, düğümler arasında doğrusal taşınır; 20° K'in güneyinde arşiv yoktur, 20° K'teki
+fark kullanılır. 1991–2020, motorun tanımıdır: 1991–2020 arasında biten 30 kış. Fark günlük ortalamadan gelir, günün dört saatine aynı eklenir. Paket her çalışmada npz'den baştan kurulur, yani komut kaç kez
+çalışırsa çalışsın sonuç aynıdır. Öbür alanlar 1990–2019'da kalır; her kaydın dönemi katalogda "donem" anahtarındadır. Ekim–15 mayıs dışına taşan gün için işlem yapılmaz.
 """
 from __future__ import annotations
 
@@ -31,7 +38,101 @@ def taban(gun: np.ndarray, k: int) -> np.ndarray:
     return np.concatenate([np.ones((len(w), 1)), np.stack([np.cos(w), np.sin(w)], -1).reshape(len(w), -1)], 1)
 
 
+# --- referans dönemi (7J) --------------------------------------------------------------------------------
+
+ESIT = ("z500", "t850", "msl")
+ESKI, YENI = "1990–2019", "1991–2020"
+ERA = Path(__file__).resolve().parents[1] / ".cache" / "7i_ufuk" / "era"
+
+
+def donem_farki(era: Path = ERA) -> dict[str, np.ndarray]:
+    """{alan: [5, 29, 144] harmonik katsayı}: 1991–2020 kışlarının normali eksi 1990–2019 takvim yıllarının normali; `durum7i` n ızgarası."""
+    from havadrm.analysis import durum7i as d7
+    XX, XY = {k: 0. for k in "ab"}, {(k, a): 0. for k in "ab" for a in ESIT}
+    kis = {k: set() for k in "ab"}
+    for y in range(1990, 2021):                                               # dosya adı kışın bittiği yıldır
+        z = d7.oku(era / f"{y}.npz", ("gun", *ESIT))
+        g = z["gun"].astype("M8[D]")
+        yil = g.astype("M8[Y]").astype(int) + 1970
+        for k, m in (("a", (yil >= 1990) & (yil <= 2019)), ("b", np.full(len(g), y >= 1991))):
+            if not m.any():
+                continue
+            kis[k].add(y)
+            H = d7._temel(g[m], 2)
+            XX[k] = XX[k] + H.T @ H
+            for a in ESIT:
+                x = z[a][m].reshape(m.sum(), -1).astype("f8")
+                if not np.isfinite(x).all():
+                    raise SystemExit(f"{y} {a}: eksik değer")
+                XY[k, a] = XY[k, a] + H.T @ x
+    if len(kis["b"]) != 30:
+        raise SystemExit("1991–2020 kışları tam değil")
+    return {a: (np.linalg.solve(XX["b"], XY["b", a]) - np.linalg.solve(XX["a"], XY["a", a])).reshape(5, len(d7.NLA), len(d7.NLO)) for a in ESIT}
+
+
+def mevsimde(gun) -> bool:
+    """Dönem farkı yalnız ekim–15 mayıs için bilinir."""
+    a = np.datetime64(gun, "D").astype(object)
+    return a.month >= 10 or (a.month, a.day) <= (5, 15)
+
+
+def fark_al(F: dict[str, np.ndarray], ad: str, gun, la, lo) -> np.ndarray:
+    """Dönem farkı o günde, verilen düğümlerde. Kayıt mevsimi dışı hatadır."""
+    from havadrm.analysis import durum7i as d7
+    g = np.datetime64(gun, "D")
+    if not mevsimde(g):
+        raise SystemExit(f"{g}: dönem farkı yalnız ekim–15 mayıs için bilinir")
+    x = np.tensordot(d7._temel(np.array([g]), 2)[0], F[ad], 1)
+    return d7.ara(x, d7.NLA, d7.NLO, np.clip(la, d7.NLA[-1], d7.NLA[0]), np.asarray(lo) % 360)
+
+
+def donem(klasor, F: dict[str, np.ndarray] | None = None) -> dict:
+    """Bir günün iklim ve iklimh paketlerinde üç alanı 1991–2020'ye taşır, dönemleri kataloga yazar → {ürün/alan: [en küçük, en büyük fark]}. Günlerden biri kayıt mevsiminin dışındaysa hiçbir paket yazılmaz, normal 1990–2019'da kalır ve {} döner."""
+    from datetime import datetime, timedelta
+
+    from havadrm.analysis import harita_alan as ha
+    from havadrm.analysis import harita_paket as hp
+    klasor = Path(klasor)
+    K = hp.katalog_oku(klasor)
+    D, (la, lo), A, out = datetime.fromisoformat(K["gun"]), hp.dugum("c"), {}, {}
+    S = {u: max((max(x["c"]["saat"]) for a in ESIT if (x := K["alan"].get(f"{u}/{a}"))), default=-1) for u in ("iklim", "iklimh")}
+    son = max(S["iklim"] // 24, 7 * S["iklimh"] + 7)                          # ilk paket yazılmadan önce bakılır: yarım kalan iş paket ile katalogu ayırır
+    if not all(mevsimde((D + timedelta(days=i)).date()) for i in range(son + 1)):
+        print(f"normal {ESKI} olarak kaldı: {K['gun']} ile {(D + timedelta(days=son)).date()} arası ekim–15 mayıs dışına çıkıyor", flush=True)
+        return {}
+    F = F or donem_farki()
+
+    def kare(ad, s):
+        t = D + timedelta(hours=s)
+        d = fark_al(F, ad, t.date(), la, lo)
+        r = out.setdefault(ad, [np.inf, -np.inf])
+        r[:] = min(r[0], float(d.min())), max(r[1], float(d.max()))
+        return ha.iklim(ad, t) + d
+    for ad in ESIT:
+        for urun in ("iklim", "iklimh"):
+            x = K["alan"].get(f"{urun}/{ad}")
+            if not x:
+                continue
+            S = x["c"]["saat"]
+            if urun == "iklim":
+                V, kay = [kare(ad, s) for s in S], "türetilmiş: ERA5 1990–2019 günlük normalinin yıllık eğrisi + 1991–2020 farkı (2,5° günlük ortalamalardan)"
+            else:                                                             # `uret_hafta` ile aynı kareler: haftanın koşuda olan günleri, 00 ve 12 UTC
+                n = K["urun"]["iklimh"]["gun_sayisi"]
+                V, kay = [np.mean([kare(ad, 24 * (7 * h + 1 + i) + q) for i in range(n[h]) for q in (0, 12)], 0) for h in S], "türetilmiş: haftanın 00 ve 12 UTC karelerinin ortalaması; normal 1991–2020"
+            A[f"{urun}/{ad}"] = hp.yaz(klasor, urun, ad, {"c": (S, np.stack(V))}, kay, .1 if ad == "t850" else None) | {"donem": YENI}
+    A |= {ad: x | {"donem": ESKI} for ad, x in K["alan"].items() if ad.split("/")[0] in ("iklim", "iklimh") and ad not in A}
+    soz = "Normalin dönemi alana göre değişir: 500 hPa yüksekliği, 850 hPa sıcaklığı ve yer basıncı 1991–2020, öbür alanlar 1990–2019."
+    U = {u: K["urun"][u] | {"ad": ad, "not": soz} for u, ad in (("iklim", "ERA5 normali"), ("iklimh", "ERA5 normali, haftalık")) if u in K["urun"]}
+    hp.ekle(klasor, U, A)
+    return out
+
+
 def main() -> None:
+    if sys.argv[1:2] == ["donem"]:
+        F = donem_farki()
+        for k in sys.argv[2:]:
+            print(k, {a: [round(x, 2) for x in r] for a, r in donem(k, F).items()}, flush=True)
+        return
     from numcodecs import Blosc
     cik = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[1] / "havadrm" / "data" / "harita_iklim.npz"
     ist = httpx.Client(timeout=120, headers={"User-Agent": "python-httpx"})

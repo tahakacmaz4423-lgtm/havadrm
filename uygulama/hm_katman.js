@@ -1,4 +1,4 @@
-// Harita motoru (7I), katman kitaplığı: her haritanın okuduğu alanlar, hesabı, renkleri, birimi ve üstüne binebilen çizgiler. Eşik renk sınırıdır; tahmin hükmü değildir.
+// Harita motoru (7I, 7J), katman kitaplığı: her haritanın okuduğu alanlar, hesabı, renkleri, birimi ve üstüne binebilen çizgiler. Eşik renk sınırıdır; tahmin hükmü değildir.
 const HMK = (() => {
   const C = typeof HMC !== "undefined" ? HMC : require("./hm_cekirdek.js");
   const DUZEY = [1000, 925, 850, 700, 500, 300, 250, 200, 100, 50, 30, 10];
@@ -10,9 +10,11 @@ const HMK = (() => {
   const surekli = (e, D) => { const f = rampa(D); return { e, r: [f(e[0] - (e[1] - e[0]) / 2), ...e.slice(1).map((v, i) => f((v + e[i]) / 2)), f(e.at(-1) + (e.at(-1) - e.at(-2)) / 2)] }; };
   const SICAK = [[-44, "#e6c8ff"], [-36, "#a94fe0"], [-28, "#6a2fd0"], [-22, "#3338cf"], [-16, "#1f5fe6"], [-10, "#1f97f2"], [-5, "#2fc7ee"], [-1, "#6fe3d6"], [1, "#37b96f"], [5, "#86cf45"], [9, "#e2df3f"], [13, "#fbb52f"], [17, "#f57a20"], [22, "#dd3a1c"], [28, "#a3121f"], [36, "#6b0d3f"]];
   const yay = (a, b) => { const k = (b - a) / (SICAK.length - 1); return SICAK.map(([, c], i) => [a + i * k, c]); };        // aynı renk sırası düzeyin kendi aralığına yayılır
-  const FARK = [[-1, "#d9b8ff"], [-0.8, "#8a4fe8"], [-0.55, "#2c62ea"], [-0.3, "#2f9ce8"], [-0.12, "#2c5f80"], [0, "#262b35"], [0.12, "#7d4a3a"], [0.3, "#dd7a35"], [0.55, "#e2412a"], [0.8, "#b3143c"], [1, "#ffb3c8"]];
-  // iki yönlü ölçek: ortadaki sınıf nötrdür
-  const iki = (P) => { const u = P.at(-1), e = [...P.map((x) => -x).reverse(), ...P], m = [...e.slice(1).map((v, i) => (v + e[i]) / 2)], f = rampa(FARK); return { e, r: [f(-1), ...m.map((v) => f(v / u)), f(1)] }; };
+  // iki yönlü ölçek: ortadaki sınıf nötrdür; iki kolda da açıklık (OKLab L) sınıftan sınıfa eşit artar, yani büyük sapma her zaman daha parlaktır. Mavi–turuncu çifti kırmızı-yeşil renk körlüğünde de ayrılır
+  const NOTR = "#2a2f39", KOL = { soguk: ["#394863", "#3a5690", "#3168c4", "#2a8adf", "#32aae6", "#5dc9eb", "#93e1f1", "#c5f6fb"], sicak: ["#603d3c", "#873f3c", "#b83930", "#db4d25", "#f0720a", "#fa9b1d", "#fac55c", "#f9e99a"], kuru: ["#6d4a26", "#9c6c2e", "#c69b55", "#eace8c"], yas: ["#115e5e", "#078985", "#43baae", "#84ead7"] };
+  const kol = (ad, n) => { const f = rampa(KOL[ad].map((c, i, L) => [i / (L.length - 1), c])); return Array.from({ length: n }, (_, i) => f(n < 2 ? 0.5 : i / (n - 1))); };
+  const ikiKol = (e, eksi, arti) => { const n = e.length / 2; return { e, r: [...kol(eksi, n).reverse(), hex(NOTR), ...kol(arti, n)] }; };
+  const iki = (P) => ikiKol([...P.map((x) => -x).reverse(), ...P], "soguk", "sicak");
   const esik = (e, r, bos = true) => ({ e, r: [bos ? null : hex(r[0]), ...(bos ? r : r.slice(1)).map(hex)] });
   const T_AR = { 500: [-52, -4], 300: [-68, -28], 250: [-72, -36], 200: [-76, -40], 100: [-84, -44], 50: [-90, -40], 30: [-90, -36], 10: [-90, -10] };
   const T_PAL = (d) => (T_AR[d] ? surekli(seri(...T_AR[d], d > 200 ? 2 : 3), yay(...T_AR[d])) : surekli(seri(-36, 32, 2), SICAK));
@@ -22,7 +24,7 @@ const HMK = (() => {
   const HIZ = (d) => esik(d >= 700 ? [8, 12, 16, 20, 25, 30, 40] : [30, 40, 50, 60, 70, 80, 90, 100], d >= 700 ? ["#24506e", "#2a86a8", "#35b59b", "#8fd052", "#f0d03c", "#f58b28", "#de3324"] : ["#1f5f8f", "#2495c9", "#33c5a8", "#a5d948", "#f7d23b", "#f68a26", "#df3425", "#e25bd0"]);
   const YAGIS = esik([0.2, 1, 2, 5, 10, 15, 20, 30, 40, 60, 80, 120], ["#2b5a86", "#2f7fc0", "#36a9e6", "#3fd0c9", "#3fbd63", "#a4d23f", "#f3e03a", "#f9a62b", "#ef5d24", "#cf2130", "#c02b9c", "#f3c4f5"]);
   const KAR = esik([0.2, 1, 2, 4, 7, 10, 15, 20, 30, 50, 80], ["#3a4a78", "#4a68b5", "#5c8fe0", "#82b8f5", "#b5dcff", "#e4f3ff", "#cdb6ff", "#a678f0", "#8238d2", "#c22fa6", "#ff8fc9"]);
-  const YAYILIM = (e) => esik(e, ["#23405a", "#246a86", "#2a9a92", "#6fc163", "#d9d143", "#f39a2c", "#e14b27", "#b21f5a"].slice(0, e.length));
+  const YAYILIM = (e) => esik(e, ["#2d3a66", "#2f5686", "#2a749a", "#2594a0", "#37b394", "#79cd74", "#c2dd55", "#fbe96b"].slice(0, e.length));
   const DAGIT = (e, r) => esik(e, r);
 
   const RZ = (d) => (d === 10 ? ["u10hpa", "v10hpa"] : [`u${d}`, `v${d}`]);                       // u10, v10: 10 metre rüzgârı
@@ -69,12 +71,12 @@ const HMK = (() => {
     ayt: { ad: "850 hPa ayrışması", uzun: "GEFS eksi ECMWF, 850 hPa sıcaklığı", birim: "°C", alan: () => ["t850"], pal: () => iki([1, 2, 3, 4, 6, 8, 10]), b: 1, isaret: true, ozel: true },
     // yapay zekâ haritaları: motorun yazdığı farklar; uzak dönemde sapma küçülür, ölçek de inceltilir
     ...Object.fromEntries([["yzz", "500 hPa farkı", "500 hPa yüksekliğinin normalden farkı", "z500n", "m", 0, [20, 50, 80, 120, 160, 200, 260, 320], [10, 20, 35, 50, 75, 100, 140, 180]], ["yzt", "850 hPa sıcaklık farkı", "850 hPa sıcaklığının normalden farkı", "t850n", "°C", 1, [1, 2, 3, 4, 6, 8, 10, 13, 16], [0.5, 1, 1.5, 2, 3, 4, 6, 8]], ["yzp", "Basınç farkı", "Yer basıncının normalden farkı", "msln", "hPa", 1, [2, 4, 7, 10, 15, 20, 28, 36], [1, 2, 3, 4.5, 6, 9, 12, 16]]].flatMap(([f, ad, uz, a, birim, b, e, u]) => [[f, e], [f + "u", u]].map(([q, L]) => [q, { ad, uzun: uz, birim, alan: () => [a], pal: () => iki(L), b, isaret: true, yz: true }]))),
-    yzy: { ad: "Yağış eğilimi", uzun: "Yağışın normale oranı", birim: "%", alan: () => ["yagn"], pal: () => ({ e: [40, 60, 75, 90, 110, 125, 150, 200], r: ["#7a4a1e", "#a86a2c", "#c99a55", "#8c7f62", "#2b303a", "#3f7f78", "#2fa38c", "#25a6d8", "#3f62e8"].map(hex) }), b: 0, yz: true, not: "100 normaldir. Eğilimdir; miktar ya da kar hükmü vermez." },
-    yzb: { ad: "Blokaj payı", uzun: "Blokaj gösteren üyelerin payı", birim: "%", alan: () => ["blokp"], pal: () => esik([10, 20, 30, 40, 50, 65, 80], ["#4a4028", "#6f5a28", "#99762a", "#c4932c", "#ecb23a", "#ff8a3c", "#ff5a4a"]), b: 0, yz: true, not: "500 hPa akışının ters döndüğü üyelerin payıdır; olasılık değildir." },
+    yzy: { ad: "Yağış eğilimi", uzun: "Yağışın normale oranı", birim: "%", alan: () => ["yagn"], pal: () => ikiKol([40, 60, 75, 90, 110, 125, 150, 200], "kuru", "yas"), b: 0, yz: true, not: "100 normaldir. Eğilimdir; miktar ya da kar hükmü vermez." },
+    yzb: { ad: "Blokaj payı", uzun: "Blokaj gösteren üyelerin payı", birim: "%", alan: () => ["blokp"], pal: () => esik([10, 20, 30, 40, 50, 65, 80], ["#4a4028", "#6f5a28", "#94742a", "#b88f30", "#d9ab3e", "#f0c964", "#ffe9ad"]), b: 0, yz: true, not: "500 hPa akışının ters döndüğü üyelerin payıdır; olasılık değildir." },
     // ECMWF 46 gün: yalnız haftalık sapma yayımlanır; normali modelin kendi geçmiş tahminleridir
     hbp: { ad: "Basınç farkı", uzun: "Yer basıncının model ikliminden farkı", birim: "hPa", alan: () => ["msln"], pal: () => iki([1, 2, 3, 4.5, 6, 9, 12, 16]), b: 1, isaret: true, hafta46: true },
     hbt: { ad: "2 metre sıcaklık farkı", uzun: "2 metre sıcaklığının model ikliminden farkı", birim: "°C", alan: () => ["t2mn"], pal: () => iki([0.5, 1, 1.5, 2, 3, 4, 6, 8]), b: 1, isaret: true, hafta46: true },
-    hby: { ad: "Haftalık yağış farkı", uzun: "Haftalık yağışın model ikliminden farkı", birim: "mm/hafta", alan: () => ["tpn"], pal: () => ({ e: [-40, -20, -10, -5, -2, 2, 5, 10, 20, 40], r: ["#5e3413", "#7a4a1e", "#a86a2c", "#c99a55", "#8c7f62", "#2b303a", "#3f7f78", "#2fa38c", "#25a6d8", "#3f62e8", "#8a5cf0"].map(hex) }), b: 1, isaret: true, hafta46: true },
+    hby: { ad: "Haftalık yağış farkı", uzun: "Haftalık yağışın model ikliminden farkı", birim: "mm/hafta", alan: () => ["tpn"], pal: () => ikiKol([-40, -20, -10, -5, -2, 2, 5, 10, 20, 40], "kuru", "yas"), b: 1, isaret: true, hafta46: true },
     ayp: { ad: "Basınç ayrışması", uzun: "GEFS eksi ECMWF, yer basıncı", birim: "hPa", alan: () => ["msl"], pal: () => iki([1, 2, 4, 6, 9, 13, 18]), b: 1, isaret: true, ozel: true },
   };
   function vort(u, w) {
@@ -84,7 +86,7 @@ const HMK = (() => {
   }
   // --- üste binen katmanlar ---
   const UST = {
-    izobar: { yumusat: 1, ad: "Basınç çizgileri", alan: () => ["msl"], ara: (yakin) => (yakin ? 2 : 4), kalin: 20, renk: "#ffffff", w: 1.15, birim: "hPa" },
+    izobar: { yumusat: 1, ad: "Basınç çizgileri", alan: () => ["msl"], ara: (yakin) => (yakin ? 2 : 4), kalin: 20, renk: "#ffffff", w: 1.2, birim: "hPa" },
     zc: { ad: "Yükseklik çizgileri", duzey: true, alan: (d) => [`z${d}`], ara: (_, d) => Z_ARA[d], kalin: 0, renk: "#0b0d12", kasa: "rgba(255,255,255,.55)", w: 1.5, birim: "m" },
     tc: { ad: "Sıcaklık çizgileri", duzey: true, alan: (d) => [`t${d}`], ara: () => 4, kalin: 0, renk: "#ffe08a", kesik: [5, 4], w: 1, birim: "°C" },
     kalc: { ad: "Kalınlık çizgileri", alan: () => ["z500", "z1000"], hesap: (G) => C.fark(G[0], G[1]), ara: () => 60, kalin: 0, renk: "#ffb3c8", kesik: [6, 4], w: 1.1, birim: "m" },
@@ -142,6 +144,8 @@ const HMK = (() => {
     { ad: "Model farkı, yer basıncı", f: "msl", u: [], g: "Belirsizlik ve model farkı", fark: true },
   ];
   // iki ürünün farkı için ölçek: alanın kendi fark ölçeği
+  // iki motorun farkı tahminin kendisinden küçüktür: kendi ölçeği
+  const motorPal = (f) => iki({ yzz: [2, 5, 10, 15, 20, 30], z: [2, 5, 10, 15, 20, 30], yzt: [0.1, 0.2, 0.4, 0.6, 1, 1.5], t: [0.1, 0.2, 0.4, 0.6, 1, 1.5] }[f.replace(/u$/, "")] || [0.2, 0.5, 1, 1.5, 2, 3]);
   const farkPal = (f, d) => (K[f] && (K[f].yz || K[f].hafta46) ? (K[f].isaret ? K[f].pal(d) : iki([5, 10, 20, 30, 45, 60])) : f === "z" || f === "za" || f === "zs" ? Z_FARK(d) : f === "ruz" ? iki([2, 4, 7, 10, 15, 20, 30]) : f === "msl" || f === "msla" || f.startsWith("dp") || f === "msls" ? iki([1, 2, 4, 6, 9, 13, 18]) : f === "r" ? iki([5, 10, 20, 30, 40, 60]) : /^(tp|sf|kar)/.test(f) ? iki([1, 2, 5, 10, 20, 30, 50]) : f === "ivt" ? iki([50, 100, 150, 250, 350, 500]) : f === "sifir" ? iki([100, 200, 400, 600, 1000, 1500]) : f === "cape" || f === "cin" ? iki([50, 100, 200, 400, 700, 1000]) : f === "kal" ? Z_FARK(500) : f === "tcw" ? iki([1, 2, 4, 6, 10, 15]) : f === "w" || f === "pv" ? iki([0.2, 0.4, 0.7, 1, 1.5, 2.5]) : iki([1, 2, 3, 4, 6, 8, 11]));
   // değer → renk: sınırlar arasında ikili arama yerine sık tablo
   function tablo(p) {
@@ -153,6 +157,6 @@ const HMK = (() => {
   const css = (c) => (c ? `rgb(${c.join()})` : "transparent");
   const sayi = (v, b = 0, isaret = false) => { if (!Number.isFinite(v)) return "veri yok"; const s = Math.abs(v).toLocaleString("tr-TR", { minimumFractionDigits: b, maximumFractionDigits: b, useGrouping: Math.abs(v) >= 1e4 }), sifir = !+Math.abs(v).toFixed(b); return (sifir ? "" : v < 0 ? "−" : isaret ? "+" : "") + s; };
   const adi = (f, d, kisa) => { const k = K[f]; return `${f === "yas" ? (d === 2 ? "2 metre " : `${d} hPa `) : k.d && d ? `${d} hPa ` : ""}${(kisa ? k.ad : k.uzun || k.ad).replace(/^./, (c) => (k.d && d ? c.toLocaleLowerCase("tr") : c))}`; };
-  return { RZ, DUZEY, K, UST, HAZIR, Z_ARA, farkPal, tablo, css, sayi, adi, iki };
+  return { RZ, DUZEY, K, UST, HAZIR, Z_ARA, farkPal, motorPal, tablo, css, sayi, adi, iki, KOL, NOTR };
 })();
 if (typeof module !== "undefined") module.exports = HMK;

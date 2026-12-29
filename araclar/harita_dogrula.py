@@ -299,6 +299,7 @@ def is_iklim(klasor: Path, saatler: list[int], n: int) -> tuple[dict, dict] | No
 
     from araclar import harita_iklim as hi
     K, say, out, C = hp.katalog_oku(klasor), {"istek": 0, "bayt": 0}, {}, {}
+    F = None
 
     def parca(u):
         if u not in C:
@@ -325,6 +326,9 @@ def is_iklim(klasor: Path, saatler: list[int], n: int) -> tuple[dict, dict] | No
                     b = np.frombuffer(parca(hi.ATM + f"{v}/0.{q // 30}." + ("" if l is None else f"{l // 3}.") + "0.0"), "<f4").reshape((4, 30) + (() if l is None else (3,)) + (240, 121))[an.hour // 6, q % 30]
                     b = (b if l is None else b[l % 3])[np.rint(lo % 360 / 1.5).astype(int) % 240, np.rint((la + 90) / 1.5).astype(int)].astype(float)
                     b = b / 100 if ad == "msl" else b / 9.80665 if ad[0] == "z" else b - 273.15
+                if x.get("donem") == hi.YENI:                                     # paket 1991–2020 normalidir: özgün 1990–2019 özetine dönem farkı eklenir
+                    F = F if F is not None else hi.donem_farki()
+                    b = b + np.array([hi.fark_al(F, ad, an.date(), np.array([p]), np.array([q]))[0, 0] for p, q in zip(la, lo)])
                 E.append(olc(kare_oku(klasor, x, iz, s)[J, I], b, x["olcek"]))
             if E:
                 out[ad, iz] = [max(e[0] for e in E), sum(e[1] for e in E), sum(e[2] for e in E)]

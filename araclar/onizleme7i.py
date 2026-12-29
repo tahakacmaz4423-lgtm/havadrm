@@ -1,4 +1,4 @@
-"""7I önizlemesi: çözümleme ekranı ile harita motoru aynı sayfada, kayıtlı üç gün. Harita paketleri ayrı dosyalardır; sayfa yalnız bakılan katmanın paketini indirir. Canlı veri yok.
+"""7I ve 7J önizlemesi: çözümleme ekranı ile harita motoru aynı sayfada, kayıtlı üç gün. Harita paketleri ayrı dosyalardır; sayfa yalnız bakılan katmanın paketini indirir. Canlı veri yok.
 
   python -m araclar.onizleme7i HARİTA_KLASÖRÜ ÇIKTI_KLASÖRÜ
 """
@@ -14,7 +14,9 @@ from havadrm.analysis import harita_paket as hp
 U = Path("uygulama")
 AD = {"2026-12-29": "29 Aralık, bugün", "2026-11-26": "26 Kasım, sistem var", "2026-12-27": "27 Aralık, sistem yok"}
 DEMET, ESKI = 650_000, 1_400_000                                           # bayt: telefonda tek seferde inen en büyük dosya; geçmiş örnek günlerde dosya sayısı azalsın diye daha büyük
-HM = ("hm_zemin", "hm_cekirdek", "hm_katman", "hm_yz", "hm_yorum", "hm_ekran")
+HM = ("hm_zemin", "hm_cekirdek", "hm_katman", "hm_yz", "hm_yorum", "hm_7j", "hm_ekran")
+SINIR = 255_000_000                                                        # bayt: önizlemenin bir sürümü 256 MiB tutar; pay bırakılır
+ANA = re.compile(r"t850|z500|msl|t2|tp")                                  # örnek günlerde de bütün anlarıyla duran alanlar
 
 
 def sayfa(gunler: list[str]) -> str:
@@ -37,7 +39,7 @@ def sayfa(gunler: list[str]) -> str:
 </style>
 </head>
 <body>
-<div class="onz"><div class="ic"><p>Önizleme. Kayıtlı üç gün; kendiliğinden yenilenmez.</p><div class="e35sec" role="group" aria-label="Örnek seç">{gun}</div><div class="e35sec" role="group" aria-label="Bölüm seç"><button data-b="harita">Haritalar</button><button data-b="analiz">35 gün analizi</button></div></div></div>
+<div class="onz"><div class="ic"><p>Önizleme. Kayıtlı üç gün; kendiliğinden yenilenmez. 29 Aralık tam ayrıntılıdır; 27 Aralık ve 26 Kasım daha kaba ızgarayla ve daha az saatle kayıtlıdır.</p><div class="e35sec" role="group" aria-label="Örnek seç">{gun}</div><div class="e35sec" role="group" aria-label="Bölüm seç"><button data-b="harita">Haritalar</button><button data-b="analiz">35 gün analizi</button></div></div></div>
 <main class="ic" style="padding-top:0;padding-bottom:40px"><div id="hm" hidden></div><p id="hmyok" hidden>Haritalar yüklenemedi. Bağlantını denetleyip sayfayı yenile.</p><div id="g35" hidden></div></main>
 {js}
 <script>
@@ -62,7 +64,7 @@ def demet(K: dict, en_cok: int = DEMET, hedef: int = 0) -> list[list[tuple]]:
     for ad, a in K["alan"].items():
         u, f = ad.split("/")
         m = re.fullmatch(r"([a-z]+)(\d+)(hpa|s)?", f)
-        grup = "hepsi" if re.match("(s|ay|dg|yz)-", u) else f"d{m[2]}" if m and int(m[2]) <= 100 and (m[3] == "hpa" or m[1] in "tzuv" and f not in ("u10", "v10")) else f"uv{m[2]}" if m and m[1] in ("u", "v") else "ivt" if f.startswith("ivt") else f
+        grup = "hepsi" if re.match("(s|ay|dg|yz|yj)-", u) else f"d{m[2]}" if m and int(m[2]) <= 100 and (m[3] == "hpa" or m[1] in "tzuv" and f not in ("u10", "v10")) else f"uv{m[2]}" if m and m[1] in ("u", "v") else "ivt" if f.startswith("ivt") else f
         L += [((u, grup, iz, i, f), ad, iz, i, p[2]) for iz in K["izgara"] if iz in a for i, p in enumerate(a[iz]["p"])]
     D, son, top = [], None, 0
     for k, *x in sorted(L):
@@ -83,19 +85,26 @@ def demet(K: dict, en_cok: int = DEMET, hedef: int = 0) -> list[list[tuple]]:
     return B
 
 
-def hafiflet(kaynak: Path, gecici: Path) -> dict:
-    """Geçmiş örnek gün: 0,5° alanların her ikinci düğümü (1° ızgara), ham değerleriyle; yakın görünümün 0,25° ızgarası yazılmaz; nem, girdap, dikey hız, ıslak termometre ve nem taşınımı günde birdir. Önizleme bir sürümde 256 MiB tutabildiği için. → yeni katalog; paketler `gecici`de."""
+def hafiflet(kaynak: Path, gecici: Path, kat: int = 1) -> dict:
+    """Geçmiş örnek gün: 0,5° alanların her ikinci düğümü (1° ızgara), ham değerleriyle; yakın görünümün 0,25° ızgarası yazılmaz; nem, girdap, dikey hız, ıslak termometre ve nem taşınımı günde birdir. kat 1: ANA dışındaki model alanları 12 saatte bir; kat 2: ANA da 12 saatte bir (yağış toplamları bütün anlarıyla kalır); kat 3: ANA dışı günde bir. → yeni katalog; paketler `gecici`de."""
     K = json.loads((kaynak / "katalog.json").read_text(encoding="utf-8"))
     for ad, a in K["alan"].items():
         urun, alan = ad.split("/")
-        seyrek = bool(re.fullmatch(r"(r|pv|w|yas)\d+|tcw|ivt[uv]?", alan))
-        iz = "g" if "g" in a else "k" if seyrek and "k" in a else None
-        if iz:
+        tur = K["urun"].get(urun, {}).get("tur")
+        ana = bool(ANA.fullmatch(alan)) or tur not in ("tek", "topluluk")
+        adim = 24 if re.fullmatch(r"(r|pv|w|yas)\d+|tcw|ivt[uv]?", alan) else 0 if alan == "tp" or tur not in ("tek", "topluluk") else 12 if ana and kat > 1 or not ana and kat < 3 else 0 if ana else 24
+        iz = "g" if "g" in a else "k" if "k" in a else None
+        if iz and (iz == "g" or adim and any(x % adim for x in a["k"]["saat"])):
             saat, v = hp.oku(kaynak, ad, iz, K)
-            sec = [i for i, x in enumerate(saat) if not seyrek or x % 24 == 0]
+            sec = [i for i, x in enumerate(saat) if not adim or x % adim == 0] or list(range(len(saat)))
             v = v[sec] if iz == "k" else v[sec][:, ::2, ::2]
             K["alan"][ad] = {k: x for k, x in a.items() if k not in K["izgara"]} | {"k": hp.yaz(gecici, urun, alan, {"k": ([saat[i] for i in sec], v)}, a["kaynak"], a["olcek"], a["ekle"])["k"]}
     return K
+
+
+def boy(K: dict) -> int:
+    """Katalogdaki paketlerin toplam baytı."""
+    return sum(p[2] for a in K["alan"].values() for iz in K["izgara"] if iz in a for p in a[iz]["p"])
 
 
 def yaz(kaynak: Path, cikti: Path) -> dict:
@@ -106,11 +115,20 @@ def yaz(kaynak: Path, cikti: Path) -> dict:
     (cikti / "h").mkdir(parents=True)
     (cikti / "index.html").write_text(sayfa(gunler), encoding="utf-8")
     (cikti / "h" / "gunler.json").write_text(json.dumps(gunler), encoding="utf-8")
-    B = {}
+    B, KAT = {}, {gunler[0]: json.loads((kaynak / gunler[0] / "katalog.json").read_text(encoding="utf-8"))}
+    ek = sum(f.stat().st_size for g in gunler for f in (kaynak / g).glob("*.json")) + (cikti / "index.html").stat().st_size + 500_000      # paket dışı dosyalar ve demet ayraçları
+    for kat in (1, 2, 3):                                                                                       # ana gün hiç inceltilmez; örnek günler sığana kadar
+        for g in gunler[1:]:
+            shutil.rmtree(cikti / f"gecici-{g}", ignore_errors=True)
+            KAT[g] = hafiflet(kaynak / g, cikti / f"gecici-{g}", kat)
+        if ek + sum(map(boy, KAT.values())) <= SINIR:
+            break
+    else:
+        raise SystemExit(f"önizleme sığmıyor: {(ek + sum(map(boy, KAT.values()))) / 1e6:.1f} MB")
     for g in gunler:
         gecici, d = cikti / f"gecici-{g}", cikti / "h" / g
         d.mkdir()
-        K = hafiflet(kaynak / g, gecici) if g != gunler[0] else json.loads((kaynak / g / "katalog.json").read_text(encoding="utf-8"))
+        K = KAT[g]
         for no, L in enumerate(demet(K, *((DEMET, 1_000_000) if g == gunler[0] else (ESKI, ESKI)))):
             P = [K["alan"][ad][iz]["p"][i] for ad, iz, i, _ in L]
             metin = "[" + ",\n".join(next(q for q in (gecici / p[1], kaynak / g / p[1]) if q.exists()).read_text(encoding="utf-8").strip() for p in P) + "]"
@@ -119,7 +137,7 @@ def yaz(kaynak: Path, cikti: Path) -> dict:
             for sira, p in enumerate(P):
                 p[1:] = [f"{no}.json", p[2], sira]
         (d / "katalog.json").write_text(json.dumps(K, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-        for f in ("olgu.json", "senaryo.json", "yz.json"):
+        for f in ("olgu.json", "senaryo.json", "yz.json", "yj.json"):
             if (kaynak / g / f).exists():
                 shutil.copy(kaynak / g / f, d / f)
         if gecici.exists():
@@ -129,4 +147,4 @@ def yaz(kaynak: Path, cikti: Path) -> dict:
 
 if __name__ == "__main__":
     B = yaz(Path(sys.argv[1]), Path(sys.argv[2]))
-    print(f"{len(B)} dosya, {sum(B.values()) / 1e6:.1f} MB; en büyüğü {max(B.values()) / 1e3:.0f} KB; sayfa {(Path(sys.argv[2]) / 'index.html').stat().st_size / 1e3:.0f} KB")
+    print(f"{len(B)} dosya, {sum(B.values()) / 1e6:.1f} MB; en büyüğü {max(B.values()) / 1e3:.0f} KB; toplam {sum(f.stat().st_size for f in Path(sys.argv[2]).rglob('*') if f.is_file()) / 1e6:.1f} MB; sayfa {(Path(sys.argv[2]) / 'index.html').stat().st_size / 1e3:.0f} KB")

@@ -642,6 +642,42 @@ python -m araclar.harita7i ec46 2026-12-29 KLASÖR                      # ECMWF 
 
 Canlı girdi araçları `numcodecs` ister; proje bağımlılığı değildir.
 
+
+## Rejim, fiziksel senaryo ve dönem raporu, 7J (`havadrm/analysis/*7j.py`, `araclar/*7j.py`)
+
+Kapalı deneme: üretim görevi, bildirim ve radar bu bölümü çağırmaz. 7I/B motoru değişmedi ("eski motor"); 7J onun yanına sınanmış ek parçalar, rejim izleme ve sayıya dayalı rapor koyar.
+
+**Karar kuralı önceden yazıldı.** Yöntem 2007–2013 kışlarında seçilip donduruldu, 2014–2020 kışlarında bir kez sınandı. Bir parça bir alan ve dönemde ancak kazancın %90 alt sınırı sıfırın üstündeyse açılır. 7I'nın seçimleri bu kışların hepsini görmüştü; sınama yalnız 7J'nin yeni parçaları için el değmemiştir. Yaklaşık 235 biçim denendi.
+
+Normale göre hata azalması, 2014–2020 kışları, 110 koşu (yaklaşık 50 bağımsız örnek), ayraçta %90 aralık:
+
+| Dönem, alan | Ham GEFS | Düzeltilmiş GEFS | Eski motor | Yeni motor |
+|---|---|---|---|---|
+| 17–23. gün, 500 hPa | %5,2 | %5,9 | %8,5 | %10,0 (6,7–13,2) |
+| 17–23. gün, 850 hPa | %−1,4 | %5,1 | %9,6 (6,7–12,1) | aynı |
+| 22–28. gün, 500 hPa | %−2,8 | %−2,4 | %2,0 | %3,9 (0,4–7,2) |
+| 24–30. gün, 500 hPa | %−4,8 | %−4,4 | %0,9 (−1,8–3,7) | aynı |
+| 24–30. gün, 850 hPa | %−13,4 | %−5,4 | %2,4 | %3,4 (0,5–6,3) |
+| 29–35. gün, 500 hPa | %−8,0 | %−7,6 | %−0,5 | %0,2 (−2,3–2,7) |
+
+- **Yeni motor:** 500 hPa'da sınanan 9 dönemin 8'inde, 850 hPa'da 4'ünde açık, yer basıncında kapalı. Kazanç 0,7–2,0 puandır ve 11 üyeyle ölçüldü; canlıdaki 93 üyeye taşınınca 500 hPa'da hiçbir dönemde kanıtlı değildir, 850 hPa'da yalnız 24–30 ve 26–32. günlerde kanıtlıdır.
+- **Düzeltme:** İlk karar koşusunda NAO bir gün fazla yeni okunuyordu ve kısa aralıklar rastgele çekilişe bağlıydı. Aday değiştirilmeden yeniden hesaplandı, 24–30. gün 500 hPa kapandı. İki sayı da `ufuk7j.json` içinde durur.
+- **%98 GEFS:** Kaynak payıdır, ham GEFS'in haritadaki payı değildir. IFS ve AIFS 15. günde biter; geriye GEFS ile yalnız 850 hPa'ya giren NAO (%7) kalır; üç alanın ortalaması 0,976'dır. İstanbul'da 850 hPa farkının (+0,9 °C) neredeyse tamamı yanlılık düzeltmesi (+0,87) ile iklim dönemi farkıdır (+0,26); ham GEFS −0,17 °C verir.
+- **Rejimler:** 14 düzen ve 50 hPa vorteksi, kuruluştan çözülmeye izlenir. Bilinen 17 olayın 11'i bulundu. 50 hPa'da vorteks bölünmelerinin 17/21'i, yer değiştirmelerinin 8/23'ü yakalanır; GEFS'te 50 hPa olmadığı için vorteks tahmini yoktur. GEFS'in rejime bağlı hatası, genel kayması dışında kanıtlanamadı.
+- **Benzerler ve endeksler:** Gelişim yönünü eklemek benzerlere ölçülebilir kazanç getirmedi; tahmine girmezler. Rejime bağlı hiçbir endeks katkısı doğrulanmadı.
+- **İlk 72 saat:** Türkiye sonucunu ayıran bir yer ne canlı üyelerde ne geçmiş 165 koşuda bulunabildi; ekran bunu yazar.
+- **Bilinen sınır:** Aralık 2026'daki deniz sıcaklığı durumu, öğrenilen 1960–2023 kışlarının hepsinden uçtadır (3,2; en çok 2,4). 850 hPa rüzgârı 15. günden sonra basınç ve sıcaklıktan türetilir.
+
+**Harita.** Açılış görünümü Grönland, Kuzey Atlantik, Avrupa ve Türkiye'yi birlikte gösterir. Tarama düğmeyle kapanır. 500 hPa, 850 hPa ve basınç normalleri her yerde 1991–2020'dir (`harita_iklim.donem`). Geçmiş başarı yalnız haritanın kendi günleri için yazılır.
+
+```
+python -m araclar.denetim7j kiyas && python -m araclar.denetim7j sinama && python -m araclar.denetim7j canli
+python -m araclar.rejim7j klim && python -m araclar.rejim7j gefsr && python -m araclar.rejim7j canli && python -m araclar.rejim7j hata && python -m araclar.rejim7j ozet
+python -m araclar.sinama7j ogren && python -m araclar.sinama7j canli   # donmuş aday; kilitli kışlar yeniden sınanmaz, kod özeti denetlenir
+python -m havadrm.analysis.senaryo7j referans && python -m havadrm.analysis.senaryo7j canli KLASÖR 2026-12-29
+python -m araclar.ufuk7j 2026-12-29 KLASÖR                             # yj.json ve yj paketleri (~25 sn)
+```
+
 ## AIFS: Avrupa'nın yapay zekâ topluluğu
 
 `ecmwf_aifs025_ensemble` (51 üye, 15 gün, Open-Meteo) 3–14. günlerde Avrupa'nın yarım payını IFS ile eşit paylaşır (`snow.agirlik`). Alınamazsa eski düzen sürer.

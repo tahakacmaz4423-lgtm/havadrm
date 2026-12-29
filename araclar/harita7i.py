@@ -168,6 +168,12 @@ def main() -> None:
             say = {u: [len(T) // 2 for T in S[u]] for u in S}
             yaz({"geh": urun("geort") | {"tur": "haftalık", "ad": "GEFS haftalık ortalama", "gun_sayisi": say["geort"], "not": "Modelin uzun vadedeki soğuk kayması düzeltilmemiştir."},
                  "ech": urun("ecort") | {"tur": "haftalık", "ad": "ECMWF haftalık ortalama", "gun_sayisi": say["ecort"]}, "iklimh": {"ad": "ERA5 1990–2019, haftalık", "kurum": "Copernicus / ECMWF", "tur": "iklim", "gun_sayisi": say["geort"]}}, F)
+        if {"iklim/z500", "iklimh/z500"} & set(hp.katalog_oku(klasor)["alan"]):         # normaller 1991–2020'ye taşınır; ekran motorun döneminden sapmasın
+            from araclar import harita_iklim as hi
+            if hi.ERA.exists():
+                print("normal dönemi:", hi.donem(klasor), flush=True)
+            else:
+                print("normal dönemi 1990–2019'da kaldı: ERA5 arşivi diskte yok", flush=True)
         if "ec46" in sec:
             try:
                 ec46(a.gun, a.klasor)

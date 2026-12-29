@@ -1,4 +1,4 @@
-// Harita motoru (7I), yorum: ekrandaki alanlardan ölçülen sayıları cümleye çevirir. Ölçülemeyen şey yazılmaz; harita tek başına kar ya da soğuk hükmü vermez.
+// Harita motoru (7I, 7J), yorum: ekrandaki alanlardan ölçülen sayıları cümleye çevirir. Ölçülemeyen şey yazılmaz; harita tek başına kar ya da soğuk hükmü vermez.
 const HMY = (() => {
   const C = typeof HMC !== "undefined" ? HMC : require("./hm_cekirdek.js"), K = typeof HMK !== "undefined" ? HMK : require("./hm_katman.js"), RAD = Math.PI / 180, IST = [28.98, 41.01], ZEM = typeof HM_ZEMIN !== "undefined" ? HM_ZEMIN : require("./hm_zemin.js");
   const IL = [["Edirne", 26.56, 41.68], ["Tekirdağ", 27.51, 40.98], ["İstanbul", 28.98, 41.01], ["Çanakkale", 26.41, 40.15], ["Balıkesir", 27.89, 39.65], ["Bursa", 29.06, 40.18], ["İzmir", 27.14, 38.42], ["Muğla", 28.36, 37.22], ["Denizli", 29.09, 37.77], ["Afyonkarahisar", 30.54, 38.76], ["Eskişehir", 30.52, 39.77], ["Bolu", 31.61, 40.73], ["Zonguldak", 31.79, 41.45], ["Antalya", 30.7, 36.9], ["Konya", 32.48, 37.87], ["Ankara", 32.86, 39.93], ["Kastamonu", 33.78, 41.38], ["Sinop", 35.15, 42.02], ["Samsun", 36.33, 41.29], ["Çorum", 34.95, 40.55], ["Mersin", 34.64, 36.8], ["Adana", 35.32, 37], ["Hatay", 36.16, 36.2], ["Kayseri", 35.49, 38.73], ["Sivas", 37.02, 39.75], ["Kahramanmaraş", 36.92, 37.58], ["Şanlıurfa", 38.79, 37.16], ["Malatya", 38.31, 38.35], ["Erzincan", 39.49, 39.75], ["Giresun", 38.39, 40.91], ["Trabzon", 39.72, 41], ["Rize", 40.52, 41.02], ["Artvin", 41.82, 41.18], ["Erzurum", 41.27, 39.9], ["Kars", 43.1, 40.6], ["Ağrı", 43.05, 39.72], ["Diyarbakır", 40.23, 37.91], ["Bitlis", 42.11, 38.4], ["Van", 43.38, 38.49], ["Hakkâri", 43.74, 37.57], ["Mardin", 40.74, 37.31]];
@@ -145,10 +145,12 @@ const HMY = (() => {
   }
   // iki yapay zekâ haritasının farkı: iki ürünün adı, İstanbul'daki fark, en büyük fark; senaryo cümleleri burada söylenmez
   function yzFark(c, Z, k) {
-    const { S, cizim, yz: j } = c, q = S.yz, F = ana(cizim.F), v = al(cizim.F), o = ol(F, [-50, 60, 30, 76]), y = o && (Math.abs(o.en) > o.ust ? [o.en, o.ye] : [o.ust, o.yu]), A = Z.urunAdi(j, q, S.urun), B = Z.urunAdi(j, q, S.iki), bir = [S.urun, S.iki].includes("yz") && [S.urun, S.iki].includes("yzg");
-    return [`Bu harita iki haritanın farkıdır, tahmin değildir: ${kc(A)} eksi ${kc(B)}.`, [v === v ? `İstanbul üstünde fark ${si(v, k.b)} ${k.birim}${Math.abs(v) < 0.5 * 10 ** -k.b ? ": iki harita aynı değeri veriyor" : `: ilk harita ${s(Math.abs(v), k.b)} ${k.birim} daha ${v < 0 ? "düşük" : "yüksek"}`}.` : "", y ? `En büyük fark ${si(y[0], k.b)} ${k.birim} ile ${yerAd(...y[1])} çevresinde.` : "", "Artı değer ilk haritanın daha yüksek olduğu yerdir.", bir ? "Bu fark, en iyi tahminin o yerdeki yanılgısıdır." : ""].filter(Boolean)];
+    const { S, cizim, yz: j } = c, q = S.yz, F = ana(cizim.F), v = al(cizim.F), o = ol(F, [-50, 60, 30, 76]), y = o && (Math.abs(o.en) > o.ust ? [o.en, o.ye] : [o.ust, o.yu]), [u1, u2] = Z.cift(S.urun, S.iki), A = Z.urunAdi(j, q, u1), B = Z.urunAdi(j, q, u2), bir = /^y[zj]$/.test(u1) && u2 === "yzg", iki = u1 === "yj" && u2 === "yz", ayni = o && Math.max(o.ust, -o.en) < 0.5 * 10 ** -k.b;
+    if (ayni) return [`${A} ile ${kc(B)} bu haritada aynıdır: ${[u1, u2].includes("yj") ? "yeni motor bu alanda ve bu günlerde kendi tahminini vermiyor." : "aralarında fark yok."}`];
+    return [`Bu harita iki haritanın farkıdır, tahmin değildir: ${kc(A)} eksi ${kc(B)}.`, [v === v ? `İstanbul üstünde fark ${si(v, k.b)} ${k.birim}${Math.abs(v) < 0.5 * 10 ** -k.b ? ": iki harita aynı değeri veriyor" : `: ${iki ? "yeni motor" : "ilk harita"} ${s(Math.abs(v), k.b)} ${k.birim} daha ${v < 0 ? "düşük" : "yüksek"}`}.` : "", y ? `En büyük fark ${si(y[0], k.b)} ${k.birim} ile ${yerAd(...y[1])} çevresinde.` : "", `Artı değer ${iki ? "yeni motorun" : "ilk haritanın"} daha yüksek olduğu yerdir.`, bir ? "Bu fark, tahminin o yerdeki yanılgısıdır." : ""].filter(Boolean)];
   }
   // yapay zekâ haritası: kaynağı, en belirgin sapmalar, İstanbul'daki değer ile üyelerin dağılımı, kanıtın gücü
+  // c.yeni: yeni motorun kendi cümleleri {giris, istanbul, kanit}; c.on: eski motorla aynı olan yeni motor haritasının başına yazılan cümle
   async function yz(c) {
     const { S, cizim, yz: j } = c, q = S.yz, Z = typeof HMZ !== "undefined" ? HMZ : require("./hm_yz.js"), k = K.K[S.f]; if (S.fark && cizim.F && ana(cizim.F)) return yzFark(c, Z, k);
     const g = ana(cizim.A.g), v = al(cizim.A.g), n = Z.senaryo(j, q), b = Z.bant(j, q.b), w = Z.pencere(j, q, S.saat), olcum = q.s === "gercek", benzer = q.s === "benzer", R = [], L = [], iki = S.iki && cizim.B && ana(cizim.B.g); if (!g) return ["Bu dönem için veri yok."];
@@ -160,13 +162,13 @@ const HMY = (() => {
     else if (n) { const t = n.temsil || {}, bg = Number.isFinite(t.bagint) ? ` (bağıntı ${s(t.bagint, 2)})` : "", U = uye((nGun && nGun.uye) || n.uye); R.push(q.uye ? `“${n.ad}” senaryosundan seçilen tek gerçek gidiş${t.ad ? `: ${t.ad}` : ""}. Tek bir üyedir, tahminin kendisi değildir.${t.zayif || t.bagint < 0.5 ? ` Senaryonun ortalamasına zayıf benziyor${bg}; ayrıntısını senaryoya mal etme.` : bg ? ` Senaryonun ortalamasıyla bağıntısı ${s(t.bagint, 2)}.` : ""}` : `Yalnız “${n.ad}” senaryosundaki gidişlerin ortalaması${U ? ` (${U})` : ""}. Payı ${Z.yz(n.pay)}; olasılık değildir. Öbür senaryolar ${iki ? "soldaki" : "bu"} haritaya karışmadı.`); }
     else {
       const P = Z.kaynak(j, q, S.saat), T = P.L.map((x) => `${Z.kaynakAdi(x.ad)} ${Z.yz(x.agirlik)}`), sp = k.isaret && w && S.saat > 360 && (j.tanim || {}).sapma;
-      R.push(`Motorun ${w ? `${Z.ara(w.ilk, w.son)} ortalaması için` : "bu gün için"} en iyi tahmini.${q.f === "y" ? " Yağış yalnız GEFS üyelerinden hesaplanır." : T.length ? ` ${P.gun || w ? "Ağırlıklar" : "Dönem ortalamasında ağırlıklar"}: ${T.join("; ")}.` : ""}${sp ? " Bilgi azaldıkça harita sıfıra değil, son 20 kışın 1991–2020 normalinden farkına yaklaşır; bu fark tahmin değildir. Soluk renk “sakin hava” demek değildir." : ""}`);
+      R.push(c.yeni ? `${c.yeni.giris}${sp ? SON20 : ""}` : `${c.on ? `${c.on} ` : ""}${j.yj ? "Eski motorun" : "Motorun"} ${w ? `${Z.ara(w.ilk, w.son)} ortalaması için` : "bu gün için"} ${j.yj ? "" : "en iyi "}tahmini.${q.f === "y" ? " Yağış yalnız GEFS üyelerinden hesaplanır." : T.length ? ` ${P.gun || w ? "Ağırlıklar" : "Dönem ortalamasında ağırlıklar"}: ${T.join("; ")}.` : ""}${sp ? SON20 : ""}`);
     }
     const o = ol(g, [-50, 60, 30, 76]);
     if (k.isaret && o) { const e = K.K[S.f].pal(0).e.find((x) => x > 0); R.push(o.ust >= e || o.en <= -e ? `${o.ust >= e ? `En belirgin artı sapma ${si(o.ust, k.b)} ${k.birim} ile ${yerAd(...o.yu)} çevresinde` : ""}${o.ust >= e && o.en <= -e ? ", " : ""}${o.en <= -e ? `${o.ust >= e ? "en" : "En"} belirgin eksi sapma ${si(o.en, k.b)} ${k.birim} ile ${yerAd(...o.ye)} çevresinde` : ""}.` : "Avrupa ve Atlantik'te normalden ayrılan belirgin bir bölge yok."); }
     // aralık, haritadaki değerle aynı güne ve aynı ızgaraya ait olmalı: senaryonun günlük kaydı yoksa beş günlük ortalamanınki ayrı cümlede adıyla yazılır
     const kay = (x, t) => { const G = ((x || {})[A3]) || null, f = G && t && Number.isFinite(G.deger) ? v - G.deger : 0, y = Math.abs(f) > 1.5 * 10 ** -k.b ? f : 0; return G && Number.isFinite(G.p10) && Number.isFinite(G.p90) ? { p10: G.p10 + y, p90: G.p90 + y } : null; };
-    const yok = olcum || benzer || q.uye, G = yok ? null : n ? (nGun ? kay(nGun.istanbul, true) : w ? kay(n.istanbul_dagilim) : null) : w ? kay(w.istanbul) : kay((gunluk || {}).istanbul, true), G5 = !yok && n && !nGun && !w ? kay(n.istanbul_dagilim) : null;
+    const yok = olcum || benzer || q.uye, G = yok ? null : c.yeni ? kay(c.yeni.istanbul) : n ? (nGun ? kay(nGun.istanbul, true) : w ? kay(n.istanbul_dagilim) : null) : w ? kay(w.istanbul) : kay((gunluk || {}).istanbul, true), G5 = !yok && n && !nGun && !w ? kay(n.istanbul_dagilim) : null;
     const yon = (x) => (Math.min(-x.p10, x.p90) > 0.25 * Math.max(-x.p10, x.p90) ? ", yönü kesin değil" : ""), arasi = (x) => `on gidişten sekizi ${si(x.p10, k.b)} ile ${si(x.p90, k.b)} ${k.birim} arasında${yon(x)}`;
     if (v === v) {
       const B = S.f === "yzb" && ol(g, [-70, 80, 40, 78]);
@@ -176,7 +178,7 @@ const HMY = (() => {
     }
     if (G5) L.push(`${Z.BANT[q.b] ? Z.BANT[q.b].replace(". gün", ". günlerin") : "Dönemin"} ortalamasında ${arasi(G5)}; tek günün aralığı daha geniştir.`);
     if (nGun && !q.uye && nGun.uye && (n.uye || {}).ifs + (n.uye || {}).aifs > 0 && !(nGun.uye.ifs > 0 || nGun.uye.aifs > 0)) L.push("Bu günde ECMWF üyesi yok; kare yalnız GEFS üyelerinden.");
-    if (S.f === "yzy" && !olcum && !benzer) { const y = (n || b || {}).yagis; if (y && !q.uye) L.push(`Dönem toplamı normale göre: Marmara ve çevresi %${s(y.istanbul)}, Türkiye %${s(y.turkiye)}, Balkanlar %${s(y.balkan)}.`); const B = ((j.yagis_beceri || {})[Z.vade(j, q, S.saat)] || {}).acc; if (B) L.push(`Yağışta geçmiş sınama çok zayıf (bağıntı ${s(B[0], 2)}); bu harita yalnız eğilimdir.`); }
+    if (S.f === "yzy" && !olcum && !benzer) { const y = (n || b || {}).yagis; if (y && !q.uye) L.push(`Dönem toplamı normale göre: Marmara ve çevresi %${s(y.istanbul)}, Türkiye %${s(y.turkiye)}, Balkanlar %${s(y.balkan)}.`); const B = (Z.yagisBasari(j, q, S.saat) || {}).acc; L.push(B ? `Yağışta geçmiş sınama çok zayıf (bağıntı ${s(B[0], 2)}); bu harita yalnız eğilimdir.` : "Yağış yalnız eğilimdir; geçmiş başarısı tam bu günler için ayrıca ölçülmedi."); }
     const I = Z.isaret(j, q, S.urun); if (I && I.L.length) L.push(`${I.L[0].tur === "blok" ? "Blokajı olağandan sık gösteren yerler" : "Soğuk rezervi olağandan sık gösteren yerler"}: ${I.L.map((r) => `${r.ad} (üyelerin %${r.pay} kadarı, olağanı %${r.normal})`).join("; ")}.`);
     if (/^(yzt|yztu|t)$/.test(S.f) && !yok && (n || b)) L.push(...yolSoz(n || b, !!n, q, I, Z));
     const iz = cizim.A.ust.izobar; if (iz && iz.g) L.push(akisSoz(iz.g).replace("Basınç dağılımı", w ? "Ortalama basınç dağılımı" : "Basınç dağılımı"));
@@ -185,27 +187,29 @@ const HMY = (() => {
     if (!yok && b) L.push(Z.sinirda(b));
     if (!q.s && b && b.ec46) L.push(`ECMWF'in ayrı hesaplanan 46 günlük tahminiyle basınç düzeni ${b.ec46.r >= 0.6 ? "uyumlu" : b.ec46.r >= 0.3 ? "kısmen uyumlu" : "uyumsuz"} (bağıntı ${s(b.ec46.r, 2)}). İki tahminin anlaşması isabet kanıtı değildir.`);
     if (n && !q.uye) { if (n.benzer && n.benzer.toplam) L.push(`Benzer ${n.benzer.toplam} geçmiş günden ${n.benzer.sayi} tanesinin devamı en çok bu senaryoya benziyor.`); for (const x of n.not || []) L.push(x); }
-    if (m) { const a = m.acc[Z.OLCU[q.f] || "t850"], h = (m.istanbul || {})[A3]; if (Z.OLCU[q.f] && (Number.isFinite(a) && !q.s || olcum)) L.push(`${olcum ? "Motorun tahmini" : "Sonradan ölçülen havayla karşılaştırma: tahmin edilen düzen"} ${a >= 0.6 ? "tuttu" : a >= 0.3 ? "kısmen tuttu" : "tutmadı"} (bağıntı ${s(a, 2)})${h ? `; İstanbul'da tahmin ${si(h.tahmin, k.b)}, ölçülen ${si(h.gercek, k.b)} ${k.birim}${h.aralikta ? ", beklenen aralığın içinde" : ", beklenen aralığın dışında"}` : ""}.`); }
-    if (!olcum && !benzer) L.push(kanitSoz(j, q, S.saat, Z, cizim.A.zayif ? al(cizim.A.zayif) : NaN));
+    if (m && !c.yeni) { const a = m.acc[Z.OLCU[q.f] || "t850"], h = (m.istanbul || {})[A3]; if (Z.OLCU[q.f] && (Number.isFinite(a) && !q.s || olcum)) L.push(`${olcum ? "Motorun tahmini" : "Sonradan ölçülen havayla karşılaştırma: tahmin edilen düzen"} ${a >= 0.6 ? "tuttu" : a >= 0.3 ? "kısmen tuttu" : "tutmadı"} (bağıntı ${s(a, 2)})${h ? `; İstanbul'da tahmin ${si(h.tahmin, k.b)}, ölçülen ${si(h.gercek, k.b)} ${k.birim}${h.aralikta ? ", beklenen aralığın içinde" : ", beklenen aralığın dışında"}` : ""}.`); }
+    if (c.yeni) L.push(...c.yeni.kanit); else if (!olcum && !benzer) L.push(kanitSoz(j, q, S.saat, Z, cizim.A.zayif ? al(cizim.A.zayif) : NaN));
     return [R.join(" "), L.filter(Boolean)];
   }
+  const SON20 = " Bilgi azaldıkça harita sıfıra değil, 2004–2023 kışlarının 1991–2020 normalinden farkına yaklaşır; bu fark tahmin değildir. Soluk renk “sakin hava” demek değildir.";
   const kc = (x) => x.replace(/^[^“]/, (a) => a.toLocaleLowerCase("tr")), s2 = (v, k) => K.sayi(v, k.b, k.isaret);
   // soğuğun yolu: çizilen çizginin kimlere ait olduğu, ya da neden çizilmediği
   function yolSoz(x, sen, q, I, Z) {
     const Y = (I && I.yol) || [], h = Y.find((y) => y.tur === "hava"), m = Y.find((y) => y.tur === "merkez"), kim = sen ? "Bu senaryodaki üyelerin" : "Üyelerin", R = [], r = h && (h.yaricap_km || []).at(-1), bas = h && Math.abs((h.p.at(-1) || [])[0] || 0);
-    if (h) R.push(`${kim}${Number.isFinite(h.pay) ? ` %${Math.round(100 * h.pay)} kadarında${h.uye ? ` (${h.uye} üye)` : ""}` : h.uye ? ` ${h.uye} tanesinde` : " bir bölümünde"} belirgin soğuk 11–15. günlerde İstanbul'a iniyor. Sarı çizgi yalnız bu üyelerin ortak yolu${sen ? "" : ", en iyi tahminin kendisi değil"}${r && bas ? `; ${bas} saat önce üyelerin yarısı çizginin ${s(Math.round(r / 50) * 50)} km çevresinde` : ""}.`);
+    if (h) R.push(`${kim}${Number.isFinite(h.pay) ? ` %${Math.round(100 * h.pay)} kadarında${h.uye ? ` (${h.uye} üye)` : ""}` : h.uye ? ` ${h.uye} tanesinde` : " bir bölümünde"} belirgin soğuk 11–15. günlerde İstanbul'a iniyor. Sarı çizgi yalnız bu üyelerin ortak yolu${sen ? "" : ", haritadaki tahminin kendisi değil"}${r && bas ? `; ${bas} saat önce üyelerin yarısı çizginin ${s(Math.round(r / 50) * 50)} km çevresinde` : ""}.`);
     if (m) R.push(`Camgöbeği çizgi soğuk hava merkezinin ${sen ? "bu senaryodaki " : ""}ortak yolu${m.uye ? ` (${m.uye} üye)` : ""}.`);
     if (R.length) return R; if (x.yol_neden) return [`Soğuğun yolu çizilmedi. ${x.yol_neden}`];
-    return [q.b === "g1" ? "Bu dönemde soğuğun yolu hesaplanmadı; yol 11–15. günler için aranır." : q.b === "g2" ? "Bu dönemde soğuğun ortak yolu yazılmadı." : sen ? "Soğuğun yolu çizilmedi. Bu uzaklıkta hesaplanamıyor." : "Bu uzaklıkta en iyi tahmin için soğuğun yolu hesaplanmadı."];
+    return [q.b === "g1" ? "Bu dönemde soğuğun yolu hesaplanmadı; yol 11–15. günler için aranır." : q.b === "g2" ? "Bu dönemde soğuğun ortak yolu yazılmadı." : sen ? "Soğuğun yolu çizilmedi. Bu uzaklıkta hesaplanamıyor." : "Bu uzaklıkta soğuğun yolu hesaplanmadı."];
   }
   // kanıtın gücü: açık haritanın alanı ve İstanbul'un yeri için; senaryo, tek üye, pay ve dağılım ayrıca sınanmadı. yer: 1 → İstanbul taralı alanda
   function kanitSoz(j, q, saat, Z, yer) {
     if (q.uye) return "Tek üyenin isabeti ayrıca sınanmadı."; const d = Z.durumu(j, { ...q, s: null, uye: false }, saat);
-    if (!d) return q.f === "b" ? "Blokaj payının isabeti ayrıca sınanmadı; olasılık gibi okuma." : "Bu dağılımın kendisi ayrıca sınanmadı.";
+    const e = Z.basari(j, q, saat), vs = e && !q.s ? `${Z.ayniVade(j, q, saat)} ` : "";
+    if (!d) return q.f === "y" ? "" : q.f === "b" ? "Blokaj payının isabeti ayrıca sınanmadı; olasılık gibi okuma." : "Bu dağılımın kendisi ayrıca sınanmadı.";
     const ic = q.f !== "y" && yer > 0.5 && d !== "gösterilemedi";
-    if (q.s) return `Geçmiş sınama en iyi tahmini ölçtü, senaryoları tek tek ölçmedi. Bu alanda en iyi tahmin ${d === "kanıtlı" ? "ölçülebilir beceri gösterdi" : d === "zayıf" ? "küçük beceri gösterdi" : "beceri göstermedi"}${ic ? ", İstanbul çevresinde göstermedi" : ""}.`;
-    if (ic) return `Bu uzaklıkta ${d === "kanıtlı" ? "ölçülebilir" : "küçük"} beceri var, ama İstanbul çevresinde bu alanda beceri gösterilemedi.`;
-    return d === "kanıtlı" ? "Bu uzaklık ve bu alan için geçmiş sınamada ölçülebilir beceri var; yine de yer ve şiddet yanılabilir." : d === "zayıf" ? "Geçmiş sınamadaki beceri küçük. Haritayı eğilim olarak oku, gün ve yer çıkarma." : "Bu uzaklıkta geçmiş sınama beceri göstermedi. Harita olası düzenleri anlatır, tahmin yerine geçmez.";
+    if (q.s) return `Geçmiş sınama bütün üyelerden yapılan tahmini ölçtü, senaryoları tek tek ölçmedi. Bu alanda o tahmin ${d === "kanıtlı" ? "ölçülebilir beceri gösterdi" : d === "zayıf" ? "küçük beceri gösterdi" : "beceri göstermedi"}${ic ? ", İstanbul çevresinde göstermedi" : ""}.`;
+    if (ic) return `${vs}Bu uzaklıkta ${d === "kanıtlı" ? "ölçülebilir" : "küçük"} beceri var, ama İstanbul çevresinde bu alanda beceri gösterilemedi.`;
+    return vs + (d === "kanıtlı" ? "Bu uzaklık ve bu alan için geçmiş sınamada ölçülebilir beceri var; yine de yer ve şiddet yanılabilir." : d === "zayıf" ? "Geçmiş sınamadaki beceri küçük. Haritayı eğilim olarak oku, gün ve yer çıkarma." : "Bu uzaklıkta geçmiş sınama beceri göstermedi. Harita olası düzenleri anlatır, tahmin yerine geçmez.");
   }
   return { yorum, yz, yerAd, ol, akis, enGuney };
 })();
