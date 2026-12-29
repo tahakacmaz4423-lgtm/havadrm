@@ -9,6 +9,8 @@ import shutil
 import sys
 from pathlib import Path
 
+from havadrm.analysis import harita_paket as hp
+
 U = Path("uygulama")
 AD = {"2026-12-29": "29 Aralık, bugün", "2026-11-26": "26 Kasım, sistem var", "2026-12-27": "27 Aralık, sistem yok"}
 DEMET, ESKI = 650_000, 1_400_000                                           # bayt: telefonda tek seferde inen en büyük dosya; geçmiş örnek günlerde dosya sayısı azalsın diye daha büyük
@@ -81,6 +83,21 @@ def demet(K: dict, en_cok: int = DEMET, hedef: int = 0) -> list[list[tuple]]:
     return B
 
 
+def hafiflet(kaynak: Path, gecici: Path) -> dict:
+    """Geçmiş örnek gün: 0,5° alanların her ikinci düğümü (1° ızgara), ham değerleriyle; yakın görünümün 0,25° ızgarası yazılmaz; nem, girdap, dikey hız, ıslak termometre ve nem taşınımı günde birdir. Önizleme bir sürümde 256 MiB tutabildiği için. → yeni katalog; paketler `gecici`de."""
+    K = json.loads((kaynak / "katalog.json").read_text(encoding="utf-8"))
+    for ad, a in K["alan"].items():
+        urun, alan = ad.split("/")
+        seyrek = bool(re.fullmatch(r"(r|pv|w|yas)\d+|tcw|ivt[uv]?", alan))
+        iz = "g" if "g" in a else "k" if seyrek and "k" in a else None
+        if iz:
+            saat, v = hp.oku(kaynak, ad, iz, K)
+            sec = [i for i, x in enumerate(saat) if not seyrek or x % 24 == 0]
+            v = v[sec] if iz == "k" else v[sec][:, ::2, ::2]
+            K["alan"][ad] = {k: x for k, x in a.items() if k not in K["izgara"]} | {"k": hp.yaz(gecici, urun, alan, {"k": ([saat[i] for i in sec], v)}, a["kaynak"], a["olcek"], a["ekle"])["k"]}
+    return K
+
+
 def yaz(kaynak: Path, cikti: Path) -> dict:
     """Sayfayı ve demetleri çıktı klasörüne kurar → dosya boyları. Klasördeki eski harita dosyaları silinir."""
     gunler = sorted((g for g in AD if (kaynak / g / "katalog.json").exists()), reverse=True)
@@ -91,11 +108,12 @@ def yaz(kaynak: Path, cikti: Path) -> dict:
     (cikti / "h" / "gunler.json").write_text(json.dumps(gunler), encoding="utf-8")
     B = {}
     for g in gunler:
-        K, d = json.loads((kaynak / g / "katalog.json").read_text(encoding="utf-8")), cikti / "h" / g
+        gecici, d = cikti / f"gecici-{g}", cikti / "h" / g
         d.mkdir()
+        K = hafiflet(kaynak / g, gecici) if g != gunler[0] else json.loads((kaynak / g / "katalog.json").read_text(encoding="utf-8"))
         for no, L in enumerate(demet(K, *((DEMET, 1_000_000) if g == gunler[0] else (ESKI, ESKI)))):
             P = [K["alan"][ad][iz]["p"][i] for ad, iz, i, _ in L]
-            metin = "[" + ",\n".join((kaynak / g / p[1]).read_text(encoding="utf-8").strip() for p in P) + "]"
+            metin = "[" + ",\n".join(next(q for q in (gecici / p[1], kaynak / g / p[1]) if q.exists()).read_text(encoding="utf-8").strip() for p in P) + "]"
             (d / f"{no}.json").write_text(metin, encoding="utf-8")
             B[f"h/{g}/{no}.json"] = len(metin)
             for sira, p in enumerate(P):
@@ -104,6 +122,8 @@ def yaz(kaynak: Path, cikti: Path) -> dict:
         for f in ("olgu.json", "senaryo.json", "yz.json"):
             if (kaynak / g / f).exists():
                 shutil.copy(kaynak / g / f, d / f)
+        if gecici.exists():
+            shutil.rmtree(gecici)
     return B
 
 
