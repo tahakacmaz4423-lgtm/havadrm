@@ -54,8 +54,8 @@ HM.kur($id("hm"), {{ kaynak: "h/", gun }}).then((m) => {{ M = m; $id("hmyok").hi
 """
 
 
-def demet(K: dict, en_cok: int = DEMET) -> list[list[tuple]]:
-    """Paketleri birlikte okunan demetlere ayırır: rüzgârın iki bileşeni, stratosferin aynı düzeyi, senaryonun üç alanı; bir demet `en_cok` baytı aşmaz."""
+def demet(K: dict, en_cok: int = DEMET, hedef: int = 0) -> list[list[tuple]]:
+    """Paketleri birlikte okunan demetlere ayırır: rüzgârın iki bileşeni, stratosferin aynı düzeyi, senaryonun üç alanı; bir demet `en_cok` baytı aşmaz. Aynı ürünün ardışık küçük demetleri `hedef` bayta kadar birleşir (dosya sayısı azalsın diye)."""
     L = []
     for ad, a in K["alan"].items():
         u, f = ad.split("/")
@@ -69,7 +69,16 @@ def demet(K: dict, en_cok: int = DEMET) -> list[list[tuple]]:
             son, top = k[:3], 0
         D[-1].append(tuple(x))
         top += x[3]
-    return D
+    B, once, top = [], None, 0
+    for q in D:
+        u, t = q[0][0].split("/")[0], sum(x[3] for x in q)
+        if u == once and top + t <= hedef:
+            B[-1] += q
+            top += t
+        else:
+            B.append(q)
+            once, top = u, t
+    return B
 
 
 def yaz(kaynak: Path, cikti: Path) -> dict:
@@ -84,7 +93,7 @@ def yaz(kaynak: Path, cikti: Path) -> dict:
     for g in gunler:
         K, d = json.loads((kaynak / g / "katalog.json").read_text(encoding="utf-8")), cikti / "h" / g
         d.mkdir()
-        for no, L in enumerate(demet(K, DEMET if g == gunler[0] else ESKI)):
+        for no, L in enumerate(demet(K, *((DEMET, 1_000_000) if g == gunler[0] else (ESKI, ESKI)))):
             P = [K["alan"][ad][iz]["p"][i] for ad, iz, i, _ in L]
             metin = "[" + ",\n".join((kaynak / g / p[1]).read_text(encoding="utf-8").strip() for p in P) + "]"
             (d / f"{no}.json").write_text(metin, encoding="utf-8")
