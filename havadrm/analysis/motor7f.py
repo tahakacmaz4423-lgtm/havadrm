@@ -16,7 +16,7 @@ import re
 import numpy as np
 
 from ..config import SEA_EFFECT_DT, WETBULB_SNOW
-from . import aile, akis, alan7f as al, analiz35 as a, duzen7f as dz, hafiza7f as hf, senaryo7f as sn, senaryo35, sentez35
+from . import aile, akis, alan7f as al, analiz35 as a, duzen7f as dz, hafiza7f as hf, senaryo7f as sn, sentez35
 from .commentary import _aralik, _tarih
 
 SEMA = "motor7f/1"
@@ -417,7 +417,7 @@ def _senaryo(B: Bolum, D: Defter, G: dict, K: dict, s: dict, d: dict, x: dict, i
     karsi = []
     if len(x["uye"]) == 2:
         p, q = x["uye"]["gefs"], x["uye"]["ifs"]
-        if y := senaryo35.fark_yonu(p, q):
+        if y := sentez35.fark_yonu(p, q):
             karsi.append(f"aileler payda ayrılıyor, {'GEFS' if y > 0 else 'ECMWF'} daha az üyede gösteriyor")
     else:
         karsi.append("yalnız bir aile ölçebiliyor")

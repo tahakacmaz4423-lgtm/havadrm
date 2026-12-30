@@ -22,8 +22,10 @@ DOSYALAR (.cache/7j)
 """
 from __future__ import annotations
 
+import base64
 import json
 import sys
+import zlib
 from concurrent.futures import ProcessPoolExecutor
 from multiprocessing import get_context
 from pathlib import Path
@@ -32,10 +34,10 @@ import numpy as np
 
 from araclar import sinama7g as s7g, sinama7i as s7i
 from havadrm.analysis import durum7i as d7, fizik7g as f, rejim7j as r, ufuk7i as u
+from havadrm.sabah35 import gun as gn
 
-KOK = Path(".cache/7j")
-UFUK = Path(".cache/7i_ufuk")
 KAY = Path(__file__).resolve().parents[1]
+KOK, UFUK = KAY / ".cache/7j", KAY / ".cache/7i_ufuk"
 ILK, SON = 1960, 2023
 CANLI = 2027                                                              # canlı kışın ölçeği: arşivin son 20 kışı (2004–2023)
 TT = r.SEKTOR + list(r.VORTEKS)
@@ -457,6 +459,47 @@ def durum_gunleri(D: np.datetime64) -> dict[str, np.ndarray]:
     return {"gun": np.array(L, "M8[D]")} | {k: np.stack([G[x][k] for x in L]) for k in G[L[0]]}
 
 
+SERI_GUN = 45                                                            # yarına taşınan günlük rejim serisi
+
+
+def onceki_yolu(gun: str) -> Path:
+    """Önceki analizden taşınan durum ({"y7j", "rejim"}); `sabah35.uzak` koyar."""
+    return KOK / f"onceki_{gun}.json"
+
+
+def seri_yaz(gun: np.ndarray, D: dict[str, np.ndarray], n: int = SERI_GUN) -> dict:
+    """Durum günlerinin rejimleri, son n gün → JSON'a yazılabilir küçük kayıt. D: `dizile` biçiminde {"var", "s", "z", "la", "lo"} [gün, `TT`]."""
+    return {"sema": 1, "gun": [str(gun[-n:][0]), str(gun[-1])], "tur": list(TT), "var": kodla(np.packbits(D["var"][-n:])), **{k: kodla(D[k][-n:].astype("f4")) for k in ("s", "z", "la", "lo")}}
+
+
+def seri_oku(x: dict) -> dict:
+    """→ {"gun" [n], "var", "s", "z", "la", "lo" [n, T]}"""
+    g = np.arange(np.datetime64(x["gun"][0]), np.datetime64(x["gun"][1]) + G1)
+    if x["sema"] != 1 or tuple(x["tur"]) != tuple(TT):
+        raise ValueError("rejim serisi: bilinmeyen biçim")
+    b = (len(g), len(TT))
+    return {"gun": g, "var": np.unpackbits(coz(x["var"], "u1"), count=b[0] * b[1]).reshape(b).astype(bool)} | {k: coz(x[k], "f4").reshape(b) for k in ("s", "z", "la", "lo")}
+
+
+def kodla(a: np.ndarray) -> str:
+    return base64.b85encode(zlib.compress(np.ascontiguousarray(a).tobytes(), 9)).decode()
+
+
+def coz(t: str, tip: str) -> np.ndarray:
+    return np.frombuffer(zlib.decompress(base64.b85decode(t)), tip)
+
+
+def seri_ekle(gun: np.ndarray, R: dict, x: dict | None) -> tuple[np.ndarray, dict]:
+    """Günün kendi durum günlerinin önüne, taşınan serinin onlara kesintisiz bağlanan günleri konur; ortak günlerde günün kendi hesabı geçerlidir."""
+    if not x:
+        return gun, R
+    E = seri_oku(x)
+    m = E["gun"] < gun[0]
+    if not m.any() or E["gun"][m][-1] != gun[0] - G1:                     # arada gün eksikse seri bugünden başlar
+        return gun, R
+    return np.concatenate([E["gun"][m], gun]), {t: {k: np.concatenate([E[k][m, i], np.asarray(R[t].get(k, np.full(len(gun), np.nan)), bool if k == "var" else "f4")]) for k in ("var", "s", "z", "la", "lo")} for i, t in enumerate(TT)}
+
+
 def durum_rejim(S: dict, V: r.Olcek) -> tuple[dict, dict]:
     """→ (H, R): sektör türleri + vorteks türleri; H'de ayrıca "dalga" ve "vort"."""
     g = S["gun"]
@@ -504,33 +547,40 @@ def olay_sonu(Rd: dict, Z: dict, n_durum: int) -> dict:
 
 def canli(*gunler: str) -> None:
     """Canlı günler → `.cache/7j/rejim_canli_GÜN.npz`:
+    günün kaydı (`sabah35.gun`) varsa: durum günleri günün kendi `durum.npz`si, daha eskisi `onceki_GÜN.json`daki taşınmış seri; kesim kayıttandır ve d_ yalnız d_{var,suren,s,z,la,lo}dır
     d_gun [n], d_tur [16], d_{var,suren,s,z,la,lo} [n, 16], ek adları, d_ek_v [n, E], d_jet250 [n, 4] (`rejim7j.EK250`), d_dalga [n, 8], d_vort_{la,lo,ar,alan,guc,parca}, d_u50_60: durum günleri (GFS çözümlemesi, günlük ortalama)
     u_kaynak, u_kosu, u_uye [üye] (Hazne sırası), u_{var,suren,s,z,la,lo} [üye, 35, 14], u_ek_v, u_alan [üye, 35]
     pay_gefs, pay_ec, normal [35, 14] (%), json: {"simdi": [...], "gidis": [...] (GEFS üyeleriyle), "omur": {...}, "kesim"}"""
     from araclar import ufuk7i as au
     V, L = r.yukle(), u.yukle()
     for gun in gunler or ("2026-12-29", "2026-12-27", "2026-11-26"):
-        D = np.datetime64(gun, "D")
-        S = durum_gunleri(D)
+        D, G = np.datetime64(gun, "D"), gn.oku(gun)
+        S = d7.oku(CANLI_KOK / gun / "durum.npz", ("gun", "z500", "msl", "z50", "u250", "u50_60")) if G else durum_gunleri(D)
+        S["gun"] = np.asarray(S["gun"], "M8[D]")
         H, R = durum_rejim(S, V)
-        kesim = f"{gun}T12:00Z"
+        dg, kesim = S["gun"], G.kesim if G else f"{gun}T12:00Z"
+        if G:
+            e = onceki_yolu(gun)
+            dg, R = seri_ekle(dg, R, json.loads(e.read_text(encoding="utf-8")).get("rejim") if e.exists() else None)
         Hz = au.Hazne(gun, L, kesim)
         Z = uye_rejim(Hz.X, L, D, V)
         g = D + np.arange(1, 36)
         ka = np.array([b["kaynak"] for b in Hz.bilgi])
         N = 100 * np.stack([V.siklik(t, g) for t in r.SEKTOR], 1)
         P = {k: r.pay(Z["var"][m], Z["alan"][m]) for k, m in (("gefs", ka == "gefs"), ("ec", ka != "gefs"))}
-        n = len(S["gun"])
-        sd = r.simdi(R, V.K, S["gun"])
+        n = len(dg)
+        sd = r.simdi(R, V.K, dg)
         ge = {k: x[ka == "gefs"] for k, x in Z.items()}
         om = olay_sonu(R, ge, n)
         gd = r.gidis(P["gefs"], N, g, sd, om)
-        Dz = dizile(H, R)
+        if G:
+            Dz, ek = {k: np.stack([np.asarray(R[t].get(k, np.full(n, np.nan)), bool if k == "var" else "f4") for t in TT], -1) for k in ("var", "s", "z", "la", "lo")}, {}
+        else:
+            Dz, ek = dizile(H, R), {"d_jet250": np.stack([H[e] for e in r.EK250], 1).astype("f4"), "d_dalga": H["dalga"], "d_u50_60": S["u50_60"]} | {f"d_vort_{k}": x for k, x in H["vort"].items()}
         Dz["suren"] = surdur(Dz)
-        np.savez_compressed(KOK / f"rejim_canli_{gun}.npz", d_gun=S["gun"], d_tur=np.array(TT), tur=np.array(r.SEKTOR), ek=np.array(r.EK), d_jet250=np.stack([H[e] for e in r.EK250], 1).astype("f4"), d_dalga=H["dalga"], d_u50_60=S["u50_60"],
-                            **{f"d_{k}": x for k, x in Dz.items()}, **{f"d_vort_{k}": x for k, x in H["vort"].items()}, u_kaynak=ka, u_kosu=np.array([str(b["kosu"]) for b in Hz.bilgi]), u_uye=np.array([b["uye"] for b in Hz.bilgi]),
+        np.savez_compressed(KOK / f"rejim_canli_{gun}.npz", d_gun=dg, d_tur=np.array(TT), tur=np.array(r.SEKTOR), ek=np.array(r.EK), **ek, **{f"d_{k}": x for k, x in Dz.items()}, u_kaynak=ka, u_kosu=np.array([str(b["kosu"]) for b in Hz.bilgi]), u_uye=np.array([b["uye"] for b in Hz.bilgi]),
                             **{f"u_{k}": x for k, x in Z.items()}, pay_gefs=P["gefs"].astype("f4"), pay_ec=P["ec"].astype("f4"), normal=N.astype("f4"), json=json.dumps({"simdi": sd, "gidis": gd, "omur": om, "kesim": kesim}, ensure_ascii=False))
-        print("==", gun, S["gun"][0], "..", S["gun"][-1])
+        print("==", gun, dg[0], "..", dg[-1])
         for x in sd:
             print("  ", x["cumle"], "" if x["var"] else x["siddet"])
         for x in gd:

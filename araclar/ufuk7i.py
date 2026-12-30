@@ -3,7 +3,7 @@
   python -m araclar.ufuk7i referans                    GEFS yeniden tahminlerinden modelin kendi geçmişi (blokaj, soğuk alan payı, yağış normali, yayılım) ve yağış sınaması; bir kez, ~3 dk
   python -m araclar.ufuk7i GÜN KLASÖR                  KLASÖR/GÜN altına yz, yz-*, yzb (ve olmuş günler varsa yzg) paketleri, katalog kayıtları, yz.json
 
-Girdi `.cache/7i_ufuk/canli/GÜN` (`araclar/canli7i.py`) ve `.cache/7g/canli` (IFS ile AIFS'in 75° doğuya kadar değil bütün sektörü ve 850 hPa rüzgârı). Kesimden (katalogdaki `kesim`, yoksa D 12 UTC) sonra yayımlanan vade kullanılmaz.
+Gün, kesim ve koşular `havadrm.sabah35.gun` kaydındandır; kaydı olmayan (araştırma) günde kesim katalogdaki `kesim`, o da yoksa D 12 UTC'dir. Girdi `.cache/7i_ufuk/canli/GÜN` (`araclar/canli7i.py`) ve `.cache/7g/canli` (IFS ile AIFS'in 75° doğuya kadar değil bütün sektörü ve 850 hPa rüzgârı). Kesimden sonra yayımlanan vade kullanılmaz.
 Saat anahtarları: günlük kare 24·d; h3, h4, h5 dönem başının saati (24·ilk gün); kayan ve takvim pencereleri 24·s + 6 (günlük karelerle çakışmasın diye; saat değil, anahtardır). `yz` tek ızgaradadır (1°): 15. günden sonrası 2,5° hesaptan ara değerdir.
 """
 from __future__ import annotations
@@ -19,6 +19,7 @@ from pathlib import Path
 import numpy as np
 
 from araclar import arsiv7i_gefs as ar, canli7i as cn
+from havadrm.sabah35 import gun as gn, tohum7j as t7
 from havadrm.analysis import durum7i as d7, fizik7g as f, harita_alan as ha, harita_paket as hp, harita_senaryo as hs, ufuk7i as u, ufuk7i_senaryo as s
 
 KOK = Path(__file__).resolve().parents[1]
@@ -116,14 +117,20 @@ def yagis_sina(gun: np.ndarray, Y: np.ndarray) -> dict:
 
 
 class Ref:
+    """D'nin çevresindeki ±30 takvim gününde modelin kendi geçmişi. Dosya koşu koşudur ya da (boş makinede) takvim günü toplamlarıdır; ikincisinde "say" o günün koşu sayısıdır."""
+
     def __init__(self, D):
         with np.load(REF, allow_pickle=False) as z:
             gun = z["gun"].astype("M8[D]")
             m = np.abs((u.yilgun(gun) - u.yilgun(np.array([D], "M8[D]"))[0] + 183) % 365.25 - 183) <= 30
-            self.n, self.pen = int(m.sum()), [str(a) for a in z["pencere"]]
-            al = lambda a: z[a][m].astype("f4").mean(0)
+            say = z["say"][m] if "say" in z.files else np.ones(m.sum())
+            self.n, self.pen = int(say.sum()), [str(a) for a in z["pencere"]]
+            al = lambda a: z[a][m].astype("f4").mean(0) if "say" not in z.files else (z[a][m].astype("f8").sum(0) / self.n).astype("f4")
             self.blok_gun, self.blok_per, self.rez = (100 / 11 * al(a) for a in ("blok_gun", "blok_per", "rez"))
-            self.sd = np.sqrt(np.nanmean(np.where(z["t2"][m] > 0, z["t2"][m] / 10, np.nan), 0))
+            t2 = z["t2"][m]
+            var = say[:, None, None, None] * (t2 > 0)
+            with np.errstate(invalid="ignore", divide="ignore"):          # yeniden tahminde 2., 4. ve 6. gün yok
+                self.sd = np.sqrt((t2 / 10).sum(0) / var.sum(0))
             y = al("yagis") / 100                                         # [d = 11..35]; komşu vadelerle düzgünleştirilir: tek günün normali 500 örnekle %10'dan çok oynar
             y = np.stack([y[max(0, k - 3):k + 4].mean(0) for k in range(len(y))])
             self.yagis = np.concatenate([np.full((10, 25, 89), np.nan, "f4"), y])
@@ -161,7 +168,14 @@ class Hazne:
         self.dilim, self.ham1, self.dolgu = {}, {}, []
         for g in range(4):
             D0 = self.D - g * G1
-            Z = cn.oku(k / f"gefs_{str(D0).replace('-', '')}.npz")
+            yol = k / f"gefs_{str(D0).replace('-', '')}.npz"
+            if not yol.exists() and gn.oku(gun):                          # o sabah inmeyen koşu: üyelerinin yeri boş kalır, başka koşu konmaz
+                for L_ in (*X.values(), Y):
+                    L_.append(np.full((31, 35, 25, 89), np.nan, "f4"))
+                self.bilgi += [{"kaynak": "gefs", "kosu": f"{D0}T00:00Z", "uye": n, "gecikme": g} for n in range(31)]
+                self.kosu.append({"kaynak": "gefs", "ad": "NOAA GEFS", "kosu": f"{D0}T00:00Z", "uye": 0, "son_gun": 0, "gecikme_gun": g})
+                continue
+            Z = cn.oku(yol)
             b = Z["bilgi"]
             son = yetisen(b, kesim)
             for a in ALAN:
@@ -176,9 +190,11 @@ class Hazne:
         self.dilim["gefs"] = slice(0, 124)
         G = [str(x) for x in gunler(self.D, 1, 35)]
         for ad in ("ifs", "aifs"):
+            if not (k / f"{ad}.npz").exists():
+                continue
             Z = cn.oku(k / f"{ad}.npz")
             b, run = Z["bilgi"], datetime.fromisoformat(Z["bilgi"]["kosu"].replace("Z", "+00:00"))
-            if b["yayin"] > kesim:
+            if not b["yayin"] or b["yayin"] > kesim or gn.oku(gun) and not (SEKTOR / f"{ad}_{run:%Y%m%d%H}.npz").exists():
                 continue
             gec, yol = [str(x) for x in Z["gecerli"]], SEKTOR / f"{ad}_{run:%Y%m%d%H}"
             with np.load(f"{yol}.npz") as z:
@@ -209,9 +225,10 @@ class Hazne:
             self.dilim[ad] = slice(n0, n0 + m)
             self.bilgi += [{"kaynak": ad, "kosu": b["kosu"], "uye": n, "gecikme": 0} for n in b["uye"]]
             self.kosu.append({"kaynak": ad, "ad": AD[ad], "kosu": b["kosu"], "uye": m, "son_gun": len(sr), "gecikme_gun": 0})
-        Z = cn.oku(k / "gefs1_D.npz")
-        son = yetisen(Z["bilgi"], kesim)
-        self.ham1["gefs"] = {a: np.where((np.arange(1, 16) <= son)[None, :, None, None], Z[a][:, :15], np.nan).astype("f4") for a in ALAN}
+        if (k / "gefs1_D.npz").exists():
+            Z = cn.oku(k / "gefs1_D.npz")
+            son = yetisen(Z["bilgi"], kesim)
+            self.ham1["gefs"] = {a: np.where((np.arange(1, 16) <= son)[None, :, None, None], Z[a][:, :15], np.nan).astype("f4") for a in ALAN}
         self.X = {a: np.concatenate(v) for a, v in X.items()}
         self.yagis = np.concatenate(Y)                                    # [124, 35, 25, 89] mm/gün, yalnız GEFS
         self.g = np.array([b["gecikme"] for b in self.bilgi])
@@ -307,11 +324,14 @@ def durum(gun: str, L: u.Ogrenilen) -> tuple[dict, dict]:
     S = d7.oku(cn.KOK / gun / "durum.npz")
     S.pop("bilgi", None)
     D = np.datetime64(gun, "D")
-    with np.load(KOK / ".cache/7i_ufuk/endeks.npz") as z:
+    e = cn.KOK / gun / "endeks.npz"                                       # o sabah yenilenen seri (`sabah35.indir`); yoksa arşivinki
+    with np.load(e if e.exists() else KOK / ".cache/7i_ufuk/endeks.npz") as z:
         g = z["gun"].astype("M8[D]")
         for a in ("ao", "nao", "pna", "rmm1", "rmm2", "rmm_g"):
-            x = z[a][np.searchsorted(g, D - 7 * G1):][:7].astype("f4")
-            x = np.concatenate([x, np.full(7 - len(x), np.nan, "f4")])
+            x = np.full(7, np.nan, "f4")
+            i = (g - (D - 7 * G1)).astype(int)
+            m = (i >= 0) & (i < 7)
+            x[i[m]] = z[a][m]
             x[-1] = np.nan
             S[a] = x
     return L.durum(S), S
@@ -322,7 +342,10 @@ def durum(gun: str, L: u.Ogrenilen) -> tuple[dict, dict]:
 def benzerler(gun: str, L: u.Ogrenilen, p: dict) -> tuple[list[dict], dict[str, np.ndarray], np.ndarray]:
     """(kayıtlar, {alan: [benzer, 38, 25, 89] sapma, kendi yıllarının normaline göre}, ağırlık). Sonraki günler ERA5 arşivindendir."""
     B, E = L.benzer(p, gun, 30), {a: [] for a in ALAN}
-    for b in B:
+    tam = all((ERA / f"{int(u.kis(np.datetime64(b['gun'], 'D')))}.npz").exists() for b in B)
+    if not tam:                                                           # boş makine: küçültülmüş arşiv (yalnız harita alanı)
+        E, ist = t7.benzer_sapma(ERA.with_name("benzer_alan.npz"), [b["gun"] for b in B])
+    for b in B if tam else ():
         g = np.datetime64(b["gun"], "D")
         Z = d7.oku(ERA / f"{int(u.kis(g))}.npz", ("gun", *ALAN))
         i = int(np.searchsorted(np.asarray(Z["gun"], "M8[D]"), g))
@@ -330,8 +353,9 @@ def benzerler(gun: str, L: u.Ogrenilen, p: dict) -> tuple[list[dict], dict[str, 
             x = u.b_kes(Z[a][i:i + 39])
             y = L.gecmis_sapma(a, x, g)
             E[a].append(np.concatenate([y, np.full((38 - len(y), 25, 89), np.nan, "f4")]))
-    E = {a: np.stack(v) for a, v in E.items()}
-    ist = {a: f.nokta(E[a], *f.IST) for a in ALAN}
+    if tam:
+        E = {a: np.stack(v) for a, v in E.items()}
+        ist = {a: f.nokta(E[a], *f.IST) for a in ALAN}
     for i, b in enumerate(B):
         b["sonra"] = {}
         for d in (7, 14, 21, 28, 35):
@@ -391,12 +415,14 @@ class Uretim:
     def __init__(self, gun: str, klasor: Path):
         self.k, self.gun, self.D, self.L = Path(klasor) / gun, gun, np.datetime64(gun, "D"), u.yukle()
         self.k.mkdir(parents=True, exist_ok=True)
-        self.kesim = hp.katalog_oku(self.k).get("kesim") or f"{gun}T12:00Z"
+        G = gn.oku(gun)
+        self.kesim = G.kesim if G else hp.katalog_oku(self.k).get("kesim") or f"{gun}T12:00Z"
         self.H, self.ref = Hazne(gun, self.L, self.kesim), Ref(gun)
         self.p, self.S = durum(gun, self.L)
         self.R, self.K, self.Kp, self.urun, self.alan = {}, {}, {}, {}, {}
-        E = cn.oku(cn.KOK / gun / "ec46.npz")
-        self.ec = E if E["bilgi"]["yayin"] <= self.kesim else None
+        e = cn.KOK / gun / "ec46.npz"
+        E = cn.oku(e) if e.exists() else None
+        self.ec = E if E and E["bilgi"]["yayin"] <= self.kesim else None
         H = self.H
         Z = H.X["z500"] + self.L.normal("z500", gunler(self.D, 1, 35))[None]
         self.blok = np.zeros((2, H.n, 35, 25, 89), bool)
@@ -664,7 +690,7 @@ class Uretim:
             for q in self.H.kosu:
                 run = datetime.fromisoformat(q["kosu"].replace("Z", "+00:00"))
                 yol = SEKTOR / f"{q['kaynak']}_{run:%Y%m%d%H}.npz"
-                if not yol.exists():
+                if not q["uye"] or not yol.exists():
                     continue
                 with np.load(yol) as z:
                     U = {a: z[a] for a in ("t850", "u850", "v850")}
@@ -760,6 +786,13 @@ def canli_not(P: dict, k: dict) -> str | None:
     return f"Gerçek zamanlı koşularda ({D['ec']['n']} ECMWF, {D['ge']['n']} GEFS) denetlendi: {'; '.join(L)}."
 
 
+def vorteks_seri() -> tuple[np.ndarray, np.ndarray]:
+    """(gün, 60° K'de 50 hPa batı rüzgârı), 1981'den beri: küçük kayıttan, o yoksa arşivden."""
+    k = ERA.with_name("canli_iklim.npz")
+    Z = [dict(np.load(k))] if k.exists() else [d7.oku(ERA / f"{q}.npz", ("gun", "u50_60")) for q in range(1981, 2100) if (ERA / f"{q}.npz").exists()]
+    return np.concatenate([np.asarray(z["gun"], "M8[D]") for z in Z]), np.concatenate([z["u50_60"] for z in Z])
+
+
 def endeks_listesi(U: Uretim) -> list[dict]:
     L, S, E, P = U.L, U.S, U.L.endeksler(U.p), U.L.puan
     R = {b: {a: {x["ad"]: x["agirlik"] for x in U.tahmin(q)["kaynak"][a]} for a in ALAN} for b, q in (("g2", "g15"), ("h3", "h3"), ("h4", "h4"), ("h5", "h5"))}
@@ -795,12 +828,9 @@ def endeks_listesi(U: Uretim) -> list[dict]:
     x = E.get("qbo")
     yaz("qbo", "QBO (50 hPa ekvator rüzgârı)", round(x["deger"], 1) if x else None, x and x["yuzdelik"], {"birim": "standart sapma"}, "Geçmiş kışlara göre standart sapma.")
     v, yy = son("u50_60"), u.yilgun(np.array([U.D], "M8[D]"))[0]          # polar vorteks: 60° K'de 50 hPa batı rüzgârı, aynı takvim haftasında geçmiş kışlar
-    G = []
-    for q in range(1981, int(u.kis(U.D))):
-        if (ERA / f"{q}.npz").exists():
-            Z = d7.oku(ERA / f"{q}.npz", ("gun", "u50_60"))
-            m = np.abs((u.yilgun(np.asarray(Z["gun"], "M8[D]")) - yy + 183) % 365.25 - 183) <= 7
-            G.append(float(np.nanmean(Z["u50_60"][m])))
+    gv, xv = vorteks_seri()
+    m = (np.abs((u.yilgun(gv) - yy + 183) % 365.25 - 183) <= 7) & (u.kis(gv) < u.kis(U.D))
+    G = [float(np.nanmean(xv[m & (u.kis(gv) == q)])) for q in np.unique(u.kis(gv[m]))]
     yaz("vorteks", "Polar vorteks (60° K, 50 hPa rüzgârı)", f"{v:.0f} m/sn", round(100 * float((np.array(G) < v).mean())), {"sayi": round(v, 1), "gecmis_ortanca": round(float(np.median(G)), 1), "kis": len(G)}, f"Aynı haftanın geçmiş {len(G)} kıştaki ortancası {np.median(G):.0f} m/sn.")
     for blok, ad in (("jet", "Jet akımı (250 hPa)"), ("blokaj", "Son haftanın blokajları"), ("basinc", "Atlantik–Avrupa–Sibirya basıncı")):
         yaz(blok, ad, "son haftanın haritası" if U.p.get(blok) is not None else None, None, None, "Benzer günler aranırken kullanılır.")
@@ -810,21 +840,29 @@ def endeks_listesi(U: Uretim) -> list[dict]:
     return out
 
 
+def endeks_son(U: Uretim) -> dict[str, str | None]:
+    """{endeks: haritada kullanılabilen son ölçüm günü}; son haftada ölçüm yoksa None."""
+    return {a: next((str(U.D - (7 - i) * G1) for i in range(6, -1, -1) if np.isfinite(U.S[a][i])), None) for a in ("ao", "nao", "pna", "rmm1")}
+
+
 def eksikler(U: Uretim, bantlar: list[dict]) -> list[dict]:
     g = U.gun
     d0 = next(q for q in U.H.kosu if q["kaynak"] == "gefs" and q["gecikme_gun"] == 0)["son_gun"]
-    out = [{"ne": "ECMWF'in 46 günlük tahmininin üyeleri.", "neden": "Açık arşivde yalnız haftalık yer basıncı, 2 m sıcaklığı ve yağış sapması var; 500 ve 850 hPa ile üyeler yok. Bu yüzden 15. günden sonra tahmin yalnız GEFS üyelerine dayanır, ECMWF yalnız karşılaştırmada kullanılır.", "nasil": "ECMWF'in S2S arşivinden (kayıtla, ücretsiz) geçmiş tahminler; canlı üyeler için ECMWF alt mevsim ürünlerine erişim gerekir."},
+    out = [{"ne": "ECMWF'in 46 günlük tahmininin üyeleri.", "neden": "Açık arşivde yalnız haftalık yer basıncı, 2 m sıcaklığı ve yağış sapması var; 500 ve 850 hPa ile üyeler yok. Bu yüzden 15. günden sonra tahmin yalnız GEFS üyelerine dayanır, ECMWF yalnız karşılaştırmada kullanılır.", "nasil": "ECMWF'in S2S arşivinden (kayıtla, ücretsiz) geçmiş tahminler; günlük üyeler için ECMWF alt mevsim ürünlerine erişim gerekir."},
            {"ne": "10 Ocak 2023'ten sonrasının öğrenme arşivi.", "neden": "Kullanılan ERA5 kaydı orada bitiyor. Benzer günler ve normaller son dört kışı içermiyor.", "nasil": "ERA5 arşivinden günlük ortalamalar eklenince tamamlanır.", "komut": "python -m araclar.arsiv7i era"},
            {"ne": "Deniz sıcaklığı ve karın son haftası.", "neden": "ERA5T yaklaşık beş–yedi gün gecikmeli.", "nasil": "NOAA OISST ve IMS günlük alanları; önce geçmişte aynı tanımla sınanmaları gerekir."},
-           {"ne": "15. günden sonra 850 hPa rüzgârı.", "neden": "Uzun vadeli GEFS indirmesinde rüzgâr yok; soğuğun hava yolu ancak ilk 15 gün için hesaplanıyor.", "nasil": "Canlı indirmeye 850 hPa u ve v eklenir; geçmişte sınamak için yeniden tahminlerinki de iner."},
+           {"ne": "15. günden sonra 850 hPa rüzgârı.", "neden": "Uzun vadeli GEFS indirmesinde rüzgâr yok; soğuğun hava yolu ancak ilk 15 gün için hesaplanıyor.", "nasil": "Günlük indirmeye 850 hPa u ve v eklenir; geçmişte sınamak için yeniden tahminlerinki de iner."},
            {"ne": "Yağışın geniş sınaması.", "neden": "Yeniden tahminlerde yağış yalnız üç üye ve 11. günden sonrası için var; ilk 10 gün için normale oran yazılmıyor.", "nasil": "GEFS yeniden tahmin arşivinden kalan sekiz üyenin yağışı."}]
-    if d0 < 35:
-        out.insert(0, {"ne": f"{tarih(g, g)} GEFS koşusunun {d0 + 1}–35. günleri.", "neden": "Veri kesiminde henüz yayımlanmamıştı. O günler bir, iki ve üç gün önceki koşulardan.", "nasil": "Koşu ertesi sabah tamamlanınca yeniden hesaplanır.", "komut": f"python -m araclar.canli7i indir {g} gefs && python -m araclar.ufuk7i {g} KLASÖR"})
+    yok = [tarih(q["kosu"][:10], q["kosu"][:10]) for q in U.H.kosu if q["kaynak"] == "gefs" and not q.get("uye", 1)] + [AD[k] for k in ("ifs", "aifs") if gn.oku(g) and k not in {q["kaynak"] for q in U.H.kosu}]
+    if yok:
+        out.insert(0, {"ne": f"{', '.join(f'{x} GEFS koşusu' if x[0].isdigit() else f'{x} üyeleri' for x in yok)}.", "neden": "Bu sabah veri kesiminde yayımlanmamıştı ya da inmedi. Yerine başka koşu konmadı.", "nasil": "Sonraki sabahın analizinde kendiliğinden tamamlanır."})
+    if 0 < d0 < 35:
+        out.insert(0, {"ne": f"{tarih(g, g)} GEFS koşusunun {d0 + 1}–35. günleri.", "neden": "Veri kesiminde henüz yayımlanmamıştı. O günler bir, iki ve üç gün önceki koşulardan.", "nasil": "Koşu ertesi sabah tamamlanınca yeniden hesaplanır.", "komut": f"python -m havadrm.sabah35.indir --gun {g} --kesim KESİM && python -m araclar.ufuk7i {g} KLASÖR"})
     s_ = str(U.D + 35 * G1)
     out.append({"ne": f"{tarih(s_, s_)} sonrası.", "neden": "Üyeler 35. günde bitiyor; sonraki haftalar yazılmıyor.", "nasil": "Her gün yeni koşuyla pencere bir gün ilerler."})
     for q in U.H.dolgu[:1]:
         out.append({"ne": "ECMWF AIFS'in 30° kuzeyin güneyindeki geniş kaydı.", "neden": "500 ve 850 hPa kaydı bu koşuda eksik indi. Haritanın içi 1° kayıttan tamamlandı; haritanın dışında kalan doğu şeridinde ECMWF IFS ortalaması kullanıldı. IFS'te yapılan denemede bu işlem haritayı en çok 0,25 m ve 0,04 °C değiştirdi.", "nasil": "AIFS sektör kaydı yeniden indirilir."})
-    return out
+    return [{k: v for k, v in x.items() if k != "komut"} for x in out] if gn.oku(g) else out
 
 
 def gercek(U: Uretim, senaryo: dict[str, dict]) -> dict | None:
@@ -972,7 +1010,7 @@ def uret(gun: str, klasor) -> dict:
             if not gunluk:
                 say = [q for q in H.kosu if q["kaynak"] == "gefs"]
                 ka = [q for i, q in enumerate(say) if R["w"][31 * i:31 * i + 31].sum() > 0]
-                if ka and all(q["gecikme_gun"] > 0 for q in ka) and b > 16:
+                if ka and all(q["gecikme_gun"] > 0 for q in ka):
                     x["not"].append("Üyeler " + ", ".join(tarih(q["kosu"][:10], q["kosu"][:10]) for q in ka) + " GEFS koşularından; bugünkü koşu veri kesiminde bu kadar uzağa ulaşmamıştı.")
                 ek = [(q, b - q["son_gun"]) for q in ka if q["son_gun"] < b]
                 if ek:
@@ -1001,7 +1039,7 @@ def uret(gun: str, klasor) -> dict:
                       "istanbul": U.istanbul(f"s{k}")} | ({"bant": f"s{k}"} if k in takvim else {}))
     G = gercek(U, SN)
     y = {"sema": 1, "gun": gun, "uretim": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
-         "girdi": {"kesim": U.kesim, "kosu": H.kosu, "durum": {"ilk": str(D - 7 * G1), "son": str(D - G1), "endeks_son": str(D - 2 * G1)}, "ec46": U.ec and U.ec["bilgi"]["kosu"], "ogrenme": {"gefs_yeniden_tahmin_kosu": 343, "sinanan": L.puan["n"], "kis": L.puan["kis"]}, "uye": H.n, "dolgu": H.dolgu},
+         "girdi": {"kesim": U.kesim, "kosu": H.kosu, "durum": {"ilk": str(D - 7 * G1), "son": str(D - G1), "endeks_son": max((x for x in endeks_son(U).values() if x), default=None), "endeks_gun": endeks_son(U)}, "ec46": U.ec and U.ec["bilgi"]["kosu"], "ogrenme": {"gefs_yeniden_tahmin_kosu": 343, "sinanan": L.puan["n"], "kis": L.puan["kis"]}, "uye": H.n, "dolgu": H.dolgu},
          "tanim": {"pay": "Üyelerin ağırlık payı; olasılık değildir.", "sapma": "1991–2020 normaline göre. Bilgi azaldıkça harita sıfıra değil, son 20 kışın bu normalden farkına yaklaşır; bu fark tahmin değildir.", "blok": "Payı, modelin geçmiş tahminlerindeki olağan paydan belirgin büyük olan yerler. 500 hPa akışı en az dört gün ters.", "rezerv": f"Dönem ortalaması 850 hPa'da normalden en az {-s.SOGUK:.1f} °C soğuk olan üyelerin payı, modelin olağan payından belirgin büyükse ve ortalama en az 1 °C soğuksa.".replace("4.3", "4,3"),
                    "yagis": "Normalin yüzdesi. Yalnız GEFS üyeleri; model kendi geçmişine göre düzeltilir ve ölçülen beceri kadar 100'e çekilir.", "ad": f"Senaryonun adı: üyelerin olağan farklılığının en az {s.AD_ESIK['msl'][0]}'i ve 1 hPa / 1 °C'yi geçen en güçlü basınç sapması ile Türkiye, yoksa Balkanlar, yoksa en belirgin bölge sıcaklığı.".replace("0.35", "0,35"),
                    "senaryo_sayisi": "Üyelerin rastgele yarılarında aynı öbekleri veren (en az 0,70 bağıntı) en büyük sayı, en çok 4; her payı en az %10. İkiye bölünme bile yinelenmiyorsa senaryo yazılmaz. Ölçü eşiğe 0,03'ten yakınken sayı değişebiliyorsa bu ayrıca yazılır. Bu eşiği öbeksiz rastgele havuzlar da sık geçer: senaryolar olası gidişlerin bölünmesidir, ayrı ayrı hava düzenlerinin kanıtı değildir.", "temsil": "Senaryonun adını kuran bölgelerde aynı yönü gösteren üyelerden, haritası senaryonunkine en yakın olanı. Benzerlik (0–1) 500 ve 850 hPa haritalarının bağıntısıdır; 0,5'in altı zayıftır.",

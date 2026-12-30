@@ -1,4 +1,4 @@
-// Harita motoru (7J), dönem raporu: yj.json'daki rejim, senaryo, ayrışma, eski–yeni motor ve sekiz sorunun gösterimi. Hesap burada yapılmaz; yazılmamış anahtarın satırı çıkmaz.
+// Harita motoru (7J), dönem raporu: yj.json'daki rejim, senaryo, ayrışma, iki tahmin ve sekiz sorunun gösterimi. Hesap burada yapılmaz; yazılmamış anahtarın satırı çıkmaz.
 const HMJ = (() => {
   const C = typeof HMC !== "undefined" ? HMC : require("./hm_cekirdek.js"), K = typeof HMK !== "undefined" ? HMK : require("./hm_katman.js"), Z = typeof HMZ !== "undefined" ? HMZ : require("./hm_yz.js"), Y = typeof HMY !== "undefined" ? HMY : require("./hm_yorum.js");
   const esc = Z.esc, L_ = (x) => (Array.isArray(x) ? x : []), S = (v) => Number.isFinite(v), si = (v, b = 1) => K.sayi(v, b, true), s = (v, b = 0) => K.sayi(v, b), RAD = Math.PI / 180;
@@ -11,7 +11,7 @@ const HMJ = (() => {
   // seçilen haritanın dönemi: sabit dönem kendi adıyla, kaydırılan pencere yalnız tarihleri birebir aynıysa
   function donemi(j, yz, q, saat) { const D = (j && j.donem) || {}; if (q.b !== "hafta") return D[q.b] ? q.b : null; const p = Z.pencere(yz, { ...q, s: null }, saat); return (p && Object.keys(D).find((k) => D[k].ilk === p.ilk && D[k].son === p.son)) || null; }
   const senaryosu = (d, q, u) => { const L = L_(d && d.senaryo); return L.find((x) => x.urun === u) || L.find((x) => x.kimlik === q.s) || null; };
-  // yeni motorun bu dönemde kendi haritasını verdiği alanlar; kaydı yoksa null
+  // geliştirilen tahminin bu dönemde kendi haritasını verdiği alanlar; kaydı yoksa null
   const acikta = (j, b) => { const A = ((j || {}).motor || {}).acik; return A ? Object.keys(ALAN).filter((a) => L_(A[a]).includes(b)) : null; };
   const kucuk = (a) => alan(a)[0].replace(/^Y/, "y"), ve = (L) => (L.length > 1 ? `${L.slice(0, -1).join(", ")} ve ${L.at(-1)}` : L[0] || ""), bas1 = (x) => x.replace(/^./, (c) => c.toLocaleUpperCase("tr"));
   // geçmiş başarı yalnız haritanın günleriyle birebir aynı pencereden: [ilk gün, son gün] uymuyorsa yoktur
@@ -21,7 +21,7 @@ const HMJ = (() => {
 
   // --- küçük parçalar ---
   const ac = (ad, ic, k = "", acik) => (ic ? `<details class="hm-bil ${k}"${acik ? " open" : ""}><summary>${ad}</summary><div>${ic}</div></details>` : "");
-  const P = (x) => (x ? `<p>${esc(x)}</p>` : ""), kanit = (L) => (L_(L).length ? `<ul class="j7-kan">${L_(L).map((x) => `<li>${esc(String(x).replace(/En iyi tahmin haritası/g, "Motorun haritası"))}</li>`).join("")}</ul>` : ""), dug = (ad, v) => `<button class="j7-dug" ${v}>${ad}</button>`;
+  const P = (x) => (x ? `<p>${esc(x)}</p>` : ""), kanit = (L) => (L_(L).length ? `<ul class="j7-kan">${L_(L).map((x) => `<li>${esc(String(x).replace(/En iyi tahmin haritası/g, "Tahminin haritası"))}</li>`).join("")}</ul>` : ""), dug = (ad, v) => `<button class="j7-dug" ${v}>${ad}</button>`;
   const YON = ["kuzeye", "kuzeydoğuya", "doğuya", "güneydoğuya", "güneye", "güneybatıya", "batıya", "kuzeybatıya"];
   function hareket(o, n) { if (!o || !S(o.la) || !S(o.lo)) return ""; const km = C.uzaklik(o.lo, o.la, n.lo, n.la); if (km < 200) return "yeri değişmedi"; const y = Math.atan2(Math.sin((n.lo - o.lo) * RAD) * Math.cos(n.la * RAD), Math.cos(o.la * RAD) * Math.sin(n.la * RAD) - Math.sin(o.la * RAD) * Math.cos(n.la * RAD) * Math.cos((n.lo - o.lo) * RAD)) / RAD; return `önceki döneme göre ${s(Math.round(km / 50) * 50)} km ${YON[Math.round((y + 360) / 45) % 8]}`; }
   function merkezSoz(m) { const o = m.onceki, f = o && S(o.hpa) && S(m.hpa) ? m.hpa - o.hpa : NaN, h = hareket(o, m); return `<li><b class="${m.tur === "A" ? "a" : "y"}">${m.tur === "A" ? "Alçak" : "Yüksek"}</b> ${S(m.hpa) ? `<span class="num">${s(m.hpa)} hPa</span>, ` : ""}${esc(m.ad || Y.yerAd(m.lo, m.la))}${h ? `; ${h}` : ""}${S(f) && Math.abs(f) >= 1 ? `, ${s(Math.abs(f))} hPa ${f < 0 ? "düştü" : "yükseldi"}` : ""}</li>`; }
@@ -63,26 +63,26 @@ ${H.length ? ac("GEFS bu düzenlerde nerede yanılıyor", `${kapa}<ul>${H.map((x
   }
   const uc = (x) => (S(x) ? [x] : L_(Array.isArray(x) ? x : S((x || {}).mse) ? [x.mse] : (x || {}).mse)), hucre = (x, b = 1) => { const v = uc(x); return v.length === 3 && v.every((y) => y === 0) ? "aynı" : S(v[0]) ? `${si(v[0], b)}${S(v[1]) ? `<small>${si(v[1], b)} … ${si(v[2], b)}</small>` : ""}` : "–"; };
   function tablo(R) {
-    const A = Object.keys(ALAN).filter((a) => R.some((x) => x.alan === a)), al = (a) => R.find((x) => x.alan === a) || {}, T = [["İklim ortalaması", (x) => (x.klim ? "0" : "–")], ["Ham GEFS", (x) => hucre(x.ham)], ["Düzeltilmiş GEFS", (x) => hucre(x.duzeltilmis)], ["Eski motor", (x) => hucre(x.eski)], ["Yeni motor", (x) => hucre(x.yeni)], ["Yeni eksi eski", (x) => hucre(x.yeni_eksi_eski)], ["Yapay zekânın katkısı", (x) => hucre(x.ai_katkisi)]];
+    const A = Object.keys(ALAN).filter((a) => R.some((x) => x.alan === a)), al = (a) => R.find((x) => x.alan === a) || {}, T = [["İklim ortalaması", (x) => (x.klim ? "0" : "–")], ["Ham GEFS", (x) => hucre(x.ham)], ["Düzeltilmiş GEFS", (x) => hucre(x.duzeltilmis)], ["Temel tahmin", (x) => hucre(x.eski)], ["Geliştirilen tahmin", (x) => hucre(x.yeni)], ["Geliştirilen eksi temel", (x) => hucre(x.yeni_eksi_eski)], ["Yapay zekânın katkısı", (x) => hucre(x.ai_katkisi)]];
     return `<div class="hm-tab j7-tb"><table class="num"><thead><tr><th>Yöntem</th>${A.map((a) => `<th>${{ z500: "500 hPa", t850: "850 hPa", msl: "Basınç" }[a]}</th>`).join("")}</tr></thead><tbody>${T.map(([ad, f]) => { const V = A.map((a) => f(al(a))); return V.every((v) => v === "–") ? "" : `<tr${/eksi|katkısı/.test(ad) ? ' class="fk"' : ""}><th>${ad}</th>${V.map((v) => `<td>${v}</td>`).join("")}</tr>`; }).join("")}</tbody></table></div>`;
   }
   const kisSoz = (x) => `${L_(x.kis).length === 2 ? `${x.kis[0]}–${x.kis[1]} kışları` : "geçmiş kışlar"}${S(x.kosu) ? `, ${s(x.kosu)} koşu${S(x.bagimsiz_kosu) && x.bagimsiz_kosu < x.kosu ? `, yaklaşık ${s(x.bagimsiz_kosu)} bağımsız örnek` : S(x.etkin_kosu) && x.etkin_kosu !== x.kosu ? `, pencereleri örtüşmeyen ${s(x.etkin_kosu)}` : ""}` : ""}`;
   function motorlar(j, b, d, o) {
-    const m = j.motor || {}, R = kiyas(j, b, vadesi(d)), v = vadesi(d), I = [["Eski motor", (d.eski || {}).istanbul], ["Yeni motor", (d.yeni || {}).istanbul]].filter(([, x]) => x), AC = acikta(j, b), IA = ["t850n", "z500n", "msln"].filter((a) => (!AC || AC.includes(a.slice(0, -1))) && I.some(([, x]) => x[a] && S(x[a].deger)));
+    const m = j.motor || {}, R = kiyas(j, b, vadesi(d)), v = vadesi(d), I = [["Temel tahmin", (d.eski || {}).istanbul], ["Geliştirilen tahmin", (d.yeni || {}).istanbul]].filter(([, x]) => x), AC = acikta(j, b), IA = ["t850n", "z500n", "msln"].filter((a) => (!AC || AC.includes(a.slice(0, -1))) && I.some(([, x]) => x[a] && S(x[a].deger)));
     const ist = IA.length ? `<h5>İstanbul üstünde normalden fark</h5><div class="hm-tab"><table class="num"><thead><tr><th></th>${I.map(([ad]) => `<th>${ad}</th>`).join("")}</tr></thead><tbody>${IA.map((a) => { const [ad, br, bs] = alan(a); return `<tr><th>${ad}, ${br}</th>${I.map(([, x]) => { const y = x[a] || {}; return `<td>${S(y.deger) ? si(y.deger, bs) : "–"}${S(y.p10) && S(y.p90) ? `<small>${si(y.p10, bs)} … ${si(y.p90, bs)}</small>` : ""}</td>`; }).join("")}</tr>`; }).join("")}</tbody></table></div><p>Küçük satır, on gidişten sekizinin aralığı.</p>` : "";
     const R1 = R.length ? kilitli(R) : [], R2 = R.filter((x) => !R1.includes(x));
     const g = R.length ? `<h5>Geçmişte ${vadeSoz(v)} için başarı</h5><p>Bu harita ${vadeSoz(v)}; geçmiş başarı da ${vadeSoz(v)} için ölçüldü (${kisSoz(R1[0])}). Sayı, hatanın iklim ortalamasına göre yüzde kaç azaldığıdır; iklim ortalaması, tahmin yapmadan o günlerin geçmiş yıllardaki ortalamasını söylemektir. Küçük satır %90 güven aralığı: sıfırı içeriyorsa üstünlük kanıtlı değildir.</p>${tablo(R1)}${R2.length ? ac("Yöntemin seçildiği kışlar", `<p>${kisSoz(R2[0])}. Seçim bu kışlarda yapıldığı için sayıları iyimser olabilir.</p>${tablo(R2)}`, "ic") : ""}` : `<p>Tam bu günler${v ? ` (${vadeSoz(v)})` : ""} için ölçülmüş karşılaştırma yok; komşu dönemin sayısı yazılmaz.</p>`;
     if (!m.hukum && !R.length && !ist && !o.var("yj")) return "";
     const huk = m.hukum ? ac("Bütün dönemlerin sonucu", P(m.hukum), "ic") : "", kap = AC && Object.keys(ALAN).filter((a) => !AC.includes(a));
-    if (AC && !AC.length) return `<p>${/^g/.test(b) ? "Yeni motor bu günler için kurulmadı" : "Yeni motor bu dönemde hiçbir alanda sınamayı geçmedi"}; bütün haritalar eski motorla aynıdır.</p>${/^g/.test(b) && !R.length ? "" : g}${huk}`;
-    return `${AC ? `<p>Yeni motorun bu dönemde kendi haritasını verdiği alan: ${ve(AC.map(kucuk))}.${kap.length ? ` ${bas1(ve(kap.map(kucuk)))} için sınamayı geçmedi; orada iki harita aynıdır.` : ""}</p>` : ""}${o.var("yj") ? dug("Eski ve yeni haritayı yan yana aç", 'data-j7="kars"') : ""}${ist}${g}${L_(d.motor_metin).length ? ac("Farkın kaynağı ve sınamanın sonucu", L_(d.motor_metin).map(P).join(""), "ic") : ""}${huk}`;
+    if (AC && !AC.length) return `<p>${/^g/.test(b) ? "Geliştirilen tahmin bu günler için kurulmadı" : "Geliştirilen tahmin bu dönemde hiçbir alanda sınamayı geçmedi"}; bütün haritalar temel tahminle aynıdır.</p>${/^g/.test(b) && !R.length ? "" : g}${huk}`;
+    return `${AC ? `<p>Geliştirilen tahminin bu dönemde kendi haritasını verdiği alan: ${ve(AC.map(kucuk))}.${kap.length ? ` ${bas1(ve(kap.map(kucuk)))} için sınamayı geçmedi; orada iki harita aynıdır.` : ""}</p>` : ""}${o.var("yj") ? dug("Temel ve geliştirilen haritayı yan yana aç", 'data-j7="kars"') : ""}${ist}${g}${L_(d.motor_metin).length ? ac("Farkın kaynağı ve sınamanın sonucu", L_(d.motor_metin).map(P).join(""), "ic") : ""}${huk}`;
   }
   // tahminin adımları: açık haritanın alanı üstte, öbür alanlar kapalı; formül ve girdi tablosu raporun sonundadır
   function olusum(j, b, o) {
     const m = j.motor || {}, bu = Z.OLCU[(o.q || {}).f] || "z500", A = L_(m.ayrisma).filter((x) => x.pencere === b && L_(x.satir).length), w = m.agirlik || {}, r = [], ob = [], ilk = A.find((x) => x.alan === bu) || A[0];
     for (const x of A) { const [ad, br, bs] = alan(x.alan); let t = 0; const T = L_(x.satir).filter((y) => S(y.deger)), top = T.reduce((a, y) => a + y.deger, 0), tut = S(x.toplam) && Math.abs(top - x.toplam) <= 1.5 * 10 ** -bs; (x === ilk ? r : ob).push(`<h5>${esc(x.yer || "İstanbul")}, ${ad.replace(/^Y/, "y")}</h5><div class="hm-tab"><table class="num"><thead><tr><th>Adım</th><th>Etkisi, ${br}</th>${tut ? "<th>Ara toplam</th>" : ""}</tr></thead><tbody>${T.map((y, i) => `<tr><th>${esc(y.ad)}</th><td>${si(y.deger, bs + 1)}</td>${tut ? `<td>${si((t += y.deger), bs + 1)}</td>` : ""}</tr>`).join("")}${S(x.toplam) ? `<tr class="fk"><th>Haritadaki değer</th><td>${tut ? "" : si(x.toplam, bs + 1)}</td>${tut ? `<td>${si(x.toplam, bs + 1)}</td>` : ""}</tr>` : ""}</tbody></table></div>`); }
     if (ob.length) r.push(ac("Öbür alanlar", ob.join(""), "ic"));
-    const bz = o.yz && Z.bant(o.yz, b) ? Z.kaynak(o.yz, { f: o.q.f, b, s: null }, o.saat).L : []; if (bz.length && Z.OLCU[o.q.f]) r.push(`<p>Eski motorun bu haritadaki ağırlıkları (${kucuk(bu)}): ${bz.map((x) => `${esc(Z.kaynakAdi(x.ad))} ${Z.yz(x.agirlik)}`).join(", ")}.</p>`);
+    const bz = o.yz && Z.bant(o.yz, b) ? Z.kaynak(o.yz, { f: o.q.f, b, s: null }, o.saat).L : []; if (bz.length && Z.OLCU[o.q.f]) r.push(`<p>Temel tahminin bu haritadaki ağırlıkları (${kucuk(bu)}): ${bz.map((x) => `${esc(Z.kaynakAdi(x.ad))} ${Z.yz(x.agirlik)}`).join(", ")}.</p>`);
     const ag = w[b] && Object.entries(w[b]).filter(([, v]) => S(v)), y = ag && yuzde(ag.map(([, v]) => v)); if (ag && ag.length) r.push(`<p>Üç alanın ortalaması: ${ag.map(([k, v]) => `${esc({ gefs: "GEFS üyeleri", ifs: "ECMWF IFS", aifs: "ECMWF AIFS", nao: "NAO", klim: "klimatoloji" }[k] || k)} ${y(v)}`).join(", ")}.</p>`); const adim = L_((w[b] || {}).adim || w.adim); r.push(P((w[b] || {}).yeni_metin));
     if (adim.length) r.push(ac("Bu ağırlık nasıl hesaplanıyor", `<ol>${adim.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>`, "ic"));
     return r.join("");
@@ -92,7 +92,7 @@ ${H.length ? ac("GEFS bu düzenlerde nerede yanılıyor", `${kapa}<ul>${H.map((x
   function yontem(j, b) {
     const m = j.motor || {}, w = m.agirlik || {}, G = L_(m.girdi), r = [ac("Terimler", `<dl class="hm-end">${TERIM.map(([a, x]) => `<div><dt>${a}</dt><dd>${bas1(x)}</dd></div>`).join("")}</dl>`, "ic"), L_(j.rapor_not).length ? ac("Sayılar nasıl okunur", kanit(j.rapor_not), "ic") : ""];
     if (G.length) { const dv = G.some((x) => S((x.harita_degisimi || {})[b])); r.push(ac("Hangi girdi haritayı değiştiriyor", `<div class="hm-tab"><table class="num"><thead><tr><th>Girdi</th>${dv ? "<th>Haritadaki<br>değişim</th>" : ""}<th>Kazancı</th></tr></thead><tbody>${G.map((x) => `<tr><th>${esc(x.ad)}<small>${x.kullaniliyor ? "kullanılıyor" : "kullanılmıyor"}${x.not ? `; ${esc(x.not)}` : ""}</small></th>${dv ? `<td>${S((x.harita_degisimi || {})[b]) ? s(x.harita_degisimi[b], 2) : "–"}</td>` : ""}<td>${hucre(Array.isArray(x.kazanc) ? x.kazanc : (x.kazanc || {})[b], 2)}</td></tr>`).join("")}</tbody></table></div>${P(m.girdi_not)}`, "ic")); }
-    if (w.formul) r.push(ac("Ağırlığın formülü", `<p class="j7-for">${esc(w.formul)}</p>`, "ic")); if (m.sinir) r.push(ac("Yeni motorun sınırları", kanit([].concat(m.sinir)), "ic"));
+    if (w.formul) r.push(ac("Ağırlığın formülü", `<p class="j7-for">${esc(w.formul)}</p>`, "ic")); if (m.sinir) r.push(ac("Geliştirilen tahminin sınırları", kanit([].concat(m.sinir).map(K.sade)), "ic"));
     return r.join("");
   }
   // düğme yalnız harita verisinin içindeki yer için: veri 90° batı ile 75° doğu arasındadır
@@ -111,7 +111,7 @@ ${H.length ? ac("GEFS bu düzenlerde nerede yanılıyor", `${kapa}<ul>${H.map((x
     if (d) {
       de(`${{ 7: "Yedi", 6: "Altı", 5: "Beş" }[L_(d.rapor).length - 1] || "Öbür"} soruda bu dönem`, soruAc(d, 1)); de("Senaryolar: merkezler, sırtlar, güzergâhlar", senaryolar(d, o.q, o)); de("Ayrışma nerede başlıyor", ayrisma(d, o));
     }
-    de("Hava düzenleri, bugün ve sonrası", rejimler(j)); if (d) { de("Eski ve yeni motor", motorlar(j, o.b, d, o)); de("Tahmin nasıl oluştu", olusum(j, o.b, o)); }
+    de("Hava düzenleri, bugün ve sonrası", rejimler(j)); if (d) { de("Temel ve geliştirilen tahmin", motorlar(j, o.b, d, o)); de("Tahmin nasıl oluştu", olusum(j, o.b, o)); }
     const I = izle(j); de("Önümüzdeki 24–72 saatte izlenecekler", I.length ? `${P(j.izle_metin)}<ul class="j7-iz">${I.slice(0, 5).join("")}</ul>${I.length > 5 ? ac(`Öbür ${I.length - 5} yer`, `<ul class="j7-iz">${I.slice(5).join("")}</ul>`, "ic") : ""}` : ""); const f = j.degisim || {}; de(`Önceki analizden ne değişti`, L_(f.satir).length ? `${f.onceki ? `<p>Karşılaştırılan analiz: ${tamGun(f.onceki)}.</p>` : ""}${kanit(f.satir)}` : ""); de("Geçmişte benzer gidişler", benzer(j));
     de("Terimler, yöntem ve sınırlar", yontem(j, o.b));
     return bas + R.join("");
@@ -124,22 +124,22 @@ ${H.length ? ac("GEFS bu düzenlerde nerede yanılıyor", `${kapa}<ul>${H.map((x
   }
   // --- harita üstü: açık senaryonun eksenleri ve merkezleri ---
   const isaret = (j, b, u) => { const x = b && j && j.donem && j.donem[b] && L_(j.donem[b].senaryo).find((n) => n.urun === u); return x && (L_(x.merkez).length || L_(x.eksen).length) ? { merkez: L_(x.merkez).filter((m) => m.harita !== false), eksen: L_(x.eksen).filter((e) => L_(e.iz).length > 1) } : null; };
-  // yeni motorun ya da ayrışmanın haritası için kısa etiket ve yorum
+  // geliştirilen tahminin ya da ayrışmanın haritası için kısa etiket ve yorum
   const basari = (j, b, a) => { const d = b && j && j.donem && j.donem[b], v = vadesi(d), R = kiyas(j, b, v).filter((x) => x.alan === a), x = R.length && kilitli(R)[0]; return x ? { x, v } : null; };
   const ceyrek = (j, b) => (((((j || {}).donem || {})[b] || {}).ayrisma) || {}).tanim === "ceyrek"; // ulaşan üye az: Türkiye'nin en soğuk kaldığı çeyrek
-  // kanıt satırı: yalnız yeni motorun kendi haritasında ve grup farkında; boşsa hm_yz.js eski motorunkini yazar
+  // kanıt satırı: yalnız geliştirilen tahminin kendi haritasında ve grup farkında; boşsa hm_yz.js temel tahmininkini yazar
   function kan(yz, b, q, saat) {
     const j = yz.yj; if (q.s === "ayr") return `<span>${ceyrek(j, b) ? "En soğuk çeyrek eksi öbür üyeler" : "Soğuk ulaşan eksi ulaşmayan üyeler"}, tahmin değil</span>`;
-    if (q.s !== "yeni" || Z.motoru(yz, q, saat) !== "acik") return ""; const e = basari(j, b, Z.OLCU[q.f]), y = e && uc(e.x.yeni); if (!y || !S(y[0])) return "<span>Yeni motor; bu günlerin geçmiş başarısı bu kayıtta yok</span>";
-    return y[1] > 0 ? `<b class="${Z.durumu(yz, { ...q, s: null }, saat) === "kanıtlı" ? "iyi" : "orta"}">Yeni motor</b><span>Geçmiş sınamada iklim ortalamasından iyi</span>` : '<b class="yok">Yeni motor</b><span>İklim ortalamasından iyi olduğu kanıtlı değil</span>';
+    if (q.s !== "yeni" || Z.motoru(yz, q, saat) !== "acik") return ""; const e = basari(j, b, Z.OLCU[q.f]), y = e && uc(e.x.yeni); if (!y || !S(y[0])) return "<span>Geliştirilen tahmin; bu günlerin geçmiş başarısı bu kayıtta yok</span>";
+    return y[1] > 0 ? `<b class="${Z.durumu(yz, { ...q, s: null }, saat) === "kanıtlı" ? "iyi" : "orta"}">Geliştirilen tahmin</b><span>Geçmiş sınamada iklim ortalamasından iyi</span>` : '<b class="yok">Geliştirilen tahmin</b><span>İklim ortalamasından iyi olduğu kanıtlı değil</span>';
   }
-  // yeni motor haritasının yorumu için cümleler: kendi haritasıysa {yeni}, eski motorla aynıysa yalnız {on}
+  // geliştirilen tahmin haritasının yorumu için cümleler: kendi haritasıysa {yeni}, temel tahminle aynıysa yalnız {on}
   function yeni(yz, q, saat, b) {
-    const m = Z.motoru(yz, q, saat), v = Z.vadesi(yz, q, saat); if (m !== "acik") return { on: m === "ayni" ? "Yeni motor bu alanda sınamayı geçmedi; harita eski motorla aynıdır." : `Yeni motor ${Z.vadeSoz(v)} için kurulmadı; harita eski motorla aynıdır.` };
+    const m = Z.motoru(yz, q, saat), v = Z.vadesi(yz, q, saat); if (m !== "acik") return { on: m === "ayni" ? "Geliştirilen tahmin bu alanda sınamayı geçmedi; harita temel tahminle aynıdır." : `Geliştirilen tahmin ${Z.vadeSoz(v)} için kurulmadı; harita temel tahminle aynıdır.` };
     const j = yz.yj, a = Z.OLCU[q.f], d = ((j.donem || {})[b]) || {}, w = Z.pencere(yz, { ...q, s: null }, saat), [, br, bs] = alan(a), r = ((d.motor || {}).alan || {})[a] || {}, e = basari(j, b, a), y = e ? uc(e.x.yeni) : [], f = e ? uc(e.x.yeni_eksi_eski) : [], c = L_((r.karar || {}).kilitli_93), ar = (x) => (S(x[1]) ? ` (%90 aralık ${si(x[1], 1)} … ${si(x[2], 1)})` : "");
-    return { yeni: { giris: `Yeni motorun ${w ? `${Z.ara(w.ilk, w.son)} ortalaması için` : "bu dönem için"} tahmini.${r.rms > 0 ? ` Eski motorun haritasından ortalama ${s(r.rms, bs)} ${br} farklı.` : ""}`, istanbul: (d.yeni || {}).istanbul, kanit: [
+    return { yeni: { giris: `Geliştirilen tahmin${w ? `, ${Z.ara(w.ilk, w.son)} ortalaması` : ""}.${r.rms > 0 ? ` Temel tahminin haritasından ortalama ${s(r.rms, bs)} ${br} farklı.` : ""}`, istanbul: (d.yeni || {}).istanbul, kanit: [
       S(y[0]) ? `Bu harita ${vadeSoz(e.v)}; geçmiş başarı da ${vadeSoz(e.v)} için ölçüldü: hata iklim ortalamasından %${s(Math.abs(y[0]), 1)} ${y[0] >= 0 ? "az" : "çok"}${ar(y)}${y[1] > 0 ? "" : "; iklim ortalamasından iyi olduğu kanıtlı değil"}.` : "Tam bu günler için ölçülmüş geçmiş başarı bu kayıtta yok.",
-      S(f[0]) ? `Eski motora göre hata ${s(Math.abs(f[0]), 1)} puan ${f[0] >= 0 ? "az" : "çok"}${ar(f)}.${S(c[1]) ? ` Bu, 11 üyeyle ölçüldü; 93 üyeye taşınınca kazanç ${c[1] > 0 ? "yine kanıtlı" : "kanıtlı değil"}${v && v[0] >= 29 ? " (bu günlere gerçekte 62 üye yetişir)" : ""}.` : ""}` : ""].filter(Boolean) } };
+      S(f[0]) ? `Temel tahmine göre hata ${s(Math.abs(f[0]), 1)} puan ${f[0] >= 0 ? "az" : "çok"}${ar(f)}.${S(c[1]) ? ` Bu, 11 üyeyle ölçüldü; 93 üyeye taşınınca kazanç ${c[1] > 0 ? "yine kanıtlı" : "kanıtlı değil"}${v && v[0] >= 29 ? " (bu günlere gerçekte 62 üye yetişir)" : ""}.` : ""}` : ""].filter(Boolean) } };
   }
   // ayrışma haritasının yorumu
   function ayrYorum(c, j, b) {

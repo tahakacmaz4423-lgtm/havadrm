@@ -2,13 +2,12 @@
 import copy
 import json
 import socket
-import subprocess
 from pathlib import Path
 
 import numpy as np
 import pytest
 
-from havadrm.analysis import akis, alan7f as al, analiz35 as a, duzen7f as dz, hafiza7f as hf, motor7f, senaryo7f as sn
+from havadrm.analysis import akis, alan7f as al, analiz35 as a, duzen7f as dz, hafiza7f as hf, motor7f, senaryo7f as sn, sentez35
 
 KOK = Path(__file__).resolve().parents[1]
 UYE = {"gefs": 31, "ifs": 50}
@@ -272,12 +271,35 @@ def test_ag_yok(monkeypatch):
     motor7f.analiz(None, kayit(olay=SOGUK))
 
 
-def test_uretim_7f_cagirmaz():
-    """Kapalı özellik: 7F modüllerini yalnız kendileri, araçları ve yine kapalı olan 7G ile 7I kullanır (onu üretimin çağırmadığı tests/test_7g_motor.py'dedir); `denetim7k` yalnız dosya adını yazar."""
-    ad = ("alan7f", "duzen7f", "hafiza7f", "motor7f", "senaryo7f")
-    for p in [*(KOK / "havadrm").rglob("*.py"), *(KOK / "araclar").glob("*.py")]:
-        if p.stem not in (*ad, "alan7f_kayit", "harita_senaryo", "denetim7k") and "7g" not in p.stem:
-            assert not any(x in p.read_text(encoding="utf-8") for x in ad), p
+# üretimin 7F'i yüklemediği, bütün 7x modülleriyle birlikte tests/test_7g_motor.py'de sınanır
+
+
+# --- 7C'den kalan iki işlev (`sentez35`) ---------------------------------------------------------------
+
+@pytest.mark.parametrize("p,q,y", [([17, 31, 0], [10, 50, 0], -1), ([10, 50, 0], [17, 31, 0], 1), ([23, 31, 0], [31, 50, 0], 0), ([0, 31, 0], [0, 50, 0], 0),
+                                   ([31, 31, 0], [50, 50, 0], 0), ([0, 31, 0], [0, 50, 50], 0), ([17, 31, 0], [10, 50, 10], 0), ([0, 1000, 0], [90, 1000, 0], 0), ([0, 1000, 0], [101, 1000, 0], 1)])
+def test_fark_yonu(p, q, y):
+    assert sentez35.fark_yonu(p, q) == y
+
+
+@pytest.mark.parametrize("bozan", ["", "kosu", "no", "gecerli", "saat", "celiski"])
+def test_yerel_sonuc_dogrulanamazsa_bos_kalir(bozan):
+    """Gerçek satır: sayım ham bitlerle aynı; koşusu, üye numarası ya da geçerliliği doğrulanamayan satır sayı vermez, eksik saatte "göstermeyen" sayılmaz."""
+    G = json.loads((KOK / "ornek/gunluk35_buyuk/2026-12-27_1240Z.girdi.json").read_text(encoding="utf-8"))
+    U = G["uyeler"]["ifs_ens"]
+    U["ek"] = []
+    r = U["ist"]["2027-01-08"]
+    kosu = r["kosu"]
+    if bozan == "celiski":
+        r["kar_yer"]["merkez"], r["kar"] = "1", "0"
+    elif bozan:
+        r[bozan] = {"kosu": "2020-01-01T00:00+00:00", "no": "1,1", "gecerli": "zz", "saat": 18}[bozan]
+    x, neden = sentez35._yerel(G, "ifs_ens", "2027-01-08", kosu)
+    if bozan in ("", "saat"):
+        assert set(x) == set(sentez35.YEREL) and all(len(x[k][0]) == int(r[k], 16).bit_count() for k in ("kar", "yagis", "soguma"))
+        assert (neden is None) == (not bozan) and all(len(v[0] | v[1]) == 50 if not bozan else not v[1] for v in x.values())
+    else:
+        assert x == {} and neden
 
 
 # --- kayıtlı gerçek örnekler ------------------------------------------------------------------------

@@ -46,8 +46,12 @@ ERA = Path(__file__).resolve().parents[1] / ".cache" / "7i_ufuk" / "era"
 
 
 def donem_farki(era: Path = ERA) -> dict[str, np.ndarray]:
-    """{alan: [5, 29, 144] harmonik katsayı}: 1991–2020 kışlarının normali eksi 1990–2019 takvim yıllarının normali; `durum7i` n ızgarası."""
+    """{alan: [5, 29, 144] harmonik katsayı}: 1991–2020 kışlarının normali eksi 1990–2019 takvim yıllarının normali; `durum7i` n ızgarası. Arşivi olmayan makinede hazır kaydından (`sabah35.tohum7j`)."""
     from havadrm.analysis import durum7i as d7
+    k = era.with_name("canli_iklim.npz")
+    if not (era / "2020.npz").exists() and k.exists():
+        with np.load(k) as z:
+            return {a: z[f"donem_{a}"].astype("f8") for a in ESIT}
     XX, XY = {k: 0. for k in "ab"}, {(k, a): 0. for k in "ab" for a in ESIT}
     kis = {k: set() for k in "ab"}
     for y in range(1990, 2021):                                               # dosya adı kışın bittiği yıldır

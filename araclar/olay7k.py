@@ -20,7 +20,7 @@ MODEL DOSYASI  olay_{gefsr,ecr,ec,ge,canli_*,gercek_*}.npz; R koşu (canlıda 1)
   pay, olagan [R, 36, 8, 14] %: üye payı ve modelin aynı mevsim ve vadedeki olağan payı (takvimde ±30 gün koşular, ±2 gün vade)
   blok [R, U, 36, 3] int8 (1 en az beş günlük blokajın içinde, 0 değil, −1 alan yok); blok_pay, blok_olagan [R, 36, 3, 2] % ([..., 0] kuruluş, [..., 1] çözülme, aynı 5 günlük pencere)
   o_* olay dökümü (satır başına bir olay): kosu_no, uye (sıra), ve `olay7k.olaylar`ın sütunları; ilk/tepe/son vade sırasıdır
-  canlıda ayrıca: kaynak, kosu_ad, sinandi, olagan_kaynak, sabah_son (D günü 12 UTC'de yayımlanmış son vade; sonrasını o gün bilinmiş saymayın)
+  canlıda ayrıca: kaynak, kosu_ad, sinandi, olagan_kaynak, sabah_son (kesimde yayımlanmış son vade; araştırma günlerinde D günü 12 UTC varsayıldı; sonrasını o gün bilinmiş saymayın)
   gefsr'de 0, 2, 4, 6. günler yoktur: soğuk ve pencere ancak 10. günden (pencere için) güvenle okunur; 24 ve 48 saatlik düşüşler 9. günden
 
 ERA5 DOSYASI  olay_era.npz; önek `u_`: 1960–2023 günlük ortalamalardan 00 UTC'ye çevrilmiş uzun kayıt; `a_`: 2000–Ocak 2023 gerçek 00 UTC anları (TAHMİNLERİN GERÇEĞİ BUDUR)
@@ -36,6 +36,7 @@ import sys
 from concurrent.futures import ProcessPoolExecutor
 from multiprocessing import get_context
 from pathlib import Path
+from typing import NamedTuple
 
 import numpy as np
 
@@ -47,6 +48,27 @@ UFUK = Path(".cache/7i_ufuk")
 G1 = np.timedelta64(1, "D")
 N = 36                                                                   # vade ekseni 0..35
 LOO = (2000, 2013)                                                       # geliştirme kışları: model dağılımı bu aralığın öbür kışlarından
+
+
+class Sabah(NamedTuple):
+    """Tek sabahın bağlamı (`havadrm.sabah35.takip` kurar): yalnız o günün koşuları okunur, çıktı o günün klasörüne yazılır, kesimden sonra yayımlanan vade görülmez."""
+    gun: str
+    kesim: str
+    yer: Path
+    kosu: tuple                                                          # (kaynak, "YYYYAAGGSS", 0. gün, kesimde yayımlanmış son vade)
+
+
+SABAH: Sabah | None = None                                               # None: araştırma günleri, bütün canlı koşular `.cache/7k` altında
+
+
+def yer() -> Path:
+    return SABAH.yer if SABAH else KOK
+
+
+def olay_dosya(k: str, t: str) -> Path:
+    return yer() / f"olay_canli_{k}_{t}.npz"
+
+
 
 
 def gun_(p) -> np.datetime64:
@@ -170,7 +192,9 @@ def cikar(*ars: str) -> None:
 # --- canlı koşular --------------------------------------------------------------------------------------------
 
 def canli_kosular() -> list[tuple[str, str, np.datetime64]]:
-    """[(kaynak, koşu "YYYYAAGGSS", 0. gün)]: arşivdeki bütün canlı koşular. 12 ve 18 UTC koşularında 0. gün ertesi 00 UTC'dir."""
+    """[(kaynak, koşu "YYYYAAGGSS", 0. gün)]: arşivdeki bütün canlı koşular, sabah adımında yalnız o günün koşuları. 12 ve 18 UTC koşularında 0. gün ertesi 00 UTC'dir."""
+    if SABAH:
+        return [q[:3] for q in SABAH.kosu]
     ad = {p.name.split(".")[0] for p in (s7g.KOK / "canli").glob("*.npz")} | {f"{p.stem}00" for p in (UFUK / "canli").glob("*/gefs_*.npz")}
     out = []
     for a in sorted(ad):
@@ -178,6 +202,11 @@ def canli_kosular() -> list[tuple[str, str, np.datetime64]]:
         d = gun_(t) + (G1 if t[8:] in ("12", "18") else 0 * G1)
         out.append((k, t, d))
     return out
+
+
+def gefs_dosyalari(t: str) -> list[Path]:
+    """Bir GEFS koşusunun gün klasörlerindeki kayıtları. Sabah adımında yalnız o günün klasörü: başka günün klasöründe aynı koşunun kesimden sonra gelmiş günleri olabilir."""
+    return sorted((UFUK / "canli").glob(f"{SABAH.gun if SABAH else '*'}/gefs_{t[:8]}.npz"))
 
 
 def canli_oku(k: str, t: str) -> dict[str, np.ndarray]:
@@ -191,21 +220,30 @@ def canli_oku(k: str, t: str) -> dict[str, np.ndarray]:
         X["t850"] = X["t850"] - 273.15
         if "msl" in X:
             X["msl"] = X["msl"] / 100
-    c = sorted((UFUK / "canli").glob(f"*/gefs_{t[:8]}.npz")) if k == "gefs" else []
+    c = gefs_dosyalari(t) if k == "gefs" else []
     if c:                                                                # aynı koşu iki klasördeyse yenisi daha çok gün taşır
         Z = max((cn.oku(q) for q in c), key=lambda z: np.isfinite(z["t850"]).all((0, 2, 3)).sum())
         ek = lambda x: np.concatenate([np.full_like(x[:, :1], np.nan), x], 1)
         X = {a: ek(Z[a]) for a in ("z500", "t850", "msl")} | {a: x for a, x in X.items() if np.isfinite(x[:, 1:]).any()} | {"yagis": ek(Z["yagis"])}
     n = X["t850"].shape[1]
-    return {a: np.concatenate([x, np.full((len(x), N - n, *x.shape[2:]), np.nan, "f4")], 1).astype("f4") for a, x in X.items()}
+    X = {a: np.concatenate([x, np.full((len(x), N - n, *x.shape[2:]), np.nan, "f4")], 1).astype("f4") for a, x in X.items()}
+    if SABAH:
+        son = next(q[3] for q in SABAH.kosu if q[:2] == (k, t))
+        for x in X.values():
+            x[:, son + 1:] = np.nan
+    return X
+
+
+def canli_olc(k: str, t: str, d: np.datetime64) -> dict[str, np.ndarray]:
+    X = canli_oku(k, t)
+    return o.olc(X, _hazir()["oro"]) | {"blok": _blok(X["z500"], d, {"gefs": "gefsr", "ifs": "ecr", "aifs": None}[k], True)}
 
 
 def canli_seri() -> None:
     """Canlı koşuların günlük ölçüleri → `.cache/7k/seri_canli.npz` (anahtar "<kaynak>_<koşu>/<ölçü>")."""
     out = {}
     for k, t, d in canli_kosular():
-        X = canli_oku(k, t)
-        q = o.olc(X, _hazir()["oro"]) | {"blok": _blok(X["z500"], d, {"gefs": "gefsr", "ifs": "ecr", "aifs": None}[k], True)}
+        q = canli_olc(k, t, d)
         out |= {f"{k}_{t}/{a}": x for a, x in q.items()}
         print(k, t, d, {a: int(np.isfinite(x).all((0, 2)).sum()) for a, x in q.items() if a != "blok"}, flush=True)
     np.savez(KOK / "seri_canli.npz", **out)
@@ -372,7 +410,7 @@ def _yaz(ad: str, D: np.ndarray, P: dict, S: np.ndarray, M: dict, blok: np.ndarr
     # olağan: bu arşivin kendisi başvuruysa kendi payları
     DR, rp, rb = (D, pay, bp) if ref is None else ref
     ol, bo = olagan(D, DR, rp, canli), olagan(D, DR, rb, canli)
-    np.savez(KOK / f"olay_{ad}.npz", kosu=D, kis=u.kis(D), p_soguk=_i2(P["soguk"]), sapma=_i2(S), p_hafta=_i2(P["hafta"]), bayrak=bit, pencere=np.where(np.isfinite(K), K, -1).astype("i1"), pay=pay, olagan=ol, blok=blok, blok_pay=bp, blok_olagan=bo,
+    np.savez(yer() / f"olay_{ad}.npz", kosu=D, kis=u.kis(D), p_soguk=_i2(P["soguk"]), sapma=_i2(S), p_hafta=_i2(P["hafta"]), bayrak=bit, pencere=np.where(np.isfinite(K), K, -1).astype("i1"), pay=pay, olagan=ol, blok=blok, blok_pay=bp, blok_olagan=bo,
              **ORTAK, **(ek or {}), **{f"o_{k}": v for k, v in O.items()})
     print(ad, "koşu", len(D), "olay", len(O["ilk"]), flush=True)
     return D, pay, bp
@@ -488,9 +526,10 @@ def sistem_tablo(O: dict) -> dict:
 
 
 def canli() -> None:
-    """Canlı koşular → `.cache/7k/olay_canli.npz`; her koşu ayrı. GEFS bütün GEFS yeniden tahminlerine, IFS ECMWF yeniden tahminlerine (2019/20 sürümü), AIFS ERA5'in kendi dağılımına göre okunur (yeniden tahmini yoktur: sınanmamış)."""
-    E, Q = Era(), dict(np.load(KOK / "seri_canli.npz"))
-    R, Z, L = {"gefs": _oku("gefsr"), "ifs": _oku("ecr"), "ge": _oku("ge")}, {}, canli_kosular()
+    """Canlı koşular → `olay_canli_<kaynak>_<koşu>.npz`; her koşu ayrı. GEFS bütün GEFS yeniden tahminlerine, IFS ECMWF yeniden tahminlerine (2019/20 sürümü), AIFS ERA5'in kendi dağılımına göre okunur (yeniden tahmini yoktur: sınanmamış)."""
+    E, L = Era(), canli_kosular()
+    Q = {f"{k}_{t}/{a}": x for k, t, d in L for a, x in canli_olc(k, t, d).items()} if SABAH else dict(np.load(KOK / "seri_canli.npz"))
+    R = {k: _oku(a) for k, a in (("gefs", "gefsr"), ("ifs", "ecr"), ("ge", "ge")) if (KOK / f"seri_{a}.npz").exists()}      # ge yalnız gerçek rüzgârın yüzdeliği içindir; takip onu göstermez, tohumda yoktur
     ref = {}
     for k, a in (("gefs", "gefsr"), ("ifs", "ecr")):
         with np.load(KOK / f"olay_{a}.npz") as z:
@@ -502,9 +541,10 @@ def canli() -> None:
             P, S = era_dagilimi(E, X, D)
         else:
             P, S = model_yuzde(E, X, D, R[k], R[k]["kosu"].astype("M8[D]"), True)
-            if k == "gefs" and np.isfinite(X["vk"]).any():
+            if k == "gefs" and "ge" in R and np.isfinite(X["vk"]).any():
                 P["kuzey"] = model_yuzde(E, X, D, R["ge"], R["ge"]["kosu"].astype("M8[D]"), True, ("kuzey",))[0]["kuzey"]
-        _yaz(f"canli_{k}_{t}", D, P, S, X, X["blok"], ref.get(k, ref["ifs"]), {"kaynak": np.array(k), "kosu_ad": np.array(t), "sinandi": np.array(k == "gefs"), "olagan_kaynak": np.array("gefsr" if k == "gefs" else "ecr"), "sabah_son": np.array(16 if k == "gefs" else 15)}, True)
+        son = next(q[3] for q in SABAH.kosu if q[:2] == (k, t)) if SABAH else 16 if k == "gefs" else 15
+        _yaz(f"canli_{k}_{t}", D, P, S, X, X["blok"], ref.get(k, ref["ifs"]), {"kaynak": np.array(k), "kosu_ad": np.array(t), "sinandi": np.array(k == "gefs"), "olagan_kaynak": np.array("gefsr" if k == "gefs" else "ecr"), "sabah_son": np.array(son)}, True)
 
 
 def era_dagilimi(E: Era, X: dict, D: np.ndarray) -> tuple[dict, np.ndarray]:

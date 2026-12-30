@@ -303,4 +303,4 @@ def test_eksik_metninde_komut_yok():
     from araclar import ufuk7i as t
     U = SimpleNamespace(gun="2026-12-29", D=np.datetime64("2026-12-29"), H=SimpleNamespace(kosu=[{"kaynak": "gefs", "gecikme_gun": 0, "son_gun": 16}], dolgu=[]))
     E = t.eksikler(U, [])
-    assert not any(q in " ".join((x["ne"], x["neden"], x["nasil"])) for x in E for q in ("`", "python", "araclar")) and E[0]["komut"].startswith("python -m araclar.canli7i indir 2026-12-29")
+    assert not any(q in " ".join((x["ne"], x["neden"], x["nasil"])) for x in E for q in ("`", "python", "araclar")) and E[0]["komut"].startswith("python -m havadrm.sabah35.indir --gun 2026-12-29")

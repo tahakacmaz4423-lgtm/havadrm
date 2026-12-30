@@ -2,7 +2,7 @@
 
 Her ileti kendi başlığından denetlenir (koşu, saat, üye, alan, düzey); inmeyen NaN kalır. GEFS'in 35 günü iki parçada yayımlanır: 384 saate kadar koşu günü sabah 06.30 UTC'de, kalanı
 ertesi gün 01–03.30 UTC'de. Bu yüzden D sabahında D koşusunun yalnız 16 günü vardır; `yayin` her vadenin yayın anını taşır.
-`arco` numcodecs ister (proje bağımlılığı değildir): yalnız işlev içinde yüklenir.
+`arco` numcodecs ister: yalnız işlev içinde yüklenir.
 """
 from __future__ import annotations
 
@@ -162,12 +162,17 @@ _GFS = {"z500": ("HGT", "500 mb"), "z50": ("HGT", "50 mb"), "t850": ("TMP", "850
 _GFS_KIM = {"z500": ((0, 3, 5), 500), "z50": ((0, 3, 5), 50), "t850": ((0, 0, 0), 850), "msl": ((0, 3, 1), 0), "u250": ((0, 2, 2), 250), "u50": ((0, 2, 2), 50), "tp": ((0, 1, 8), 0)}
 
 
-def gfs_ileti(an: datetime, alan: str) -> np.ndarray | None:
-    """GFS'in 0,5° küresel alanı [361, 720] (90→−90, 0→359,5): çözümleme anı; "tp": aynı koşunun 0–6 saatlik yağışı (mm). Bütün ileti iner, eccodes çözer; başlık denetlenir."""
+def _gec(r, kesim: datetime | None) -> bool:
+    """Dosya kesimden sonra yayımlanmış ya da yayın anı yazmıyor."""
+    return bool(kesim) and ((y := ek7g._an(r)) is None or datetime.fromisoformat(y) > kesim)
+
+
+def gfs_ileti(an: datetime, alan: str, kesim: datetime | None = None) -> np.ndarray | None:
+    """GFS'in 0,5° küresel alanı [361, 720] (90→−90, 0→359,5): çözümleme anı; "tp": aynı koşunun 0–6 saatlik yağışı (mm). Bütün ileti iner, eccodes çözer; başlık denetlenir. Kesimden sonra yayımlanmışsa None."""
     import eccodes as ec
     url = f"{GFS}/gfs.{an:%Y%m%d}/{an:%H}/atmos/gfs.t{an:%H}z.pgrb2.0p50.f{6 if alan == 'tp' else 0:03d}"
     r = arsiv._get(url + ".idx")
-    if r is None:
+    if r is None or _gec(r, kesim):
         return None
     X = [x.split(":") for x in r.text.splitlines() if x]
     for i, x in enumerate(X[:-1]):
@@ -213,18 +218,18 @@ def _blosc_ara(url: str, bas: int, boy: int, b0: bytes) -> bytes:
     return Blosc().decode(b0[:4] + struct.pack("<III", acik2, blok, int(yer[-1])) + np.asarray(yer[:-1], "<i4").tobytes() + b"".join(G))[bas - k0 * blok:bas - k0 * blok + boy]
 
 
-def arco(ad: str, an: datetime, duzey: int | None = None) -> np.ndarray | None:
-    """ERA5/ERA5T'nin bir saati [721, 1440] (90→−90, 0→359,75), deponun kendi birimiyle; yoksa ya da bütünüyle boşsa None. `an` UTC."""
+def arco(ad: str, an: datetime, duzey: int | None = None, kesim: datetime | None = None) -> np.ndarray | None:
+    """ERA5/ERA5T'nin bir saati [721, 1440] (90→−90, 0→359,75), deponun kendi birimiyle; yoksa, bütünüyle boşsa ya da kesimden sonra yazılmışsa None. `an` UTC."""
     from numcodecs import Blosc
     t = int((an.replace(tzinfo=None) - datetime(1900, 1, 1)).total_seconds() // 3600)
     url = f"{ARCO}/{ad}/{t}.{'0.' if duzey else ''}0.0"
     n = 721 * 1440 * 4
     if duzey is None:
         r = arsiv._get(url)
-        b = Blosc().decode(r.content) if r is not None else None
+        b = Blosc().decode(r.content) if r is not None and not _gec(r, kesim) else None
     else:
         r = arsiv._get(url, (0, 16384))
-        b = _blosc_ara(url, n * ARCO_DUZEY.index(duzey), n, r.content) if r is not None else None
+        b = _blosc_ara(url, n * ARCO_DUZEY.index(duzey), n, r.content) if r is not None and not _gec(r, kesim) else None
     if b is None:
         return None
     x = np.frombuffer(b, "<f4").reshape(721, 1440)

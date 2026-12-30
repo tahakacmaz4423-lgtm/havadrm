@@ -649,6 +649,8 @@ AYRI = 5                                                                 # %: 30
 HAVUZ, KAPSAM = 3, .6                                                    # dönemin en az %60'ını gören en yeni üç GEFS koşusu; IFS ve AIFS'in en yeni koşusu
 OLCEK = {"z500": 2, "t850": 100, "msl": 50}
 DONEM = {"2026-12-29": [("15 Ocak–2 Şubat", "2027-01-15", "2027-02-02")], "2026-12-27": [("15 Ocak–2 Şubat", "2027-01-15", "2027-02-02")], "2026-11-26": [("3–9 Aralık", "2026-12-03", "2026-12-09"), ("13–31 Aralık", "2026-12-13", "2026-12-31")]}
+KULLANICI = ("2027-01-15", "2027-02-02")                                  # kullanıcının sorduğu dönem: bütünüyle 35 günün içindeyken ana dönem odur
+UZAK = (17, 35)                                                          # yoksa üç haftalık son bölüm, D'ye göre
 ADIM = ((3, 7), (8, 12), (13, 17), (18, 22), (23, 27), (28, 32))         # her gün için ayrıca beş günlük dönemler (vade)
 
 
@@ -665,14 +667,25 @@ def kod_adi(a, b) -> str:
     return f"{str(a)[2:].replace('-', '')}_{str(b)[2:].replace('-', '')}"
 
 
+def ana_donem(gun: str) -> list[tuple[str, str, str]]:
+    """Günün ana dönemleri [(ad, ilk, son)]: araştırma günlerinde `DONEM`, sabah adımında tarihten türetilir."""
+    if not ao.SABAH:
+        return list(DONEM.get(gun, []))
+    D = np.datetime64(gun, "D")
+    a, b = (np.datetime64(x) for x in KULLANICI)
+    if not D + G1 <= a <= b <= D + 35 * G1:
+        a, b = (D + v * G1 for v in UZAK)
+    return [(donem_adi(a, b), str(a), str(b))]
+
+
 class Kosu:
     """Bir canlı koşu: ham alanlar, sapmalar, olaylar ve akınlar; o gün yayımlanmamış vadeler NaN."""
 
     def __init__(self, kay: str, t: str, d: np.datetime64, D: np.datetime64, N: dict, kayma: dict):
         self.kay, self.ad, self.d = kay, t, d
         X = ao.canli_oku(kay, t)
-        with np.load(KOK / f"olay_canli_{kay}_{t}.npz") as z:
-            self.son = int(z["sabah_son"]) if d == D else 35
+        with np.load(ao.olay_dosya(kay, t)) as z:
+            self.son = int(z["sabah_son"]) if d == D or ao.SABAH else 35
             P = z["p_soguk"][0, ..., :5].astype("f4")
             O = {k: z[f"o_{k}"] for k in ("uye", "bolge", "tur", "ilk", "son", "asil", "acik_bas")}
             self.blok = z["blok"][0].astype("f4")
@@ -694,7 +707,7 @@ class Kosu:
             x[:, self.son + 1:] = np.nan
         self.u250 = np.full_like(self.M["z500"], np.nan)
         if kay == "gefs":
-            for q in sorted((UFUK / "canli").glob(f"*/gefs_{t[:8]}.npz"))[-1:]:
+            for q in ao.gefs_dosyalari(t)[-1:]:
                 self.u250[:, 1:] = ao.cn.oku(q)["u250"]
         else:
             with np.load(s7g.KOK / "canli" / f"{kay}_{t}.npz") as z:
@@ -954,7 +967,7 @@ class Canli:
             O["yon"][x] = q
         O["metin"] = O["yon"][bolge]["metin"] if bolge else self.ozet(O)
         g = KOK / f"olay_gercek_{self.gun}.npz"
-        if g.exists() and not bolge:
+        if g.exists() and not bolge and not ao.SABAH:
             O["gercek"] = self.gercek(g, a, b)
         return O, Z
 
@@ -1019,16 +1032,17 @@ ORTAK = {"la": LA, "lo": LO, "gun": np.array(y.GELISIM), "alan": np.array(ALAN),
 def canli(*gunler: str) -> None:
     for gun in gunler or tuple(DONEM):
         C = Canli(gun)
-        P = list(DONEM.get(gun, [])) + [(donem_adi(C.D + a * G1, C.D + b * G1), str(C.D + a * G1), str(C.D + b * G1)) for a, b in ADIM]
-        O, Z = {"sema": 1, "gun": gun, "ana": [p[0] for p in DONEM.get(gun, [])], "donem": {}}, dict(ORTAK)
+        A = ana_donem(gun)
+        P = A + [(donem_adi(C.D + a * G1, C.D + b * G1), str(C.D + a * G1), str(C.D + b * G1)) for a, b in ADIM]
+        O, Z = {"sema": 1, "gun": gun, "ana": [p[0] for p in A], "donem": {}}, dict(ORTAK)
         for ad, a, b in P:
             q, z = C.pencere(ad, a, b)
             q["npz"] = kod_adi(a, b)
             O["donem"][ad] = q
             Z |= {f"{q['npz']}/{k}": v for k, v in z.items()}
             print(gun, ad, q["metin"], flush=True)
-        yaz(f"yol_{gun}.json", _sozluk(O), True)
-        np.savez_compressed(KOK / f"yol_{gun}.npz", **Z)
+        yaz(ao.yer().resolve() / f"yol_{gun}.json", _sozluk(O), True)
+        np.savez_compressed(ao.yer() / f"yol_{gun}.npz", **Z)
 
 
 def aday(gun: str, bolge: str, ilk: str, son: str) -> None:

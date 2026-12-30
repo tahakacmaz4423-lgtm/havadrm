@@ -9,3 +9,4 @@ s3fs>=2024.6
 netCDF4>=1.6,<2
 cftime>=1.6,<2
 pyproj>=3.5,<4
+numcodecs>=0.15,<1

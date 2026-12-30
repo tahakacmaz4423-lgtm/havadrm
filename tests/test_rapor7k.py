@@ -27,7 +27,7 @@ def aday(**k):
     a = {"kimlik": "tr-1801a", "bolge": "turkiye", "bolge_ad": "Türkiye", "durum": "zayıf", "hedef": {"merkez": "2027-01-18", "ilk": "2027-01-16", "son": "2027-01-20"}, "vade": 20, "eski_merkez": None,
          "destek": {"uye": 13, "toplam": 93, "pay": .14, "olagan": .1, "aralik": [.03, .18]}, "siddet": {"t850n": [-7., -9., -5.], "yuzdelik": 3.}, "ecmwf": None, "birlikte": {"batiavrupa": 0, "balkanlar": 4, "italya": 1, "kafkasya": 0}, "haftada": [2, 13],
          "eslik": {"oluk": {"uye": 20, "toplam": 93, "olagan": .24}, "siklon": {"uye": 6, "toplam": 31, "olagan": None}}, "oynaklik": {"p": .22, "anlamli": False}, "guzergah": {"durum": "belirlenemedi", "metin": None}, "gecmis_basari": None,
-         "gecmis": [kosu("2026-12-26", 7, 23), kosu("2026-12-27", 5, 22), kosu("2026-12-28", 1, 21), kosu("2026-12-29", None, 20, "yetişmiyor")],
+         "gecmis": [kosu("2026-12-26", 7, 23), kosu("2026-12-27", 5, 22), kosu("2026-12-28", 1, 21), kosu("2026-12-29", None, 20, "yetişmiyor") | {"son": "2027-01-14"}],
          "gelisim": {"uye": 13, "bolge": [-3.8, -99.], "ayrilma": 1, "hedef": {"soguk": {"ad": "Ukrayna", "deger": -5.}, "alcak": {"ad": "Karadeniz", "deger": -120.}, "yuksek": {"ad": "İzlanda", "deger": 200.}}}}
     return a | k
 
@@ -172,6 +172,22 @@ def test_motor_o_gunun_kosulari(gun):
     assert r.gunler([str(on - np.timedelta64(k, "D")) for k in (1, 2, 3)]) in m["uye"][0] and "93 üyeden" in m["uye"][0] and "62 üye" in m["uye"][0] and "05:41 UTC kesimlidir" in m["uye"][0] and "08:21 UTC" in m["uye"][0] and "19–23 bağımsız" in m["uye"][2]
     assert not re.search(r"yüzde \d| -\d|—", t) and m["etkin"]["h3"] < 31
 
+
+@pytest.mark.skipif(not DENETIM.exists(), reason="denetim yok")
+def test_motor_eksik_kosuda_sayiyi_bugunden_alir():
+    m = json.loads(DENETIM.read_text(encoding="utf-8"))
+    C = m["canli_uye"]["2026-12-29"]
+    k = [x for x in C["kosu"] if x["ad"] == "NOAA GEFS" and x["son_gun"] >= 28]
+    soz = lambda: " ".join(r.motor(m, "2026-12-29", [])["uye"])
+    C["kosu"].remove(k[2])                                                     # bir koşu gelmemiş, 35. günü yalnız bir koşu görüyor
+    C["pencere"]["h5"] |= {"gecikme": [1], "uye": 31}
+    assert "62 üyeden kurulur" in soz() and "2 GEFS koşusunun 31'er üyesi" in soz() and "yalnız bir koşu yetişir, 31 üye" in soz() and "93 üyeden" not in soz() and "Üç koşu" not in soz() and "Bu koşular aynı tarihe" in soz()
+    k[1]["uye"] = 28
+    del C["pencere"]["h5"]
+    assert "59 üyeden" in soz() and "31'er" not in soz() and "29–35. günlere" not in soz()
+    C["kosu"] = [x for x in C["kosu"] if x["ad"] != "NOAA GEFS"]
+    del C["pencere"]["h3"]
+    assert "gören GEFS koşusu yok" in soz() and "0 üye" not in soz() and "16–28. günlerde bu" not in soz()
 
 def test_yasak_soz_ve_uzun_cizgi():
     a = yaz()

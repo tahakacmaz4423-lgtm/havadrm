@@ -1,6 +1,6 @@
 """Harita paketlerini (7I) üretir: tek koşular (IFS, GFS, AIFS), topluluk ortalamaları, iklim karşılığı, haftalık ortalamalar, olgular ve katalog.
 
-  python -m araclar.harita7i GÜN KESİM ÇIKTI_KLASÖRÜ [--yalniz ifs,gfs,aifs,ecort,geort,iklim,hafta,ec46,olgu] [--kademe ABC]
+  python -m araclar.harita7i GÜN KESİM ÇIKTI_KLASÖRÜ [--yalniz ifs,gfs,aifs,ecort,geort,iklim,hafta,ec46,olgu]
   python -m araclar.harita7i 2026-12-27 12:40 /yol/harita          → /yol/harita/2026-12-27/
   python -m araclar.harita7i ec46 GÜN ÇIKTI_KLASÖRÜ                var olan gün klasörüne yalnız ECMWF'in 46 günlük haftalık sapmalarını ekler ya da yeniler (ağ yok; girdi: `canli7i indir GÜN ec46`)
   python -m araclar.harita7i kisa GÜN ÇIKTI_KLASÖRÜ                var olan katalogda yedi günden kısa haftaları "eksik" listesine yazar
@@ -110,7 +110,6 @@ def main() -> None:
     a.add_argument("kesim")
     a.add_argument("klasor", type=Path)
     a.add_argument("--yalniz", default=",".join(SIRA))
-    a.add_argument("--kademe", default="ABC")
     a = a.parse_args()
     gun = datetime.fromisoformat(a.gun).replace(tzinfo=timezone.utc)
     kesim = datetime.fromisoformat(a.kesim if "-" in a.kesim else f"{a.gun}T{a.kesim}").replace(tzinfo=timezone.utc)
@@ -143,31 +142,31 @@ def main() -> None:
             return len(A)
 
         if "iklim" in sec:
-            I = ha.iklim_bilgi()
-            F = [ex.submit(ha.uret_iklim, str(klasor), gun, x) for x in ("msl", "t2", "sst", *(f"{b}{d}" for d in I["duzey"] for b in "tz"))]
-            hp.ekle(klasor, {"iklim": {"ad": "ERA5 1990–2019", "kurum": "Copernicus / ECMWF", "tur": "iklim"}}, {k: v for f in F for k, v in f.result().items()}, [{"urun": "iklim", "alan": b, "neden": n} for b, n in ha.YOK["iklim"].items()])
-        for kad in a.kademe:
-            for u in [u for u in ha.TEK if u in sec and u in K]:
-                istek = {k: [s + kay(u) for s in S] for k, S in ha.istek(u, kad, kay(u)).items()}
-                indir(u, istek)
-                if kad == "A":
-                    indir(u, {("oro", "N"): [0]})                          # yer yüksekliği yalnız koşunun ilk adımında
-                B = ha._isler(u, kad, kay(u))
-                n = yaz({u: urun(u)}, [ex.submit(ha.uret, str(klasor), u, K[u]["kosu"], gun, *x) for x in B], [{"urun": u, "alan": b, "neden": n} for b, n in ha.YOK[u].items()])
-                print(f"{time.time() - t0:.0f} sn {u} {kad}: {n} alan", flush=True)
-        for u in [u for u in ha.TOP if u in sec and u in K]:
-            indir(u, {k: [s + kay(u) for s in S] for k, S in ha.istek(u, "ABC", kay(u)).items()})
-            L = [*ha.TOP[u], *(("ws250", "ws850") if u == "geort" else ())]
-            print(u, yaz({u: urun(u)}, [ex.submit(ha.uret_topluluk, str(klasor), u, K[u]["kosu"], gun, x) for x in L], [{"urun": u, "alan": b, "neden": n} for b, n in ha.YOK[u].items()]), "alan", flush=True)
+            F = [ex.submit(ha.uret_iklim, str(klasor), gun, x) for x in ha.IKLIM]
+            hp.ekle(klasor, {"iklim": {"ad": "ERA5 1990–2019", "kurum": "Copernicus / ECMWF", "tur": "iklim"}}, {k: v for f in F for k, v in f.result().items()})
+        F = {}
+        for u in [u for u in (*ha.TEK, *ha.TOP) if u in sec and u in K]:           # bir ürün inerken öncekinin alanları hesaplanır: aynı dört süreç boş kalmaz
+            tek, ek = u in ha.TEK, (str(klasor), u, K[u]["kosu"], gun)
+            indir(u, {k: [s + kay(u) for s in S] for k, S in ha.istek(u, kay(u)).items()})
+            if tek:
+                indir(u, {("oro", "N"): [0]})                              # yer yüksekliği yalnız koşunun ilk adımında
+            F[u] = [ex.submit(ha.uret, *ek, *x) for x in ha._isler(u, kay(u))] if tek else [ex.submit(ha.uret_topluluk, *ek, x) for x in ha.TOP[u]]
+        for u in F:
+            n = yaz({u: urun(u)}, F[u], [{"urun": u, "alan": b, "neden": n} for b, n in ha.YOK[u].items()])
+            print(f"{time.time() - t0:.0f} sn {u}: {n} alan", flush=True)
         if "hafta" in sec:
             S = {u: ha.hafta_saatleri(u, K[u]["kosu"], gun) for u in ha.TOP if u in K}
             for u in S:
                 indir(u, {(x, "N" if x == "msl" and u == "ecort" else "S"): [s + kay(u) for T in S[u] for s in T] for x in ha.HAFTA_ALAN})
             F = [ex.submit(ha.uret_hafta, str(klasor), u, K[u]["kosu"], gun, x, S[u]) for u in S for x in ha.HAFTA_ALAN]
-            F += [ex.submit(ha.uret_hafta, str(klasor), "iklim", None, gun, x, S["geort"]) for x in ha.HAFTA_ALAN]
             say = {u: [len(T) // 2 for T in S[u]] for u in S}
-            yaz({"geh": urun("geort") | {"tur": "haftalık", "ad": "GEFS haftalık ortalama", "gun_sayisi": say["geort"], "not": "Modelin uzun vadedeki soğuk kayması düzeltilmemiştir."},
-                 "ech": urun("ecort") | {"tur": "haftalık", "ad": "ECMWF haftalık ortalama", "gun_sayisi": say["ecort"]}, "iklimh": {"ad": "ERA5 1990–2019, haftalık", "kurum": "Copernicus / ECMWF", "tur": "iklim", "gun_sayisi": say["geort"]}}, F)
+            AD = {"geort": ("geh", {"tur": "haftalık", "ad": "GEFS haftalık ortalama", "not": "Modelin uzun vadedeki soğuk kayması düzeltilmemiştir."}), "ecort": ("ech", {"tur": "haftalık", "ad": "ECMWF haftalık ortalama"})}
+            U = {AD[u][0]: urun(u) | AD[u][1] | {"gun_sayisi": say[u]} for u in AD if u in S}
+            if S:                                                          # normal, inen en uzun koşunun günleriyle alınır; bir kurum yoksa öbürü sürer
+                u = "geort" if "geort" in S else "ecort"
+                F += [ex.submit(ha.uret_hafta, str(klasor), "iklim", None, gun, x, S[u]) for x in ha.HAFTA_ALAN]
+                U["iklimh"] = {"ad": "ERA5 1990–2019, haftalık", "kurum": "Copernicus / ECMWF", "tur": "iklim", "gun_sayisi": say[u]}
+            yaz(U, F)
         if {"iklim/z500", "iklimh/z500"} & set(hp.katalog_oku(klasor)["alan"]):         # normaller 1991–2020'ye taşınır; ekran motorun döneminden sapmasın
             from araclar import harita_iklim as hi
             if hi.ERA.exists():
@@ -184,17 +183,22 @@ def main() -> None:
         for u, f in [(u, ex.submit(ha.uret_blok, str(klasor), u, K[u]["kosu"], gun)) for u in (*ha.TEK, *ha.TOP) if u in sec and u in K]:
             A, E, blok[u] = f.result()
             hp.ekle(klasor, None, A, E)
+        print(f"{time.time() - t0:.0f} sn blok", flush=True)
         if "olgu" in sec:
             p = klasor / "olgu.json"
             eski = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
             O = {"sema": 1, "aciklama": ACIKLAMA, **{k: eski.get(k, {}) for k in ("merkez", "iz", "jet", "blok")}}
-            for u in [u for u in (*ha.TEK, *ha.TOP) if u in K]:
-                oro = hk.al(k := {"ecort": "ifs", "geort": "gfs"}.get(u, u), K[k]["kosu"], "oro", 0, "N")
+            F = {}
+            for u in [u for u in (*ha.TEK, *ha.TOP) if u in K]:                    # bütün ürünlerin kareleri aynı sıraya girer
+                k = {"ecort": "ifs", "geort": "gfs"}.get(u, u)
+                oro = hk.al(k, K[k]["kosu"], "oro", 0, "N") if k in K else None
                 if oro is None:
                     print("  olgu yok: yer yüksekliği inmedi", u, flush=True)
                     continue
                 dag = ha.yuksek_arazi(oro / (1 if k == "gfs" else ha.G0), .25)
-                R = list(ex.map(ha.olgu_kare, *zip(*[(u, K[u]["kosu"], gun, s, dag, dag[::2, ::2]) for s in ha.saatler(ha.A6, u, kay(u)) if s <= 384]), chunksize=3))
+                F[u] = [ex.submit(ha.olgu_kare, u, K[u]["kosu"], gun, s, dag, dag[::2, ::2]) for s in ha.istek(u, kay(u))["msl", "S" if u == "geort" else "N"] if s <= 384]
+            for u, L in F.items():
+                R = [f.result() for f in L]
                 M = {s: m for s, m, _, _ in R if m is not None}
                 if not M:
                     continue

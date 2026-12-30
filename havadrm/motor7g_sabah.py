@@ -1,6 +1,7 @@
 """7G'nin sabah köprüsü: `python -m havadrm gunluk35-yayin --motor7g` açıkça istenirse çalışır, yoksa hiçbir satırı işlemez.
 
 Sabah çalışmasının zaten indirdiği dünya alanlarını (`arsiv.DUNYA` klasörü) okur, yalnız eksik olanı ister: uzak GEFS koşusunun ilk günleri, 250 hPa rüzgârları (17. güne kadar) ve AIFS.
+Sabah akışında (`sabah35.indir` önce çalıştıysa) koşular gün kaydından gelir ve bütün alanlar diskte hazırdır; bu komut o zaman hiçbir şey indirmez, eksik alan eksik kalır.
 Ayrı süreçte çalışır (`calistir`): çökmesi, belleğinin yetmemesi ya da uzaması deneme raporunu ve ana raporu etkilemez, sonucu `durum` söyler. Yayımlamaz; belgeleri yazar ve bildirir.
 Bir koşu öbürüyle tamamlanmaz. Süre bitince sıradaki blok indirilmez ve raporda eksik yazılır; yerine başka değer konmaz.
 """
@@ -102,11 +103,16 @@ def secim(dunya: Path, kesim: datetime) -> dict[str, tuple[datetime, dict]]:
     return out
 
 
+def gun_kosusu(G) -> dict[str, tuple[datetime, dict]]:
+    """`secim`in gün kaydından karşılığı: GEFS yalnız 35 günü bütünse girer."""
+    return {ad: (run, {"uye": [], "adim": []}) for ad in ("gefs", "ifs") if (run := G.run(ad)) and (ad != "gefs" or G.son_gun.get(ad, 0) >= 34)}
+
+
 JET_GUN = 17                                                              # gün: bundan sonra üye yolu yazılmaz (`senaryo7g.UFUK`), jet okunmaz
 
 
-def tamamla(ad: str, run: datetime, B: dict, dunya: Path, bugun: str, t0: float, ex) -> tuple[dict, dict, dict]:
-    """({alan: [üye, gün, 61, 144]} 7F'nin dünya alanları, {alan: [üye, gün, LA, LO]} 7G'nin sektörü, ölçüm); ham birim. Saklanan alan okunur; eksik (alan, adım) aynı koşudan iner, güneyi inmez."""
+def tamamla(ad: str, run: datetime, B: dict, dunya: Path, bugun: str, t0: float, ex, ag: bool = True) -> tuple[dict, dict, dict]:
+    """({alan: [üye, gün, 61, 144]} 7F'nin dünya alanları, {alan: [üye, gün, LA, LO]} 7G'nin sektörü, ölçüm); ham birim. Saklanan alan okunur; eksik (alan, adım) aynı koşudan iner, güneyi inmez. ag=False: yalnız diskte hazır olan okunur."""
     from .analysis import alan7f, alan7g, anomali
     from .sources import ek7g
     uye, (A, gun) = list(ek7g.KOSU[ad][1]), ek7g.adimlar(ad, run)
@@ -142,7 +148,7 @@ def tamamla(ad: str, run: datetime, B: dict, dunya: Path, bugun: str, t0: float,
                 if (a not in JET or gun[q] <= son) and np.isfinite(D[:, q]).any((1, 2)).mean() < .9:
                     ist.setdefault(s, {})[a] = "dunya" if a in X else "sektor"
     if ist:
-        R, o = ek7g.indir(ad, run, ist, ex, Path(dunya))
+        R, o = ek7g.indir(ad, run, ist, ex, Path(dunya), **({} if ag else {"bitis": 1.0}))
         O = o | O
         for (a, s), v in R.items():
             q = A.index(s)
@@ -156,18 +162,24 @@ def tamamla(ad: str, run: datetime, B: dict, dunya: Path, bugun: str, t0: float,
     return X, Y, O
 
 
-def _aifs(kesim: datetime, t0: float, ex):
+def _aifs(kesim: datetime, t0: float, ex, G=None):
+    """G: gün kaydı; verilirse koşu ondan alınır, ağ kullanılmaz."""
     from . import net
     from .sources import arsiv, ek7g
     if time.time() - t0 > BUTCE["aifs"]:
         return None, {"atlandi": "süre doldu"}
     ara, uye, gun = ek7g.KOSU["aifs"]
+    if G and G.run("aifs") is None:
+        return None, {"atlandi": "bu sabah inmedi"}
     t = kesim.replace(hour=kesim.hour - kesim.hour % ara, minute=0, second=0, microsecond=0)
     for _ in range(5):
-        R = [arsiv._get(u + ".index", head=True) for u in ek7g.adres("aifs", t, 24 * gun)]
-        Y = [net._zaman(r) for r in R if r is not None]
+        if G:
+            t, Y = G.run("aifs"), [G.yayin["aifs"].replace("Z", "+00:00")] * 2
+        else:
+            R = [arsiv._get(u + ".index", head=True) for u in ek7g.adres("aifs", t, 24 * gun)]
+            Y = [net._zaman(r) for r in R if r is not None]
         if len(Y) == 2 and all(Y) and max(map(datetime.fromisoformat, Y)) <= kesim:
-            D, o = ek7g.indir("aifs", t, {s: dict.fromkeys(ek7g.ALAN, "sektor") for s in ek7g.adimlar("aifs", t)[0]}, ex)
+            D, o = ek7g.indir("aifs", t, {s: dict.fromkeys(ek7g.ALAN, "sektor") for s in ek7g.adimlar("aifs", t)[0]}, ex, **({"bitis": 1.0} if G else {}))
             if not D:
                 return None, o | {"atlandi": "hiçbir alan inmedi"}
             X = ek7g.dizi("aifs", t, D, ek7g.ALAN)
@@ -215,13 +227,17 @@ def uret(dunya: Path, girdi: Path, onceki: Path, cikti: Path, aifs: bool = True)
     H = {"h7f": None, "h7g": None} if H == {"yok": True} else H
     if not isinstance(H, dict) or not {"h7f", "h7g"} <= set(H) or H.get("sema", 1) != 1 or any(H[k] is not None and (not isinstance(H[k], dict) or H[k].get("sema") != m) for k, m in (("h7f", hafiza7f.SEMA), ("h7g", motor7g.HAFIZA))):
         raise ValueError("saklanan motor hafızası okunamadı; üzerine yazılmadı")
-    S = secim(dunya, kesim)
+    from .sabah35 import gun as gn
+    Gn = gn.oku(G["bugun"])
+    S = secim(dunya, Gn.an if Gn else kesim)
+    if Gn:
+        S = {ad: x if (x := S.get(ad)) and x[0] == q[0] else q for ad, q in gun_kosusu(Gn).items()}
     if not S:
         raise ValueError("sabah çalışması dünya alanlarını saklamamış (hazır önbellek kullanıldı) ya da saklanan koşu eski; ikinci tam indirme yapılmadı")
     F, Y, O = {}, {}, {}
     with ProcessPoolExecutor(arsiv.PROCS, mp_context=get_context("spawn")) as ex:
         for ad, (run, B) in S.items():
-            X, V, O[ad] = tamamla(ad, run, B, dunya, G["bugun"], t0, ex)
+            X, V, O[ad] = tamamla(ad, run, B, dunya, G["bugun"], t0, ex, Gn is None)
             ort = {"kosu": run.isoformat(timespec="minutes"), "yayin": None, "uye": list(ek7g.KOSU[ad][1]), "gun": ek7g.adimlar(ad, run)[1]}
             st = alan7f.STRATO[ad][0]
             F[ad] = ort | {"alan": {a: X[a] for a in ("z500", "msl", "t850", st)}}
@@ -231,7 +247,7 @@ def uret(dunya: Path, girdi: Path, onceki: Path, cikti: Path, aifs: bool = True)
             Y[ad] = ort | {"jet_hpa": 250, "alan": ek7g.birim(V)}
             del X
         if aifs:
-            u, O["aifs"] = _aifs(kesim, t0, ex)
+            u, O["aifs"] = _aifs(kesim, t0, ex, Gn)
             if u:
                 Y["aifs"] = u
         t1 = time.time()
@@ -245,6 +261,7 @@ def uret(dunya: Path, girdi: Path, onceki: Path, cikti: Path, aifs: bool = True)
     gem, O["gem"] = _gem(G["bugun"], t0)
     A, h7g = motor7g.analiz(A7, G, K, H["h7g"], gem)
     yaz = lambda ad, d: (Path(cikti) / f"{ad}.json").write_text(json.dumps(_duz(d), ensure_ascii=False, separators=(",", ":"), allow_nan=False), encoding="utf-8")
+    yaz("harita_girdi", {"sistemler": A["sistemler"], "izlenen": A["izlenen"], "h7g": H["h7g"]})      # senaryo haritaları motoru yeniden çalıştırmaz
     alan7g.kaydet(Path(cikti) / f"{G['bugun']}.alan7g.npz", K)
     yaz("motor", motor7g.belge(A, datetime.now(timezone.utc).isoformat(timespec="seconds")))
     yaz("motor_hafiza", {"sema": 1, "gun": G["bugun"], "h7f": h7f, "h7g": h7g})

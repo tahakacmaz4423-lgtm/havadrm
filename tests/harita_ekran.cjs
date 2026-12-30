@@ -64,7 +64,7 @@ for(const f of ["g850","t850","z500"]){const L=fieldAt(0,f),h=A.lejant(D,0,f);as
 { const Z=require("../uygulama/hm_zemin.js"),icinde=(k,x,y)=>{let n=0;for(const r of Z[k].kara){let lo=0,la=0,c=false;const P=[];for(let i=0;i<r.length;i+=2)P.push([(lo+=r[i])/100,(la+=r[i+1])/100]);P.forEach(([a,b],i)=>{const [d,f]=P.at(i-1);if((b>y)!==(f>y)&&x<(d-a)*(y-b)/(f-b)+a)c=!c;});n+=c;}return n%2;};
   for(const [k,x,y,z] of [["genis",33,39,1],["genis",2.3,48.8,1],["genis",37,55,1],["genis",15,20,1],["genis",-40,70,1],["genis",18,35,0],["genis",-30,40,0],["genis",34,43.5,0],["yakin",33,39,1],["yakin",30,34,0]])assert.equal(icinde(k,x,y),z,`zemin ${k} ${x} ${y}`); }
 const app=read("app"),e={setAttribute(){}};
-const track=vm.runInNewContext(app.slice(app.indexOf("const LCC ="),app.indexOf("const kucuk ="))+"\n({takipCiz,LCC})",{$:()=>e,esc:String,ANOMALI:{G:A.G,altlik(){}}});
+const track=vm.runInNewContext(app.slice(app.indexOf("const LCC ="),app.indexOf("const kucuk ="))+"\n({takipCiz,LCC})",{$:()=>e,esc:String,HM_ZEMIN:{},ANOMALI:{G:A.G,altlik(){}}});
 const adim=[["vorteks","Kutup vorteksi",82,20],["blok","Batı Rusya bloğu",62,45],["sibirya","Sibirya yüksek basıncı, batı ucu",50,50],["kirim","Kırım (kuzeydoğu kapısı)",46,34],["balkan","Romanya–Bulgaristan (Balkan kapısı)",44.5,26],["istanbul","İstanbul üzeri (1500 m)",41.01,28.98],["karadeniz","Güneybatı Karadeniz",42.2,29.8]].map(([key,name,lat,lon])=>({key,name,lat,lon,state:"uzak"}));
 for(const lon of [-20,0,18,35,45,60])for(const focus of ["blok","kirim","istanbul","karadeniz"]){
   const S=adim.map(s=>s.key==="blok"?{...s,lon}:s);track.takipCiz({focus,steps:[...S,{key:"missing",name:"?",state:"uzak"}]});

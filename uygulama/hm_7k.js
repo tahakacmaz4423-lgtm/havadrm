@@ -33,7 +33,7 @@ const HMT = (() => {
   const cubukta = (A, a, hepsi) => { if (hepsi || A.length < 6) return A; const Q = typeof ERKEN7K !== "undefined" && ERKEN7K.onde ? ERKEN7K.onde(A, 3) : A.slice(0, 3); return A.filter((x) => x === a || Q.includes(x)); };
   function cubuk(j, kat, q, u, geri, yzVar) {
     const A = adaylar(j, kat), a = q.yol ? null : aday(j, kat, q.kimlik), D = donemler(j).filter(([d]) => yonler(j, kat, d).length), F = Object.keys(ALAN).filter((f) => alanVar(kat, u, f)), B = cubukta(A, a, q.hepsi), ic = [];
-    ic.push(`<div class="hm-cip">${geri ? '<button data-ye="geri">← Erken sistem takibi</button>' : ""}${yzVar ? '<button data-tur="yz">35 günlük haritalar</button>' : ""}</div>`);
+    ic.push(`<div class="hm-cip">${geri ? '<button data-ye="geri">← Erken işaretler</button>' : ""}${yzVar ? '<button data-tur="yz">35 günlük haritalar</button>' : ""}</div>`);
     if (A.length + D.length > 1) ic.push(`<div class="hm-bant" role="group" aria-label="Aday">${B.map((x) => `<button data-ye="aday" data-v="${esc(x.kimlik)}" aria-pressed="${x === a}"><b>${esc(adi(x))}</b><small>${esc(x.tur_ad || "")}</small></button>`).join("")}${B.length < A.length ? `<button data-ye="hepsi"><b>Öbür ${A.length - B.length} aday</b><small>sessiz izlenen</small></button>` : ""}${D.map(([d]) => `<button data-ye="donem" data-v="${esc(d)}" aria-pressed="${!!q.yol && q.donem === d}"><b>${esc(d)}</b><small>soğuğun yönleri</small></button>`).join("")}</div>`);
     if (a) {
       if (A.length + D.length < 2) ic.push(`<p><b>${esc(adi(a))}</b>${a.tur_ad ? `, ${esc(a.tur_ad)}` : ""}</p>`); const G = kosular(kat, a);

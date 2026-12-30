@@ -27,6 +27,7 @@ OLCU = {"yagis": "merkezde günde en az 1 mm yağış", "faz": f"merkezde kar ko
 # senaryo çifti → bakılacak ölçüler, sırayla
 AYIRAN = {frozenset(("kar", "yagis")): ("faz", "soguma"), frozenset(("kar", "soguk_kuru")): ("yagis",), frozenset(("kar", "yagissiz")): ("yagis", "soguma"),
           frozenset(("yagis", "soguk_kuru")): ("yagis",), frozenset(("yagis", "yagissiz")): ("yagis",), frozenset(("soguk_kuru", "yagissiz")): ("soguma",)}
+YEREL = ("kar", "merkez", "yagis", "soguma")                   # `_yerel` bu ölçüleri okur
 AZ_UYE = 5                                                     # grupta bundan az üye varsa pay yazılır ama "ayırıyor" denmez
 HATA_KAT = 2                                                   # iki modelde ortak fark sözü için fark en az bu kadar standart hata olmalı; kalibre edilmedi
 UZAK = ("ao", "nao", "mjo", "vorteks", "ssw", "roni", "qbo30", "qbo50", "scand", "eawr", "ea")
@@ -74,6 +75,48 @@ def nokta(r):
     return {"merkez_fizik":fizik,"n":n,"kar":kar.bit_count(),"kosu":r["kosu"],
             "merkez":bit["merkez"].bit_count(),
             "haric":{k:birlesim(k).bit_count() for k in NOKTA}}
+
+
+def fark_yonu(p: list[int], q: list[int]) -> int:
+    """[gösteren, üye, bilinmeyen] çiftinde q − p: ±1 ya da 0. Bilinmeyenler nereye giderse gitsin fark hem raporun anlatım sınırına (`analiz35.FARK`) hem de az üyeden
+    doğan oynamanın `HATA_KAT` katına ulaşmalı. Üyeler bağımsız sayıldığı için kaba bir süzgeçtir; olasılık ya da anlamlılık sınaması değildir."""
+    def gecer(az, cok):
+        x, n, y, k = az[0] + az[2], az[1], cok[0], cok[1]
+        o = (x + y) / (n + k)
+        return y / k - x / n >= max(a.FARK, HATA_KAT * (o * (1 - o) * (1 / n + 1 / k)) ** .5)
+    return 1 if gecer(p, q) else -1 if gecer(q, p) else 0
+
+
+def _yerel(G, kod, d, kosu):
+    """Bir günün İstanbul sonucu, yalnız aynı koşu ve doğrulanmış üye numarasıyla: ({"kar"|"merkez"|"yagis"|"soguma": (gösteren üyeler, göstermeyen üyeler)}, eksik nedeni ya da None)."""
+    x = G.get("uyeler",{}).get(kod) or {}
+    rows = [(s.get("ist") or {}).get(d) for s in [x, *x.get("ek",[])]]
+    rows = [r for r in rows if r and r.get("kosu") == kosu]
+    if not rows:
+        return {}, "aynı koşunun İstanbul satırı yok"
+    r = rows[0]
+    if any(q != r for q in rows[1:]):
+        return {}, "aynı koşuda çelişkili İstanbul kayıtları"
+    if not r.get("n") or not a.numaralar(r):
+        return {}, "yerel üye numarası doğrulanamadı"
+    no, f = a._cevir(r)
+    def oku(h):
+        try:
+            return f(h) if 0 <= a.bit(h) < 1 << len(no) else None
+        except (ValueError, TypeError):
+            return None
+    ok = oku(r.get("gecerli"))
+    if ok is None or type(r.get("saat")) is not int or not 0 < r["saat"] <= 24:
+        return {}, "geçerlilik veya saat sayısı eksik"
+    son = {}
+    for k in YEREL:
+        h = (r.get("kar_yer") or {}).get(k) if k == "merkez" else r.get(k)
+        v = oku(h)
+        if v is not None:
+            son[k] = (v & ok, ok - v if r["saat"] == 24 else set())
+    if "merkez" in son and "kar" in son and son["merkez"][0] - son["kar"][0]:
+        return {}, "merkez ve toplam kar kayıtları çelişiyor"
+    return son, None if r["saat"] == 24 else "saat eksik, yalnız görülenler sayıldı"
 
 
 def hassasiyet(G, K, d):

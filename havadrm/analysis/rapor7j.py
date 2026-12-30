@@ -7,7 +7,7 @@ Kurallar
 
     sorular(G) → [{"soru", "cevap", "kanit"}] sekiz soru, sabit sıra. G: `araclar.ufuk7j.donem_girdisi`
     izle_satir(...) → sözleşmedeki "izle" satırları
-    motor_metni(M) → [cümle] eski ve yeni motorun bu dönemdeki farkı, kaynağı ve sınaması
+    motor_metni(M) → [cümle] temel ve geliştirilen tahminin bu dönemdeki farkı, kaynağı ve sınaması
 """
 from __future__ import annotations
 
@@ -328,8 +328,11 @@ def _s6(G: dict) -> dict:
 
 def _s7(G: dict) -> dict:
     d, a = G["duyarlilik"], G["ayrisma"]
-    r = f"bağıntı {sayi(d['capraz']['r'], 2)}"
-    if d["gecti"]:
+    sinandi = d["capraz"]["r"] is not None                                # dönemi tek koşu kapsıyorsa dışarıda bırakılacak koşu yoktur
+    r = f"bağıntı {sayi(d['capraz']['r'], 2)}" if sinandi else ""
+    if not sinandi:
+        c = f"İlk 72 saatin bu dönemin Türkiye sonucuna etkisi sınanamadı: dönemi yalnız {d['capraz']['uye']} üye kapsıyor."
+    elif d["gecti"]:
         c = f"İlk üç günde bu dönemin Türkiye sonucunu ayıran yerler var ({r}); haritadaki işaretlere bakılmalı."
     else:
         c = f"İlk 72 saatte bu dönemin Türkiye sonucunu ayıran bir yer bulunamadı ({r}); kısa vadeli bir gelişmeye bakıp {aralik(G['ilk'], G['son'])} için sonuç çıkarılmamalı."
@@ -338,7 +341,7 @@ def _s7(G: dict) -> dict:
         c += f" Üye grupları tahminde ancak {'dönemin içinde, ' if a['tarih'] >= G['ilk'] else ''}{gun(a['tarih'], 'de')} ({a['d']}. gün) birbirinden ayrılıyor" + (f"; o günkü en güçlü fark {yerde(a['bolge'])}" if yer_ else "") + ". Bu, bugün izlenecek bir işaret değildir."
     else:
         c += " Üye grupları daha sonra da güvenle ayrılmıyor."
-    return {"cevap": c, "kanit": [f"{d['capraz']['uye']} üyede çapraz sınama: ilk üç günün alanlarından kurulan kestirim, üyelerin dönem sonucunu {'şanstan iyi tuttu' if d['gecti'] else 'tutmadı'} (p = {sayi(d['capraz']['p'], 2)}; öğrenilen üyelerde bağıntı {sayi(d['capraz']['r_ogrenme'], 2)} görünüyordu)."] + ([f"İlk 72 saatte beklenenler: {ve(G['erken'])}."] if G.get("erken") else [])}
+    return {"cevap": c, "kanit": ([] if not sinandi else [f"{d['capraz']['uye']} üyede çapraz sınama: ilk üç günün alanlarından kurulan kestirim, üyelerin dönem sonucunu {'şanstan iyi tuttu' if d['gecti'] else 'tutmadı'} (p = {sayi(d['capraz']['p'], 2)}; öğrenilen üyelerde bağıntı {sayi(d['capraz']['r_ogrenme'], 2)} görünüyordu)."]) + ([f"İlk 72 saatte beklenenler: {ve(G['erken'])}."] if G.get("erken") else [])}
 
 
 def _yon_soz(q: dict, ad: str) -> str:
@@ -374,7 +377,7 @@ def _s8(G: dict) -> dict:
     if not all(ay(x) for x in o["guzergah"].values()):
         K.append(f"Öbür güzergâhlar, eskiden yeniye: {', '.join(ad + ' ' + yuzde(o['guzergah'][k]['eski']) + ' → ' + yuzde(o['guzergah'][k]['yeni']) for k, ad in B.items())}.")
     if o.get("harita"):
-        K += [f"{buyuk(ALAN_AD[a])} haritası iki analiz arasında ortalama {buyukluk(x['rms'], a)} değişti; İstanbul'da normalden fark {sayi(x['istanbul'][0], 0 if a == 'z500' else 1, True)} {BIRIM[a]} iken {sayi(x['istanbul'][1], 0 if a == 'z500' else 1, True)} {BIRIM[a]} oldu ({x.get('motor', 'yeni')} motor, iki günde de)." for a, x in o["harita"].items() if a != "msl"]
+        K += [f"{buyuk(ALAN_AD[a])} haritası iki analiz arasında ortalama {buyukluk(x['rms'], a)} değişti; İstanbul'da normalden fark {sayi(x['istanbul'][0], 0 if a == 'z500' else 1, True)} {BIRIM[a]} iken {sayi(x['istanbul'][1], 0 if a == 'z500' else 1, True)} {BIRIM[a]} oldu (iki günde de {'temel' if x.get('motor') == 'eski' else 'geliştirilen'} tahmin)." for a, x in o["harita"].items() if a != "msl"]
     if o.get("not"):
         K.append(o["not"])
     return {"cevap": " ".join(L), "kanit": K}
@@ -412,7 +415,7 @@ def izle_satir(gidis: list[dict], simdi: list[dict], konum: dict, gelisme: list[
     return out
 
 
-# --- eski ve yeni motor -----------------------------------------------------------------------------------
+# --- temel ve geliştirilen tahmin -----------------------------------------------------------------------------------
 
 def uclu_soz(v: list[float], n: int = 1) -> str:
     """Hata azalması (iklim hatasının yüzdesi): "1,5 puan az (%90 aralık +0,3 … +2,7)" """
@@ -424,24 +427,24 @@ def _kanit(v: list[float]) -> str:
 
 
 def motor_metni(M: dict) -> list[str]:
-    """M: {"vade", "acik": [alan], "sinandi": bool, "alan": {alan: {"rms", "avrupa", "istanbul": [eski, yeni], "aday", "parca": {..}, "karar", "klim"}}, "deniz": [bugün, geçmişin en ucu]} → cümleler."""
+    """M: {"vade", "acik": [alan], "sinandi": bool, "alan": {alan: {"rms", "avrupa", "istanbul": [eski, yeni], "aday", "parca": {..}, "karar", "klim"}}, "deniz": [bugün, geçmişin en ucu], "uye": bugün dönemi gören üye sayısı} → cümleler."""
     if not M["sinandi"]:
-        return [f"Yeni motor bu dönemde ({M['vade'][0]}–{M['vade'][1]}. gün) sınanmadı; harita ve sayılar eski motorundur."]
-    out, az = [], (M.get("uye") or 93) < 93
+        return [f"Geliştirilen tahmin bu dönemde ({M['vade'][0]}–{M['vade'][1]}. gün) sınanmadı; harita ve sayılar temel tahminindir."]
+    out, uye = [], M.get("uye")
     for a in M["acik"]:
         x, n = M["alan"][a], 0 if a == "z500" else 1
         p, k = x["parca"], x["karar"]
         q = sorted(((v, ad) for ad, v in p.items()), key=lambda t: -abs(t[0]))
         sf = lambda v: sayi(v, 1 if a == "z500" else 2, True)
         out.append(f"{buyuk(ALAN_AD[a])}: iki harita arasında ortalama {sayi(x['rms'], 1 if a == 'z500' else 2)} {BIRIM[a]} fark var. İstanbul'da {sf(x['istanbul'][0])} {BIRIM[a]} yerine {sf(x['istanbul'][1])} {BIRIM[a]}. Farkın kaynağı: {'; '.join(f'{ad} {sf(v)}' for v, ad in q)} {BIRIM[a]}.")
-        out.append(f"2014–2020 kışlarında, aynı vadede hata eski motordan {uclu_soz(k['kilitli'])}: {_kanit(k['kilitli'])}. {'93 üyeye' if az else 'Canlıdaki gibi 93 üyeye'} taşınınca {uclu_soz(k['kilitli_93'])}: {_kanit(k['kilitli_93'])}. Yalnız Avrupa ve Türkiye'de {uclu_soz(k['kilitli_avrupa'])}: {_kanit(k['kilitli_avrupa'])}."
-                   + (f" Canlıda bu döneme yalnız {M['uye']} üye yetişiyor; kazanç bu sayı için ayrıca hesaplanmadı." if az else "")
-                   + (" Gerçek zamanlı küçük GEFS arşivinde ise eski motordan kötü çıktı." if "ge" in k.get("celiski", ()) else ""))
+        out.append(f"2014–2020 kışlarında, aynı vadede hata temel tahminden {uclu_soz(k['kilitli'])}: {_kanit(k['kilitli'])}. {'Bugünkü gibi 93 üyeye' if uye == 93 else '93 üyeye'} taşınınca {uclu_soz(k['kilitli_93'])}: {_kanit(k['kilitli_93'])}. Yalnız Avrupa ve Türkiye'de {uclu_soz(k['kilitli_avrupa'])}: {_kanit(k['kilitli_avrupa'])}."
+                   + (f" Bugün bu dönemi {uye} üye görüyor; kazanç bu sayı için ayrıca hesaplanmadı." if uye and uye != 93 else "")
+                   + (" Gerçek zamanlı küçük GEFS arşivinde ise temel tahminden kötü çıktı." if "ge" in k.get("celiski", ()) else ""))
         out.append(f"Aynı kışlarda hata iklim ortalamasından {uclu_soz(x['klim'])}: üstünlük {_kanit(x['klim'])}.")
     if M["acik"] and M.get("deniz") and M["deniz"][0] > M["deniz"][1]:
         out.append(f"Deniz sıcaklığının bugünkü durumu, yöntemin öğrendiği 1960–2023 kışlarının hepsinden uçta (normalden uzaklık ölçüsü {sayi(M['deniz'][0], 1)}, o kışlarda en çok {sayi(M['deniz'][1], 1)}). " + (f"Bu yüzden girdi, öğrenilen aralığın kenarına indirildi; {yuzde(100 * M['deniz_kalan'], 'i')} kullanıldı. İndirmenin tahmini iyileştirdiği kanıtlanmadı, yalnız sınanmamış bir büyümeyi önler." if M.get("deniz_kalan") else "Deniz sıcaklığından gelen pay bu yüzden sınanmış aralığın dışında."))
     kap = [a for a in ALAN_AD if a not in M["acik"]]
     if kap:
         ad = "; ".join(f"{ALAN_AD[a]} {sayi(M['alan'][a]['aday'], 1, True)} {BIRIM[a]} (haritada {sayi(M['alan'][a]['istanbul'][0], 1, True)})" for a in kap)
-        out.append(f"{buyuk(ve([ALAN_AD[a] for a in kap]))} için yeni motor sınamayı geçmedi; {'bu haritalar' if len(kap) > 1 else 'bu harita'} eski motorla aynıdır. Kapalı tutulan aday İstanbul'da şunu verirdi: {ad}.")
+        out.append(f"{buyuk(ve([ALAN_AD[a] for a in kap]))} için geliştirilen tahmin sınamayı geçmedi; {'bu haritalar' if len(kap) > 1 else 'bu harita'} temel tahminle aynıdır. Kapalı tutulan aday İstanbul'da şunu verirdi: {ad}.")
     return out

@@ -1,7 +1,10 @@
 """7G deneysel motoru: fizik işaretleri, yol sınıfları, ayrışma sınaması, sızıntısızlık, eksik veri, kapalı seçenek. Yapay alanlar işaret ve kural içindir; gerçek örnekler en sonda."""
+import ast
 import json
 import os
 import re
+import subprocess
+import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -222,19 +225,46 @@ def test_kapali_gelir(monkeypatch, capsys):
     assert L == [False, True]
 
 
-def test_uretim_7g_cagirmaz():
-    """7G, 7I, 7J ve 7K modüllerini kapalı köprü ve kendi araçları dışında kimse içe aktarmaz; köprüyü yalnız `gunluk35_yayin`, yalnız seçenek açıkken yükler."""
-    ad = ("alan7g", "fizik7g", "senaryo7g", "motor7g", "ek7g", "sinama7g", "arsiv7g", "ekran7h", "kismi", "onizleme35",
-          "harita_kaynak", "harita_alan", "harita_paket", "harita_senaryo", "harita7i", "harita_dogrula", "harita_iklim", "onizleme7i",
-          "ek7i", "arsiv7i_gefs", "canli7i", "durum7i", "arsiv7i", "ufuk7i", "sinama7i", "ufuk7i_senaryo",
-          "denetim7j", "rejim7j", "ufuk7j", "sinama7j", "senaryo7j", "rapor7j",
-          "denetim7k", "olay7k", "erken7k", "sinama7k", "yol7k", "rapor7k", "takip7k")   # 7I haritaları da kapalıdır: üretim onları çağırmaz
-    for p in [*(KOK / "havadrm").rglob("*.py"), *(KOK / "araclar").glob("*.py")]:
-        s = p.read_text(encoding="utf-8")
-        if p.stem in (*ad, "alan7g_kayit", "motor7g_sabah"):
+KAPALI = {"alan7f", "duzen7f", "hafiza7f", "motor7f", "senaryo7f",
+          "alan7g", "fizik7g", "senaryo7g", "motor7g", "ek7g", "ekran7h", "kismi", "motor7g_sabah",
+          "harita_kaynak", "harita_alan", "harita_paket", "harita_senaryo", "ek7i", "durum7i", "ufuk7i", "ufuk7i_senaryo",
+          "rejim7j", "ufuk7j", "senaryo7j", "rapor7j", "olay7k", "erken7k", "yol7k", "rapor7k"}
+KOPRU = {("gunluk35_yayin.py", "motor7g_sabah"), ("gunluk35_yayin.py", "sabah35"), ("__main__.py", "sabah35")}   # yalnız işlev içinde, yani seçenek ya da komut verilince
+SERBEST = lambda p: p.stem in KAPALI or "sabah35" in p.relative_to(KOK / "havadrm").with_suffix("").parts
+
+
+def _iceri(agac) -> list[tuple[set[str], bool]]:
+    """[(içe aktarılan adların parçaları, işlev içinde mi)]"""
+    ic = {id(n) for f in ast.walk(agac) if isinstance(f, (ast.FunctionDef, ast.AsyncFunctionDef)) for n in ast.walk(f)}
+    return [({q for x in (*(k.name for k in n.names), getattr(n, "module", None) or "") for q in x.split(".")}, id(n) in ic)
+            for n in ast.walk(agac) if isinstance(n, (ast.Import, ast.ImportFrom))]
+
+
+def test_uretim_deneme_motorunu_cagirmaz():
+    """Ana rapor, bildirim, nöbet ve radar hiçbir 7F–7K modülünü, sabah akışını ve aracı içe aktarmaz. Tek geçit KOPRU'dür ve işlev içindedir. Yeni bir 7x modülü KAPALI'ya yazılmadan geçemez."""
+    H = KOK / "havadrm"
+    assert not {p.stem for p in H.rglob("*.py") if re.search(r"7[f-l]", p.stem) and "sabah35" not in p.parts} - KAPALI
+    kopru = set()
+    for p in H.rglob("*.py"):
+        if SERBEST(p):
             continue
-        L = [x for x in s.splitlines() if "import" in x and any(a in x for a in ad)]
-        assert not L or p.name == "gunluk35_yayin.py" and L == ["        from . import motor7g_sabah"], p
+        for ad, islevde in _iceri(ast.parse(p.read_text(encoding="utf-8"))):
+            assert "araclar" not in ad, p
+            for x in ad & (KAPALI | {"sabah35"}):
+                assert (p.name, x) in KOPRU and p.parent == H and islevde, (p, x)
+                kopru.add((p.name, x))
+        assert not re.search(r"[\"']-m[\"'], *[\"'](araclar|havadrm\.(sabah35|motor7))", p.read_text(encoding="utf-8")), p         # alt süreçle de çağırmaz
+    assert ("gunluk35_yayin.py", "motor7g_sabah") in kopru
+
+
+def test_uretim_yuklenince_deneme_motoru_yuklenmez():
+    """Aynı söz çalışırken: üretimin bütün modülleri yüklenir, hiçbir kapalı modül belleğe girmez (dolaylı yol da yok)."""
+    H = KOK / "havadrm"
+    M = [".".join(p.relative_to(KOK).with_suffix("").parts) for p in sorted(H.rglob("*.py")) if not SERBEST(p) and p.stem not in ("__init__", "__main__")]
+    assert {"havadrm.app_data", "havadrm.report", "havadrm.nobet", "havadrm.radar_arsiv", "havadrm.gunluk35", "havadrm.gunluk35_yayin", "havadrm.analysis.uyari", "havadrm.analysis.sistem_takip"} <= set(M)
+    k = f"import importlib, sys\nfor m in {M!r}: importlib.import_module(m)\nprint(*sys.modules)"
+    x = subprocess.run([sys.executable, "-W", "ignore", "-c", k], cwd=KOK, capture_output=True, text=True, check=True).stdout.split()
+    assert not [m for m in x if m.startswith(("havadrm", "araclar")) and set(m.split(".")) & (KAPALI | {"sabah35", "araclar"})]
 
 
 def _sahte(tmp_path, govde: str, monkeypatch, sure=20):

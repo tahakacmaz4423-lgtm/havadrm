@@ -1118,11 +1118,16 @@ class Canli:
         # gerçek 850 hPa rüzgârı ve 250 hPa batı rüzgârı
         self.og, self.u250 = np.full_like(self.o, np.nan), np.full(P.shape, np.nan, "f4")
         for g in range(4):
-            Z = cn.oku(cn.KOK / gun / f"gefs_{str(self.D - g * G1).replace('-', '')}.npz")
+            y = cn.KOK / gun / f"gefs_{str(self.D - g * G1).replace('-', '')}.npz"
+            if not y.exists():
+                continue
+            Z = cn.oku(y)
             self.u250[31 * g:31 * g + 31, :35 - g] = Z["u250"][:, g:]
         self.u250[:124][~np.isfinite(P[:124, :, 10, 40])] = np.nan
         for q in H.kosu:                                                  # kayıtların gün başlangıcı farklıdır: ham 850 hPa sıcaklığıyla eşleştirilir
             yol = _yol() / "7g/canli" / f"{q['kaynak']}_{q['kosu'][:13].replace('-', '').replace('T', '')}.npz"
+            if not q["uye"]:                                              # inmemiş koşu
+                continue
             bas = self.kimlik.index((q["kaynak"], q["kosu"], next(k[2] for k in self.kimlik if k[:2] == (q["kaynak"], q["kosu"]))))
             if not yol.exists():
                 continue
@@ -1151,6 +1156,10 @@ class Canli:
         self.un = self._u250_normal()
 
     def _u250_normal(self) -> np.ndarray:
+        k = _yol() / "7i_ufuk/canli_iklim.npz"
+        if not (_yol() / "7i_ufuk/era/2023.npz").exists() and k.exists():      # boş makine: aynı normalin hazır kaydı
+            with np.load(k) as z:
+                return z["u250"][[z["yilgun"].tolist().index(q) for q in u.yilgun(self.g)]]
         T, n = np.zeros((35, 25, 89)), np.zeros(35)
         for w in range(2004, 2024):
             E = d7.oku(_yol() / f"7i_ufuk/era/{w}.npz", ("gun", "u250"))
@@ -1345,7 +1354,7 @@ class Canli:
                 if t[j, i] < en:
                     break
                 x = X[:, j, i]
-                q = lambda d: round(float(w @ (self.S[al][:, d - 1, j, i] + self.N[al][d - 1, j, i])), 1)
+                q = lambda d, v=w > 0: round(float(w[v] @ (self.S[al][v, d - 1, j, i] + self.N[al][d - 1, j, i])), 1)      # ağırlığı sıfır olan üye (inmemiş koşu) boştur
                 out.append({"alan": al, "la": float(LA[j]), "lo": float(LO[i]), "ad": yer(LA[j], LO[i]), "degisim": round(float(M[j, i]), 1), "bugun": round(float(self.durum[al][j, i]), 1), "gun": {d: q(d) for d in (1, 2, 3)}, "ayni_yon": round(payla(np.sign(x) == np.sign(M[j, i]), w * np.isfinite(x)))})
                 t[(_uz()[j * len(LO) + i] <= 2000).reshape(t.shape)] = 0
         return out
@@ -1421,6 +1430,7 @@ def canli(klasor, gunler: list[str]) -> None:
             O[k]["duyarlilik"]["gecti"] = bool(q and O[k]["duyarlilik"]["gecti"])
         gp = _yol() / "7j/senaryo_gecmis.json"
         y = {"sema": 1, "gun": gun, "izle": {"liste": [x | {"donem": k} for k, o in O.items() if o["duyarlilik"]["gecti"] for x in o["duyarlilik"]["ozellik"]], "metin": izle_metni(O, json.loads(gp.read_text()) if gp.exists() else None)}, "sst": {"karadeniz": K.sst, "gun": K.sst_gun}, "donem": O, "gelisme": K.gelisme(), "gercek": K.gercek(O, Z)}
+        (_yol() / "7k").mkdir(parents=True, exist_ok=True)
         _yaz(f"senaryo_{gun}.json", _sozluk(y), "7k")
         np.savez_compressed(_yol() / "7k" / f"senaryo_{gun}.npz", **{k: v.astype("f4") if isinstance(v, np.ndarray) and v.dtype == np.float64 else v for k, v in Z.items()})
         print(gun, f"{time.time() - t0:.0f} sn")

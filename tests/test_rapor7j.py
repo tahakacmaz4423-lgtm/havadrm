@@ -130,12 +130,12 @@ def test_onceki_analiz_sozleri():
 
 def test_motor_metni_kaniti_ve_kapali_alani_yazar():
     x = {"rms": 8.1, "istanbul": [21.7, 25.2], "aday": 25.2, "parca": {"NAO": .6, "deniz sıcaklığı": 2.4}, "karar": {"kilitli": [1.46, .28, 2.65], "kilitli_93": [.3, -.2, .9], "kilitli_avrupa": [-1., -2.4, -.5]}, "klim": [-.4, -2., 1.]}
-    L = " ".join(y.motor_metni({"vade": [17, 23], "sinandi": True, "acik": ["z500"], "alan": {"z500": x, "t850": x, "msl": x}}))
+    L = " ".join(y.motor_metni({"vade": [17, 23], "sinandi": True, "acik": ["z500"], "alan": {"z500": x, "t850": x, "msl": x}, "uye": 93}))
     assert "+21,7 m yerine +25,2 m" in L and "deniz sıcaklığı +2,4; NAO +0,6 m" in L and "1,5 puan az (%90 aralık +0,3 … +2,7): kanıtlı." in L and "%90 aralık −0,2 … +0,9): kanıtlı değil" in L and "1,0 puan çok" in L and "kötüleşme kanıtlı" in L and "sınamayı geçmedi" in L
-    assert "Canlıdaki gibi 93 üyeye" in L and "yalnız 62 üye" not in L
+    assert "Bugünkü gibi 93 üyeye" in L and "üye görüyor" not in L and "motor" not in L.lower()
     M = {"vade": [29, 35], "sinandi": True, "acik": ["z500"], "alan": {"z500": x, "t850": x, "msl": x}, "deniz": [3.2, 2.4], "deniz_kalan": .803, "uye": 62}
     L = " ".join(y.motor_metni(M))
-    assert "Canlıda bu döneme yalnız 62 üye yetişiyor" in L and "Canlıdaki gibi 93" not in L and "öğrenilen aralığın kenarına indirildi; %80'i kullanıldı" in L and "sınanmış aralığın dışında" not in L
+    assert "Bugün bu dönemi 62 üye görüyor" in L and "Bugünkü gibi" not in L and "öğrenilen aralığın kenarına indirildi; %80'i kullanıldı" in L and "sınanmış aralığın dışında" not in L
     assert "sınanmış aralığın dışında" in " ".join(y.motor_metni(M | {"deniz_kalan": None})) and "Deniz sıcaklığının" not in " ".join(y.motor_metni(M | {"deniz": [2., 2.4]}))
     assert "sınanmadı" in y.motor_metni({"vade": [11, 15], "sinandi": False, "acik": []})[0]
 

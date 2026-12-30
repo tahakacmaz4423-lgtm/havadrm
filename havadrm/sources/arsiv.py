@@ -80,6 +80,7 @@ def all_points() -> list[Point]:
 # --- indirme (alt süreçlerde) ----------------------------------------------------------
 
 _client: httpx.Client | None = None
+_kesik: dict[str, int] = {}          # {sunucu: art arda bağlanılamayan istek}
 
 
 def _get(url: str, rng: tuple[int, int] | None = None, head: bool = False) -> httpx.Response | None:
@@ -87,16 +88,22 @@ def _get(url: str, rng: tuple[int, int] | None = None, head: bool = False) -> ht
     if _client is None:
         _client = httpx.Client(timeout=60, limits=httpx.Limits(max_connections=THREADS * 3, max_keepalive_connections=THREADS * 3),
                                headers={"User-Agent": net._UA})
-    for k in range(5):
+    u = url.split("/")[2]
+    for k in range(5 if _kesik.get(u, 0) < 3 else 1):                    # sunucu kapalıysa her istek beş kez beklemesin; ilk yanıtta sayaç sıfırlanır
+        baglandi = False
         try:
-            r = _client.request("HEAD" if head else "GET", url, headers={"Range": f"bytes={rng[0]}-{rng[1] - 1}"} if rng else None)
+            r, baglandi = _client.request("HEAD" if head else "GET", url, headers={"Range": f"bytes={rng[0]}-{rng[1] - 1}"} if rng else None), True
+            _kesik.pop(u, None)
             if r.status_code == 404 or r.status_code == 403:
                 return None
             if r.status_code in (200, 206) and (rng is None or len(r.content) == rng[1] - rng[0]):
                 return r
         except httpx.HTTPError:
             pass
-        time.sleep(0.4 * 2 ** k)
+        if _kesik.get(u, 0) < 3:
+            time.sleep(0.4 * 2 ** k)
+    if not baglandi:
+        _kesik[u] = _kesik.get(u, 0) + 1
     return None
 
 

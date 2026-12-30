@@ -115,7 +115,7 @@ def test_tek_aile_kurali():
     t = lambda A, s: m.tek_aile(None, s, A)
     assert t({"gefs": yok, "ifs": var}, _iki(5, 20, 16)) == {"ad": "ECMWF", "oteki": "öbür model ailesi göstermiyor"}
     assert t({"gefs": yok, "ifs": var}, _iki(45, None)) is None and t({"gefs": yok, "ifs": var}, _iki(30, 20, 16)) is None      # iki ölçü ayrışıyor
-    assert t({"ifs": var}, _iki(None, 20))["oteki"] == "öbür model ailesi bu sabah gelmedi" and t({"gefs": var, "ifs": olc}, _iki(20, None)) == {"ad": "GEFS", "oteki": "öbür model ailesi bu günleri ölçemiyor"}
+    assert t({"ifs": var}, _iki(None, 20))["oteki"] == "öbür model ailesi bu analizde yok" and t({"gefs": var, "ifs": olc}, _iki(20, None)) == {"ad": "GEFS", "oteki": "öbür model ailesi bu günleri ölçemiyor"}
     assert t({"gefs": var, "ifs": var}, _iki(20, 20)) is None and t({}, _iki(20, 20)) is None
 
 

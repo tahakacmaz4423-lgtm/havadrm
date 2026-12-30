@@ -32,6 +32,7 @@ ERKEN AÇILAN İŞLEVLER (öbür adımlar buradan ya da doğrudan `havadrm.analy
 """
 from __future__ import annotations
 
+import copy
 import json
 import sys
 import time
@@ -224,11 +225,11 @@ def sinama_kalibre() -> list[dict]:
 
 # --- 1b. canlı havuz nasıl kuruluyor -----------------------------------------------------------------------------
 
-def canli_uye(gunler=tuple(dj.GUN), pen=("s8", "s12", "h3", "s17", "s19", "h4", "s24", "s26", "h5")) -> dict:
+def canli_uye(gunler=tuple(dj.GUN), pen=("s8", "s12", "h3", "s17", "s19", "h4", "s24", "s26", "h5"), hazir: dict | None = None) -> dict:
     """Canlı günün üyeleri: koşular, vadeler, ağırlıklar, bugünkü N = 1/Σw² ve bağımlılık hesaba katılınca kalan sayılar; N değişseydi katsayı ve yayılım ne olurdu."""
     out = {}
     for gun in gunler:
-        C = s.Canli(gun)
+        C = (hazir or {}).get(gun) or s.Canli(gun)
         H, L7, G = C.H, C.C.L, {"kesim": C.H.kesim, "kosu": [{"ad": q["ad"], "kosu": q["kosu"], "uye": q["uye"], "gecikme_gun": q["gecikme_gun"], "son_gun": q["son_gun"]} for q in C.H.kosu], "pencere": {}}
         for p in pen:
             a0, b0 = u.PENCERE[p]
@@ -250,7 +251,9 @@ def canli_uye(gunler=tuple(dj.GUN), pen=("s8", "s12", "h3", "s17", "s19", "h4", 
                 q["gecikme"], q["vadeler"], q["agirlik"] = g, [[a0 + i, b0 + i] for i in g], [yv(x) for x in ag / ag[0]]
                 if tur == "alan" and p in y.YENI:
                     q["alan"][f"{a}/{tur}"]["motor_katsayisi"] = {str(n): [yv(x, 2) for x in C.L.katsayi(a, p, n)] for n in dict.fromkeys((round(e["esit"]), round(e["hata"]), min(round(e["katsayi"]), 999)))}
-            q["uye"], q["eksik_gun"] = 31 * len(q["gecikme"]), [max(0, b0 - H.kosu[i]["son_gun"]) for i in q["gecikme"]]      # yetişmeyen son günler: o koşunun ortalaması kısa penceredendir
+            if "gecikme" not in q:                                       # bu günlere hiçbir koşu yetişmiyor
+                continue
+            q["uye"], q["eksik_gun"] = sum(H.kosu[i]["uye"] for i in q["gecikme"]), [max(0, b0 - H.kosu[i]["son_gun"]) for i in q["gecikme"]]      # yetişmeyen son günler: o koşunun ortalaması kısa penceredendir
             G["pencere"][p] = q
         out[gun] = G
         print(gun, {p: (q["gecikme"], q["alan"]["t850/alan"]["N_gefs_esit"], q["alan"]["t850/alan"]["N_hata"], q["alan"]["t850/kutu"]["N_pay"]) for p, q in G["pencere"].items()}, flush=True)
@@ -592,11 +595,37 @@ def nao_denetimi() -> dict:
 
 # --- 4. öğrenilen aralığın dışındaki deniz -------------------------------------------------------------------------
 
+ESKI = "266cf57"                                                         # 7J: sınırsız köprünün son işlenmiş öğrenmesi
+
+
+def deniz_gun(C: s.Canli) -> dict:
+    """Bir sabahın deniz girdisi ve sınırın haritadaki etkisi: aynı öğrenme, durum aralığa indirilmeden ve indirilerek. `deniz_canli` ile aynı biçim, yalnız uzun dönemler."""
+    A = copy.copy(C)
+    A._c, A.z = {}, C.L.kopru_durumu(C.hafta2, C.z0, False)
+    q = {"girdi": C.sinir, "deniz": dict(zip(("boy", "en_buyuk"), (yv(x, 2) for x in C.L.deniz_ucu(C.z0)))), "satir": []}
+    for p in ("s12", "s15", "h3", "s17", "s19", "h4", "s24", "s26", "h5"):
+        for a in ALAN:
+            o, n = A.tahmin(p, a), C.tahmin(p, a)
+            q["satir"].append({"pencere": p, "alan": a, "fark_rms": yv(dj.rms(n["aday"] - o["aday"]), 2), "fark_en_cok": yv(np.abs(n["aday"] - o["aday"]).max(), 2)})
+    return q
+
+
+def gun_denetimi(gun: str) -> dict:
+    """Tek sabahın denetimi; izlenen dosyaya yazmaz. Biri çıkmazsa öbürü yine döner, "hata" nedenini taşır."""
+    C, out = s.Canli(gun), {"hata": {}}
+    for ad, f_ in (("canli_uye", lambda: canli_uye((gun,), ("h3", "h4", "h5"), {gun: C})[gun]), ("deniz_canli", lambda: deniz_gun(C))):
+        try:
+            out[ad] = {gun: f_()}
+        except (ValueError, KeyError, IndexError) as e:
+            out["hata"][ad] = f"{type(e).__name__}: {e}"
+    return out
+
+
 def deniz_canli(gunler=tuple(dj.GUN)) -> dict:
     """Canlı günlerde aralık dışına çıkan girdiler ve sınırın etkisi: önceki yayımlanmış öğrenme (depodaki son işlenmiş dosya, sınırsız) ile bugünkü, yan yana. Değerler gösterilen sapmadır."""
     import io
     import subprocess
-    g = lambda yol: subprocess.run(["git", "show", f"HEAD:{yol}"], cwd=KOK, capture_output=True, check=True).stdout
+    g = lambda yol: subprocess.run(["git", "show", f"{ESKI}:{yol}"], cwd=KOK, capture_output=True, check=True).stdout
     L = y.yukle()
     with np.load(io.BytesIO(g("havadrm/data/ufuk7j.npz"))) as z:
         Vo = {k: z[k] for k in z.files}
@@ -671,7 +700,7 @@ def ozet() -> dict:
     return {"uye": ["16. günden başlayan ve daha sonraki dönemlerin tahminleri 93 üyeden kurulur: 28, 27 ve 26 Aralık'ta başlayan üç GEFS koşusunun 31'er üyesi. 29 Aralık koşusu kesim saatine kadar yalnız 16. güne ulaşmıştı, bu yüzden bu dönemlere girmez. 29–35. günlere yalnız iki koşu yetişir, 62 üye.",
                     "Üç koşu aynı tarihe 1, 2 ve 3 gün daha uzaktan bakar ve birbirinden bağımsız değildir. Eski koşunun üyesi daha az sayılır.",
                     f"16–28. günlerde bu üyelerin ortalaması yaklaşık {h['h3']} ile {h['h4']} bağımsız üyenin ortalaması kadar isabetlidir. Bir olayı gösteren üye payının sıradan oynaklıktan ayrılıp ayrılmadığına bakarken sayı {v(k['h3'], 0)} ile {v(k['h4'], 0)} arasına iner.",
-                    f"Geçmiş sınama 11 üyeyle yapıldı. ECMWF arşivinde üye sayısı 11'den 50'ye çıkarılınca yeni motorun eskiye üstünlüğü 15–35. günlerde ortalama olarak 500 hPa yüksekliğinde {f_('z500', '11')} puandan {f_('z500', '50')} puana, 850 hPa sıcaklığında {f_('t850', '11')} puandan {f_('t850', '50')} puana indi. Yeni motorun kazancının bir bölümü az üyenin gürültüsünü bastırmaktandır; çok üyeyle küçülür."],
+                    f"Geçmiş sınama 11 üyeyle yapıldı. ECMWF arşivinde üye sayısı 11'den 50'ye çıkarılınca geliştirilen tahminin temel tahmine üstünlüğü 15–35. günlerde ortalama olarak 500 hPa yüksekliğinde {f_('z500', '11')} puandan {f_('z500', '50')} puana, 850 hPa sıcaklığında {f_('t850', '11')} puandan {f_('t850', '50')} puana indi. Geliştirilen tahminin kazancının bir bölümü az üyenin gürültüsünü bastırmaktandır; çok üyeyle küçülür."],
             "etkin": {p: round(x) for p, x in k.items()},
             "nao": ["Geçmiş sınamaların bir bölümü, o sabah henüz yayımlanmamış endeks, kar ve deniz sıcaklığı değerlerini de kullanmıştı. Bütün bu sonuçlar yalnız o sabah bilinen günlerle yeniden hesaplandı.",
                     f"Hiçbir karar değişmedi. NAO'nun 16–35. günde 850 hPa sıcaklığına katkısı {v(nt['once'][0], 2)} puandan {v(nt['sonra'][0], 2)} puana indi. 7I tablolarındaki en büyük değişim {v(max(q['en_buyuk_fark'] for q in N['ozet'].values()), 2)} puandır.",

@@ -82,10 +82,10 @@ html :where(.hm,.hm-dlg) button{width:auto;min-height:0;margin:0;padding:0;borde
 .hm-say span{position:absolute;left:calc(100%*var(--i)/var(--n));transform:translateX(-50%);white-space:nowrap}
 .hm-say .sol{transform:translateX(-78%)}.hm-say .sag{transform:translateX(-22%)}
 .hm-an2{display:flex;flex-wrap:wrap;gap:5px 16px;margin-top:8px}
-.hm-an2 span{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
-.hm-an2 i{flex:none;width:22px;height:2px;background:var(--c);box-shadow:0 0 0 1px var(--k,transparent)}
+.hm-an2 span{display:inline-block;line-height:1.45}
+.hm-an2 i{display:inline-block;vertical-align:4px;margin-right:6px;width:22px;height:2px;background:var(--c);box-shadow:0 0 0 1px var(--k,transparent)}
 .hm-an2 .ks{background:repeating-linear-gradient(90deg,var(--c) 0 6px,transparent 6px 10px)}
-.hm-an2 .hl{width:15px;height:15px;border-radius:50%;background:none;box-shadow:inset 0 0 0 2.4px var(--c)}
+.hm-an2 .hl{vertical-align:-3px;width:15px;height:15px;border-radius:50%;background:none;box-shadow:inset 0 0 0 2.4px var(--c)}
 .hm-an2 .tr,.hm-tar .tr{flex:none;display:inline-block;width:24px;height:14px;margin-right:8px;vertical-align:-2px;background:repeating-linear-gradient(-45deg,#a8b2c4 0 1.2px,#3a4660 1.2px 6px);box-shadow:none}
 .hm-tar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px;color:var(--y);line-height:1.35}.hm-tar button{flex:none;min-height:44px;padding:0 14px;border-radius:11px;background:var(--c);font-size:14px;font-weight:600}
 .hm-an2 .iz{background:#ff7b6b}
@@ -163,3 +163,7 @@ html.hm-kilit,html.hm-kilit body{overflow:hidden}
 @media (min-width:760px){.hm-sahne{height:min(70svh,680px)}.hm-ara{grid-template-columns:repeat(4,minmax(0,1fr))}.hm-dlg{margin:auto;border-radius:20px}}
 @media (max-height:520px) and (orientation:landscape){.hm.tam .hm-lej,.hm.tam .hm-gor,.hm.tam .hm-kosu{display:none}}
 @media (prefers-reduced-motion:reduce){.hm *{transition:none!important;animation:none!important}}
+/* o sabah olmayan haritalar: kapalı listede, nedenleriyle */
+.hm-yk{margin-top:14px;border-top:1px solid var(--c)}.hm-yk>summary{display:grid;grid-template-columns:1fr auto 18px;gap:12px;align-items:center;min-height:48px;font-size:15px;font-weight:600;cursor:pointer}.hm-yk .hm-lis button:disabled{opacity:.62}
+.hm-yk p{margin:8px 0 10px}.hm-yk .hm-lis+p{margin-top:18px}
+.hm-cip.snr [data-zs="yeni"]{max-width:none}.hm-cip.snr [data-zs="yeni"] small{display:block;margin:2px 0 0}

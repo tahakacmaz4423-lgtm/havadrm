@@ -215,7 +215,8 @@ def izle(a: dict, gun_: str) -> list[str]:
         p, q = ikili(d["pay"], d["aralik"][1])
         L.append(f"Birleşik üye payı bugün {p}, sıradan oynamanın sınırı {q}. " + (f"{ekli(q, 'i')} aşmadıkça sıradan oynamadan ayrılmış sayılmaz." if not a["oynaklik"]["anlamli"] else f"{ekli(q, 'i')} aşmayı sonraki koşularda da sürdürmeli."))
     if a["gecmis"] and a["gecmis"][-1]["kosu"] == gun_ and a["gecmis"][-1]["durum"] == "yetişmiyor" and a["vade"] <= 33:
-        L.append(f"{gun(gun_)} koşusunun 16. günden sonrası henüz elde değil. Gelince bu günlerin hepsini bir koşu daha görecek; destek orada da sürüyor mu?")
+        son = int((np.datetime64(a["gecmis"][-1]["son"]) - np.datetime64(gun_)).astype(int))
+        L.append(f"{gun(gun_)} koşusunun {son}. günden sonrası henüz elde değil. Gelince bu günlerin hepsini bir koşu daha görecek; destek orada da sürüyor mu?")
     g = _kay(h["son"], -15)
     if g > gun_:
         L.append(f"ECMWF'nin 15 günlük koşuları {ad_aralik(h['ilk'], h['son'])} günlerinin hepsini ilk kez {gun(g)} koşusunda görecek. İkinci bir kurum aynı şeyi göstermeden aday sessiz izlemeden çıkmaz.")
@@ -262,7 +263,7 @@ def hukum(A: list[dict], D: list[dict], E: dict) -> str:
     k, sonuk = E["sinama"]["kis"], sum(a["durum"] == "yok" for a in A)
     dis = [a for a in A if a["durum"] != "yok" and a["hedef"]["merkez"] < G["ilk"]]
     say = f"{n - sonuk} aday {'yalnız sessizce ' if not E['gecti'] else ''}izleniyor" + (f" ({tanesi(len(dis))} {gun(G['ilk'], 'de')}n önceki günlerde)" if dis else "") + (f"; {sonuk} adayın desteği olağanın altına indi, yalnız kaydı duruyor" if sonuk else "")
-    L.append(f"Yeni yöntem {k[0]}–{k[1]} kışlarında eski haftalık motoru geçemedi, bu yüzden {say}." if not E["gecti"] else f"{say}.")
+    L.append(f"Yeni yöntem {k[0]}–{k[1]} kışlarında eski haftalık tahmini geçemedi, bu yüzden {say}." if not E["gecti"] else f"{say}.")
     return " ".join(L)
 
 
@@ -414,27 +415,66 @@ def asama(t: str) -> str:
     return t.replace("7I tablolarındaki", "Önceki sınama tablolarındaki").replace("7D–7G aşamalarının sınamaları", "Daha eski aşamaların sınamaları")
 
 
-def motor(m: dict, gun_: str, etkin: list[int], saat: dict | None = None, oynar: dict | None = None) -> dict:
-    """m: `denetim7k.json`. Cümleler o belgenin özetindendir; koşu günleri, deniz ve bağımsız üye sayıları bu günün kaydından yazılır.
-    saat: {"gefs", "ecmwf", "sayfa": yayın ve kesim zamanları}. oynar: {dönem: Türkiye'ye soğuk ulaşan üye payının bağımsız üye karşılığı} (`senaryo7j`; haftalık raporla aynı sayı); verilmezse tablo yazılmaz."""
-    O, C, z = m["ozet"], m["canli_uye"][gun_], m["deniz_canli"][gun_]
-    k = [q for q in C["kosu"] if q["ad"] == "NOAA GEFS"]
-    h3, t = [q for q in k if q["son_gun"] >= 28], ""
-    st = lambda g: g[11:16]
-    if saat:
-        t = f"{gun(gun_)} koşusu bu bölümde 16. güne kadar kullanılır ({st(saat['gefs'])} UTC'de yayımlandı); sonrası ertesi gün geldi, bu yüzden bu dönemlere girmez."
-        if saat["gefs"] > saat["sayfa"]:
-            t += f" Sayfanın öbür haritaları {st(saat['sayfa'])} UTC kesimlidir; o saatte koşu {k[0]['son_gun']}. gündeydi."
-        if saat.get("ecmwf", "")[:10] == gun_:
-            t += f" Yakın günlere eklenen ECMWF koşusu {st(saat['ecmwf'])} UTC'de yayımlandı."
-    yk, uz = ([v for w, v in (oynar or {}).items() if (w in ("g1", "g2") or w[0] == "s" and int(w[1:]) < 16) == q] for q in (True, False))
-    U = [f"16. günden sonraki dönemler {sum(q['uye'] for q in h3)} üyeden kurulur: {gunler([q['kosu'][:10] for q in h3])} günlerinde başlayan {len(h3)} GEFS koşusunun {h3[0]['uye']}'er üyesi. {t + ' ' if t else ''}29–35. günlere yalnız iki koşu yetişir, 62 üye.", O["uye"][1],
-         f"16–28. günlerde bu üyelerin ortalaması yaklaşık {C['pencere']['h3']['alan']['z500/alan']['N_hata']} ile {C['pencere']['h4']['alan']['t850/kutu']['N_hata']} bağımsız üyenin ortalaması kadar isabetlidir. Bir olayı gösteren üye payı ise koşudan koşuya daha çok oynar." + (f" Haftalık analizde Türkiye'ye soğuk ulaşan üye payı 16. günden sonra {min(uz)}–{max(uz)} bağımsız üyeninki kadar oynar{f', daha yakın dönemlerde {min(yk)}–{max(yk)}' if len(set(yk)) > 1 else f', daha yakın dönemde {yk[0]}' if yk else ''} (aşağıdaki tablo)." if uz else "")
-         + (f" Beş günlük pencerede başlayan soğuğu sayan bu bölümde karşılığı 18 günden uzak hedeflerde {min(etkin)}–{max(etkin)} üyedir; yakın günlerde bunun çok altına iner, her adayın kartında yazılıdır." if etkin else ""), O["uye"][3]]
-    b, e, kal = z["deniz"]["boy"], z["deniz"]["en_buyuk"], next(q["kalan"] for q in z["girdi"] if q["blok"] == "n_sst")
+def deniz(z: dict, gun_: str, son: str) -> list[str]:
+    """O günün deniz sıcaklığı girdisi. son: 2007–2020 koşularının sonucu (`denetim7k.json` özeti)."""
+    b, e, kal = z["deniz"]["boy"], z["deniz"]["en_buyuk"], next((q["kalan"] for q in z["girdi"] if q["blok"] == "n_sst"), 1)
+    if b <= e:
+        return [f"{gun(gun_, 'de')} deniz sıcaklığı düzeni 1960–2023 kışlarında görülen aralığın içindedir ({sayi(b)}; en büyüğü {sayi(e)})." + (f" Bir bileşeni yine de aralığın dışındadır; girdiden kalan pay {yz(kal)}." if kal < 1 else " Girdi olduğu gibi kullanılır."), son]
     fr = max(q["fark_rms"] for q in z["satir"] if q["alan"] == "z500")
-    D = [f"{gun(gun_, 'de')} deniz sıcaklığı düzeni, 1960–2023 kışlarında görülenlerin hepsinden uçtadır ({sayi(b)}; en büyüğü {sayi(e)}). Köprü artık bu girdiyi öğrendiği aralığın kenarına indirir; girdiden kalan pay {yz(kal)}.", f"Bunun haritadaki etkisi küçüktür: 500 hPa yüksekliğinde en çok ortalama {sayi(fr)} metre.", O["deniz"][2]]
-    return {"uye": [duz(t) for t in U], "etkin": oynar or {}, "nao": [duz(asama(t)) for t in O["nao"]], "deniz": [duz(t) for t in D]}
+    return [f"{gun(gun_, 'de')} deniz sıcaklığı düzeni, 1960–2023 kışlarında görülenlerin hepsinden uçtadır ({sayi(b)}; en büyüğü {sayi(e)}). Köprü artık bu girdiyi öğrendiği aralığın kenarına indirir; girdiden kalan pay {yz(kal)}.", f"Bunun haritadaki etkisi küçüktür: 500 hPa yüksekliğinde en çok ortalama {sayi(fr)} metre.", son]
+
+
+def motor(m: dict, gun_: str, etkin: list[int], saat: dict | None = None, oynar: dict | None = None) -> dict:
+    """m: `denetim7k.json`; "canli_uye" ve "deniz_canli" bu günün denetimidir, yoksa o cümleler yazılmaz ve "eksik" neyin olmadığını söyler. Öbür cümleler belgenin özetindendir.
+    saat: {"gefs", "ecmwf", "sayfa": yayın ve kesim zamanları, "son": bugünkü koşunun kullanılan son günü (0: koşu yok)}. oynar: {dönem: Türkiye'ye soğuk ulaşan üye payının bağımsız üye karşılığı} (`senaryo7j`; haftalık raporla aynı sayı); verilmezse tablo yazılmaz."""
+    O, C, z = m["ozet"], m["canli_uye"].get(gun_), m["deniz_canli"].get(gun_)
+    st, t, U, q = lambda g: g[11:16], "", [], []
+    if saat and (n := saat.get("son", 16)):
+        t = f"{gun(gun_)} koşusu bu bölümde {n}. güne kadar kullanılır ({st(saat['gefs'])} UTC'de yayımlandı); sonrası {'ertesi gün geldi' if n >= 16 else 'kesimde daha yayımlanmamıştı'}, bu yüzden bu dönemlere girmez."
+    elif saat:
+        t = f"{gun(gun_)} koşusu kesimde daha yayımlanmamıştı, kullanılmadı."
+    if C:
+        k = [x for x in C["kosu"] if x["ad"] == "NOAA GEFS"]
+        h3, h5 = [x for x in k if x["son_gun"] >= 28], C["pencere"].get("h5")
+        N = [C["pencere"].get(p, {}).get("alan", {}).get(a, {}).get("N_hata") for p, a in (("h3", "z500/alan"), ("h4", "t850/kutu"))]
+        if saat and saat["gefs"] > saat["sayfa"]:
+            t += f" Sayfanın öbür haritaları {st(saat['sayfa'])} UTC kesimlidir; o saatte koşu {k[0]['son_gun']}. gündeydi."
+        if saat and saat.get("ecmwf", "")[:10] == gun_:
+            t += f" Yakın günlere eklenen ECMWF koşusu {st(saat['ecmwf'])} UTC'de yayımlandı."
+        kos = f"{len(h3)} GEFS koşusunun 31'er üyesi" if len(h3) > 1 and all(x["uye"] == 31 for x in h3) else "GEFS koşusunun üyeleri"
+        U.append((f"16. günden sonraki dönemler {sum(x['uye'] for x in h3)} üyeden kurulur: {gunler([x['kosu'][:10] for x in h3])} {'günlerinde' if len(h3) > 1 else 'günü'} başlayan {kos}.{' ' + t if t else ''}" if h3 else f"16. günden sonraki bütün günleri gören GEFS koşusu yok.{' ' + t if t else ''}")
+                 + (f" 29–35. günlere { {1: 'yalnız bir', 2: 'yalnız iki'}.get(len(h5['gecikme']), len(h5['gecikme']))} koşu yetişir, {h5['uye']} üye." if h5 else ""))
+        if all(N):
+            q.append(f"16–28. günlerde bu üyelerin ortalaması yaklaşık {N[0]} ile {N[1]} bağımsız üyenin ortalaması kadar isabetlidir. Bir olayı gösteren üye payı ise koşudan koşuya daha çok oynar.")
+    elif t:
+        U.append(t)
+    yk, uz = ([v for w, v in (oynar or {}).items() if (w in ("g1", "g2") or w[0] == "s" and int(w[1:]) < 16) == x] for x in (True, False))
+    if uz:
+        q.append(f"Haftalık analizde Türkiye'ye soğuk ulaşan üye payı 16. günden sonra {min(uz)}–{max(uz)} bağımsız üyeninki kadar oynar{f', daha yakın dönemlerde {min(yk)}–{max(yk)}' if len(set(yk)) > 1 else f', daha yakın dönemde {yk[0]}' if yk else ''} (aşağıdaki tablo).")
+    if etkin:
+        q.append(f"Beş günlük pencerede başlayan soğuğu sayan bu bölümde karşılığı 18 günden uzak hedeflerde {min(etkin)}–{max(etkin)} üyedir; yakın günlerde bunun çok altına iner, her adayın kartında yazılıdır.")
+    ge = [x["gecikme_gun"] for x in h3] if C else []
+    U += [*([O["uye"][1]] if ge == [1, 2, 3] else ["Bu koşular aynı tarihe değişik uzaklıklardan bakar ve birbirinden bağımsız değildir. Eski koşunun üyesi daha az sayılır."] if len(ge) > 1 or not C else []), *([" ".join(q)] if q else []), O["uye"][3]]
+    eksik = [ad for ad, x in (("üye denetimi", C), ("deniz denetimi", z)) if not x]
+    return {"uye": [duz(x) for x in U], "etkin": oynar or {}, "nao": [duz(asama(x)) for x in O["nao"]], "deniz": [duz(x) for x in deniz(z, gun_, O["deniz"][2])] if z else []} | ({"eksik": eksik} if eksik else {})
+
+
+# --- kayıt --------------------------------------------------------------------------------------------------------
+
+def yakinlasan(a: dict) -> dict:
+    """Günü, payın sayılabildiği uzaklığın içine girmiş ya da hiçbir koşunun görmediği aday: kartı yoktur, neden olmadığı yazılır."""
+    h = a["hedef"]
+    return {"kimlik": a["kimlik"], "bolge": a["bolge"], "bolge_ad": AD[a["bolge"]], "hedef": h, "ilk_gorulme": a["ilk_gorulme"], "vade": a["vade"],
+            "metin": f"{AD[a['bolge']]} {ad_aralik(h['ilk'], h['son'])} adayı artık sayılmıyor: " + ("günleri yaklaştı, bu yakınlıkta olağan sıklık geçmiş koşularda ölçülmedi. Yakın günler kısa vadeli tahminden izlenir." if a["vade"] < 12 else "bugün elde olan koşuların hiçbiri bu günlerin hepsini görmüyor.") + f" Kaydı {gun(a['ilk_gorulme'], 'de')}n beri duruyor."}
+
+
+def kayit(D: dict, onceki: str | None, gun_: str) -> dict:
+    """Defterin kısa künyesi. D: `sinama7k.gun_ekle` durumu; onceki: bugünden önceki son kayıt günü."""
+    y, ara = D.get("yeniden"), int((np.datetime64(gun_) - np.datetime64(onceki)).astype(int)) if onceki else 0
+    L = [f"Kayıt bugün başladı; adayların ilk görülmesi bu yüzden {gun(gun_)} yazılır." if not onceki else f"Önceki kayıt {gun(onceki)} günündendir." + (f" Aradaki {ara - 1} gün çalışılmadı." if ara > 1 else "")]
+    if y:
+        L.append(f"{ad_aralik(*y)} kayıtları o sabahlarda yazılmadı; o günlerin koşularıyla sonradan yeniden hesaplandı.")
+    return {"onceki_gun": onceki, "ilk_gun": D["ilk_gun"], "atlanan": max(ara - 1, 0), "yeniden": y, "satir": D["satir"], "metin": L}
 
 
 def yasak(J: dict) -> list[str]:

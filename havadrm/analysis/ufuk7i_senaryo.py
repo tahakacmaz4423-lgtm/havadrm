@@ -98,14 +98,14 @@ def ozellik(X: dict[str, np.ndarray], w: np.ndarray) -> np.ndarray:
 def ortala(Y: np.ndarray, w: np.ndarray, k: int, r, tekrar: int) -> tuple[float, np.ndarray, np.ndarray]:
     """Ağırlıklı k-ortalama, `tekrar` başlangıcın en iyisi → (kalan değişinti, üye başına öbek, merkezler). Başlangıçlar birlikte yürür: 2000 yarı havuz böyle saniyelerde biter."""
     C = np.stack([Y[r.choice(len(Y), k, replace=False, p=w)] for _ in range(tekrar)])
-    y2 = (Y ** 2).sum(1)[None, :, None]
+    y2, p, Yt = (Y ** 2).sum(1)[None, :, None], Y.shape[1], np.ascontiguousarray(Y.T)
     def uzak(C):
-        return y2 + (C ** 2).sum(2)[:, None] - 2 * np.einsum("ip,tkp->tik", Y, C, optimize=True)
+        return y2 + (C ** 2).sum(2)[:, None] - 2 * (Y @ C.reshape(-1, p).T).reshape(len(Y), tekrar, k).transpose(1, 0, 2)
     for _ in range(100):
         G = (uzak(C).argmin(2)[..., None] == np.arange(k)) * w[None, :, None]
         n = G.sum(1)
-        y = np.where(n[..., None] > 0, np.einsum("tik,ip->tkp", G, Y, optimize=True) / np.maximum(n, 1e-300)[..., None], C)
-        dur = np.allclose(y, C)
+        y = np.where(n[..., None] > 0, (Yt @ G.transpose(1, 0, 2).reshape(len(Y), -1)).reshape(p, tekrar, k).transpose(1, 2, 0) / np.maximum(n, 1e-300)[..., None], C)
+        dur = bool((np.abs(y - C) <= 1e-8 + 1e-5 * np.abs(C)).all())      # np.allclose, denetimleri olmadan
         C = y
         if dur:
             break

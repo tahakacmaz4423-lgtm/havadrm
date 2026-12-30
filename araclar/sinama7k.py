@@ -7,6 +7,7 @@
   python -m araclar.sinama7k ek                kilitten sonra: sıradan oynaklık, aday kuralının geçmişi, 2021–2023 bağımsız denetim, üye sayısı → ek_sinama7k.json
   python -m araclar.sinama7k kirilim           kilitten sonra: aday geçmişinin uzaklığa, kışlara ve haftalık tahmine göre dökümü, kapsam dışı sistemler → kirilim_sinama7k.json
   python -m araclar.sinama7k canli [DEFTER]    23–26 Kasım ve 24–29 Aralık 2026 → .cache/7k/defter.jsonl (yalnız eklenir), aday_<GÜN>.json
+                                               tek sabah için `gun_ekle`; durumu dosyada değil çağırandadır (`havadrm.sabah35.takip`)
   python -m araclar.sinama7k yaz               havadrm/analysis/erken7k.json ve havadrm/data/erken7k.npz
 
 YÖNTEMLER (`yontemler`): m1 haftalık en iyi tahmin, m2 haftası soğuk üye payı, m3 dönemde soğuk günü olan üye payı; yeni: yalin olay payı, karma, secilen (geliştirmede en iyi: m1 + başlangıçta blokaj).
@@ -14,12 +15,15 @@ YÖNTEMLER (`yontemler`): m1 haftalık en iyi tahmin, m2 haftası soğuk üye pa
 """
 from __future__ import annotations
 
+import base64
 import json
 import sys
+import zlib
 from pathlib import Path
 
 import numpy as np
 
+from araclar import olay7k as ao
 from havadrm.analysis import erken7k as e, olay7k as o, ufuk7i as u
 
 KOK = Path(".cache/7k")
@@ -955,7 +959,7 @@ def _dilimi(v: float) -> str:
 
 def canli_kosu(kay: str, ad: str, son: int = N - 1) -> dict | None:
     """Bir canlı koşunun yalnız `son` vadeye kadarı. K, n [sınıf][36, bölge]; O: bölge başına üye olayları."""
-    h = KOK / f"olay_canli_{kay}_{ad}.npz"
+    h = ao.olay_dosya(kay, ad)
     if not h.exists():
         return None
     with np.load(h) as z:
@@ -971,7 +975,10 @@ def canli_kosu(kay: str, ad: str, son: int = N - 1) -> dict | None:
 
 
 def bilinenler(G: str) -> tuple[list[dict], list[dict]]:
-    """G sabahı eldekiler: GEFS'in G koşusu yalnız 16. güne kadar, önceki üç günün koşuları tam; ECMWF kurumunun G 00'a kadarki son koşuları (15 gün)."""
+    """G sabahı eldekiler, GEFS yeniden eskiye. Sabah adımında kesimde yayımlanmış olanlar; araştırma günlerinde GEFS'in G koşusu 16. güne kadar, önceki üç günün koşuları tam, ECMWF kurumunun G 00'a kadarki son koşuları (15 gün)."""
+    if ao.SABAH:
+        L = [canli_kosu(k, t, son) for k, t, _, son in ao.SABAH.kosu]
+        return sorted((q for q in L if q["kay"] == "gefs"), key=lambda q: -q["D"]), [q for q in L if q["kay"] != "gefs"]
     g = np.datetime64(G)
     ge = [canli_kosu("gefs", str(g - k * e.G1).replace("-", "") + "00", 16 if k == 0 else N - 1) for k in range(GERI + 1)]
     son = np.datetime64(G + "T00")
@@ -1026,34 +1033,135 @@ def ayrinti(H: list[dict], E: list[dict], b: int, g: int) -> dict:
     return out
 
 
+def gun_hesap(bilgi: int, acik: dict, gec: dict, X: dict) -> tuple[list[dict], dict]:
+    """Bir sabahın aday satırları ve `aday_<GÜN>.json` belgesi. acik ve gec (kimlik → geçmiş satırlar) yerinde ilerler."""
+    G = str(_tar(bilgi))
+    H, E = bilinenler(G)
+    R, zaman = [], {}
+    for b in range(5):
+        Z = satirlar(H, b, bilgi, X["tablo"], X["us"])
+        for z in Z:
+            zaman.setdefault(str(_tar(z["gun"])), {})[o.BA[b]] = {k: z[k] for k in ("pay", "olagan", "alt", "ust", "siradan", "p")} if z["pay"] is not None else None
+        for r in e.izle(acik, o.BA[b], Z, bilgi, _tar):
+            g = r.pop("gun")
+            q = {"bilgi": G, "bolge": o.BA[b], "tur": "soguk", "hedef": {"merkez": str(_tar(g)), "ilk": str(_tar(g - 2)), "son": str(_tar(g + 2))}, "duzey": e.duzey(False, ["gefs"], len(H), r["durum"] == "var"), "kaynak": ["gefs"]} | r
+            q["yeni_kosu_goruyor"] = any(k["D"] == bilgi and g - bilgi < N and k["n"][g - bilgi, b] >= 2 for k in H)      # değilse o günün koşusu bu hedefe yetişmiyor
+            x = X["aday"]["gefsr"]["dilim"].get(_dilimi(r["vade"]), {}).get({"var": "ayrik", "zayıf": "zayif"}.get(r["durum"]))
+            q["gecmis_basari"] = {"vade": _dilimi(r["vade"]), "benzer_isaret": x["bes"]["aday"], "tuttu": x["bes"]["tuttu"], "sans": x["bes"]["sans"], "fark": x["bes"]["fark"]} if x else None
+            R.append(q | (ayrinti(H, E, b, g) if r["pay"] is not None else {}))
+    for r in R:
+        gec.setdefault(r["kimlik"], []).append({k: r.get(k) for k in ("bilgi", "vade", "uye", "toplam", "pay", "olagan", "alt", "ust", "p", "durum", "yeni_kosu_goruyor")} | {"merkez": r["hedef"]["merkez"], "siddet": r.get("siddet")})
+    return R, {"sema": 1, "gun": G, "kosular": [k["kay"] + " " + k["ad"] for k in H + E], "aday": [r | {"gecmis": list(gec[r["kimlik"]])} for r in R], "zaman": [{"tarih": k, "bolge": v} for k, v in zaman.items()]}
+
+
+def oynaklik() -> dict:
+    X = json.loads((KOK / "ek_sinama7k.json").read_text(encoding="utf-8"))
+    return X["oynaklik"] | {"aday": X["aday"]}
+
+
 def canli(defter: str = str(DEFTER)) -> None:
     """Günler sırayla; her satır yalnız o sabah bilineni içerir → defter (yalnız eklenir) ve `.cache/7k/aday_<GÜN>.json`."""
-    X = json.loads((KOK / "ek_sinama7k.json").read_text(encoding="utf-8"))
-    X = X["oynaklik"] | {"aday": X["aday"]}
+    X = oynaklik()
     for ilk, son in DONEM.values():
         acik, gec = {}, {}
         for bilgi in range(np.datetime64(ilk).astype(int), np.datetime64(son).astype(int) + 1):
-            G = str(_tar(bilgi))
-            H, E = bilinenler(G)
-            R, zaman = [], {}
-            for b in range(5):
-                Z = satirlar(H, b, bilgi, X["tablo"], X["us"])
-                for z in Z:
-                    zaman.setdefault(str(_tar(z["gun"])), {})[o.BA[b]] = {k: z[k] for k in ("pay", "olagan", "alt", "ust", "siradan", "p")} if z["pay"] is not None else None
-                for r in e.izle(acik, o.BA[b], Z, bilgi, _tar):
-                    g = r.pop("gun")
-                    q = {"bilgi": G, "bolge": o.BA[b], "tur": "soguk", "hedef": {"merkez": str(_tar(g)), "ilk": str(_tar(g - 2)), "son": str(_tar(g + 2))}, "duzey": e.duzey(False, ["gefs"], len(H), r["durum"] == "var"), "kaynak": ["gefs"]} | r
-                    q["yeni_kosu_goruyor"] = any(k["D"] == bilgi and g - bilgi < N and k["n"][g - bilgi, b] >= 2 for k in H)      # değilse o günün koşusu bu hedefe yetişmiyor
-                    x = X["aday"]["gefsr"]["dilim"].get(_dilimi(r["vade"]), {}).get({"var": "ayrik", "zayıf": "zayif"}.get(r["durum"]))
-                    q["gecmis_basari"] = {"vade": _dilimi(r["vade"]), "benzer_isaret": x["bes"]["aday"], "tuttu": x["bes"]["tuttu"], "sans": x["bes"]["sans"], "fark": x["bes"]["fark"]} if x else None
-                    R.append(q | (ayrinti(H, E, b, g) if r["pay"] is not None else {}))
+            R, q = gun_hesap(bilgi, acik, gec, X)
+            G = q["gun"]
             e.defter_ekle(Path(defter), R)
-            for r in R:
-                gec.setdefault(r["kimlik"], []).append({k: r.get(k) for k in ("bilgi", "vade", "uye", "toplam", "pay", "olagan", "alt", "ust", "p", "durum", "yeni_kosu_goruyor")} | {"merkez": r["hedef"]["merkez"], "siddet": r.get("siddet")})
-            q = {"sema": 1, "gun": G, "kosular": [k["kay"] + " " + k["ad"] for k in H + E], "aday": [r | {"gecmis": gec[r["kimlik"]]} for r in R], "zaman": [{"tarih": k, "bolge": v} for k, v in zaman.items()]}
             if Path(defter) == DEFTER:
                 (KOK / f"aday_{G}.json").write_text(json.dumps(q, ensure_ascii=False), encoding="utf-8")
             print(G, " ".join(q["kosular"]), {d: sum(r["durum"] == d for r in R) for d in ("var", "zayıf", "yok", "yetişmiyor")}, "yeni", sum(r["yeni"] for r in R))
+
+
+# --- tek sabah: durum dünden gelir, yarına gider ------------------------------------------------------------------------
+
+ENB_DURUM = 60_000                                                       # bayt
+GEC = ("bilgi", "vade", "uye", "toplam", "pay", "olagan", "p", "durum", "yeni_kosu_goruyor", "merkez")
+GERIDE = 2                                                               # bugün inmeyen en çok iki eski koşunun sayıları durumda taşınır
+
+
+def zincirle(on: str, R: list[dict]) -> tuple[list[str], str]:
+    """Defter satırları (`erken7k.defter_ekle` ile aynı biçim) ve son özet."""
+    L = []
+    for r in R:
+        L.append(json.dumps(r | {"onceki": on}, ensure_ascii=False))
+        on = e._oz(L[-1])
+    return L, on
+
+
+def zincir_denetle(on: str, L: list[str]) -> str:
+    """Bir günün satırları kendinden önceki özete bağlı mı; değişmiş satır hatadır. → son özet"""
+    for i, s in enumerate(L):
+        if json.loads(s)["onceki"] != on:
+            raise ValueError(f"defter bozulmuş: günün {i + 1}. satırı")
+        on = e._oz(s)
+    return on
+
+
+def kosu_ozeti(k: dict) -> dict:
+    """Koşu yarın inmeyebilir: yalnız sayıları (bakılan ve gösteren üye, olağan sıklık, ortalama şiddet) taşınır."""
+    S = np.full((N, 5), np.nan)
+    for b, O in enumerate(k["O"]):
+        for v in range(N):
+            m = O["asil"] & (np.abs(O["ilk"] - v) <= o.YARI_PENCERE)
+            if m.any():
+                S[v, b] = round(float(O["siddet"][m].mean()), 1)
+    X = k["n"].astype("u1").tobytes() + k["K"]["asil"].astype("u1").tobytes() + k["ol"][:, :5, J["asil"]].astype("<f4").tobytes() + S.astype("<f4").tobytes()
+    return {"ad": k["ad"], "D": str(_tar(k["D"])), "son": k["son"], "uye": k["W"].shape[0], "z": base64.b85encode(zlib.compress(X, 9)).decode()}
+
+
+def kosu_ac(q: dict) -> dict:
+    """`canli_kosu` biçiminde, üye olayları olmadan; "siddet" [36, 5]."""
+    X, m = zlib.decompress(base64.b85decode(q["z"])), N * 5
+    al = lambda i, tip, boy: np.frombuffer(X[i:i + boy * m], tip).reshape(N, 5)
+    ol = np.full((N, 5, len(o.SINIF)), np.nan)
+    ol[..., J["asil"]] = al(2 * m, "<f4", 4)
+    K = al(m, "u1", 1).astype(int)
+    return {"kay": "gefs", "ad": q["ad"], "D": int(np.datetime64(q["D"]).astype(int)), "son": q["son"], "uye": q["uye"], "n": al(0, "u1", 1).astype(int), "K": {"asil": K, "kuvvetli": np.zeros_like(K)}, "ol": ol, "siddet": al(6 * m, "<f4", 4)}
+
+
+def _defteri(acik: dict, gec: dict) -> dict:
+    return {"acik": {k: [a["bolge"], str(_tar(a["gun"])), str(_tar(a["ilk"]))] for k, a in acik.items()}, "gec": {k: [[w[c] for c in GEC] for w in gec.get(k, [])] for k in acik}}
+
+
+def _defterden(q: dict) -> tuple[dict, dict]:
+    g = lambda s: int(np.datetime64(s).astype(int))
+    return {k: {"bolge": b, "gun": g(m), "ilk": g(i)} for k, (b, m, i) in q["acik"].items()}, {k: [dict(zip(GEC, w)) | dict.fromkeys(("alt", "ust", "siddet")) for w in L] for k, L in q["gec"].items()}
+
+
+def gun_ekle(G: str, onceki: dict | None = None) -> dict:
+    """Bir sabahı deftere ekler; dosya yazmaz.
+
+    onceki: son sabahın "durum"u (yoksa kayıt bugün başlar). Aynı sabahın ikinci çalışması o sabahtan ÖNCEKİ hâlden yeniden hesaplar ve deftere satır eklemez; girdi değişmişse ilk kayıt kalır.
+    → {"aday": `aday_<GÜN>.json` belgesi, "satir": deftere eklenecek satırlar (metin; ikinci çalışmada boş), "ekleme": "yeni" | "aynı" | "farklı", "onceki_gun", "durum": yarına taşınan}"""
+    bilgi = int(np.datetime64(G).astype(int))
+    P = onceki or {"gun": None, "acik": {}, "gec": {}, "oz": "", "satir": 0, "kosu": []}
+    if P["gun"] and P["gun"] > G:
+        raise ValueError(f"defterin son günü {P['gun']}: eski güne satır eklenmez")
+    tekrar = P["gun"] == G
+    bas = P["once"] if tekrar else P
+    acik, gec = _defterden({"acik": {k: a for k, a in bas["acik"].items() if a[1] > G}, "gec": P["gec"]})      # günü geçen aday kapanır: satırları defterde durur
+    gec = {k: [w for w in gec[k] if w["bilgi"] < G] for k in acik}
+    R, q = gun_hesap(bilgi, acik, gec, oynaklik())
+    L, oz = zincirle(bas["oz"], R)
+    K = {k["ad"]: kosu_ozeti(k) for k in bilinenler(G)[0]}
+    en = str(_tar(bilgi - GERI - GERIDE))
+    q["eski_kosu"] = [x for x in P["kosu"] if x["ad"] not in K and x["D"] >= en]
+    if tekrar:
+        return {"aday": q, "satir": [], "ekleme": "aynı" if P["oz"] == oz else "farklı", "onceki_gun": bas["gun"], "durum": P}
+    D = {"sema": 1, "gun": G, "ilk_gun": P.get("ilk_gun") or G, "yeniden": P.get("yeniden"), "oz": oz, "satir": P["satir"] + len(L), "son_gunler": [*P.get("son_gunler", []), [G, len(L), oz]][-14:], **_defteri(acik, gec), "kosu": [*K.values(), *q["eski_kosu"]],
+         "once": {k: P[k] for k in ("gun", "acik", "oz", "satir")}}
+    return {"aday": q, "satir": L, "ekleme": "yeni", "onceki_gun": P["gun"], "durum": sigdir(D)}
+
+
+def sigdir(D: dict, enb: int = ENB_DURUM) -> dict:
+    """Durum sınırı aşarsa en uzun geçmişli adayın ilk satırından sonraki en eski satırı düşer (defterde durur)."""
+    while (n := len(json.dumps(D, ensure_ascii=False, separators=(",", ":")).encode())) > enb:
+        L = max(D["gec"].values(), key=len, default=[])
+        if len(L) < 4:
+            raise ValueError(f"7K durumu {n} bayttan küçülmüyor")
+        del L[1]
+    return D
 
 
 # --- gerçekle karşılaştırma ve ürün -------------------------------------------------------------------------------------
@@ -1118,14 +1226,14 @@ def yaz() -> None:
     oran = lambda q: f"{yuzde(100 * q['tuttu'] / q['aday'], 'e')} karşı {yuzde(100 * q['sans'] / q['aday'])}"
     ky, hf, ht = (lambda d: oran(kr["uzaklik"][d]["bes"])), kr["haftalik"]["bes"]["2007–2020"], kr["haftalik"]["turkiye"]["2007–2020"]
     kg, ke = kr["kapsam"]["gefsr"], kr["kapsam"]["ecr"]
-    metin = ["Yeni yöntem eski motoru geçemedi: hiçbir vade diliminde fark, kışlar arası oynaklığın dışına çıkmadı. Bu yüzden bütün adaylar sessiz izlemede kalır.",
+    metin = ["Yeni yöntem eski haftalık tahmini geçemedi: hiçbir vade diliminde fark, kışlar arası oynaklığın dışına çıkmadı. Bu yüzden bütün adaylar sessiz izlemede kalır.",
              f"2014–2020 kışlarında, eşit sayıda işaretle, 18–24 gün önceden Türkiye'deki {d18['sistem']} sistemden {d18['yeni']['yakalanan']} tanesi yakalandı; eski haftalık tahmin {d18['m1']['yakalanan']} yakaladı, şansla {v(d18['yeni']['sans'])} beklenirdi. İkinci arşivde fark aynı yönde ama yine kesin değil.",
              f"11–17 gün önceden yeni yöntem {d11['sistem']} sistemden {d11['yeni']['yakalanan']}, eski yöntemlerin en iyisi {d11[d11['en_iyi_eski']]['yakalanan']} yakaladı. 25–31 gün önceden GEFS arşivinde hiçbir yöntem şanstan ayrılmadı.",
-             f"Canlıdaki aday kuralı iki arşivin bütün kışlarına, beş bölgeye birden uygulandı. Sıradan oynaklığı aşan adaylardan 11–17 gün önceden %{yz(q11)[0]} tuttu, rastgele günlerde %{yz(q11)[1]} beklenirdi. Bu üstünlük, rastgele günlerin payıyla karşılaştırınca, esas olarak 11–13. günlerdedir ({ky('11–13')}), 14–15. günlerde zayıflar ({ky('14–15')}), 16. günden sonra görülmez ({ky('16–17')}; 18–24. günlerde {ky('18–24')}).",
+             f"Her sabah kullanılan aday kuralı iki arşivin bütün kışlarına, beş bölgeye birden uygulandı. Sıradan oynaklığı aşan adaylardan 11–17 gün önceden %{yz(q11)[0]} tuttu, rastgele günlerde %{yz(q11)[1]} beklenirdi. Bu üstünlük, rastgele günlerin payıyla karşılaştırınca, esas olarak 11–13. günlerdedir ({ky('11–13')}), 14–15. günlerde zayıflar ({ky('14–15')}), 16. günden sonra görülmez ({ky('16–17')}; 18–24. günlerde {ky('18–24')}).",
              f"Üstünlük {kr['kislar']['2014–2020']['bes']['aday']} adaylı son yedi kışta da sürüyor: {oran(kr['kislar']['2014–2020']['bes'])}. Aynı sayıda haftalık tahmin işareti ise 2007–2020 kışlarında {hf['haftalik']['aday']} işaretten {hf['haftalik']['tuttu']} tanesini tutturdu, adaylar {hf['aday']['tuttu']} tanesini: fark {v(hf['fark'][0])} puan (%90 aralık {v(hf['fark'][1])}–{v(hf['fark'][2])}). Türkiye'de iki yöntem arasında fark yok: {ht['aday']['aday']} işaretten adaylar {ht['aday']['tuttu']}, haftalık tahmin {ht['haftalik']['tuttu']} tanesini tutturdu. Bu kıyas ve uzaklık dökümü kilitten sonra yapıldı, karar için kullanılmadı.",
              "Güvenilir destek hiçbir vadede oluşmadı: geliştirme kışlarında yarı yarıya tutan eşik, sınama kışlarında tutmadı."]
     guv = {"ortanca": None, "metin": "Hiçbir vadede güvenilir destek oluşmadı.", "ayrinti": {ad: {d: {k: q["guven"] for k, q in r["yontem"].items() if "guven" in q} for d, r in kl[ad]["dilim"].items()} for ad in KISLAR}}
-    sinir = ["Sistem sayısı az: dilim başına 13–17. Küçük bir üstünlük varsa bu sınama onu göremez.", "2014–2020 kışları daha önce başka bir soru için görülmüştü; bütünüyle el değmemiş değildir.", "GEFS yeniden tahminleri haftada bir koşudur ve 11 üyelidir; canlıda ardışık günlerin 31 üyesi birleşir, 93 üyeli sayım geçmişte aynen denenemedi. Ardışık günlerin bağımlılığı 3–7 gün aralıktan uzatılmıştır.",
+    sinir = ["Sistem sayısı az: dilim başına 13–17. Küçük bir üstünlük varsa bu sınama onu göremez.", "2014–2020 kışları daha önce başka bir soru için görülmüştü; bütünüyle el değmemiş değildir.", "GEFS yeniden tahminleri haftada bir koşudur ve 11 üyelidir; her sabah ise ardışık günlerin koşuları birleşir ve üye sayısı en çok 93'e çıkar, bu sayım geçmişte aynen denenemedi. Ardışık günlerin bağımlılığı 3–7 gün aralıktan uzatılmıştır.",
              "GEFS arşivinde hedef penceresi 10. günden önce görülmez; 8–10. gün için karar ECMWF arşivindendir.", f"{kg['kis'][0]}–{kg['kis'][1]} kışlarında Türkiye'de {kg['sistem']} ayrı sistem var. GEFS arşivinde uzaklığa göre bunların ancak {min(x for x in kg['sayilan'].values() if x)}–{max(kg['sayilan'].values())} tanesi sayılabildi; kalanının günlerini gören koşu yok ve hiçbir yöntem için sayılmadı.",
              "Üye payı gerçekleşme sıklığı değildir.", f"Aday kuralının geçmiş sıklıkları bütün kışlardandır ve karar için kullanılmamıştır. İki arşiv aynı kışları paylaşır: tutan {kr['uzaklik']['11–17']['bes']['tuttu']} aday, {kr['uzaklik']['11–17']['bes']['sistem']} ayrı sisteme karşılık gelir.",
              "Sıradan oynaklığın büyüklüğü ve ERA5'in günlük değerden 00 UTC değerine çevrilmesi sınama kışlarını da içeren bütün kışlardan ölçüldü.", "Her gün beş bölgede çok sayıda hedefe bakılır: geçmiş koşuların üçte ikisinde en az bir aday sıradan oynaklığı aştı."]

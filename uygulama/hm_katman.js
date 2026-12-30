@@ -42,7 +42,7 @@ const HMK = (() => {
     pv: { ad: "Potansiyel vortisite", d: [500, 300, 250], birim: "PVU", alan: (d) => [`pv${d}`], pal: () => DAGIT([0.5, 1, 1.5, 2, 3, 4, 5, 6, 8, 10], ["#1f3d52", "#22627a", "#23909a", "#f0d23e", "#f6a12c", "#ee6426", "#d42a30", "#ad1c6c", "#8a3fd0", "#d9b8ff"]), b: 1, grup: "Dinamik", not: "2 PVU stratosfer havasının sınırı sayılır; üstündeki değerler tropopozun o düzeye indiğini gösterir." },
     msl: { ad: "Yer basıncı", uzun: "Deniz seviyesine indirgenmiş basınç", birim: "hPa", alan: () => ["msl"], pal: () => surekli(seri(960, 1050, 5), [[955, "#a24fe0"], [970, "#4f3fd6"], [985, "#1f6fe8"], [998, "#24a6dc"], [1008, "#2f9f94"], [1015, "#3f8a5c"], [1021, "#93b23f"], [1028, "#e6c234"], [1036, "#f5922a"], [1045, "#e2482a"], [1055, "#b01c3c"]]), b: 0, grup: "Yükseklik ve basınç" },
     msla: { ad: "Basınç farkı", uzun: "Yer basıncının normalden farkı", birim: "hPa", alan: () => ["msl", "iklim/msl"], hesap: (G) => C.sapma(G[0], G[1]), pal: () => iki([2, 4, 7, 10, 15, 20, 28, 36]), b: 0, isaret: true, ref: true, grup: "Yükseklik ve basınç" },
-    ...Object.fromEntries([6, 12, 24].map((n) => [`dp${n}`, { ad: `Basınç değişimi, ${n} sa`, uzun: `Son ${n} saatte basınç değişimi`, birim: "hPa", once: n, alan: () => ["msl", `msl@-${n}`], hesap: (G) => C.fark(G[0], G[1]), pal: () => iki(n === 6 ? [1, 2, 3, 5, 7, 10, 14] : n === 12 ? [1, 2, 4, 7, 10, 15, 20] : [2, 4, 7, 10, 15, 20, 30]), b: 0, isaret: true, grup: "Yükseklik ve basınç" }])),
+    ...Object.fromEntries([12, 24].map((n) => [`dp${n}`, { ad: `Basınç değişimi, ${n} sa`, uzun: `Son ${n} saatte basınç değişimi`, birim: "hPa", once: n, alan: () => ["msl", `msl@-${n}`], hesap: (G) => C.fark(G[0], G[1]), pal: () => iki(n === 12 ? [1, 2, 4, 7, 10, 15, 20] : [2, 4, 7, 10, 15, 20, 30]), b: 0, isaret: true, grup: "Yükseklik ve basınç" }])),
     kal: { ad: "Kalınlık 1000–500", uzun: "1000–500 hPa kalınlığı", birim: "m", alan: () => ["z500", "z1000"], hesap: (G) => C.fark(G[0], G[1]), pal: () => surekli(seri(4860, 5820, 40), yay(4860, 5820)), b: 0, grup: "Yükseklik ve basınç", not: "Alt katmanın ortalama sıcaklığını gösterir; ince katman soğuktur." },
     t2: { ad: "2 metre sıcaklığı", birim: "°C", alan: () => ["t2"], pal: () => surekli(seri(-36, 40, 2), SICAK), b: 1, grup: "Sıcaklık" },
     t2a: { ad: "2 metre sıcaklık farkı", uzun: "2 metre sıcaklığının normalden farkı", birim: "°C", alan: () => ["t2", "iklim/t2"], hesap: (G) => C.sapma(G[0], G[1]), pal: () => iki([1, 2, 3, 4, 6, 8, 10, 13, 16]), b: 1, isaret: true, ref: true, grup: "Sıcaklık" },
@@ -62,10 +62,10 @@ const HMK = (() => {
     cin: { ad: "CIN", uzun: "CIN, yükselmeyi engelleyen enerji", birim: "J/kg", alan: () => ["cin"], pal: () => ({ e: [-200, -150, -100, -75, -50, -25, -10], r: [...["#e25bd0", "#c92a4a", "#ec6a27", "#f3b431", "#8cc152", "#2f9d95", "#27597a"].map(hex), null] }), b: 0, grup: "Dinamik" },
     sst: { ad: "Deniz yüzeyi sıcaklığı", su: true, birim: "°C", alan: () => ["sst"], tek: true, pal: () => surekli(seri(-1, 29, 1), yay(-2, 30)), b: 1, grup: "Deniz" },
     ssta: { ad: "Deniz sıcaklığı farkı", su: true, uzun: "Deniz yüzeyi sıcaklığının normalden farkı", birim: "°C", alan: () => ["sst", "iklim/sst"], tek: true, hesap: (G) => C.sapma(G[0], G[1]), pal: () => iki([0.5, 1, 1.5, 2, 3, 4, 5]), b: 1, isaret: true, ref: true, grup: "Deniz" },
-    zs: { ad: "Yükseklik belirsizliği", uzun: "Üyelerin yükseklikte dağılımı (standart sapma)", d: [500], birim: "m", alan: (d) => [`z${d}s`], pal: () => YAYILIM([10, 20, 35, 50, 75, 100, 140, 180]), b: 0, topluluk: true, grup: "Topluluk" },
-    ts: { ad: "Sıcaklık belirsizliği", uzun: "Üyelerin sıcaklıkta dağılımı (standart sapma)", d: [850], birim: "°C", alan: (d) => [`t${d}s`], pal: () => YAYILIM([0.5, 1, 1.5, 2, 3, 4, 5, 7]), b: 1, topluluk: true, grup: "Topluluk" },
-    msls: { ad: "Basınç belirsizliği", uzun: "Üyelerin basınçta dağılımı (standart sapma)", birim: "hPa", alan: () => ["msls"], pal: () => YAYILIM([1, 2, 3, 5, 7, 10, 13, 17]), b: 1, topluluk: true, grup: "Topluluk" },
-    blok: { ad: "Blokaj bölgeleri", birim: "", alan: () => ["blok"], pal: () => esik([0.5, 1.5], ["#6b5a2a", "#e0a030"]), b: 0, kesik: true, grup: "Dinamik", not: "500 hPa akışının ters döndüğü yerdir. Parlak renk en az dört gün süren blokajı gösterir." },
+    zs: { ad: "Yükseklik belirsizliği", uzun: "Yüksekliğinde üyelerin dağılımı (standart sapma)", d: [500], birim: "m", alan: (d) => [`z${d}s`], pal: () => YAYILIM([10, 20, 35, 50, 75, 100, 140, 180]), b: 0, topluluk: true, grup: "Topluluk" },
+    ts: { ad: "Sıcaklık belirsizliği", uzun: "Sıcaklığında üyelerin dağılımı (standart sapma)", d: [850], birim: "°C", alan: (d) => [`t${d}s`], pal: () => YAYILIM([0.5, 1, 1.5, 2, 3, 4, 5, 7]), b: 1, topluluk: true, grup: "Topluluk" },
+    msls: { ad: "Basınç belirsizliği", uzun: "Yer basıncında üyelerin dağılımı (standart sapma)", birim: "hPa", alan: () => ["msls"], pal: () => YAYILIM([1, 2, 3, 5, 7, 10, 13, 17]), b: 1, topluluk: true, grup: "Topluluk" },
+    blok: { ad: "Blokaj bölgeleri", birim: "", alan: () => ["blok"], pal: () => esik([0.5, 1.5], ["#6b5a2a", "#e0a030"]), b: 0, kesik: true, grup: "Dinamik", not: "500 hPa akışının ters döndüğü yerdir. Parlak renk tahminde en az dört gün süren ters akışı gösterir; kalıcı blokaj için beş gün aranır." },
     // yalnız senaryo ürünlerinde: model ailelerinin farkı ve üye yayılımına oranı
     ayz: { ad: "500 hPa ayrışması", uzun: "GEFS eksi ECMWF, 500 hPa yüksekliği", birim: "m", alan: () => ["z500"], pal: () => Z_FARK(500), b: 0, isaret: true, ozel: true },
     ayt: { ad: "850 hPa ayrışması", uzun: "GEFS eksi ECMWF, 850 hPa sıcaklığı", birim: "°C", alan: () => ["t850"], pal: () => iki([1, 2, 3, 4, 6, 8, 10]), b: 1, isaret: true, ozel: true },
@@ -118,7 +118,6 @@ const HMK = (() => {
     { ad: "Blokaj bölgeleri", f: "za", d: 500, u: ["zc", "blokaj"], g: "Dinamik" },
     { ad: "700 hPa dikey hız", f: "w", d: 700, u: ["izobar"], g: "Dinamik" },
     { ad: "Potansiyel vortisite, 300 hPa", f: "pv", d: 300, u: ["ruzgar"], g: "Dinamik" },
-    { ad: "Basınç değişimi, 6 saat", f: "dp6", u: ["izobar"], g: "Dinamik" },
     { ad: "Basınç değişimi, 12 saat", f: "dp12", u: ["izobar"], g: "Dinamik" },
     { ad: "Basınç değişimi, 24 saat", f: "dp24", u: ["izobar"], g: "Dinamik" },
     { ad: "1000–500 hPa kalınlığı", f: "kal", u: ["izobar"], g: "Dinamik" },
@@ -157,6 +156,15 @@ const HMK = (() => {
   const css = (c) => (c ? `rgb(${c.join()})` : "transparent");
   const sayi = (v, b = 0, isaret = false) => { if (!Number.isFinite(v)) return "veri yok"; const s = Math.abs(v).toLocaleString("tr-TR", { minimumFractionDigits: b, maximumFractionDigits: b, useGrouping: Math.abs(v) >= 1e4 }), sifir = !+Math.abs(v).toFixed(b); return (sifir ? "" : v < 0 ? "−" : isaret ? "+" : "") + s; };
   const adi = (f, d, kisa) => { const k = K[f]; return `${f === "yas" ? (d === 2 ? "2 metre " : `${d} hPa `) : k.d && d ? `${d} hPa ` : ""}${(kisa ? k.ad : k.uzun || k.ad).replace(/^./, (c) => (k.d && d ? c.toLocaleLowerCase("tr") : c))}`; };
-  return { RZ, DUZEY, K, UST, HAZIR, Z_ARA, farkPal, motorPal, tablo, css, sayi, adi, iki, KOL, NOTR };
+  // alanın ekranda okunan adı; katalogdaki kısaltma hiçbir yerde görünmez
+  const ADLAR = { msl: "yer basıncı", t2: "2 metre sıcaklığı", tp: "yağış", sf: "kar yağışı", kar: "yerdeki kar", blok: "blokaj", blokp: "blokaj payı", yagn: "yağış eğilimi", dt: "deniz ile hava sıcaklığı farkı", sst: "deniz yüzeyi sıcaklığı", ivt: "nem taşınımı", cape: "kararsızlık enerjisi", sifir: "sıfır derece yüksekliği", yas2: "2 metre yaş termometre sıcaklığı", deniz: "deniz etkili kar göstergesi", u10: "10 metre rüzgârı", v10: "10 metre rüzgârı", tcw: "havadaki toplam nem", su: "havadaki toplam su", ivtu: "nem taşınımının yönü", ivtv: "nem taşınımının yönü" }, TURU = { z: "yüksekliği", t: "sıcaklığı", u: "rüzgârı", v: "rüzgârı", w: "düşey hareketi", r: "bağıl nemi", q: "özgül nemi", vo: "dönmesi", pv: "potansiyel vortisitesi", yas: "yaş termometre sıcaklığı" };
+  const alanAdi = (a) => { const f = (x) => { const m = /^([a-z]+?)(\d{3,4})$/.exec(x); return ADLAR[x] || (m && TURU[m[1]] ? `${+m[2]} hPa ${TURU[m[1]]}` : ""); }, ek = { n: "normalden farkı", s: "belirsizliği", b: "hata payı" }[a.slice(-1)]; return f(a) || (f(a.slice(0, -1)) && ek ? `${f(a.slice(0, -1))}, ${ek}` : "öbür alanlar"); };
+  // ürünün (ve verilirse alanlarının) bu sabah neden olmadığı; katalogda yazmıyorsa "Bu sabah üretilmedi"
+  const buyuk = (x) => String(x).replace(/^./, (c) => c.toLocaleUpperCase("tr")).replace(/\.$/, "");
+  const dusen = (kat, u, alanlar, yoksa = "Bu sabah üretilmedi") => { const L = (kat.eksik || []).filter((x) => x.urun === u && x.neden && (!alanlar || alanlar.includes(x.alan)) && !kat.alan[`${u}/${x.alan}`]), al = ((kat.alinmayan || {})[u] || []).some((a) => !alanlar || alanlar.includes(a)); return L.length ? buyuk((L.find((x) => !x.saat) || L[0]).neden) : al ? "Günlük harita paketine alınmıyor" : yoksa; };
+  // belgelerin iç adları ekranda sade: eski/yeni motor ile 7I/7J, temel/geliştirilen tahmindir
+  const SADE = [[/yeni motorun/g, "geliştirilen tahminin"], [/eski motorun/g, "temel tahminin"], [/yeni motor/g, "geliştirilen tahmin"], [/eski motor/g, "temel tahmin"], [/7I'n[ıi]n/g, "temel tahminin"], [/7J'n[ıi]n/g, "geliştirilen tahminin"], [/7I(?![a-z])/g, "temel tahmin"], [/7J(?![a-z])/g, "geliştirilen tahmin"]];
+  const sade = (t) => SADE.reduce((s, [a, b]) => s.replace(a, b), String(t)).replace(/^[a-zçğıöşü]/, (c) => (/^7|motor/.test(String(t).slice(0, 12)) ? c.toLocaleUpperCase("tr") : c));
+  return { sade, alanAdi, dusen, buyuk, RZ, DUZEY, K, UST, HAZIR, Z_ARA, farkPal, motorPal, tablo, css, sayi, adi, iki, KOL, NOTR };
 })();
 if (typeof module !== "undefined") module.exports = HMK;

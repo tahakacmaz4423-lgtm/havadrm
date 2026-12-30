@@ -2,7 +2,7 @@
 
     python -m araclar.takip7k GÜN KLASÖR      # ağ yok, ~15 sn; önce `sinama7k canli` ve `yol7k canli GÜN` çalışmış olmalı
 
-Yalnız o sabah bilinen kullanılır: GÜN 00 UTC GEFS koşusu 16. güne kadar, önceki koşular tam. Aday kaydı ve düzeyi `sinama7k`nındır, burada yeniden karar verilmez.
+Yalnız o sabah bilinen kullanılır: GÜN 00 UTC GEFS koşusu kesimde yayımlanmış son güne kadar (araştırma günlerinde 16. gün), önceki koşular tam. Tek sabahı `havadrm.sabah35.takip` yürütür. Aday kaydı ve düzeyi `sinama7k`nındır, burada yeniden karar verilmez.
 
   ye-<kimlik>            adayı bugün gösteren üyelerin (GEFS) ortalaması, gün gün: hedeften `ONCE` gün önce … `SONRA` gün sonra. Üyelerin hepsinin olduğu günler
   ye-<kimlik>-<GGAA>     aynı takvim günleri (hedef ±2), yalnız o koşunun adayı gösteren üyeleri. Hedefe yetişmeyen ya da hiç üyesi göstermeyen koşunun haritası yoktur
@@ -21,7 +21,7 @@ from pathlib import Path
 
 import numpy as np
 
-from araclar import sinama7k as c, ufuk7i as u7, yol7k as d
+from araclar import olay7k as ao, sinama7k as c, ufuk7i as u7, yol7k as d
 from havadrm.analysis import erken7k as e, harita_paket as hp, olay7k as o, rapor7k as r, senaryo7j as sj, ufuk7i_senaryo as s, yol7k as y
 
 KOK, ALAN, G1 = Path(".cache/7k"), ("z500", "t850", "msl"), np.timedelta64(1, "D")
@@ -46,21 +46,23 @@ def bosalt(x):
 
 
 class Takip:
-    def __init__(self, gun: str, klasor):
-        self.gun, self.k, self.D = gun, Path(klasor) / gun, gun_no(gun)
-        self.A = json.loads((KOK / f"aday_{gun}.json").read_text(encoding="utf-8"))
+    def __init__(self, gun: str, klasor, denetim: dict | None = None):
+        """denetim: {"canli_uye", "deniz_canli"} bu günün üye ve deniz denetimi (`denetim7k.gun_denetimi`); verilmezse `denetim7k.json`daki araştırma günleri."""
+        self.gun, self.k, self.D, self.denetim = gun, Path(klasor) / gun, gun_no(gun), denetim
+        self.A = json.loads((ao.yer() / f"aday_{gun}.json").read_text(encoding="utf-8"))
         self.E = json.loads(Path("havadrm/analysis/erken7k.json").read_text(encoding="utf-8"))
         X = json.loads((KOK / "ek_sinama7k.json").read_text(encoding="utf-8"))["oynaklik"]
         self.T, self.us = X["tablo"], X["us"]
         self.H, self.EC = c.bilinenler(gun)
         self.C = d.Canli(gun)
         self.K = {k.ad: k for k in self.C.K if k.kay == "gefs"}
-        # koşu geçmişi: elde olaylı kaydı olan bütün koşular; o günkü koşu yalnız 16. güne kadar
-        self.kosu = [q for k in sorted(self.K.values(), key=lambda k: k.d) if (q := c.canli_kosu("gefs", k.ad, k.son))]
+        # koşu geçmişi: elde olaylı kaydı olan bütün koşular ve dünden sayılarıyla taşınanlar
+        self.kosu = [c.kosu_ac(q) for q in self.A.get("eski_kosu", [])] + [q for k in sorted(self.K.values(), key=lambda k: k.d) if (q := c.canli_kosu("gefs", k.ad, k.son))]
+        self.kosu.sort(key=lambda k: k["D"])
         self.goster = {}
         self.L = u7.u.yukle()
-        self.yol = json.loads((KOK / f"yol_{gun}.json").read_text(encoding="utf-8"))
-        self.yolz = np.load(KOK / f"yol_{gun}.npz")
+        self.yol = json.loads((ao.yer() / f"yol_{gun}.json").read_text(encoding="utf-8"))
+        self.yolz = np.load(ao.yer() / f"yol_{gun}.npz")
 
     # --- üyeler ve ortalamaları -------------------------------------------------------------------------------------
 
@@ -131,8 +133,14 @@ class Takip:
         out = []
         for k in self.kosu:
             z = next((q for q in c.satirlar([k], b, k["D"], self.T, self.us) if q["gun"] == g), {"pay": None})
-            q = {"kosu": tarih(k["D"]), "vade": g - k["D"], "uye": None, "toplam": len(self.K[k["ad"]].M["z500"]), "pay": None, "olagan": None, "alt": None, "ust": None, "siddet": None, "merkez": tarih(g), "son": tarih(k["D"] + min(k["son"], c.N - 1)), "durum": e.durum(z)}
-            if z["pay"] is not None:
+            q = {"kosu": tarih(k["D"]), "vade": g - k["D"], "uye": None, "toplam": k["uye"] if "O" not in k else len(self.K[k["ad"]].M["z500"]), "pay": None, "olagan": None, "alt": None, "ust": None, "siddet": None, "merkez": tarih(g), "son": tarih(k["D"] + min(k["son"], c.N - 1)), "durum": e.durum(z)}
+            if "O" not in k:                                              # taşınan koşu: yalnız sayılar
+                v = q["vade"]
+                if z["pay"] is not None:
+                    q |= {x: z[x] for x in ("uye", "toplam", "pay", "olagan", "p")} | {"alt": z["siradan"][0], "ust": z["siradan"][1], "pay_aralik": [z["alt"], z["ust"]], "siddet": round(float(s_), 1) if (s_ := k["siddet"][v, b]) == s_ else None}
+                elif 0 <= v < c.N and k["n"][v, b] >= 2:
+                    q |= {"uye": int(k["K"]["asil"][v, b]), "toplam": int(k["n"][v, b]), "durum": "sayılmadı"}
+            elif z["pay"] is not None:
                 m = self.gosteren(k, b, g)
                 O = k["O"][b]
                 w = O["asil"] & (np.abs(O["ilk"] - q["vade"]) <= o.YARI_PENCERE)
@@ -187,7 +195,7 @@ class Takip:
         U[ur] = {"ad": f"{ad}: soğuğu gösteren {n} üyenin ortalaması, tahmin değildir", "tur": "ye", "uye": n}
         h, kos = 24 * (g - self.D), []
         for k in self.kosu:
-            m = self.gosteren(k, b, g)
+            m = self.gosteren(k, b, g) if "O" in k else ()
             if len(m):
                 w = f"{ur}-{tarih(k['D'])[8:10]}{tarih(k['D'])[5:7]}"
                 g2, Z2 = self.ortala([(self.K[k["ad"]], m)], np.arange(max(self.D + 1, g - 2), g + 3))
@@ -298,32 +306,34 @@ class Takip:
         return json.loads(Path("havadrm/analysis/olay7k.json").read_text(encoding="utf-8"))["era5"]["a_"]
 
     def kaybolan(self, ad: str) -> dict:
-        with np.load(KOK / f"olay_canli_gefs_{ad}.npz") as z:
+        with np.load(ao.olay_dosya("gefs", ad)) as z:
             m = z["o_tur"] == 0
             return {(int(a), int(b), int(q)): int(v) for a, b, q, v in zip(*(z[f"o_{k}"][m] for k in ("uye", "ilk", "bolge", "kaybolur")))}
 
     def saat(self) -> dict:
         """Kullanılan son koşuların yayın zamanı: GÜN GEFS koşusunun son kullanılan günü, ECMWF kurumunun koşuları; "sayfa": günün öbür haritalarının kesimi."""
         oku = lambda ad: u7.cn.oku(u7.cn.KOK / self.gun / ad)["bilgi"]["yayin"]
-        k, p = self.kosu[-1], self.k / "yj.json"
-        ge = oku(f"gefs_{k['ad'][:8]}.npz")[k["son"] - 1] if k["D"] == self.D else f"{self.gun}T00:00Z"
+        k, p = [q for q in self.kosu if "O" in q][-1], self.k / "yj.json"          # taşınan koşunun dosyası bugün inmemiş olabilir
+        ge = oku(f"gefs_{k['ad'][:8]}.npz")[k["son"] - 1]
         ec = []
         for q in self.EC:
             b = u7.cn.oku(u7.cn.KOK / self.gun / f"{q['kay']}.npz")["bilgi"]
             if b["kosu"][:13].replace("-", "").replace("T", "") != q["ad"]:
                 raise ValueError(f"{q['kay']}: yayın zamanı başka koşunun ({b['kosu']}, {q['ad']})")
             ec.append(b["yayin"])
-        return {"gefs": ge, "sayfa": json.loads(p.read_text(encoding="utf-8"))["kesim"] if p.exists() else ge} | ({"ecmwf": max(ec)} if ec else {})
+        return {"gefs": ge, "sayfa": ao.SABAH.kesim if ao.SABAH else json.loads(p.read_text(encoding="utf-8"))["kesim"] if p.exists() else ge, "son": k["son"] if k["D"] == self.D else 0} | ({"ecmwf": max(ec)} if ec else {})
 
     def oynar(self) -> dict:
         """Türkiye'ye soğuk ulaşan haftalık üye payının bağımsız üye karşılığı, haftalık raporun kullandığı kayıttan."""
-        return {ad: q["havuz"]["guzergah"]["turkiye"]["etkin"] for ad, q in json.loads(sj.canli_dosya(self.gun, "json").read_text(encoding="utf-8"))["donem"].items()}
+        p = sj.canli_dosya(self.gun, "json")
+        return {ad: q["havuz"]["guzergah"]["turkiye"]["etkin"] for ad, q in json.loads(p.read_text(encoding="utf-8"))["donem"].items()} if p.exists() else {}
 
     # --- belge ------------------------------------------------------------------------------------------------------------
 
     def uret(self) -> tuple[dict, dict, dict]:
         U, P = {}, {}
-        AD = [self.aday(a, U, P) for a in self.A["aday"]]
+        AD = [self.aday(a, U, P) for a in self.A["aday"] if a["pay"] is not None]
+        YK = [r.yakinlasan(a) for a in self.A["aday"] if a["pay"] is None]      # yakın vadede olağan sıklık ölçülmemiştir: pay yazılmaz
         ana = [(self.yol["donem"][q]["ilk"], self.yol["donem"][q]["son"]) for q in self.yol["ana"]]
         ic = lambda q: any(a <= q["hedef"]["merkez"] <= b for a, b in ana[-1:])
         self.ortusen(AD)
@@ -333,15 +343,20 @@ class Takip:
             q["kayit_basi"] = self.gun if not self.A["aday"] else min(w["bilgi"] for x in self.A["aday"] for w in x["gecmis"])
             r.aday_yaz(q, self.gun, self.E, N)
         Y, dn = self.yollar(U, P), self.donem()
-        m, st = json.loads(Path("havadrm/analysis/denetim7k.json").read_text(encoding="utf-8")), self.saat()
+        m, st = json.loads(Path("havadrm/analysis/denetim7k.json").read_text(encoding="utf-8")) | (self.denetim or {}), self.saat()
         J = {"sema": 1, "gun": self.gun, "uretim": datetime.now(timezone.utc).isoformat(timespec="seconds"), "kesim": max(st["gefs"], st.get("ecmwf", "")), "hukum": r.hukum(AD, dn, self.E), "aday": AD, "zaman": self.zaman(), "donem": dn, "yollar": Y,
              "sinama": r.sinama(self.E, self.sistem_sayisi()), "motor": r.motor(m, self.gun, [q["destek"]["etkin"] for q in AD if q["vade"] >= 18], st, self.oynar())}
+        if YK:
+            J["yakin"] = YK
         if q := r.yasak(J):
             raise ValueError(f"aday ya da yön metninde yasak söz: {q[:3]}")
         return J, U, P
 
     def sistem_sayisi(self) -> int:
-        """Sınama kışlarında Türkiye'de haftalık ortalamada kaybolan ayrı sistem sayısı."""
+        """Sınama kışlarında Türkiye'de haftalık ortalamada kaybolan ayrı sistem sayısı; boş makinede tohumdan."""
+        p = KOK / "sistem_sayisi.json"
+        if p.exists():
+            return json.loads(p.read_text(encoding="utf-8"))["kaybolan"]
         a, b = self.E["sinama"]["kis"]
         S = c.Gercek().sistem(3, range(a, b + 1))
         return int((S["ic"] & (S["kaybolur"] == 1)).sum())
@@ -362,8 +377,8 @@ def kaydet(R: Takip, U: dict, P: dict, J: dict) -> None:
     """Yalnız `ye-*` kayıtları ve klasörleri yenilenir; önceki çalışmadan kalan fazlası silinir. İçerik aynıysa eski yazılma zamanı korunur."""
     bizim = lambda q: q.startswith("ye-")
     K = hp.katalog_oku(R.k)
-    hp.ekle(R.k, U, P, sil=tuple(a for a in K["alan"] if bizim(a) and a not in P))
-    if [q for q in K["urun"] if bizim(q) and q not in U]:
+    hp.ekle(R.k, U, P, sil=tuple(a for a in K.get("alan", {}) if bizim(a) and a not in P))
+    if [q for q in K.get("urun", {}) if bizim(q) and q not in U]:
         with hp.kilit(R.k):
             K = hp.katalog_oku(R.k)
             K["urun"] = {q: x for q, x in K["urun"].items() if not bizim(q) or q in U}
@@ -379,9 +394,10 @@ def kaydet(R: Takip, U: dict, P: dict, J: dict) -> None:
     hp._atomik(p, json.dumps(J, ensure_ascii=False, separators=(",", ":"), allow_nan=False))
 
 
-def uret(gun: str, klasor) -> dict:
-    R = Takip(gun, klasor)
+def uret(gun: str, klasor, denetim: dict | None = None, ek: dict | None = None) -> dict:
+    R = Takip(gun, klasor, denetim)
     J, U, P = R.uret()
+    J |= ek or {}
     kaydet(R, U, P, J)
     return J
 

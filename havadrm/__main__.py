@@ -26,6 +26,14 @@ def main() -> None:
     y.add_argument("--depo", required=True, help="gunluk35 koleksiyonunun dökümü; ilk çalıştırmada boş dosya")
     y.add_argument("--cikti", default="gunluk35_veri", help="Çıktı klasörü")
     y.add_argument("--motor7g", action="store_true", help="Deneme: 7G atmosfer motorunu da çalıştır (kapalı gelir); belgeleri ayrı anahtarda döner")
+    y.add_argument("--dunya", metavar="KLASÖR", help="Zaten inen dünya alanlarını bu klasöre bırak; `sabah35` oradan okur, rapor değişmez")
+    y.add_argument("--ana-kup", metavar="KLASÖR", help="Aynı sabah çalışan ana raporun .cache klasörü; ECMWF üye küpü oradan çevrilir, ikinci kez inmez")
+    s = sub.add_parser("sabah35", help="35 günlük motorun sabah akışı: koşu seçimi, tek indirme, senaryolar, haritalar, yazma planı; veritabanına yazmaz")
+    s.add_argument("--depo", required=True, help="gunluk35 koleksiyonunun dökümü; ilk çalıştırmada boş dosya")
+    s.add_argument("--girdi", required=True, help="Aynı sabahın `gunluk35-yayin` çıktı klasörü")
+    s.add_argument("--dunya", help="`gunluk35-yayin --dunya` klasörü; yoksa ya da boşsa alanlar indirilir")
+    s.add_argument("--cikti", default="sabah35_veri", help="Çıktı klasörü")
+    s.add_argument("--kesim", help="UTC an, ör. 2026-12-30T05:41Z; verilmezse şimdi")
     n = sub.add_parser("nobet", help="Kar beklenen saatlerde radarı tazele, kar yaklaşınca bitip haber metnini yaz")
     n.add_argument("--cikti", default="uygulama_veri", help="Çıktı klasörü")
     n.add_argument("--dakika", type=float, default=105, help="En çok ne kadar sürsün")
@@ -45,7 +53,13 @@ def main() -> None:
 
     if args.cmd == "gunluk35-yayin":
         from .gunluk35_yayin import yayinla
-        json.dump(yayinla(args.gecmis, args.depo, args.cikti, motor7g=args.motor7g), sys.stdout, ensure_ascii=False, indent=1)
+        json.dump(yayinla(args.gecmis, args.depo, args.cikti, motor7g=args.motor7g, dunya=args.dunya, ana_kup=args.ana_kup), sys.stdout, ensure_ascii=False, indent=1)
+        print()
+        return
+
+    if args.cmd == "sabah35":
+        from .sabah35.akis import komut
+        json.dump(komut(args.depo, args.girdi, args.dunya, args.cikti, args.kesim), sys.stdout, ensure_ascii=False, indent=1)
         print()
         return
 

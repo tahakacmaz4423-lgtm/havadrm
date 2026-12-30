@@ -324,9 +324,9 @@ def test_plan_her_isi_karsilar():
     for u in ha.TEK:
         Q = ha.istek(u)
         assert all(s % 6 == 0 and s <= ha.UZUN[u] for S in Q.values() for s in S) and max(Q["msl", "N"]) == ha.UZUN[u]
-        assert max(ha.istek(u, "ABC", 12)["msl", "N"]) == ha.UZUN[u] - 12                       # önceki koşuda 12 saat erken biter; yayımlanmayan kare istenmez
+        assert max(ha.istek(u, 12)["msl", "N"]) == (ha.UZUN[u] - 12) // 24 * 24                     # önceki koşuda 12 saat erken biter; yayımlanmayan kare istenmez
         ad = [a for a, _ in ha._isler(u)]
-        assert len(ad) == len(set(ad)) and not {*ad} & {a for a in ha.YOK[u] if a[1:] != "30" or u != "gfs"}
+        assert len(ad) == len(set(ad)) and not {*ad} & {*ha.YOK[u]}
         for a in ad:
             hp.olcek(a)
 
@@ -371,7 +371,7 @@ def test_ileti_kimligi_ve_bas_bolum():
 
 
 def test_gfs_kari_seyrek_kareler_arasinda_da_her_dilimi_toplar(monkeypatch, tmp_path):
-    """10. günden sonra kare 12 saatte birdir, kar dilimi 6 saattir: aradaki dilim atlanmaz, eksik dilimden sonra birikim yazılmaz."""
+    """10. günden sonra kare günde birdir, kar dilimi 6 saattir: aradaki dilim atlanmaz, eksik dilimden sonra birikim yazılmaz."""
     kay = {}
     monkeypatch.setattr(ha, "_kare", lambda o, ad, s: {(ad, "g"): np.full((2, 2), 1.0 if s else 0.0)} if s != kay.get("yok") else (_ for _ in ()).throw(KeyError("tp6")))
     monkeypatch.setattr(ha, "_topla", lambda klasor, urun, X, S, k: {"X": X, "S": S})
@@ -381,5 +381,5 @@ def test_gfs_kari_seyrek_kareler_arasinda_da_her_dilimi_toplar(monkeypatch, tmp_
     assert A["S"]["sf"] == S and [float(x[0, 0]) for x in A["X"]["sf", "g"]] == [s / 6 for s in S] and not E
     kay["yok"] = 258
     A, E = ha.uret(str(tmp_path), "gfs", t, t, "sf", S)
-    assert A["S"]["sf"][-1] == 252 and E[0]["saat"][0] == 258 and E[0]["saat"][-1] == 384
+    assert A["S"]["sf"][-1] == 240 and E[0]["saat"][0] == 258 and E[0]["saat"][-1] == 384
     assert set(range(6, 385, 6)) <= set(ha.istek("gfs")["tp6", "N"]) & set(ha.istek("gfs")["cs", "N"])

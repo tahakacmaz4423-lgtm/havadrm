@@ -241,7 +241,7 @@ def test_dosya_ve_puan(L):
         assert q["vade"] == list(u.PENCERE[q["pencere"]])
     assert not L.acik("z500", "s8") and P["kilit"]["zaman"] < P["kilit"]["sinama"]
     m = json.dumps(P, ensure_ascii=False) + s.hukum(P["karar"])
-    assert "—" not in m and P["hukum"] == s.hukum(P["karar"]) and "11 üyeyle ölçüldü" in P["hukum"] and "93 üyeyle 500 hPa için hiçbir dönemde kanıtlı değildir" in P["hukum"]
+    assert "—" not in m and P["hukum"] == s.hukum(P["karar"]) and "11 üyeyle ölçüldü" in P["hukum"] and "93 üyeye göre yeniden hesaplanınca 500 hPa için hiçbir dönemde kanıtlı değildir" in P["hukum"]
 
 
 def test_deniz_ucu(L):
@@ -327,3 +327,26 @@ def test_canli_gun(L):
             assert np.allclose(sum(o["ic"].values()), o["aday"], atol=2e-3) and np.allclose(sum(o["parca_aday"].values()), o["aday"], atol=2e-3)
             assert len(C.ayrisma(ad, a, "aday")) == len(C.ayrisma(ad, a)) == 3
     assert C.tahmin("s8", "z500")["aday"] is None and not C.tahmin("s17", "t850")["acik"]
+
+
+def test_ekrana_giden_sozlerde_motor_ve_canli_yok():
+    """Belgelere giren hazır cümleler: "eski/yeni motor" yerine temel ve geliştirilen tahmin, "canlıda" yerine her sabah."""
+    from pathlib import Path
+    oku = lambda ad: json.loads((Path(s.__file__).parents[1] / "havadrm/analysis" / f"{ad}.json").read_text(encoding="utf-8"))
+    P, E, D, K = (oku(a) for a in ("ufuk7j", "erken7k", "denetim7k", "ufuk7i"))
+    L = [P["hukum"], *P["sinir"], *E["sinama"]["metin"], *E["sinama"]["sinir"], *D["ozet"]["uye"], K["kullanim"]["kapi"], *(q["neden"] for q in K["kullanim"]["bloklar"] if q["neden"]), *s.SATIR.values()]
+    assert P["sinir"] == s.SINIR
+    for x in L:
+        k = x.lower()
+        assert "motor" not in k and "canlı" not in k and "—" not in k, x
+
+
+def test_uye_cumlesi_bugunun_kosularindan():
+    from araclar import ufuk7j as a
+    bul = lambda orta, uzun: next(x for x in a.sinirlar(s.SINIR, orta, uzun) if "16–28. günleri" in x)
+    x = bul((3, 93), "yalnız iki koşu, 62 üye yetişir")
+    assert x.startswith("16–28. günleri gören 93 üye üç ayrı günün koşusudur") and "50 ile 65" in x and "29–35. güne yalnız iki koşu, 62 üye yetişir." in x
+    x = bul((2, 62), "yalnız bir koşu, 31 üye yetişir")
+    assert "62 üye iki ayrı günün koşusudur" in x and "93" not in x and "50 ile 65" not in x and "yalnız bir koşu, 31 üye" in x
+    assert "31 üye görüyor" in bul((1, 31), "hiçbir koşu yetişmez") and "gören koşu yok" in bul((0, 0), "hiçbir koşu yetişmez")
+    assert len(a.sinirlar(s.SINIR, (3, 93), "")) == len(s.SINIR)

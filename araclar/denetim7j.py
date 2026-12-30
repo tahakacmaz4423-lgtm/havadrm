@@ -2,7 +2,7 @@
 
     python -m araclar.denetim7j kiyas            dört başvuru tahmini → `.cache/7j/kiyas.npz`, İstanbul üyeleri → `.cache/7j/kiyas_ist.npz` (~3 dk)
     python -m araclar.denetim7j sinama           beceri tabloları   → `havadrm/analysis/denetim7j.json` "kiyas", "istanbul_uclu", "cikarma"
-    python -m araclar.denetim7j canli [GÜN ...]  ağırlığın hesabı, ayrışma, girdi çıkarma → aynı dosyada "canli" (~1 dk/gün)
+    python -m araclar.denetim7j canli [GÜN ...]  ağırlığın hesabı, ayrışma, girdi çıkarma → `.cache/7j/denetim_GÜN.json`; araştırma günlerinde aynı dosyada "canli" (~1 dk/gün)
     python -m araclar.denetim7j ozet
 
 ADAY TAHMİN SINAMAK (yeni motor buradan geçer; ölçüler ve satırlar başvurularla birebir aynıdır)
@@ -39,7 +39,7 @@ import json
 import math
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 from pathlib import Path
 
@@ -47,6 +47,7 @@ import numpy as np
 
 from araclar import sinama7i as s7
 from havadrm.analysis import fizik7g as f, ufuk7i as u, ufuk7i_senaryo as s
+from havadrm.sabah35 import gun as gn
 
 KOK = Path(__file__).resolve().parents[1]
 OZ = KOK / ".cache/7j"
@@ -435,6 +436,14 @@ GUN = {"2026-12-29": "2026-12-29T14:00Z", "2026-12-27": "2026-12-27T12:40Z", "20
 TAKVIM = {"2026-12-29": ("s17", "s24"), "2026-12-27": ("s19", "s26"), "2026-11-26": ("s12", "s19", "s26")}      # 15–21 ve 22–28 Ocak; kasım koşusunda 8–14, 15–21, 22–28 Aralık
 UZUN = ("h3", "h4", "h5", "s17", "s24")
 KISA = ("g3", "g7", "g10", "g15", "o11")
+
+
+def gun_ayari(gun: str) -> tuple[str, tuple[str, ...]]:
+    """(veri kesimi, 11. günden sonra başlayan takvim haftaları). Günün kaydı yoksa araştırma günlerinin sabitleri."""
+    G = gn.oku(gun)
+    return (G.kesim, tuple(f"s{k}" for k in range(11, 30) if (G.d + timedelta(days=k)).day in (1, 8, 15, 22))) if G else (GUN[gun], TAKVIM[gun])
+
+
 KESIT = (0, 3, 8, 15, 25, 40)
 BIC = (len(f.LA), len(f.LO))
 
@@ -445,7 +454,7 @@ class Canli:
     def __init__(self, gun: str):
         from araclar import ufuk7i as au
         self.gun, self.L = gun, u.yukle()
-        self.H = au.Hazne(gun, self.L, GUN[gun])
+        self.H = au.Hazne(gun, self.L, gun_ayari(gun)[0])
         self.p, _ = au.durum(gun, self.L)
         g = np.arange(35)
         self.ham = {}
@@ -556,7 +565,7 @@ def adimlar(o: dict) -> list[str]:
     if o["ecmwf"]:
         L.append(f"Dönem {a}–{b}. günlerdir. ECMWF IFS ve AIFS en çok {max(q['son_gun'] for q in o['ecmwf'].values())}. güne ulaşır; bu döneme hiç üyesi girmez.")
     if not say(0)["giren_uye"]:
-        L.append(f"Kesim anında {gun(say(0))} GEFS koşusu {say(0)['son_gun']}. güne kadar yayımlanmıştı; o da giremez.")
+        L.append(f"Kesim anında {gun(say(0))} GEFS koşusu {say(0)['son_gun']}. güne kadar yayımlanmıştı; o da giremez." if say(0)["son_gun"] else f"{gun(say(0))} GEFS koşusu kesim anında yoktu.")
     L.append(f"Geriye {', '.join(gun(q) for q in gir)} GEFS koşularının {sum(q['giren_uye'] for q in gir)} üyesi kalır. Üye başına ağırlıkları {', '.join(tr(q['uye_basina_goreli_agirlik']) for q in gir)}; toplam payları {', '.join('%' + tr(100 * q['toplam_pay'], 0) for q in gir)}. Etkin üye sayısı {tr(t['etkin_uye'], 0)}.")
     if t["nao_katsayisi"] > 0:
         L.append(f"Öğrenilen tek ek girdi NAO'dur ve yalnız 850 hPa sıcaklığına girer. Haritadaki genliği {tr(t['pay_rms']['nao'], 3)} °C, modelinki {tr(t['pay_rms']['model'], 3)} °C; payı {tr(t['pay_rms']['nao'], 3)} / ({tr(t['pay_rms']['nao'], 3)} + {tr(t['pay_rms']['model'], 3)}) = {tr(t['pay'].get('durum:nao', 0), 3)}.")
@@ -618,6 +627,8 @@ def agirlik_kaydi(C: Canli, ad: str) -> dict:
     if len(yok) == sum(k in H.dilim for k in ("ifs", "aifs")):
         out["hesap"] = f"({' + '.join(tr(1 - v, 3) for v in r.values())}) / 3 = {tr(ort, 3)}"
         out["adim"] = adimlar(out)
+    else:                                                                 # döneme ECMWF üyeleri de giriyor
+        out["adim"] = [f"Dönem {out['vade'][0]}–{out['vade'][1]}. günlerdir; ECMWF üyelerinin bir bölümü bu döneme ulaşır.", "Üç alanın ortalama payları: " + ", ".join(f"{q['ad']} %{tr(100 * q['agirlik'], 0)}" for q in out["gosterilen"]) + "."]
     return out
 
 
@@ -685,12 +696,22 @@ FORMUL = {"harita": "harita = A0·Σₖ sₖ·cₖ·φₖ + A0·s_kalan·kalan +
           "anlam": "Pay, tahmine giren kaynakların bölüşümüdür. Ham GEFS'in haritada kalan oranı değildir: o oranı normale çekme katsayıları belirler."}
 
 
+def gunluk_dosya(gun: str) -> Path:
+    return OZ / f"denetim_{gun}.json"
+
+
+def canli_oku(gun: str) -> dict:
+    """Günün `canli` kaydı: günün kendi dosyası, yoksa araştırma günlerinin depodaki kaydı."""
+    h = gunluk_dosya(gun)
+    return json.loads(h.read_text(encoding="utf-8")) if h.exists() else json.loads(CIKTI.read_text(encoding="utf-8"))["canli"][gun]
+
+
 def canli(*gunler: str) -> dict:
     out = {}
     for g in gunler or GUN:
-        t, C = time.time(), Canli(g)
-        P = tuple(dict.fromkeys((*UZUN, *TAKVIM[g])))
-        out[g] = {"kesim": GUN[g], "agirlik": {p: agirlik_kaydi(C, p) for p in P}, "ayrisma": [q for p in P for a in ALAN for q in ayrisma_kaydi(C, p, a)], "girdi": girdi_kaydi(C, (*KISA, *P))}
+        t, C, (kesim, takvim) = time.time(), Canli(g), gun_ayari(g)
+        P = tuple(dict.fromkeys((*(UZUN if g in GUN else UZUN[:3]), *takvim)))
+        out[g] = {"kesim": kesim, "agirlik": {p: agirlik_kaydi(C, p) for p in P}, "ayrisma": [q for p in P for a in ALAN for q in ayrisma_kaydi(C, p, a)], "girdi": girdi_kaydi(C, (*KISA, *P))}
         print(g, f"{time.time() - t:.0f} sn", flush=True)
     return out
 
@@ -730,6 +751,10 @@ if __name__ == "__main__":
     elif is_ == "sinama":
         yaz(**sinama())
     elif is_ == "canli":
-        yaz(canli=canli(*ek))
+        C = canli(*ek)
+        for g in [g for g in C if gn.oku(g)]:                             # günün kendi dosyası; depodaki tablolar değişmez
+            gunluk_dosya(g).write_text(json.dumps(C.pop(g), ensure_ascii=False, allow_nan=False), encoding="utf-8")
+        if C:
+            yaz(canli=C)
     else:
         ozet()

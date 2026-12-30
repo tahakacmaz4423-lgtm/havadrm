@@ -12,7 +12,7 @@
 SIZINTI  sınanan kış w için her şey (normaller, kayma, bileşenler, geçiş işleci, birleştirme katsayıları, yayılım çarpanı) yalnız w'den önceki kışlardan. 2014 ve sonrasının koşuları `kilit.json` olmadan yüklenmez bile (`kosular`).
 
 CANLI (sonraki adımlar buradan okur)
-  C = Canli(gun)                       2026-12-29, 2026-12-27, 2026-11-26
+  C = Canli(gun)                       günü tanımlı (`sabah35.gun`) her gün; araştırma günleri 2026-12-29, 2026-12-27, 2026-11-26
   C.tahmin(ad, alan)                   ad: `ufuk7i.PENCERE` adı ("s17"), alan: "z500" | "t850" | "msl" → {"eski", "aday", "yeni" [25, 89] GÖSTERİLEN sapma (1991–2020'ye göre), "acik": bool, "sd_eski", "sd_yeni",
                                        "parca": {ham, kayma, sonum, endeks, motor, iklim} toplamı "yeni"ye, "parca_aday" (motor = aday − eski) toplamı "aday"a eşit,
                                        "ic": adayın kendi iç parçaları {x1, x2, dolasim, vorteks, deniz, nao, iklim}, toplamı "aday"a eşit; "katsayi", "N"}. s8–s11, o11, g*: yeni = eski, "aday" None
@@ -790,15 +790,15 @@ def ekler() -> None:
 SINIR = ["Karar 7 geliştirme ve 7 kilitli kışa dayanır; yedi kışla kurulan aralık olduğundan biraz dar çıkar. 27 karar birlikte alındı: hiçbir kazanç olmasa da bir iki alan ve pencerenin rastlantıyla açılması beklenirdi.",
          "7I'nın seçimleri 2007–2020'nin tamamını görmüştü; 2014–2020 yalnız 7J'nin yeni parçaları için el değmemiş sayılır.",
          "Kazanç 11 üyeli yeniden tahminde ölçüldü. 93 üyeye taşınınca küçülür ve hiçbir 500 hPa penceresinde tek başına kanıtlı kalmaz: köprünün işinin çoğu az üyenin gürültüsünü bastırmaktır.",
-         "Eski motordan iyi olmak iklim ortalamasından iyi olmak değildir: 500 hPa'da 24., 850 hPa'da 26. günden başlayan dönemlerde iki motorun da kilitli kışlarda iklim ortalamasına üstünlüğü kanıtlanmadı.",
-         "Gerçek zamanlı küçük GEFS arşivinde (28 koşu, 3 kış) 500 hPa'nın 26–32 ve 29–35. gününde yeni motor eskiden kötü çıktı; ECMWF arşivinde (161 koşu) 500 hPa'da fark sıfırdı. Kural gereği bunlar kararı değiştirmedi.",
-         "NAO sınamada önce koşu gününden bir gün önceki değeri de görmüştü; canlıda o değer henüz yoktur. Sınama canlıdaki günlerle ve aralığın tam hesabıyla yinelendi: 500 hPa'nın 24–30. günündeki kazancın alt sınırı +0,02'den −0,15 puana indi ve bu dönem kapatıldı. Öbür kararlar değişmedi. Aday 2007–2013'te bu fazladan günle seçilmişti; seçim yinelenmedi.",
+         "Temel tahminden iyi olmak iklim ortalamasından iyi olmak değildir: 500 hPa'da 24., 850 hPa'da 26. günden başlayan dönemlerde iki tahminin de kilitli kışlarda iklim ortalamasına üstünlüğü kanıtlanmadı.",
+         "Gerçek zamanlı küçük GEFS arşivinde (28 koşu, 3 kış) 500 hPa'nın 26–32 ve 29–35. gününde geliştirilen tahmin temel tahminden kötü çıktı; ECMWF arşivinde (161 koşu) 500 hPa'da fark sıfırdı. Kural gereği bunlar kararı değiştirmedi.",
+         "NAO sınamada önce koşu gününden bir gün önceki değeri de görmüştü; sabah o değer henüz yayımlanmamış olur. Sınama yalnız sabah bilinen günlerle ve aralığın tam hesabıyla yinelendi: 500 hPa'nın 24–30. günündeki kazancın alt sınırı +0,02'den −0,15 puana indi ve bu dönem kapatıldı. Öbür kararlar değişmedi. Aday 2007–2013'te bu fazladan günle seçilmişti; seçim yinelenmedi.",
          "850 hPa'nın 26–32. günündeki kazancın alt sınırı sıfıra çok yakındır; bu dönem sınırda sayılmalıdır.",
          "Deniz sıcaklığı bu yıl öğrenmedeki kışların hepsinden uçta olabilir; öyleyse dönem metninde yazılır ve köprü girdiyi öğrenilen aralığın kenarına indirir. 2007–2020 koşularının hiçbirinde deniz bu aralığın dışına çıkmadı: indirmenin tahmini iyileştirdiği kanıtlanmadı, yalnız sınanmamış büyümeyi önler.",
-         "Canlıdaki 93 üye üç ayrı günün koşusudur, 93 bağımsız üye değildir: 16–28. günlerde ortalamanın hatası yaklaşık 50 ile 65 bağımsız üyeninki kadardır, bir payın sıradan oynaklıktan ayrılıp ayrılmadığı ise daha az üye varmış gibi sınanmalıdır: Türkiye'ye soğuk ulaşan üye payının kendisi üç canlı günde, 16. günden sonra, 18 ile 24 bağımsız üyeninki kadar oynar (`senaryo7j`), payın arkasındaki sürekli değişken 9 ile 14 üyeninki kadar (`denetim7k.json`).",
-         "Eski motorun 2014–2020'deki parça tablosu kilitten önce hesaplanmıştı; az katsayılı büzmenin o kışlarda daha iyi olduğu orada görülebiliyordu. Seçim yalnız 2007–2013 sayılarıyla yapıldı.",
+         "Üç ayrı günün koşusundan gelen 93 üye, 93 bağımsız üye değildir: 16–28. günlerde ortalamanın hatası yaklaşık 50 ile 65 bağımsız üyeninki kadardır, bir payın sıradan oynaklıktan ayrılıp ayrılmadığı ise daha az üye varmış gibi sınanmalıdır: Türkiye'ye soğuk ulaşan üye payının kendisi üç örnek günde, 16. günden sonra, 18 ile 24 bağımsız üyeninki kadar oynar (`senaryo7j`), payın arkasındaki sürekli değişken 9 ile 14 üyeninki kadar (`denetim7k.json`).",
+         "Temel tahminin 2014–2020'deki parça tablosu kilitten önce hesaplanmıştı; az katsayılı büzmenin o kışlarda daha iyi olduğu orada görülebiliyordu. Seçim yalnız 2007–2013 sayılarıyla yapıldı.",
          "Ardışık haftalar birbirine benzer: 110 kilitli koşu yaklaşık 50 bağımsız örneğe denktir. Aralıklar bu yüzden koşulardan değil kışlardan kurulur.",
-         "Canlıda köprünün girdisi 8–14. günün GEFS ve ECMWF karması en iyi tahminidir; öğrenmede yalnız GEFS vardı. Geliştirmede ECMWF'li girdi biraz ekledi, kilitli kışlarda fark sıfırdı."]
+         "Her sabah köprünün girdisi 8–14. günün GEFS ve ECMWF karması en iyi tahminidir; öğrenmede yalnız GEFS vardı. Geliştirmede ECMWF'li girdi biraz ekledi, kilitli kışlarda fark sıfırdı."]
 _puan_kisa = lambda L: [{k: q[k] for k in ("alan", "pencere", "vade", "bolge", "kis", "kosu", "etkin_kosu", "bagimsiz_kosu", "mse", "acc", "fark")} for q in L]
 
 
@@ -819,8 +819,8 @@ def hukum(K: list[dict]) -> str:
         k = ["{}–{}".format(*q["vade"]) for q in v if q["kilitli_93"][1] > 0]
         if v:
             S.append(f"{KISA[a]} için " + ("bütün bu dönemlerde kanıtlıdır" if len(k) == len(v) else f"yalnız {' ve '.join(k)}. günlerde kanıtlıdır" if k else "hiçbir dönemde kanıtlı değildir"))
-    c = [f"Yeni motor 2014–2020 kışlarında {', '.join(P)} eski motordan iyi çıktı. Kazanç küçüktür: ortalama hata, iklim ortalamasının hatasına oranla {say(min(g))} ile {say(max(g))} puan arasında azaldı. Bu kazanç 11 üyeyle ölçüldü; canlıdaki gibi 93 üyeyle {', '.join(S)}. Bu hesap bütün dönemlerde 93 üyeyledir; 29–35. güne gerçekte 62 üye yetişir."] if P else ["Yeni motorun eski motora üstünlüğü hiçbir dönemde kanıtlanamadı; eski motor sürüyor."]
-    return " ".join(c + ([f"{bas(' ve '.join(bos))} için kazanç kanıtlanamadı; orada eski motor sürüyor."] if bos and P else []))
+    c = [f"Geliştirilen tahmin 2014–2020 kışlarında {', '.join(P)} temel tahminden iyi çıktı. Kazanç küçüktür: ortalama hata, iklim ortalamasının hatasına oranla {say(min(g))} ile {say(max(g))} puan arasında azaldı. Bu kazanç 11 üyeyle ölçüldü. 93 üyeye göre yeniden hesaplanınca {', '.join(S)}. Bu hesap bütün dönemler için 93 üyeyledir; her sabah 29–35. güne daha az üye yetişir."] if P else ["Geliştirilen tahminin temel tahmine üstünlüğü hiçbir dönemde kanıtlanamadı; temel tahmin sürüyor."]
+    return " ".join(c + ([f"{bas(' ve '.join(bos))} için kazanç kanıtlanamadı; orada temel tahmin sürüyor."] if bos and P else []))
 
 
 def _endeks_ozet(L: list[dict], K: list[dict]) -> dict:
@@ -913,7 +913,7 @@ def ogren() -> None:
 
 # --- canlı --------------------------------------------------------------------------------------------------------------------
 
-SATIR = {"ham": "Ham GEFS", "kayma": "Yanlılık düzeltmesi", "sonum": "Normale çekme", "endeks": "NAO", "motor": "Yeni motor", "iklim": "2004–2023 kışları ile 1991–2020 farkı"}
+SATIR = {"ham": "Ham GEFS", "kayma": "Yanlılık düzeltmesi", "sonum": "Normale çekme", "endeks": "NAO", "motor": "Geliştirilen tahmin", "iklim": "2004–2023 kışları ile 1991–2020 farkı"}
 
 
 class Canli:
@@ -991,19 +991,26 @@ def tahmin(gun: str, pencere: str, alan: str) -> dict:
     return Canli(gun).tahmin(pencere, alan)
 
 
+def ist_seri(A: dict | None = None) -> dict:
+    """{"gun", alan: arşiv günlerinin İstanbul sapması}; A verilmezse küçük kayıttan (`sabah35.tohum7j`), o yoksa bütün arşivden."""
+    k = OZ / "benzer_ist.npz"
+    if A is None and k.exists():
+        return dict(np.load(k))
+    A, gi = A or era(2023), s7.geri() @ dj.bolge_agirligi("istanbul")
+    return {"gun": A["gun"]} | {a: A[f"c_{a}"] @ gi for a in ALAN}
+
+
 def benzer_tablo(gun: str, n: int = 10, C: Canli | None = None, A: dict | None = None) -> dict:
     """Canlı günün geçmiş benzerleri: harita ve önceki haftanın gelişim yönü birlikte. 30 benzerin (her biri ayrı kıştan) özeti ve en yakın n'i.
 
     liste: {"gun", "uzaklik", "harita", "gidis_benzerligi" (−1..1), "agirlik", "rejim": [o gün etkin rejimler], "sonra": {"7": cümle}, "sonra_sayi": {"7": {"ilk", "son", "istanbul": {z500n, t850n, msln}, "rejim": [..]}}}; d. gün ortalı 7 günlük hafta.
     donem: her vadede 30 benzerin ağırlıklı ortalaması ve payları ile aynı takvimin bütün yıllardaki payı: {"7": {"istanbul": {"t850n": [ort, p10, p90]}, "rejim": [{"tur", "ad", "pay", "normal"}]}}. Bu paylar tahmin değildir: `beceri` 14. günden sonra sıfıra yakındır."""
     from havadrm.analysis import rejim7j as r7
-    C, A = C or Canli(gun), A or era(2023)
-    B = C.L.benzer(C.S, gun, 30)
-    g, gi = A["gun"], s7.geri() @ dj.bolge_agirligi("istanbul")
+    C, ist = C or Canli(gun), ist_seri(A)
+    B, g = C.L.benzer(C.S, gun, 30), ist["gun"].astype("M8[D]")
     with np.load(OZ / "rejim_era.npz", allow_pickle=False) as z:
         rg, tur, var, rk = z["gun"].astype("M8[D]"), [str(t) for t in z["tur"]], z["var"], z["kis"]
     tj = [j for j, t in enumerate(tur) if t not in ("gron_sirt", "isk_sirt", "ural_sirt")]      # aynı bölgenin blokajıyla çakışan sırtlar yazılmaz
-    ist = {a: A[f"c_{a}"] @ gi for a in ALAN}
     w = np.array([b["agirlik"] for b in B])
     w, L, S, RV = w / w.sum(), [], {d: {a: [] for a in ALAN} for d in BGUN}, {d: [] for d in BGUN}
     for b in B:
@@ -1038,15 +1045,16 @@ def benzer_tablo(gun: str, n: int = 10, C: Canli | None = None, A: dict | None =
 
 def canli(*G: str) -> None:
     """Özet: açık pencerelerde ve takvim haftalarında İstanbul ve harita değişimi."""
-    A = era(2023)
     for gun in G or tuple(dj.GUN):
         C = Canli(gun)
-        for ad in dict.fromkeys((*dj.TAKVIM[gun], "h3", "h4", "h5")):
+        for ad in dict.fromkeys((*dj.gun_ayari(gun)[1], "h3", "h4", "h5")):
             for a in ALAN:
                 o = C.tahmin(ad, a)
+                if o["aday"] is None:                                     # sınanmamış pencere: yalnız eski motor
+                    continue
                 e = o["aday"] - o["eski"]
                 print(gun, ad, a, "AÇIK  " if o["acik"] else "kapalı", "eski", C.nokta(ad, a, "eski"), "aday", C.nokta(ad, a, "aday"), "| harita rms eski", round(dj.rms(o["eski"]), 2), "aday", round(dj.rms(o["aday"]), 2), "fark", round(dj.rms(e), 2), "bağıntı", round(dj.ic(o["eski"], o["aday"]) / dj.rms(o["eski"]) / dj.rms(o["aday"]), 2), o["katsayi"])
-        T = benzer_tablo(gun, C=C, A=A)
+        T = benzer_tablo(gun, C=C)
         (OZ / f"benzer_{gun}.json").write_text(json.dumps(T, ensure_ascii=False), encoding="utf-8")
         print(gun, T["etkin"], [(q["gun"], q["uzaklik"], q["gidis_benzerligi"]) for q in T["liste"][:5]], {d: q["istanbul"]["t850n"] for d, q in T["donem"].items()}, flush=True)
 

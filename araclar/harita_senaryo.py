@@ -1,9 +1,10 @@
-"""Senaryo haritaları: 7G motorunun senaryolarını üye alanlarından haritaya döker (kapalı, elle çalışır; yayın yapmaz).
+"""Senaryo haritaları: 7G motorunun senaryolarını üye alanlarından haritaya döker (yayın yapmaz).
 
-  python -m araclar.harita_senaryo GÜN ÇIKTI_KLASÖRÜ        # GÜN: 2026-11-26 | 2026-12-27 | 2026-12-29; ÇIKTI_KLASÖRÜ/GÜN altına paketler, katalog kayıtları ve senaryo.json yazılır
+  python -m araclar.harita_senaryo GÜN ÇIKTI_KLASÖRÜ MOTOR_KLASÖRÜ     sabah: MOTOR_KLASÖRÜ `motor7g_sabah`ın çıktısıdır; ağ yok, üyeler `sabah35.indir`in dosyalarından okunur
+  python -m araclar.harita_senaryo GÜN ÇIKTI_KLASÖRÜ                   GÜN: 2026-11-26 | 2026-12-27 | 2026-12-29; motor kayıtlı örnekle yeniden çalışır, eksik üye alanı iner
 
-Motor kayıtlı girdilerle ağsız yeniden çalışır (`araclar.motor7g.bir`); üyelerin senaryosu motorun kendi atamasıdır. Ağdan yalnız motorun kullandığı koşuların üye alanları iner:
-500 hPa yüksekliği, 850 hPa sıcaklığı ve yer basıncı, 1° düğümlerde, dönemin ve iki gün öncesinin 00 UTC'si. İnen alan `.cache/harita7i/uye` altında durur; ikinci çalışma ağ kullanmaz.
+ÇIKTI_KLASÖRÜ/GÜN altına paketler, katalog kayıtları ve senaryo.json yazılır; haritası üretilemeyen sistem nedeniyle senaryo.json'un "eksik" listesindedir. Üyelerin senaryosu motorun kendi atamasıdır.
+Kullanılan üye alanları: 500 hPa yüksekliği, 850 hPa sıcaklığı ve yer basıncı, 1° düğümlerde, dönemin ve iki gün öncesinin 00 UTC'si. Örnek günlerin alanı `.cache/harita7i/uye` altında durur.
 Her gün 1° alan, aynı koşunun kayıtlı 2,5° alanıyla ortak düğümlerde karşılaştırılır. İstekte proje adı ve kişisel bilgi yoktur.
 """
 from __future__ import annotations
@@ -33,18 +34,25 @@ def _oku(p: Path) -> dict:
     return json.loads(p.read_text(encoding="utf-8"))
 
 
-def motor(gun: str) -> tuple[dict, dict, dict]:
-    """(motorun raporu, alan kaydı, 7G'nin bir gün önceki hafızası)"""
+def motor(gun: str, k: Path | None = None) -> tuple[dict, dict, dict | None, dict]:
+    """(motorun raporu, alan kaydı, 7G'nin önceki hafızası | None, motorun belgesi). k: o sabahın motor çıktısı."""
+    if k:
+        A = _oku(k / "harita_girdi.json")
+        return A, alan7g.oku(k / f"{gun}.alan7g.npz"), A["h7g"], _oku(k / "motor.json")
     h = _oku(O / f"motor7g/{gun}.onceki_hafiza.json")
     p = O / f"motor7g/{gun}.alan7g.npz"
     A, _, _ = bir(p, O / f"motor7f/{gun}.alan.npz", O / GIRDI[gun], _oku(O / f"motor7f/{gun}.onceki_hafiza.json"), h)
-    return A, alan7g.oku(p), h
+    return A, alan7g.oku(p), h, _oku(O / f"motor7g/{gun}.belge.json")
 
 
-def uyeler(ad: str, run: datetime, gunler: list[str], ex) -> dict[str, np.ndarray]:
-    """{alan: [üye, gün, enlem, boylam] °C, hPa, m}; alan-gün başına bir dosya saklanır, yalnız bütün üyeleri inen saklanır. Her indirmenin ölçümü yanındaki olcum.jsonl'dedir."""
+def uyeler(ad: str, run: datetime, gunler: list[str], ex, ag: bool = True) -> dict[str, np.ndarray]:
+    """{alan: [üye, gün, enlem, boylam] °C, hPa, m}; ag=False: yalnız `sabah35.indir`in bıraktığı dosyalar. Ağla alan-gün başına bir dosya saklanır, yalnız bütün üyeleri inen saklanır; ölçümü yanındaki olcum.jsonl'dedir."""
     k = HAM / f"{ad}_{run:%Y%m%d%H}"
     adim = dict(zip(*ek7g.adimlar(ad, run)[::-1]))
+    if not ag:
+        D, _ = ek7g.indir(ad, run, {adim[g]: dict.fromkeys(hs.ALAN, "harita") for g in gunler}, ex, bitis=1.0)
+        bos = np.full((len(ek7g.KOSU[ad][1]), *ek7g.BICIM["harita"]), np.nan, "float32")
+        return ek7g.birim({a: np.stack([D.get((a, adim[g]), bos) for g in gunler], 1) for a in hs.ALAN})
     yol = lambda a, g: k / f"{a}_{g}.npy"
     istek = {adim[g]: {a: "harita" for a in hs.ALAN if not yol(a, g).exists()} for g in gunler}
     if istek := {s: w for s, w in istek.items() if w}:
@@ -106,16 +114,10 @@ def referans(gunler: list[str]) -> tuple[np.ndarray, str]:
     return hs.tasi(x, *hp.dugum("c")), ha.iklim_bilgi()["kaynak"]
 
 
-def arazi(run: datetime) -> np.ndarray:
-    """GEFS'in kendi arazi yüksekliği (m), 1° düğümlerde; değişmez alan, bir kez iner."""
-    p = HAM.parent / "arazi.npy"
-    if not p.exists():
-        u = arsiv._ge_url(run, 24, 0).replace("pgrb2ap5", "pgrb2bp5").replace("pgrb2a", "pgrb2b")
-        X = [x.split(":") for x in arsiv._get(u + ".idx").text.splitlines()]
-        i = next(i for i, x in enumerate(X) if x[3:5] == ["HGT", "surface"])
-        p.parent.mkdir(parents=True, exist_ok=True)
-        np.save(p, arsiv._decode(arsiv._get(u, (int(X[i][1]), int(X[i + 1][1]))).content, ek7g._NOKTA["harita"], "m").reshape(ek7g.BICIM["harita"]))
-    return np.load(p)
+def arazi() -> np.ndarray:
+    """GEFS'in kendi arazi yüksekliği (m), 1° düğümlerde (pgrb2b, HGT surface); değişmez alan olduğu için depodadır."""
+    with np.load(KOK / "havadrm/data/sabah35/gefs_arazi.npz") as z:
+        return z["arazi"]
 
 
 AY = ("Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık")
@@ -130,9 +132,12 @@ def _gun(g: str) -> str:
     return f"{int(g[8:])} {AY[int(g[5:7]) - 1]}"
 
 
-def degisim(gun: str, s: dict, K: dict, H: dict, S: dict, G: list[str], saat: list[int], yer: np.ndarray, kimlik: str, koy) -> dict:
+def degisim(gun: str, s: dict, K: dict, H: dict | None, S: dict, G: list[str], saat: list[int], yer: np.ndarray, kimlik: str, koy) -> dict:
     """Bugün − dün: kayıtlı 2,5° üye alanlarından, aynı ürünler ve ağırlıklarla, iki sabahın koşularının da kapsadığı aynı günler."""
-    B, V, dun = K["bilgi"]["urun"], list(S), H["hafta"][-1]
+    B, V = K["bilgi"]["urun"], list(S)
+    dun = next((q for q in reversed((H or {}).get("hafta") or []) if q["gun"] < gun), None)      # aynı sabahın ikinci çalışması da dünle karşılaştırılır
+    if not dun:
+        return {"urun": None, "dun": None, "bolge": [], "not": ["Karşılaştırılacak önceki kayıt yok."]}
     eski = {ad: datetime.fromisoformat(dun["kosu"][ad]) for ad in V if ad in dun["kosu"]}
     yok = [alan7g.KISA[ad] for ad in V if ad not in eski or not (SEKTOR / f"{ad}_{eski[ad]:%Y%m%d%H}.npz").exists()]
     out = {"urun": None, "dun": dun["gun"], "bolge": [], "not": []}
@@ -162,23 +167,23 @@ def degisim(gun: str, s: dict, K: dict, H: dict, S: dict, G: list[str], saat: li
     return out
 
 
-def sistem(gun: str, s: dict, K: dict, H: dict, belge: dict, k: Path, ex) -> tuple[dict, dict, dict]:
+def sistem(gun: str, s: dict, K: dict, H: dict | None, belge: dict, k: Path, ex, ag: bool = True) -> tuple[dict, dict, dict]:
     """Bir sistemin (ya da izlenen haftanın) bütün haritaları: (senaryo.json kaydı, katalog ürünleri, katalog alanları)."""
     B, R = K["bilgi"]["urun"], sn.gruplar(K, *s["pencere"])
     V = [ad for ad, r in R.items() if "neden" not in r]
     istenen = a35.gunler(a35.kaydir(s["pencere"][0], -2), s["pencere"][1])
     G = [g for g in istenen if all(g in B[ad]["gun"] for ad in V)]
     kosu = {ad: datetime.fromisoformat(B[ad]["kosu"]) for ad in V}
-    X = {ad: uyeler(ad, kosu[ad], G, ex) for ad in V}
+    X = {ad: uyeler(ad, kosu[ad], G, ex, ag) for ad in V}
     eksik = [f"{alan7g.KISA[ad]} {a} {g}" for ad in V for a in hs.ALAN for d, g in enumerate(G) if not np.isfinite(X[ad][a][:, d, :hs.GUNEY_SATIR]).all()]
     if eksik:
-        raise SystemExit(f"inmeyen alan: {eksik}")
+        raise ValueError(f"{len(eksik)} üye alanı inmedi: {', '.join(eksik[:3])}")
     saat = [24 * (date.fromisoformat(g) - date.fromisoformat(gun)).days for g in G]
     w = slice(G.index(s["pencere"][0]), len(G))
     S = {ad: sektor(ad, kosu[ad], (*hs.ALAN, "u850", "v850")) for ad in V}
     olc = {ad: denetle(X[ad], S[ad], [B[ad]["gun"].index(g) for g in G]) for ad in V}
     N, normal = referans(G)
-    yer = arazi(datetime.fromisoformat(B["gefs"]["kosu"]))
+    yer = arazi()
     N = np.where(yer >= hs.YER_ALTI, np.nan, N)
     kapali, sicak_yok = hs.yuksek(yer, "msl"), hs.yuksek(yer, "t850")
     Y = {ad: X[ad]["msl"].reshape(-1, *X[ad]["msl"].shape[2:]) for ad in V}
@@ -245,29 +250,35 @@ def sistem(gun: str, s: dict, K: dict, H: dict, belge: dict, k: Path, ex) -> tup
 
 
 def main() -> None:
-    gun, cikti = sys.argv[1], Path(sys.argv[2])
-    A, K, H = motor(gun)
-    belge = _oku(O / f"motor7g/{gun}.belge.json")
+    gun, cikti, sabah = sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3]) if len(sys.argv) > 3 else None
+    A, K, H, belge = motor(gun, sabah)
     k = cikti / gun
     k.mkdir(parents=True, exist_ok=True)
     _basla()
-    L = []
+    L, eksik = [], []
     with ProcessPoolExecutor(arsiv.PROCS, mp_context=get_context("spawn"), initializer=_basla) as ex:
-        for K_ in ({ad: u["kosu"] for ad, u in K["bilgi"]["urun"].items()}, H["hafta"][-1]["kosu"]):
+        for K_ in () if sabah else ({ad: u["kosu"] for ad, u in K["bilgi"]["urun"].items()}, H["hafta"][-1]["kosu"]):
             for ad, x in K_.items():
                 basinc_tamamla(ad, datetime.fromisoformat(x), ex)
         for s in [*A["sistemler"], *([A["izlenen"]] if A["izlenen"] else [])]:
             if not s["yol"] or not s["yol"]["L"]:
                 print(gun, s["id"], "senaryo yok:", s.get("neden") or s["yol"]["neden"], flush=True)
                 continue
-            J, U, P = sistem(gun, s, K, H, belge, k, ex)
+            try:
+                J, U, P = sistem(gun, s, K, H, belge, k, ex, not sabah)
+            except (ValueError, OSError, KeyError) as e:                     # bir sistemin haritası öbürlerini düşürmez
+                eksik.append({"sistem": s["id"], "ilk": s["ilk"], "son": s["son"], "neden": f"{type(e).__name__}: {e}"[:200]})
+                print(gun, s["id"], "harita yok:", eksik[-1]["neden"], flush=True)
+                continue
             on = tuple(f"{x}-{J['kimlik']}" for x in ("s", "ay", "dg"))
             hp.ekle(k, U, P, sil=tuple(a for a in hp.katalog_oku(k).get("alan", {}) if a.startswith(on) and a not in P))
             L.append(J)
             print(gun, J["kimlik"], J["baslik"], [(x["tur"], x["pay"], x["temsil"]["ad"]) for x in J["senaryo"]], flush=True)
-    o = {ad: olcum(ad, datetime.fromisoformat(u["kosu"])) for ad, u in K["bilgi"]["urun"].items()}
-    (k / "senaryo.json").write_text(json.dumps({"sema": 1, "sistem": L, "olcum": o}, ensure_ascii=False, separators=(",", ":"), allow_nan=False), encoding="utf-8")
+    o = {} if sabah else {ad: olcum(ad, datetime.fromisoformat(u["kosu"])) for ad, u in K["bilgi"]["urun"].items()}
+    (k / "senaryo.json").write_text(json.dumps({"sema": 1, "sistem": L, "olcum": o} | ({"eksik": eksik} if eksik else {}), ensure_ascii=False, separators=(",", ":"), allow_nan=False), encoding="utf-8")
     print(json.dumps(o))
+    if eksik and not L:
+        raise SystemExit("hiçbir sistemin haritası üretilemedi")
 
 
 if __name__ == "__main__":

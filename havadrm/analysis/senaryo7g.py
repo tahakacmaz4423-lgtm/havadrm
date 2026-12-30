@@ -129,7 +129,7 @@ def senaryolar(K: dict, R: dict) -> dict:
         return out | {"neden": "hiçbir gelişim senaryo sayılacak kadar üyede yok"}
     b = buyuk[0]
     if b["tur"] not in ADLI:
-        return out | {"neden": f"en kalabalık grup adlandırılamayan grup ({b['ad'].lower()})"}
+        return out | {"neden": f"en kalabalık grup tek bir yola bağlanamıyor ({b['ad'][0].lower() + b['ad'][1:]})"}
     if len(buyuk) > 1:
         if b["pay"] - buyuk[1]["pay"] < 2 * _fark_hatasi(K, b["uye"], buyuk[1]["uye"]):
             return out | {"neden": "en kalabalık iki grup birbirinden ayrılmıyor"}

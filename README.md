@@ -479,9 +479,7 @@ Soğuma, yağış ya da kar verisi yoksa kar sonucu "belirsiz" kalır. Aday yoks
 
 **İki raporun ortak verisi (`havadrm/ortak75.py`, kapalı).** Ana raporun taze JSON yanıtını denemede yeniden kullanma provası; hiçbir komut açmaz. Koşusu doğrulanamayan yanıt paylaşılmaz. Çevrimdışı ölçüm: `python araclar/prova_ortak75.py --kayit KAYIT --cikti CIKTI` (ham kayıt depoda yok). Kazanç küçük çıktı: `ornek/ortak75/7B5_BULGULAR.md`.
 
-**Atmosferik senaryolar (`havadrm/analysis/dallar35.py`, `senaryo35.py`; rapora bağlı değil).** Üyeler, hedef günden önceki iki günde Balkan sıcaklığı ile Türkiye–Balkan yüksekliğinin normale göre yönüne ayrılır; İstanbul'daki model sonucu sonradan okunur. Elle çağrılır: `python -m araclar.senaryo35 GİRDİ [--dun DÜNÜN_GİRDİSİ] [--telefon | --json]`. İki model yalnız aynı tarih ve aynı örneklemede karşılaştırılır; üye sayıları olasılık değildir, sınanmış başarı yoktur. Örnekler ve sınırlar: `ornek/senaryo35/`.
-
-**15–35. günlerin sessiz izlemesi (`havadrm/analysis/uzak35.py`, `izlem35.py`; rapora bağlı değil).** GEFS 00 UTC koşusunun aynı üyesinde iki önceki anda Batı Rusya, sonraki üç anda Balkan sıcaklığı ve Türkiye–Balkan yüksekliği okunur; sırayı gösteren, göstermeyen ve bilinmeyen üyeler sayılır. EC46 ayrı haftalık bağlamdır, oy vermez. Elle çağrılır: `python -m araclar.izlem35 GİRDİ [--dun DÜNÜN_GİRDİSİ] [--telefon | --json | --vade-olcumu]`. Olasılık, uyarı ya da aday üretmez; sınanmış başarı yoktur. Örnekler ve sınırlar: `ornek/izlem35/`.
+**Kaldırılan ara denemeler (7C, 7H).** `dallar35`, `senaryo35` ve `uzak35`, `izlem35` 7F–7J ile aşıldı; araçları, testleri, örnekleri, `ornekleme35` ve `onizleme35` ile birlikte silindi, kayıt geçmişinde durur (son hâli `f3a815b`). İçlerinden kullanılan iki işlev (`fark_yonu`, `_yerel`) `sentez35` içindedir.
 
 **Örnekler (`ornek/gunluk35/`).** `ornek/gunluk35_cift`: `kasim` ve `aralik` çiftlerinin, büyük ölçekli üye değerlerini de taşıyan girdileri; öncü takibi bunlarda görülür. `ornek/gunluk35_buyuk`: `kasim/2026-11-26` ve `bugun` girdilerinin üye değerleri eklenmiş hâli; öteki alanları aynıdır. `ornek/gunluk35_canli`: uygulamada yayımlanan ilk raporun girdisi (27 Aralık 2026, 21.48). Hepsi gerçek veridir; dosya adında veri kesimi (UTC) vardır. `ham`: üye sayılarını yeniden saymak için dört İstanbul noktasının ham üye değerleri. `bugun`: 27 Aralık 2026, bütün kaynaklar. `aralik` ve `kasim`: art arda iki sabahın, kesim anına kadar yayımlanmış ham dosyalarla sonradan kurulmuş hâli. Bunlarda GEM, AIFS, AO/NAO, MJO, kutup rüzgarı, jet, deniz sıcaklığı ve profil yoktur, çünkü o sabahki hâlleri kanıtlanamıyor.
 
@@ -567,7 +565,7 @@ Süreç çökerse, öldürülürse ya da 10 dakikada bitmezse 35 günlük raporu
 **Analiz ekranı (7H, deneme).** `analysis/ekran7h.py` raporun sayılarını yapılı `ekran` belgesine çevirir, `uygulama/ekran35.js` onu çizer; ekran kendisi hüküm vermez. 35 günlük deneme sekmesi `gunluk35/motor` belgesini okur; belge yoksa, bozuksa ya da `gunluk35/rapor` belgesinden eskiyse önceki rapor görünümü kalır. Üye payı olasılık diye yazılmaz, 15. günden sonrası soluk ve olasılıksızdır, verisi olmayan gün sıfır değil "veri yok" görünür. Yalnız bir model ailesinin gösterdiği işaret "etkin sistem" diye sunulmaz, kartında yazılır; IFS ile AIFS tek kurumdur. "Beceri" satırı seçilen ölçünündür: soğuk ve düzende kayan pencerelerin iki arşivdeki ortalaması, karda haftalık METAR sınaması.
 
 ```
-python -m araclar.onizleme35 ÇIKTI.html                             # iki örnek sabahla tek dosyalık önizleme, ağsız
+python -m araclar.onizleme7l ÇIKTI KAYNAK...                        # uygulama kabuğuyla önizleme, ağsız; KAYNAK üretilmiş belge klasörü
 node tests/ekran35_ekran.cjs
 ```
 
@@ -635,7 +633,7 @@ Kapalı deneme: üretim görevi, bildirim ve radar bu bölümü çağırmaz. Har
 python -m araclar.arsiv7i era && python -m araclar.arsiv7i endeks      # ERA5 ve endeks arşivi (~27 dk, 0,5 GB)
 python -m araclar.arsiv7i_gefs hepsi                                   # GEFS geçmiş tahminleri (~1 sa, 57 GB iner, 1,2 GB kalır)
 python -m araclar.sinama7i indirge era && python -m araclar.sinama7i indirge gefsr && python -m araclar.sinama7i durum && python -m araclar.sinama7i ogren
-python -m araclar.canli7i indir 2026-12-29                             # günün girdisi (~2 GB)
+python -m havadrm.sabah35.indir --gun 2026-12-29 --kesim 2026-12-29T05:41Z   # günün bütün girdisi, bkz. 7L
 python -m araclar.ufuk7i referans && python -m araclar.ufuk7i 2026-12-29 KLASÖR
 python -m araclar.harita7i ec46 2026-12-29 KLASÖR                      # ECMWF 46 günlük haftalık sapma haritaları
 ```
@@ -645,13 +643,13 @@ Canlı girdi araçları `numcodecs` ister; proje bağımlılığı değildir.
 
 ## Rejim, fiziksel senaryo ve dönem raporu, 7J (`havadrm/analysis/*7j.py`, `araclar/*7j.py`)
 
-Kapalı deneme: üretim görevi, bildirim ve radar bu bölümü çağırmaz. 7I/B motoru değişmedi ("eski motor"); 7J onun yanına sınanmış ek parçalar, rejim izleme ve sayıya dayalı rapor koyar.
+Kapalı deneme: üretim görevi, bildirim ve radar bu bölümü çağırmaz. 7I/B hesabı değişmedi (tablolarda "temel tahmin"); 7J onun yanına ("geliştirilen tahmin") sınanmış ek parçalar, rejim izleme ve sayıya dayalı rapor koyar.
 
 **Karar kuralı önceden yazıldı.** Yöntem 2007–2013 kışlarında seçilip donduruldu, 2014–2020 kışlarında bir kez sınandı. Bir parça bir alan ve dönemde ancak kazancın %90 alt sınırı sıfırın üstündeyse açılır. 7I'nın seçimleri bu kışların hepsini görmüştü; sınama yalnız 7J'nin yeni parçaları için el değmemiştir. Yaklaşık 235 biçim denendi.
 
 Normale göre hata azalması, 2014–2020 kışları, 110 koşu (yaklaşık 50 bağımsız örnek), ayraçta %90 aralık:
 
-| Dönem, alan | Ham GEFS | Düzeltilmiş GEFS | Eski motor | Yeni motor |
+| Dönem, alan | Ham GEFS | Düzeltilmiş GEFS | Temel tahmin | Geliştirilen tahmin |
 |---|---|---|---|---|
 | 17–23. gün, 500 hPa | %5,2 | %5,9 | %8,5 | %10,0 (6,7–13,2) |
 | 17–23. gün, 850 hPa | %−1,4 | %5,1 | %9,6 (6,7–12,1) | aynı |
@@ -660,7 +658,7 @@ Normale göre hata azalması, 2014–2020 kışları, 110 koşu (yaklaşık 50 b
 | 24–30. gün, 850 hPa | %−13,4 | %−5,4 | %2,4 | %3,4 (0,5–6,3) |
 | 29–35. gün, 500 hPa | %−8,0 | %−7,6 | %−0,5 | %0,2 (−2,3–2,7) |
 
-- **Yeni motor:** 500 hPa'da sınanan 9 dönemin 8'inde, 850 hPa'da 4'ünde açık, yer basıncında kapalı. Kazanç 0,7–2,0 puandır ve 11 üyeyle ölçüldü; canlıdaki 93 üyeye taşınınca 500 hPa'da hiçbir dönemde kanıtlı değildir, 850 hPa'da yalnız 24–30 ve 26–32. günlerde kanıtlıdır.
+- **Geliştirilen tahmin:** 500 hPa'da sınanan 9 dönemin 8'inde, 850 hPa'da 4'ünde açık, yer basıncında kapalı. Kazanç 0,7–2,0 puandır ve 11 üyeyle ölçüldü; her sabahki 93 üyeye göre yeniden hesaplanınca 500 hPa'da hiçbir dönemde kanıtlı değildir, 850 hPa'da yalnız 24–30 ve 26–32. günlerde kanıtlıdır.
 - **Düzeltme:** İlk karar koşusunda NAO bir gün fazla yeni okunuyordu ve kısa aralıklar rastgele çekilişe bağlıydı. Aday değiştirilmeden yeniden hesaplandı, 24–30. gün 500 hPa kapandı. İki sayı da `ufuk7j.json` içinde durur.
 - **%98 GEFS:** Kaynak payıdır, ham GEFS'in haritadaki payı değildir. IFS ve AIFS 15. günde biter; geriye GEFS ile yalnız 850 hPa'ya giren NAO (%7) kalır; üç alanın ortalaması 0,976'dır. İstanbul'da 850 hPa farkının (+0,9 °C) neredeyse tamamı yanlılık düzeltmesi (+0,87) ile iklim dönemi farkıdır (+0,26); ham GEFS −0,17 °C verir.
 - **Rejimler:** 14 düzen ve 50 hPa vorteksi, kuruluştan çözülmeye izlenir. Bilinen 17 olayın 11'i bulundu. 50 hPa'da vorteks bölünmelerinin 17/21'i, yer değiştirmelerinin 8/23'ü yakalanır; GEFS'te 50 hPa olmadığı için vorteks tahmini yoktur. GEFS'in rejime bağlı hatası, genel kayması dışında kanıtlanamadı.
@@ -682,7 +680,7 @@ python -m araclar.ufuk7j 2026-12-29 KLASÖR                             # yj.jso
 
 Kapalı deneme: üretim görevi, bildirim ve radar bu bölümü çağırmaz. Tahmin haritalarını değiştirmez; onların yanında tek tek üyelerin gösterdiği kısa soğukları izler.
 
-**Soru.** Haftalık ortalama 24–72 saatlik soğukları yutuyor mu, üyelere tek tek bakılınca bu soğuklar daha erken yakalanır mı? İlkinin yanıtı evet, ikincisininki şimdilik hayır: yeni yöntem eski motoru hiçbir uzaklıkta geçemedi. Bu yüzden bütün adaylar "sessiz izleme" düzeyindedir, hiçbirine güvenilir işaret denmez.
+**Soru.** Haftalık ortalama 24–72 saatlik soğukları yutuyor mu, üyelere tek tek bakılınca bu soğuklar daha erken yakalanır mı? İlkinin yanıtı evet, ikincisininki şimdilik hayır: yeni yöntem eski haftalık tahmini hiçbir uzaklıkta geçemedi. Bu yüzden bütün adaylar "sessiz izleme" düzeyindedir, hiçbirine güvenilir işaret denmez.
 
 **Veri.** ERA5 1960–2022; GEFS yeniden tahminleri (343 koşu, 11 üye), ECMWF yeniden tahminleri (620 koşu, 10 üye), 50 üyeli ECMWF arşivi (165 koşu); canlıda 22–26 Kasım ve 24–29 Aralık 2026 koşuları. Beş bölge: Batı Avrupa, İtalya, Balkanlar, Türkiye, Kafkasya. Günde tek an (00 UTC) okunur.
 
@@ -733,7 +731,7 @@ Kapalı deneme: üretim görevi, bildirim ve radar bu bölümü çağırmaz. Tah
 **7I ve 7J için düzeltmeler**
 
 - **Üye sayısı:** 16–28. günler 93 üyeden, yani üç ardışık GEFS koşusundan, 29–35. günler 62 üyeden kurulur. 93 üyenin ortalaması 16–28. günlerde yaklaşık 52–65 bağımsız üyeninki kadar isabetlidir. Türkiye'ye soğuk ulaşan üye payı ise 18–24 bağımsız üyeninki kadar oynar. Paylar artık bu sayıyla sınanır: 7J'de "olağandan farklı" denen satırlar 29 Aralık'ta 105'te 39'dan 8'e, 27 Aralık'ta 175'te 94'ten 37'ye, 26 Kasım'da 175'te 99'dan 59'a indi; düzenlerde 8, 3 ve 2 satırdan 0, 1 ve 1 kaldı. Bu sınır koşular arası bağıntıdan kestirilmiştir, 93 üyeli bir geçmiş arşivle denenemedi.
-- **50 üye:** Üye 11'den 50'ye çıkınca yeni motorun eskiye üstünlüğü 500 hPa'da 0,17 puandan −0,03'e iner, yani kaybolur; 850 hPa'da 0,54'ten 0,34'e iner.
+- **50 üye:** Üye 11'den 50'ye çıkınca geliştirilen tahminin temel tahmine üstünlüğü 500 hPa'da 0,17 puandan −0,03'e iner, yani kaybolur; 850 hPa'da 0,54'ten 0,34'e iner.
 - **NAO, kar ve deniz sıcaklığının günü:** 7I sınamalarının bir bölümü o sabah henüz yayımlanmamış değerleri kullanmıştı. Yalnız bilinen günlerle yeniden hesaplandı: NAO'nun 850 hPa katkısı 0,49'dan 0,45 puana indi (0,10–0,77), en büyük değişim 0,17 puan. Hiçbir karar değişmedi; üç satır kanıtlı olmaktan çıktı, biri NAO'nun 29–35. gün 850 hPa katkısıdır. 7I'nın öğrenilen dosyaları değiştirilmedi.
 - **Deniz sıcaklığı sınırı:** Köprü, öğrendiği aralığın dışına çıkan girdiyi aralığın kenarına indirir. 29 Aralık'ta denizin payı 0,80 ile çarpılır; 500 hPa haritasındaki ortalama etkisi 0,9 metreyi geçmez. 2007–2020 koşularında deniz hiç aralık dışına çıkmadı: bunun tahmini iyileştirdiği kanıtlanmadı.
 
@@ -749,7 +747,97 @@ python -m araclar.ufuk7j 2026-12-29 KLASÖR && python -m araclar.takip7k 2026-12
 python -m araclar.onizleme7i KLASÖR ÇIKTI
 ```
 
+**Her sabah.** Günün 7J çıktısından sonra tek komut çalışır (`havadrm/sabah35/takip.py`):
+
+```
+python -m havadrm.sabah35.takip --gun GÜN --klasor KLASÖR [--onceki y7k.json]      # ye.json, ye paketleri ve yarına taşınan durum
+```
+
+Yalnız o günün koşuları okunur; başka günün klasöründeki dosya seçilmez. Dünkü durum verilmezse adaylar "ilk görülme bugün" diye başlar; `--onceki tohum` 24–29 Aralık 2026 kayıtlarından sürdürür. Sabah akışı dünkü durumu kendisi verir, ilk sabah tohumu kullanır. Aynı sabah ikinci çalıştırma deftere ikinci kayıt eklemez. Ekim–Nisan dışında ve o kışın normalleri tohumda yoksa (şimdi yalnız 2026–27 kışı var) hesap yapılmaz, nedeni yazılır, öteki bölümler etkilenmez.
+
+Takip sessizdir: aday ne kadar güçlü görünürse görünsün bildirim, uyarı ya da olasılık üretmez, ana raporun hiçbir kararı onu okumaz.
+
 Dosyalar: `havadrm/analysis/{denetim7k,olay7k,erken7k,yol7k}.json`, `havadrm/data/{olay7k,erken7k}.npz`; ekran `uygulama/erken7k.js`, `erken7k.css`, `hm_7k.js`; sınamalar `tests/test_{denetim7k,olay7k,erken7k,yol7k,rapor7k}.py`, `tests/erken7k_ekran.cjs`.
+
+## Sabah akışı, 7L (`havadrm/sabah35/`)
+
+7G, 7I, 7J, 7K ve harita araçları tek akışta çalışır: üye verileri bir kez iner, hesap adımları aynı koşu kaydını okur (`.cache/7l/gun/<GÜN>.json`), sonuçlar uygulamanın veritabanına sığacak belgelere ayrılır. Hesap yöntemi, eşikler ve donmuş tanımlar 7G–7K'deki gibidir. Akış veritabanına kendisi yazmaz, yalnız yazma planını çıkarır; bildirim, radar ve ana rapor bu klasörü çağırmaz.
+
+İki komut ayrıdır. Birincisi bugünkü 35 günlük raporu üretir ve indirdiği dünya alanlarını bırakır; ikincisi çökse de birincinin belgeleri yazılmıştır.
+
+```
+python -m havadrm gunluk35-yayin --gecmis GEÇMİŞ --depo DÖKÜM --cikti GİRDİ --dunya DÜNYA [--ana-kup ANA_CACHE]
+python -m havadrm sabah35 --depo DÖKÜM --girdi GİRDİ --dunya DÜNYA --cikti ÇIKTI [--kesim 2026-12-30T05:41Z]
+```
+
+`--dunya` rapora dokunmaz: açık ve kapalı çalıştırmada `gunluk35/` belgeleri bayt bayt aynıdır (`tests/test_gunluk35_yayin.py`). `--ana-kup` ana raporun aynı sabah kurduğu ECMWF küpünü kullanır; küpün planı tutmazsa eskisi gibi indirilir.
+
+| Sıra | Adım | Ne yapar | Tek başına |
+|---|---|---|---|
+| 1 | Tohum | Geçmişten öğrenilen küçültülmüş dosyaları `.cache` altına açar | `python -m havadrm.sabah35.tohum ac` |
+| 2 | İndirme | Koşuları seçer, bütün girdiyi bir kez indirir | `python -m havadrm.sabah35.indir --gun G --kesim K --dunya DÜNYA` |
+| 3a | 7G | Sistemler ve 14. güne kadar sınanmış olasılıklar | `havadrm/motor7g_sabah.py` |
+| 3b | Model haritaları | Haritalar, ardından 1991–2020 normalleri | `python -m araclar.harita7i`, `python -m araclar.harita_iklim donem KLASÖR` |
+| 3c | 15. günden sonrası | 7I → rejim → 7J, ardından 7K | `python -m havadrm.sabah35.uzak`, `python -m havadrm.sabah35.takip` |
+| 4 | Sistem haritaları | 7G'nin bulduğu sistemin senaryoları | `python -m araclar.harita_senaryo` |
+| 5 | Paket | Haritaları belgelere böler | `python -m havadrm.sabah35.paket KLASÖR ÇIKTI --surum S` |
+| 6 | Özet ve arşiv | Günün özeti, dünden fark, değişmez gün kaydı | `havadrm/sabah35/{ozet,arsiv}.py` |
+| 7 | Yazma planı | Hangi belge hangi çağrıda yazılacak; `isaret` son çağrıdadır | `havadrm/sabah35/akis.py` |
+
+3a, 3b ve 4 bir kolda, 3c öbür kolda aynı anda yürür. Sonuç `ÇIKTI/sonuc.json`, yapılacak yazmalar `ÇIKTI/cagri/01.json`, `02.json` … dosyalarındadır: sırayla, teker teker yapılır; biri reddedilirse sonrakiler yapılmaz. Liste boşsa veritabanı olduğu gibi kalır. Aynı kesimle ikinci çalıştırma "bu sabah zaten tamam" der ve yazma çıkarmaz.
+
+**Belgeler.** Hepsi `gunluk35/` altındadır. `harita/<sürüm>/NN` her sabah yeni adla yazılır; `isaret` en son değişir, yazma yarıda kalırsa uygulama önceki sabahı göstermeyi sürdürür. `plan` hangi harita takımının veritabanında durduğunu söyler, onları değiştiren her çağrıda birlikte yazılır; en çok iki takım durur, eskisi sonraki sabah silinir. `analiz` günün özeti ve dünden farkıdır, `motor` 7G'nin ekranıdır. `motor_hafiza` ve `durum` (7J, rejim ve 7K özetleri) ertesi sabaha taşınır. `arsiv/gun/<GÜN>` bir kez yazılır.
+
+**Koşu seçimi.** Kesim anına kadar yayımlanmış veri kullanılır. 08.41'de GEFS'in o günkü 00Z koşusu daha tamamlanmamıştır; 35 güne uzanan son koşu bu yüzden dünküdür. Eksik koşu doldurulmaz, eski koşu yeni diye gösterilmez.
+
+**İndirme.** 30 Aralık 2026, tek makine. "Önce" sütunu araçların ayrı ayrı indirdiğidir; `gunluk35-yayin`in kendi indirmesi iki sütunda da yoktur.
+
+| | Önce | Şimdi |
+|---|---|---|
+| 7G | 1,8 GB | ortak indirmeden |
+| 7I, 7J, 7K | 3,1 GB | 5,1 GB (ortak indirme, 7G ile birlikte), 277 sn |
+| Model haritaları | 2,1 GB | 0,9 GB (kendi indirir), 128 sn |
+| Sistem haritaları | 0,6 GB | 0, 14 sn |
+| Toplam | 7,6 GB, 68.700 istek | 5,9 GB, 60.800 istek |
+
+`--ana-kup` ECMWF küpünün yaklaşık 8 GB'lık ikinci inişini de kaldırabilir; 50 üyeyle uçtan uca denenmedi.
+
+**Süre, bellek, depolama.** Ölçülen adımlar: 7I ve 7J birlikte 84–91 sn (iki süreç, süreç başına en çok 1,8 GB), 7K 27–93 sn (2,4 GB), paket 36 sn. İndirme 10, bütün akış 20 dakikayla sınırlıdır.
+
+| Sınır | Değer |
+|---|---|
+| Harita belgeleri | günde en çok 60 belge, 12 MB (29 Aralık: 60 belge, 11,65 MB) |
+| Belge | 224.000 bayt |
+| Yazma çağrısı | 50 belge, 900.000 bayt |
+| Gün arşivi | 60.000 bayt |
+| Veritabanının tümü | 100 MB; yeni belgelere ayrılan pay 35 MB |
+
+Bütçe aşılırsa önce ayrıntı katmanları düşer; düşen katman uygulamada "bu sabah yok" ve nedeniyle görünür.
+
+**Hata olursa.** Her adım ayrı süreçtir ve kendi süresi vardır. Hata yalnız o adımın çıktısını ve ona bağlı olanı düşürür; nedeni raporun eksikler bölümünde yazar. İndirme başarısızsa ilgili kaynağın yerine başka koşu konmaz. 7J kurulamazsa temel tahminin haritaları kalır, 7G kurulamazsa sistem haritaları çıkmaz. Süre dolarsa eldeki adımlarla, gerekirse haritasız çıktı verilir.
+
+**Boş makine ve tohum.** Sabah görevi her gün `.cache`siz bir kopyada başlar. Gereken bütün geçmiş `havadrm/data/sabah35/` içindedir (28 dosya, 32 MB): `7j_*` 7I ve 7J, `7k_*` 7K içindir. Tohum, tam araştırma dosyalarından türetilir ve yalnız onların bulunduğu makinede yenilenir:
+
+```
+python -m araclar.canli_tohum7j && python -m araclar.canli_tohum7k ilk
+python -m havadrm.sabah35.tohum yap [AD PARÇASI]
+```
+
+30 Aralık'ta yalnız tohumla kurulan harita normalleri, tam dosyalarla kurulanla bayt bayt aynıdır.
+
+**Doğrulama arşivi.** Her sabah söylenen sayılar ve o günün kendi çözümlemesi `arsiv/gun/<GÜN>` belgesine konur. Her belge öncekinin özetini taşır; sonradan değiştirilen gün zincirde görünür. Tahminler ileride yalnız bu belgelerden, ağsız doğrulanır:
+
+```
+python -m havadrm.sabah35.dogrula35 DÖKÜM [--bugun GÜN]
+```
+
+Bir günün tahmini yalnız sonraki günlerle eşleşir. Örtüşmeyen dönem sayısı 30'a ulaşmadan sonuç "henüz yetersiz örnek" diye yazılır.
+
+**Mevsim.** 15. günden sonrası yaklaşık 10 Ekim–22 Mart sabahlarında hesaplanır; geçmiş sınama kış içindir. 7K Ekim–Nisan'da ve yalnız normalleri tohumda bulunan kışta çalışır, 2027–28 kışından önce tohum yenilenmelidir. Dışarıda kalan bölüm boş ve nedeniyle görünür, akış hata vermez.
+
+**Kaldırılanlar.** `dallar35`, `senaryo35`, `uzak35`, `izlem35`, araçları, `ornekleme35` ve `onizleme35` silindi (29 dosya, yaklaşık 4.900 satır). Önizleme aracı `araclar/onizleme7l.py`dir.
+
+**Sınırlar.** Harita renklerindeki normal ile rapor metnindeki normal aynı dönemdir (1991–2020) ama aynı eğri değildir: harita dokuz, metin iki dalgalı yıllık eğri kullanır. 30 Aralık haritalarında fark karesel ortalamayla 9 metre (500 hPa) ve 0,3 °C (850 hPa); İstanbul çevresinde 6–12 metre ve 0,4 °C.
 
 ## AIFS: Avrupa'nın yapay zekâ topluluğu
 

@@ -360,8 +360,7 @@ def ayiran(K: dict, R: dict, t1: str, t2: str, ilk: str) -> dict[str, dict]:
 
 
 def yerel(G: dict | None, K: dict, R: dict, tur: str, ilk: str, son: str) -> dict:
-    """Grubun üyelerinde İstanbul sonucu, dönemin en az bir gününde: {aile: {"kar": [gösteren, göstermeyen, bilinmeyen], ...} ya da {"neden"}}. Yalnız aynı koşu ve aynı üye numarasıyla (`dallar35`)."""
-    from . import dallar35
+    """Grubun üyelerinde İstanbul sonucu, dönemin en az bir gününde: {aile: {"kar": [gösteren, göstermeyen, bilinmeyen], ...} ya da {"neden"}}. Yalnız aynı koşu ve aynı üye numarasıyla (`sentez35._yerel`)."""
     out = {}
     for ad, r in R.items():
         if "neden" in r or not r["tur"].get(tur):
@@ -369,7 +368,7 @@ def yerel(G: dict | None, K: dict, R: dict, tur: str, ilk: str, son: str) -> dic
         kod = {"gefs": "gefs16", "ifs": "ifs_ens"}[ad]
         kosu = K["bilgi"]["urun"][ad]["kosu"]
         S = set(r["tur"][tur])
-        Y = [dallar35._yerel(G or {}, kod, g, kosu)[0] for g in a.gunler(ilk, son)]
+        Y = [sentez35._yerel(G or {}, kod, g, kosu)[0] for g in a.gunler(ilk, son)]
         if not all(Y):
             var = sum(map(bool, Y))
             out[ad] = {"neden": f"bu koşunun İstanbul satırları {len(Y)} günün {var} gününde kayıtlı; üye bağı kurulmadı" if G else "o sabahın İstanbul girdisi yok"}

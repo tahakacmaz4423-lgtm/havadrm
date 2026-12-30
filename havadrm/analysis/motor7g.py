@@ -569,7 +569,7 @@ def sinir_bolumu(K: dict) -> dict:
     if son < (g := a.kaydir(bugun, 35)):
         S.append(f"{a._tarih(a.kaydir(son, 1))}" + (f" – {a._tarih(g)}" if a.kaydir(son, 1) < g else "") + " hiçbir koşuda yok; boş bırakıldı.")
     S += ["AIFS, IFS ile aynı başlangıç bozulmalarını kullanır; ikisi tek kurum sayılır.", "Hava parçasının yolu günde bir alandan hesaplanır: 24 saatte ortanca 120 km, 48 saatte 200 km hata ölçüldü. Yön içindir, yer için değil.",
-          "ECMWF'in 46 günlük tahmininin üst seviye alanları açık değil; yalnız yer basıncı ve yer sıcaklığı açık ve bu motorda oy değildir.", "İstanbul ve kapılar için soğuk eşiği son 20 kışın (ERA5) normaline göredir, Türkiye'nin öbür bölgeleri 1991–2020 (NCEP) normaline; GEFS'in ölçülmüş vade kayması çıkarılır, ECMWF ve AIFS'inki bugünkü sürümde ölçülmediği için çıkarılmaz. Üye payı olasılık değildir. 17. günden sonra üye yolu yazılmaz."]
+          "ECMWF'in 46 günlük tahmininin üst seviye alanları açık değil; yalnız yer basıncı ve yer sıcaklığı açık ve bu analizde oyu yoktur.", "İstanbul ve kapılar için soğuk eşiği son 20 kışın (ERA5) normaline göredir, Türkiye'nin öbür bölgeleri 1991–2020 (NCEP) normaline; GEFS'in ölçülmüş vade kayması çıkarılır, ECMWF ve AIFS'inki bugünkü sürümde ölçülmediği için çıkarılmaz. Üye payı olasılık değildir. 17. günden sonra üye yolu yazılmaz."]
     return {"ad": "KAPSAM VE SINIRLAR", "satir": S}
 
 
@@ -629,7 +629,7 @@ def tek_aile(K: dict, s: dict, A: dict) -> dict | None:
     if q is not None and q >= (p if p is not None else .5):
         return None
     hal = A.get(o, {}).get("hal")
-    return {"ad": {"ifs": "ECMWF", "gefs": "GEFS"}[k], "oteki": {"göstermiyor": "öbür model ailesi göstermiyor", "ölçemiyor": "öbür model ailesi bu günleri ölçemiyor"}.get(hal, "öbür model ailesi bu sabah gelmedi")}
+    return {"ad": {"ifs": "ECMWF", "gefs": "GEFS"}[k], "oteki": {"göstermiyor": "öbür model ailesi göstermiyor", "ölçemiyor": "öbür model ailesi bu günleri ölçemiyor"}.get(hal, "öbür model ailesi bu analizde yok")}
 
 
 def analiz(A7: dict | None, G: dict | None, K: dict, H: dict | None = None, gem: dict | None = None) -> tuple[dict, dict]:

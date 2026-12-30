@@ -79,6 +79,14 @@ def _dunya(yol: Path | None) -> None:
     arsiv.DUNYA = yol
 
 
+def _ana_kup(yol: Path) -> None:
+    from .sabah35 import kup
+    try:
+        log.warning("ECMWF küpü: %s", kup.cevir(yol))
+    except Exception as e:  # noqa: BLE001  çevrilemeyen küp indirilir
+        log.warning("ECMWF küpü çevrilemedi: %s: %s", type(e).__name__, e)
+
+
 def _yayinla(gecmis: str, depo: str, cikti: str, kur, motor7g: bool = False) -> dict:
     gun, dst = str(now_local().date()), Path(cikti)
     k = dst / "gunluk35"
@@ -112,17 +120,23 @@ def _yayinla(gecmis: str, depo: str, cikti: str, kur, motor7g: bool = False) -> 
     S = {"files": L, "durum": y["durum"], "gun": gun, "tam": A["tam"], "ozet": A["gelisim"]["ozet"], "tasima": y.get("tasima"), "gecmis_gun": len(g35.gecmis(k)), "errors": S["errors"]}
     if motor7g:                                                    # ayrı süreç, ayrı anahtar: başarısız olursa yukarıdaki belgeler aynen yayımlanır
         from . import motor7g_sabah
-        S["motor7g"] = motor7g_sabah.calistir(dst / "dunya7g", k / "girdi" / f"{gun}.json", depo, k / "motor7g")
+        from .sources import arsiv
+        S["motor7g"] = motor7g_sabah.calistir(arsiv.DUNYA or dst / "dunya7g", k / "girdi" / f"{gun}.json", depo, k / "motor7g")
     return S
 
 
-def yayinla(gecmis: str, depo: str, cikti: str, kur=None, motor7g: bool = False) -> dict:
+def yayinla(gecmis: str, depo: str, cikti: str, kur=None, motor7g: bool = False, dunya: str | Path | None = None, ana_kup: str | Path | None = None) -> dict:
     """{"files": [{op, path, file_path, bytes, ifVersion?}], "durum", "gun", ...}; dosyalar tek çağrıda, birlikte yazılır.
 
-    motor7g (kapalı gelir): 7G deneysel motoru da çalışır; belgeleri ayrı "motor7g" anahtarındadır ve ayrı yazılır."""
+    motor7g (kapalı gelir): 7G deneysel motoru da çalışır; belgeleri ayrı "motor7g" anahtarındadır ve ayrı yazılır.
+    dunya: bu çalışmanın zaten indirdiği günlük dünya alanları bu klasöre bırakılır (`sabah35` oradan okur); rapor ve belgeler değişmez.
+    ana_kup: aynı sabah çalışan ana raporun önbellek klasörü; ECMWF üye küpü oradan çevrilebiliyorsa ikinci kez inmez (`sabah35.kup`), çevrilemiyorsa eskisi gibi iner."""
+    dunya = Path(dunya).resolve() if dunya else None
     try:
-        if motor7g:
-            _dunya(Path(cikti) / "dunya7g")
+        if motor7g or dunya:
+            _dunya(dunya or Path(cikti) / "dunya7g")
+        if ana_kup:
+            _ana_kup(Path(ana_kup))
         if kur is None:
             from .app_data import build as kur
         return _yayinla(gecmis, depo, cikti, kur, motor7g)
@@ -130,5 +144,5 @@ def yayinla(gecmis: str, depo: str, cikti: str, kur=None, motor7g: bool = False)
         log.warning("35 günlük rapor yayına hazırlanamadı: %s", e, exc_info=True)
         return {"files": [], "durum": f"hata: {type(e).__name__}: {e}", "gun": str(now_local().date())}
     finally:
-        if motor7g:
+        if motor7g or dunya:
             _dunya(None)

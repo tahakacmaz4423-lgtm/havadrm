@@ -1127,8 +1127,8 @@ def neden(b: str, g: dict, c: list[str], aday: tuple, Z: dict) -> str:
     if b not in aday:
         return "modelin üstüne eklediği gösterilemedi"
     if not c:
-        return "ECMWF yeniden tahminlerinde (10 üye) ekledi, canlı modelin yeniden tahminlerinde doğrulanmadı"
-    parca = [f"canlı modelin yeniden tahminlerinde {ve(c)} ekledi"]
+        return "ECMWF yeniden tahminlerinde (10 üye) ekledi, her gün kullanılan modelin yeniden tahminlerinde doğrulanmadı"
+    parca = [f"her gün kullanılan modelin yeniden tahminlerinde {ve(c)} ekledi"]
     for t, ad in (("ec", "ECMWF"), ("ge", "GEFS")):
         z = {a: yargi(Z[t]["blok"][b]["uzun"].get(a)) for a in c}
         parca.append(f"gerçek zamanlı {ad} koşularında ({Z[t]['n']} koşu, {len(Z[t]['kis'])} kış) " + ", ".join(f"{ve([a for a in c if z[a] == q])} {q}" for q in dict.fromkeys(z.values())))
@@ -1150,7 +1150,7 @@ def dokum(P: dict, aday: tuple, acik: dict) -> dict:
                   "gercek_zamanli": {ad: {a: y(v) for a, v in Z[t_]["blok"][b]["uzun"].items()} for t_, ad in (("ec", "ecmwf"), ("ge", "gefs"))} if b in aday else None,
                   "tek_basina": {p: {a: y(v) for a, v in q.items()} for p, q in t.items()} if t else None})
     return {"model": "GEFSv12 üyeleri: kayma düzeltmesi ve sönüm yeniden tahminlerden; ≤ 15. gün IFS/AIFS ile pay (IFS 2019/20 sürümünün yeniden tahmininden)", "bloklar": L,
-            "kapi": "Blok ve alan başına: canlı modelin yeniden tahminlerinde 16–35. gün kazancının %90 aralığı sıfırın üstünde ve gerçek zamanlı ECMWF koşularındaki kazanç eksi değilse açık. Gerçek zamanlı GEFS (3 kış) karara girmez, denetim olarak yazılır.",
+            "kapi": "Blok ve alan başına: her gün kullanılan modelin yeniden tahminlerinde 16–35. gün kazancının %90 aralığı sıfırın üstünde ve gerçek zamanlı ECMWF koşularındaki kazanç eksi değilse açık. Gerçek zamanlı GEFS (3 kış) karara girmez, denetim olarak yazılır.",
             "sinirlar": ["Açık bloğun kazancı, açılmasına karar verilen koşularda ölçülmüştür: olduğundan iyi görünebilir; bağımsız ölçü gerçek zamanlı koşulardır",
                          "GEFS yeniden tahmini 11 üyelidir, canlı 31 üye × 3 koşudur: sönüm üye sayısına göre hesapla düzeltilir; ayrıca GEFS'in 28, ECMWF'in 161 gerçek zamanlı koşusunda sınandı",
                          "GEFS'in 2, 4 ve 6. günü arşivde yok: katsayıları komşu günlerdendir, puanları yoktur",

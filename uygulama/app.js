@@ -55,6 +55,7 @@ const acilis = Date.now();
 // Sürmekte olan güncellemeler; uygulama kapatılıp açılsa da hatırlanır
 const SURE = { radar: 8, kar: 20 }, is = { radar: 0, kar: 0 }, sonuc = { radar: "", kar: "" };
 for (const p in is) { const t = +store.get("is-" + p) || 0; if (Date.now() - t < SURE[p] * 60000) is[p] = t; }
+let ayarYok = false;      // güncelleme görevlerinin kaydı yoksa elle güncelleme düğmeleri çizilmez
 const parca = (t) => (t === "kar" || t === "takip" ? "kar" : "radar");
 const isle = (p, t) => { is[p] = t; store.set("is-" + p, t); };
 
@@ -70,6 +71,7 @@ function goster() {
   for (const e of document.querySelectorAll("[data-u]")) e.hidden = e.dataset.u !== t;
   $("ad").hidden = parca(t) === "radar"; $("ad").textContent = t === "kar" ? "Kar görünümü" : "Nereyi izlemeli?";
   durum();
+  if (t === "takip" && D.snow && D.snow.watch && D.snow.watch.steps && D.snow.watch.steps.length) takipCiz(D.snow.watch);
   scrollTo(0, 0);
 }
 addEventListener("hashchange", goster);
@@ -104,12 +106,12 @@ function durum() {
   const p = parca(t), dk = Math.floor((Date.now() - is[p]) / 60000);
   if (is[p] && dk >= SURE[p]) { isle(p, 0); sonuc[p] = "Yeni veri gelmedi. Biraz sonra tekrar dene."; }
   const s = !!is[p], sur = dk < 1 ? "az önce başladı" : dk + " dakikadır sürüyor";
-  $("yenile").classList.toggle("don", s); $("yenile").disabled = s;
+  $("yenile").classList.toggle("don", s); $("yenile").disabled = s; $("yenile").hidden = $("rapor").hidden = ayarYok;
   $("durum").textContent = hata || (!ref ? (Date.now() - acilis < 10000 ? "Veriler yükleniyor…" : "Henüz veri yok") : (t === "radar" ? "Radar görüntüsü " : t === "simdi" ? "Güncelleme " : "Rapor ") + saat(new Date(ref)) + ", " + yasTxt(yas(ref)));
   // Kar raporunu elle alma düğmesi
   const olmadi = basarisiz(); $("raporalt").classList.toggle("dikkat", !is.kar && !sonuc.kar && !!olmadi);
   $("rapor").disabled = !!is.kar; $("rapor").textContent = is.kar ? "Rapor hazırlanıyor" : "Yeni kar raporu al";
-  $("raporalt").textContent = is.kar ? `Yaklaşık 2–15 dakika; ${sur}. Uygulamayı kapatabilirsin, rapor yine gelir.` : sonuc.kar || olmadi || "Her sabah 08:41'de kendiliğinden gelir; istediğin an buradan da alabilirsin. Saatlik tahmin ve radar da birlikte yenilenir.";
+  $("raporalt").textContent = is.kar ? `Yaklaşık 2–15 dakika; ${sur}. Uygulamayı kapatabilirsin, rapor yine gelir.` : sonuc.kar || olmadi || ayarYok ? "Her sabah 08:41'de kendiliğinden gelir." : "Her sabah 08:41'de kendiliğinden gelir; istediğin an buradan da alabilirsin. Saatlik tahmin ve radar da birlikte yenilenir.";
   let w = "";
   if (s && p === "radar") w = `Yeni veri hazırlanıyor, 1–5 dakika; ${sur}.`;
   else if (s && t === "takip") w = `Yeni rapor hazırlanıyor; ${sur}.`;
@@ -118,7 +120,7 @@ function durum() {
   else if (p === "radar" && radarHata(t)) w = radarHata(t);
   else if (ref && p === "radar" && yas(ref) > 75) w = (t === "radar" ? "Radar görüntüsü " : "Tahmin ") + yasTxt(yas(ref)) + " alındı";
   else if (ref && kar && yas(ref) > 26 * 60) w = `Kar raporu ${yasTxt(yas(ref))} alındı`;
-  $("uyari").hidden = !w; $("uyari").innerHTML = w ? `<span>${esc(w)}</span>${s ? "" : '<button type="button">Güncelle</button>'}` : "";
+  $("uyari").hidden = !w; $("uyari").innerHTML = w ? `<span>${esc(w)}</span>${s || ayarYok ? "" : '<button type="button">Güncelle</button>'}` : "";
   const ub = $("uyari").querySelector("button"); if (ub) ub.onclick = guncelle;
   for (const [k, v] of [["simdi", D.hourly], ["radar", D.info], ["kar", D.snow], ["takip", D.snow]]) $("s-" + k).toggleAttribute("data-bos", !v);
   $("tharita").hidden = !D.snow; $("stamp").hidden = !frames.length; $("ilce").hidden = !D.hourly || p !== "radar";
@@ -625,7 +627,8 @@ function bolumSec(b) {
   bolum = b;
   for (const e of $("bolum").children) { e.setAttribute("aria-pressed", e.dataset.b === b); if (e.dataset.b === b && e.scrollIntoView) $("bolum").scrollLeft = e.offsetLeft - 40; }
   for (const e of document.querySelectorAll("[data-k]")) e.hidden = e.dataset.k !== b;
-  if (b === "harita") anomaliCiz();
+  if (b === "harita") { GUNLUK35.haritaAc(); if ($("haftalikd").open) anomaliCiz(); }
+  if (b === "gunluk35") GUNLUK35.ac();
   if (b === "diyagram") diyagramCiz();
 }
 for (const e of $("bolum").children) e.onclick = () => { bolumSec(e.dataset.b); $("bolum").scrollIntoView({ block: "start" }); };
@@ -827,16 +830,18 @@ function aKart(w){
   return O;
 }
 const anHafta=()=>((D.anomali?.weeks)||[]).filter(w=>w.end>=isoGun(new Date()));
-// yeni harita: yayımlanmış kataloğu yoksa yeri gizli kalır, haftalık haritalar olduğu gibi durur
+// harita merkezi: o sabahın işareti yoksa yeri gizli kalır, haftalık haritalar olduğu gibi durur; varsa haftalık haritalar altında kapalı bölüme girer
 let hmVar=false;
-if(typeof HM!=="undefined")HM.kur($("hm"),{kaynak:"harita/"}).then(h=>{if(h){hmVar=true;anomali();if(typeof GUNLUK35!=="undefined")GUNLUK35.haritaGeldi({gunler:h.gunler,git:async(gun,q)=>{bolumSec("harita");$("bolum").scrollIntoView({block:"start"});if(h.durum().gun!==gun)await h.gunAc(gun);return h.git(q);}});}}).catch(()=>{});
+function haritaDegisti(){const v=GUNLUK35.haritaVar();if(v!==hmVar){hmVar=v;$("haftalikd").classList.toggle("var",v);$("haftalikd").open=!v;}anomali();}
+$("haftalikd").addEventListener("toggle",()=>{if(bolum==="harita"&&$("haftalikd").open)anomaliCiz();});
+$("hmdon").onclick=GUNLUK35.don;
 function anomali(){
-  const L=anHafta();$("haritab").hidden=!L.length&&!hmVar;$("haftalik").hidden=!L.length;
+  const L=anHafta();$("haritab").hidden=!L.length&&!hmVar;$("haftalikd").hidden=!L.length;
   if(!L.length){if(bolum==="harita"&&!hmVar)bolumSec("ozet");return;}
   AN.i=Math.min(AN.i,L.length-1);
   const d=t=>esc(tarih(t,{day:"numeric",month:"short"}));
   $("ahafta").innerHTML=L.map((w,i)=>`<button data-i="${i}"><span>${d(w.start)}</span><span>${d(w.end)}</span></button>`).join("");
-  if(bolum==="harita") anomaliCiz();
+  if(bolum==="harita"&&$("haftalikd").open) anomaliCiz();
 }
 
 // senaryolar soğuğu nereye sokuyor: bölge × hafta
@@ -847,7 +852,9 @@ function yonTablo(L, w) {
     + B.map((b, r) => `<tr${r ? "" : ' class="biz"'}><th scope="row">${esc(b[0])}</th>${L.map((q) => { const [n, p, k] = q.yon.b[r], m = k >= 1.3 && n >= 5; return `<td data-k="${m ? (k >= 1.7 && !(q.vade > 17) ? 2 : 1) : 0}">${pct(p)}${m ? `<small>${num(k)} kat</small>` : ""}</td>`; }).join("")}</tr>`).join("")
     + `</tbody></table><p class="soft small" style="margin-top:8px">Bölgesel eşikler İstanbul merkezindeki sıcaklık ve kar oranından farklı olabilir.</p>`;
 }
+const zeminle=f=>GUNLUK35.betik("hm_zemin.js").then(f,()=>{ /* kıyı çizgileri inmediyse harita bir sonraki açılışta çizilir */ });
 function anomaliCiz(){
+  if(typeof HM_ZEMIN==="undefined"){zeminle(anomaliCiz);return;}
   const L=anHafta(),w=L[AN.i]; if(!w)return;
   const doc=D.anomali,i=doc.weeks.indexOf(w),er=ANOMALI.erken(w),K=aKart(w),k=K[AN.f],g=ANOMALI.G[AN.g];
   $("ahukum").hidden=true;
@@ -929,6 +936,7 @@ const LCC = (lat, lon) => ANOMALI.G.takip.ileri(lon, lat).map((v) => (v * 1120) 
 const CLS = { tamam: "tamam", "yaklaşıyor": "yakin", uzak: "uzak", "veri yok": "yok" };
 const FILL = { tamam: "#5b95ff", yakin: "#fff", uzak: "#121822", yok: "#7b889c" };
 function takipCiz(w) {
+  if (typeof HM_ZEMIN === "undefined") { if (tab() === "takip") zeminle(() => takipCiz(w)); return; }      // kıyı çizgileri ilk gerektiğinde iner
   const W = 1120, H = 880, ad = { vorteks: "Kutup vorteksi", sibirya: "Sibirya", kirim: "Kırım", balkan: "Balkanlar", istanbul: "İstanbul", karadeniz: "Karadeniz" };
   const P = w.steps.flatMap((s, i) => {
     if (!Number.isFinite(s.lat) || !Number.isFinite(s.lon) || Math.abs(s.lat) >= 90 || Math.abs(s.lon) > 180) return [];
@@ -1048,7 +1056,7 @@ const nobetAra = () => (D.hourly && D.hourly.nobet) || (D.snow && D.snow.nobet) 
 const nobetVar = () => { const n = nobetAra(), t = Date.now(); return !!n && t >= +new Date(n.bas) && t <= +new Date(n.son); };
 let sonDeneme = 0;
 function nobet() {
-  if (document.hidden || is.radar || is.kar || !nobetVar() || !D.info || yas(D.info.radar_time) < NOBET_DK || Date.now() - sonDeneme < NOBET_DK * 6e4) return;
+  if (ayarYok || document.hidden || is.radar || is.kar || !nobetVar() || !D.info || yas(D.info.radar_time) < NOBET_DK || Date.now() - sonDeneme < NOBET_DK * 6e4) return;
   sonDeneme = Date.now(); guncelle("radar");
 }
 setInterval(nobet, 60000); addEventListener("visibilitychange", () => setTimeout(nobet, 3000));
@@ -1089,9 +1097,9 @@ dugme("oynat"); bolumSec("ozet"); goster(); simdi(); radar(); kar();
   const err = () => { hata = kapali; durum(); };
   SDB = db.doc("history/sessiz");
   SDB.onSnapshot((s) => { const v = s.exists ? s.data() : null; D.sessiz = v && Array.isArray(v.L) ? v.L.filter((x) => x && x.s && x.e) : []; if (D.snow) sistemler(); }, () => {});
-  for (const [k, p] of Object.entries(M)) db.doc(p).onSnapshot((s) => { if (s.exists) yeni(k, s.data()); }, err);
+  for (const [k, p] of Object.entries(M)) db.doc(p).onSnapshot((s) => { if (k === "ayar") ayarYok = !s.exists; if (s.exists) yeni(k, s.data()); else if (ayarYok) durum(); }, err);
   db.doc("gunluk35/rapor").onSnapshot((s) => GUNLUK35.geldi(s.exists ? s.data() : null), () => { /* deneysel rapor okunamazsa uygulamanın kalanı etkilenmez */ });
-  db.doc("gunluk35/motor").onSnapshot((s) => GUNLUK35.motorGeldi(s.exists ? s.data() : null), () => { /* deneysel motor okunamazsa eski rapor kalır */ });
+  GUNLUK35.baglan(db, { bolumSec, haritaDegisti });      // 35 günlük analiz ve haritalar: açılışta yalnız küçük işaret belgesi okunur
   db.collection("radar_karne").orderBy("t", "desc").limit(300).onSnapshot((q) => yeni("rk", q.docs.map((x) => x.data())), () => { /* karne yoksa sekme yine çalışır */ });
   db.collection("kar_guncel").orderBy("t", "desc").limit(150).onSnapshot((q) => yeni("kg", q.docs.map((x) => x.data())), () => { /* güncelleme kaydı yoksa harita yine çalışır */ });
   db.collection("history").orderBy("date", "desc").limit(120).onSnapshot((q) => yeni("hist", q.docs.map((x) => x.data())), err);

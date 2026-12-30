@@ -22,7 +22,7 @@ def ortam(tmp_path, monkeypatch):
     H.write_text("\n".join(json.dumps({"id": d, "version": 1, "data": {"date": d, "generated": d + "T08:46+03:00", "p": {}, "takip": ESKI_TAKIP}}) for d in ("2026-11-23", "2026-11-24")))
     n, gorulen = [0], []
 
-    def calis(gun, depo, tam=True, hata=None, klasor=None, **ek):
+    def calis(gun, depo, tam=True, hata=None, klasor=None, olcu=None, **ek):
         n[0] += 1
         an = datetime.fromisoformat(gun + "T08:45:00+03:00")
         monkeypatch.setattr(g35, "now_local", lambda: an)
@@ -41,7 +41,7 @@ def ortam(tmp_path, monkeypatch):
             G.pop("yeniden_kurulan", None)
             r = g35.uret(gunluk35, G) | {"tasima": t}
             f = Path(cikti) / "history.json"
-            f.write_text(json.dumps({"date": gun, "takip": YENI_TAKIP}))
+            f.write_text(json.dumps({"date": gun, "takip": YENI_TAKIP | ({"olcu": olcu()} if olcu else {})}))
             return {"files": [{"path": f"history/{gun}", "file_path": str(f)}, {"path": "forecast/snow", "file_path": "x"}], "errors": [], "bildirim": "GÖNDERİLMEMELİ", "nobet": {"x": 1},
                     "gunluk35": r | {"belge": g35.belge(gunluk35, t)}}
         return y.yayinla(str(H), str(D), str(C), kur, **ek)
@@ -159,3 +159,62 @@ def test_7g_hatasi_belgeleri_degistirmez(ortam):
     assert "motor7g" not in a and b["motor7g"]["files"] == [] and "saklamamış" in b["motor7g"]["durum"]
     oku = lambda S: {f["path"]: Path(f["file_path"]).read_bytes() for f in S["files"]}
     assert oku(a) == oku(b) and {k: v for k, v in b.items() if k not in ("files", "motor7g")} == {k: v for k, v in a.items() if k != "files"}
+
+
+@pytest.fixture
+def ag(tmp_path, monkeypatch):
+    """`arsiv` gerçek hâliyle çalışır: plan, dizin okuma, ileti seçimi, küp, haftalık alan, dünya kaydı. Yalnız sunucu yanıtı ve GRIB çözümü YAPAY'dır; değer iletinin adresinden türer."""
+    import contextlib
+    from datetime import timedelta, timezone
+    from types import SimpleNamespace
+    from zlib import crc32
+
+    import numpy as np
+
+    from havadrm import net
+    from havadrm.analysis import anomali
+    from havadrm.sources import arsiv
+    d0 = datetime.fromisoformat(G1).replace(tzinfo=timezone.utc)
+    monkeypatch.setenv("HAVADRM_SIMDI", f"{G1}T05:45:00+00:00")
+    K = {"ecmwf_ifs025": [(d0 - timedelta(hours=12 * k), 360) for k in (1, 2, 3)], "gfs05": [(d0 - timedelta(hours=6 * k), 840 if (4 - k) % 4 == 0 else 384) for k in range(1, 9)]}
+    monkeypatch.setattr(arsiv, "runs", lambda model, *a: K[model])
+    dunya, klasor = anomali.points()[::500], []
+    monkeypatch.setattr(anomali, "points", lambda: dunya)
+
+    def get(url, aralik=None, head=False):
+        if head:
+            return None if url.endswith((".idx", ".index")) else SimpleNamespace(headers={"content-length": "100000"})
+        if url.endswith(".idx"):
+            return SimpleNamespace(text="\n".join(f"{i}:{100 * i}:d=0:{a}:{b}:" for i, (a, b) in enumerate((arsiv.GE_FIELD | arsiv.GE_EK).values(), 1)))
+        if url.endswith(".index"):
+            return SimpleNamespace(text="\n".join(json.dumps({"param": a, "levtype": "pl" if d else "sfc", "type": "pf", "number": m, "_offset": 1000 * m + i, "_length": 1} | ({"levelist": d} if d else {})) for m in range(1, 22) for i, (a, d) in enumerate((arsiv.EC_FIELD | arsiv.EC_EK).values())))
+        a, b = aralik
+        return SimpleNamespace(content=b"".join(bytes([crc32(f"{url}{i}".encode()) % 251]) for i in range(a, b + 1)))
+    monkeypatch.setattr(arsiv, "_get", get)
+    monkeypatch.setattr(arsiv, "_decode", lambda b, P, *a: (b[0] + np.arange(len(P)) / 100).astype("float32"))
+    monkeypatch.setattr(arsiv, "ProcessPoolExecutor", lambda *a, **k: contextlib.nullcontext())
+    monkeypatch.setattr(arsiv, "_parallel", lambda ex, fn, L, *ek: [y for x in L for y in fn(x, *ek)])
+
+    def olcu():
+        klasor.append(tmp_path / f"onbellek{len(klasor)}")
+        monkeypatch.setattr(net, "CACHE_DIR", klasor[-1])
+        for x in ("_cube", "_parca", "_bilgi"):
+            monkeypatch.setattr(arsiv, x, {})
+        return {m: {f: [int(crc32(np.ascontiguousarray(a).tobytes())) for a in c[f]] for f in arsiv.MODELS[m][0]} | {"hafta": [crc32(x[1].tobytes()) if x else None for L in c[arsiv.WEEKS][1].values() for x in L]} for m in arsiv.MODELS for c in [arsiv.cube(m)]}
+    return olcu
+
+
+def test_dunya_acik_ve_kapaliyken_belgeler_ayni(ortam, ag, tmp_path, monkeypatch):
+    """`--dunya` yalnız fazladan dosya bırakır: aynı sunucu yanıtlarıyla `gunluk35/` belgeleri bayt bayt aynıdır, klasöre yazılamasa da."""
+    from havadrm.sources import arsiv
+    D = tmp_path / "dunya"
+    a, b = ortam(G1, {}, olcu=ag), ortam(G1, {}, olcu=ag, dunya=D)
+    oku = lambda S: {f["path"]: Path(f["file_path"]).read_bytes() for f in S["files"]}
+    assert set(oku(a)) == {"gunluk35/rapor", "gunluk35/gecmis", "gunluk35/takip"} and b'"hafta":[' in oku(a)["gunluk35/takip"]
+    assert oku(a) == oku(b) and {k: v for k, v in a.items() if k != "files"} == {k: v for k, v in b.items() if k != "files"} and arsiv.DUNYA is None
+    ad = {p.name.split("_")[0] for p in D.iterdir()}
+    assert {"ecmwf", "gfs05", "dizin"} <= ad and any(p.name.endswith("_u850.npy") for p in D.iterdir())
+    def dolu(*x):
+        raise OSError("disk dolu")
+    monkeypatch.setattr(arsiv, "dunya_yaz", dolu)
+    assert oku(ortam(G1, {}, olcu=ag, dunya=tmp_path / "dunya2")) == oku(a)

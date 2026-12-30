@@ -12,21 +12,47 @@ const HMC = (() => {
   const uzaklik = (lo1, la1, lo2, la2) => 2 * R * Math.asin(Math.min(1, Math.sqrt(Math.sin(((la2 - la1) * RAD) / 2) ** 2 + Math.cos(la1 * RAD) * Math.cos(la2 * RAD) * Math.sin(((lo2 - lo1) * RAD) / 2) ** 2)));
 
   // --- paket çözme ---
-  // Paket: {alan, urun, kosu, izgara: {lo, la, d, nx, ny}, olcek, ekle, saat: [...], v: base64(deflate)}. Değer = tam sayı × ölçek + ekle; en büyük tam sayı "yok"tur.
-  // Sıra: kare başına önce alçak, sonra yüksek baytlar; tam sayılar soldaki ve üstteki komşudan farkın zigzagıdır.
-  async function ac(b64) {
-    const b = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-    if (typeof DecompressionStream === "undefined") throw new Error("tarayıcı eski");
-    return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate"))).arrayBuffer());
+  // Paket: {sema: 1, iz, saat: [...], v}. Değer = tam sayı × ölçek + ekle; en büyük tam sayı "yok"tur. Ölçek, ekle ve ızgara katalogdadır.
+  // Kare: önce alçak, sonra yüksek baytlar; tam sayılar soldaki ve üstteki komşudan farkın zigzagıdır.
+  // Biçim 1: v base64, akış yalnız karelerdir. Biçim 2 (b: 2): v base85; karelerden sonra istenirse eksik maskesi, sonda 5 bayt künye [bol, kat, çarpan, bayrak, 2].
+  // Künyenin anlamı havadrm/analysis/harita_paket.py içindedir; akışın boyu yalnız biçim 2'de tek sayıdır. deflate'in ilk baytı sabit olduğundan base64 "e", base85 "c" ile başlar.
+  const A85 = (() => { const T = new Uint8Array(128).fill(255); [..."0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#$%&()*+-;<=>?@^_`{|}~"].forEach((c, i) => { T[c.charCodeAt(0)] = i; }); return T; })();
+  function b85(s) {
+    const n = s.length, tam = Math.ceil(n / 5), art = tam * 5 - n, o = new Uint8Array(tam * 4); if (art === 4) throw new Error("base85 boyu");
+    for (let i = 0, k = 0; i < n; ) {
+      let t = 0, kotu = 0; for (let j = 0; j < 5; j++, i++) { const c = i < n ? s.charCodeAt(i) : 126, x = c < 128 ? A85[c] : 255; kotu |= x; t = t * 85 + x; }
+      if (kotu > 127 || t > 4294967295) throw new Error("base85 verisi bozuk"); o[k++] = t >>> 24; o[k++] = t >>> 16; o[k++] = t >>> 8; o[k++] = t;
+    }
+    return art ? o.subarray(0, o.length - art) : o;
+  }
+  const inflate = async (b) => { if (typeof DecompressionStream === "undefined") throw new Error("tarayıcı eski"); return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate"))).arrayBuffer()); };
+  // p: paket ya da yalnız onun v metni
+  async function ac(p) {
+    const s = typeof p === "string" ? p : p.v, yeni = typeof p === "string" ? s[0] === "c" : p.b === 2; if (typeof p !== "string" && p.b > 2) throw new Error("bilinmeyen paket biçimi");
+    return inflate(yeni ? b85(s) : Uint8Array.from(atob(s), (c) => c.charCodeAt(0)));
   }
   const YOK = 32767;
-  function kare(B, k, g, olcek, ekle = 0) {
-    const { nx, ny } = g, n = nx * ny, o = 2 * n * k, a = new Int32Array(n), v = new Float32Array(n);
+  // k. karenin tam sayıları; a verilirse üstüne eklenir
+  function tamlar(B, k, nx, ny, a) {
+    const n = nx * ny, o = 2 * n * k, q = new Int32Array(n);
     for (let j = 0, i = 0; j < ny; j++) for (let x = 0; x < nx; x++, i++) {
-      const z = B[o + i] | (B[o + n + i] << 8), d = (z >>> 1) ^ -(z & 1), s = x ? a[i - 1] : 0, u = j ? a[i - nx] : 0, c = x && j ? a[i - nx - 1] : 0;
-      const q = ((((d + (x && j ? s + u - c : s + u)) + 32768) % 65536) + 65536) % 65536 - 32768; a[i] = q; v[i] = q === YOK ? NaN : q * olcek + ekle;
+      const z = B[o + i] | (B[o + n + i] << 8), d = (z >>> 1) ^ -(z & 1), s = x ? q[i - 1] : 0, u = j ? q[i - nx] : 0, c = x && j ? q[i - nx - 1] : 0;
+      q[i] = ((((d + (x && j ? s + u - c : s + u)) + 32768) % 65536) + 65536) % 65536 - 32768;
     }
-    return { ...g, v };
+    if (a) for (let i = 0; i < n; i++) q[i] += a[i]; return q;
+  }
+  function kare(B, k, g, olcek, ekle = 0) {
+    if (B.length % 2) return kare2(B, k, g, olcek, ekle); const q = tamlar(B, k, g.nx, g.ny), v = new Float32Array(q.length);
+    for (let i = 0; i < v.length; i++) v[i] = q[i] === YOK ? NaN : q[i] * olcek + ekle; return { ...g, v };
+  }
+  function kare2(B, k, g, olcek, ekle) {
+    const S = B.length - 5, bol = B[S], kat = B[S + 1], o = olcek * B[S + 2], f = B[S + 3]; if (B[S + 4] !== 2 || !bol || !kat) throw new Error("bilinmeyen paket biçimi");
+    const nx = Math.ceil((g.nx - 1) / bol) + 1, ny = Math.ceil((g.ny - 1) / bol) + 1, X = (g.nx - 1) * kat + 1, Y = (g.ny - 1) * kat + 1, m = (X * Y + 7) >> 3;
+    let q = null; if (f & 2) for (let i = 0; i <= k; i++) q = tamlar(B, i, nx, ny, q); else q = tamlar(B, k, nx, ny);
+    let v = new Float32Array(q.length); for (let i = 0; i < v.length; i++) v[i] = q[i] === YOK ? NaN : q[i] * o + ekle;
+    if (bol * kat > 1) { const s = sik({ nx, ny, d: 1, v }, bol * kat); v = s.v; if (s.nx !== X || s.ny !== Y) { const w = new Float32Array(X * Y); for (let j = 0; j < Y; j++) w.set(v.subarray(j * s.nx, j * s.nx + X), j * X); v = w; } if (f & 1) for (let i = 0; i < v.length; i++) if (v[i] < ekle) v[i] = ekle; }
+    if (f & 12) { const n = 2 * nx * ny, M = f & 8 ? n * Math.floor(S / (n + m)) + m * k : S - m - (m % 2); for (let i = 0; i < v.length; i++) if (!((B[M + (i >> 3)] >> (7 - (i & 7))) & 1)) v[i] = NaN; }
+    return { ...g, d: g.d / kat, nx: X, ny: Y, v };
   }
 
   // --- örnekleme: dört komşudan doğrusal; komşulardan biri yoksa değer yoktur ---
@@ -129,6 +155,6 @@ const HMC = (() => {
     }
     return { lo, la, W, H };
   }
-  return { N, L0, R, kay, ileri, geri, donus, uzaklik, ac, kare, deger, ornek, yer, yumusat, uzat, sik, cizgiler, kat, uclar, es, uyar, isle, fark, sapma, hiz, tasinim, ekrana, uygula, duzleme, boyEn };
+  return { N, L0, R, kay, ileri, geri, donus, uzaklik, b85, inflate, ac, kare, deger, ornek, yer, yumusat, uzat, sik, cizgiler, kat, uclar, es, uyar, isle, fark, sapma, hiz, tasinim, ekrana, uygula, duzleme, boyEn };
 })();
 if (typeof module !== "undefined") module.exports = HMC;

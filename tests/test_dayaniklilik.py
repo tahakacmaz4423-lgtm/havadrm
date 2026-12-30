@@ -117,3 +117,22 @@ def test_deniz_verisi_bozulunca_radar_ve_saatlik_tahmin_surer(monkeypatch, tmp_p
     assert {"radar/info", "forecast/hourly"} <= {f["path"] for f in r["files"]} and any(e.startswith("Deniz sıcaklığı") for e in r["errors"])
     d = json.loads((tmp_path / "status_radar.json").read_text())
     assert d["radar"] == json.loads((tmp_path / "radar_info.json").read_text())["generated"] == d["saatlik"]
+
+
+def test_kapali_sunucu_her_istekte_bes_kez_denenmez(monkeypatch):
+    import httpx
+    n, acik = [], []
+
+    class Istemci:
+        def request(self, *a, **k):
+            n.append(a)
+            if not acik:
+                raise httpx.ConnectError("x")
+            return httpx.Response(200, content=b"abc")
+    monkeypatch.setattr(arsiv, "_client", Istemci())
+    monkeypatch.setattr(arsiv, "_kesik", {})
+    monkeypatch.setattr(arsiv.time, "sleep", lambda s: None)
+    assert [arsiv._get("https://a/x") for _ in range(5)] == [None] * 5 and len(n) == 3 * 5 + 2
+    assert arsiv._get("https://b/x") is None and len(n) == 17 + 5            # öbür sunucunun sayacı ayrıdır
+    acik.append(1)
+    assert arsiv._get("https://a/x").content == b"abc" and "a" not in arsiv._kesik

@@ -19,20 +19,21 @@ from ..sources import harita_kaynak as hk
 from . import harita_paket as hp
 
 R, OMEGA, G0, KAPPA = 6371229.0, 7.292e-5, 9.80665, 0.2857
+# Günlük harita takımının saatleri: merkezlerin izi 6, basınç ve 850/500 hPa 12 saatte bir; yer ve yağış 5 güne kadar 12 saatte bir; öbür alanlar günde bir. Listede olmayan alan üretilmez, inmez.
 A6 = list(range(0, 241, 6))
+A12 = list(range(0, 241, 12))
 B12 = [*range(0, 121, 12), *range(144, 241, 24)]
 C24 = list(range(0, 241, 24))
 UZUN = {"ifs": 360, "aifs": 360, "gfs": 384, "ecort": 360, "geort": 840}     # koşunun yayımlanan son adımı (saat)
 
 
 def saatler(S: list[int], urun: str, kay: int) -> list[int]:
-    """İlk 10 günün saat listesine (A6, B12, C24) koşunun sonuna kadar kareler ekler: 6 saatlik alanlarda 16. güne kadar 12 saatte bir, sonra ve öbür alanlarda günde bir. Koşunun yayımlamadığı kare istenmez."""
+    """İlk 10 günün saat listesine koşunun sonuna kadar günde bir kare ekler. Koşunun yayımlamadığı kare istenmez."""
     son = UZUN[urun] - kay
-    return [s for s in [*S, *(range(252, 385, 12) if S is A6 else range(264, 385, 24)), *range(408, 841, 24)] if s <= son]
+    return [s for s in [*S, *range(264, 841, 24)] if s <= son]
 IVT_P = (300, 400, 500, 600, 700, 850, 925, 1000)
 PV_P = {500: (400, 500, 600), 300: (250, 300, 400), 250: (200, 250, 300)}
 DONMA_P = (1000, 925, 850, 700, 600, 500, 400)
-NEM = (1000, 925, 850, 700, 500, 300, 250, 200)
 KOMSU = 100.0                                                          # km: deniz etkili karda gereken su üstü yol; karada kıyıya en çok bu kadar uzak düğüm
 BUZUL_SU, BUZUL_TOPRAK = 1.5, 15.5                                     # IFS: 10 m su eşdeğeri buzul hücresidir; 1,5 m ve üstü ile ona komşu düğüm buzulla karışıktır. GFS: toprak türü 16 buzul
 YOL_SON = 600.0                                                        # km: yolun izlendiği en büyük uzaklık
@@ -343,64 +344,43 @@ def iklim(ad: str, an: datetime) -> np.ndarray:
 
 TEK = ("ifs", "gfs", "aifs")
 N_ALAN = ("msl", "t850", "u850", "v850", "t2", "u10", "v10")               # hem g hem y ızgarası
-DUZ_TZ, DUZ_UV, STR = (1000, 925, 850, 700, 500, 300, 250, 200), (1000, 925, 700, 500, 300, 200), (100, 50, 30, 10)
-TOP = {"ecort": ("msl", "msls", "z500", "z500s", "t850", "t850s", "z300", "z300s", "t500", "t500s", "ws250", "ws250s", "ws850", "ws850s"),
-       "geort": ("msl", "msls", "z500", "z500s", "t850", "t850s", "z300", "z300s", "t500", "t500s", "u250", "v250", "u850", "v850")}
+TOP = dict.fromkeys(("ecort", "geort"), ("msl", "msls", "z500", "z500s", "t850", "t850s"))
 HAFTA_ALAN = ("z500", "t850", "msl")
+IKLIM = ("msl", "t850", "z500", "t2", "t500", "z250", "sst")
 # uye: iletinin kendi bildirdiği sayı (ECMWF 51, kontrol koşusu dahil; GEFS 30, kontrolsüz)
 AD = {"ifs": {"ad": "ECMWF IFS", "kurum": "ECMWF", "tur": "tek"}, "gfs": {"ad": "NCEP GFS", "kurum": "NCEP", "tur": "tek"}, "aifs": {"ad": "ECMWF AIFS", "kurum": "ECMWF", "tur": "tek"},
       "ecort": {"ad": "ECMWF ortalaması", "kurum": "ECMWF", "tur": "topluluk", "uye": 51}, "geort": {"ad": "GEFS ortalaması", "kurum": "NCEP", "tur": "topluluk", "uye": 30}}
-YOK = {"ifs": {"t30": "kaynakta yok", "z30": "kaynakta yok", "u30": "kaynakta yok", "v30": "kaynakta yok", "cin": "kaynakta yok"},
-       "aifs": {"t30": "kaynakta yok", "z30": "kaynakta yok", "u30": "kaynakta yok", "v30": "kaynakta yok", "cin": "kaynakta yok", "cape": "kaynakta yok", "kar": "kaynakta yok"},
-       "ecort": {"u250": "kaynakta yalnız rüzgâr hızı var", "v250": "kaynakta yalnız rüzgâr hızı var"},
-       "geort": {"ws250s": "kaynakta yalnız bileşenlerin yayılımı var, hızınki yok", "ws850s": "kaynakta yalnız bileşenlerin yayılımı var, hızınki yok"},
-       "iklim": {f"{a}{d}": "iklim kaynağında yok" for a in "tz" for d in (30, 10)}, "gfs": {}}
-# 10 hPa rüzgârının adı 10 m rüzgârıyla (u10, v10) çakışır: u10hpa, v10hpa
-uv_adi = lambda a, d: f"{a}{d}hpa" if d == 10 else f"{a}{d}"
+YOK = {"ifs": {}, "gfs": {}, "aifs": {"cape": "kaynakta yok", "kar": "kaynakta yok"}, "ecort": {}, "geort": {}, "iklim": {}}
 
 
-ALTI = (A6, B12, C24)
-
-
-def istek(urun: str, kademe: str = "ABC", kay: int = 0) -> dict[tuple[str, str], list[int]]:
-    """{(ham alan, bölge): geçerlilik saatleri}. Alan adları `harita_kaynak`ındır; 10 hPa rüzgârı u010, v010 diye istenir."""
-    D6 = list(range(6, min(384, UZUN[urun] - kay) + 1, 6))                 # GFS karı 6 saatlik dilimlerden toplanır: seyrek kareler arasında da her dilim gerekir
-    A6, B12, C24 = (saatler(S, urun, kay) for S in ALTI)
+def istek(urun: str, kay: int = 0) -> dict[tuple[str, str], list[int]]:
+    """{(ham alan, bölge): geçerlilik saatleri}; `_isler`in ve olguların okuduğu her şey, fazlası değil. Alan adları `harita_kaynak`ındır."""
     if urun in TOP:
-        return {(a, "N" if a == "msl" and urun == "ecort" else "S"): A6 for a in TOP[urun]}
-    Q, gf = {}, urun == "gfs"
-    ek = lambda a, b, s: Q.__setitem__((a, b), sorted({*Q.get((a, b), []), *s}))
-    if "A" in kademe:
-        for a in N_ALAN:
-            ek(a, "N", A6)
-        for a in (("tp", "tp6", "cs") if gf else ("tp", "sf")):
-            ek(a, "N", A6 if not gf else A6[1:] if a == "tp" else D6)
-        for a in ("z500", "t500", "u250", "v250"):
-            ek(a, "S", A6)
-        for a in ("skt", "lsm") + {"ifs": ("buz",), "gfs": ("buz", "toprak")}.get(urun, ()):
-            ek(a, "N", [0])
-    if "B" in kademe:
-        for d in {*DUZ_TZ, 600, 400}:
-            for a in "tz":
-                if (a, d) != ("t", 850) and d != 500:
-                    ek(f"{a}{d}", "S", B12)
-        for d in {*DUZ_UV, 600, 400, 250}:
-            for a in "uv":
-                ek(f"{a}{d}", "N" if d == 925 else "S", B12)
-        if urun != "aifs":
-            for d in NEM:
-                ek(f"r{d}", "S", B12)
-        for d in {*IVT_P, *(NEM if urun == "aifs" else ())}:
-            ek(f"q{d}", "S", B12)
-        for a in ("w700", "w500", "tcw") + ({"ifs": ("cape",), "gfs": ("cape", "cin", "sifir")}.get(urun, ())):
-            ek(a, "S", B12)
-        for a in ("sp", "td2") + ({"ifs": ("sd", "rsn"), "gfs": ("kar",)}.get(urun, ())):
-            ek(a, "N", B12)
-    if "C" in kademe:
-        for d in STR:
-            if d != 30 or gf:
-                for a in "tzuv":
-                    ek(f"{a}{d}" if d != 10 or a in "tz" else f"{a}010", "S", C24)
+        return {(a, "N" if a == "msl" and urun == "ecort" else "S"): saatler(C24, urun, kay) for a in TOP[urun]}
+    Q, gf, ai = {}, urun == "gfs", urun == "aifs"
+    IZ, U12, B, C = (saatler(S, urun, kay) for S in (A6, A12, B12, C24))
+    ek = lambda A, b, s: [Q.__setitem__((a, b), sorted({*Q.get((a, b), []), *s})) for a in A]
+    ek(("msl",), "N", {*U12, *(s for s in IZ if s <= 240)})                # 6 saatlik kareler merkezlerin izi içindir
+    ek(("t850",), "N", U12)
+    ek(("z500",), "S", U12)
+    ek(("t2", "u10", "v10"), "N", B)
+    if gf:
+        ek(("tp",), "N", B[1:])
+        ek(("tp6", "cs"), "N", range(6, B[-1] + 1, 6))                     # GFS karı 6 saatlik dilimlerden toplanır: seyrek kareler arasında da her dilim gerekir
+    else:
+        ek(("tp", "sf"), "N", B)
+    ek(("skt", "lsm") + {"ifs": ("buz",), "gfs": ("buz", "toprak")}.get(urun, ()), "N", [0])
+    ek(("u850", "v850"), "N", C)
+    ek(("u925", "v925"), "N", [s for s in C if s <= 240])
+    ek(("t500", "u250", "v250", "z250", "z700", "w700"), "S", C)
+    ek({f"{a}{p}" for a in "tuv" for p in PV_P[300]} | {f"{a}{p}" for a in "quv" for p in IVT_P} - {"u850", "v850", "u925", "v925"}, "S", C)
+    ek(("u925", "v925"), "S", [s for s in C if s > 240])                   # öbürleri 0,25° alanın kendi düğümlerinden okunur
+    ek(("sp",), "S" if gf or ai else "N", C)
+    if not gf:
+        ek({f"{a}{p}" for a in "tz" for p in DONMA_P} - {"t850"}, "S", C)
+    if not ai:
+        ek(("r700", "cape") + (("sifir",) if gf else ()), "S", C)
+        ek(("kar",) if gf else ("sd", "rsn", "td2"), "N", C)
     return Q
 
 
@@ -447,15 +427,12 @@ class Oku:
         return np.where((kara >= .5) | buz, np.nan, t)
 
 
-def _isler(urun: str, kademe: str = "ABC", kay: int = 0) -> list[tuple]:
+def _isler(urun: str, kay: int = 0) -> list[tuple]:
     """(iş adı, saatler): her iş bir ya da birkaç alan üretir."""
-    L = [(a, A6) for a in N_ALAN] + [("tp", A6), ("sf", A6), ("sst", [0])] + [(a, A6) for a in ("z500", "t500", "u250", "v250")]
-    L += [(f"{a}{d}", B12) for d in DUZ_TZ for a in "tz" if d != 500 and (a, d) != ("t", 850)] + [(f"r{d}", B12) for d in NEM] + [(f"{a}{d}", B12) for d in DUZ_UV for a in "uv"]
-    L += [(a, B12) for a in ("w700", "w500", "tcw", "sifir", "yas2", "yas850", "pv250", "pv300", "pv500", "ivt", "dt", "deniz")]
-    L += [(a, B12) for a in {"ifs": ("cape", "kar"), "gfs": ("cape", "cin", "kar")}.get(urun, ())]
-    L += [(f"{a}{d}" if a in "tz" else uv_adi(a, d), C24) for d in STR if d != 30 or urun == "gfs" for a in "tzuv"]
-    ad = {id(A6): "A", id(B12): "B", id(C24): "C"}
-    return [(a, saatler(S, urun, kay) if id(S) in ad else S) for a, S in L if ad.get(id(S), "A") in kademe]
+    L = [(a, A12) for a in ("msl", "t850", "z500")] + [(a, B12) for a in ("t2", "u10", "v10", "tp", "sf")]
+    L += [(a, C24) for a in ("u850", "v850", "t500", "u250", "v250", "z250", "z700", "u300", "v300", "r700", "w700", "pv300", "ivt", "sifir", "dt")]
+    L += [(a, C24) for a in {"ifs": ("cape", "kar", "yas2", "z1000"), "gfs": ("cape", "kar")}.get(urun, ())]
+    return [("sst", [0]), ("deniz", [s for s in saatler(C24, urun, kay) if s <= 240])] + [(a, saatler(S, urun, kay)) for a, S in L]
 
 
 def _kare(o: Oku, ad: str, s: int) -> dict[tuple[str, str], np.ndarray]:
@@ -492,9 +469,6 @@ def _kare(o: Oku, ad: str, s: int) -> dict[tuple[str, str], np.ndarray]:
         p = o.al("sp", s, "N")
         x = islak(o.al("t2", s, "N")[4:285, 4:665], ozgul_nem(o.al("td2", s, "N"), p)[4:285, 4:665], p[4:285, 4:665])
         return {(ad, "g"): x[::2, ::2], (ad, "y"): x[140:221, 400:561]}
-    if ad == "yas850":
-        c = KES["S", "g"]
-        return {(ad, "g"): islak(o.al("t850", s, "S")[c], o.al("q850", s, "S")[c], 850.0)}
     if ad == "sifir":
         if gf:
             return g(ad, o.al("sifir", s, "S"))
@@ -507,15 +481,10 @@ def _kare(o: Oku, ad: str, s: int) -> dict[tuple[str, str], np.ndarray]:
         P = PV_P[int(ad[2:])]
         t, u, v = ({p: o.al(f"{a}{p}", s, "S") + (273.15 if a == "t" else 0) for p in P} for a in "tuv")
         return g(ad, pv(t, u, v, P, hk.ENLEM["S"], .5))
-    if ad == "cin":
-        x = o.al(ad, s, "S")
-        return g(ad, np.where(np.abs(x) < 1, 0, x))
     if ad[0] == "r" and not (ifs or gf):
         p = int(ad[1:])
         return g(ad, bagil_nem(o.al(f"t{p}", s, "S"), o.al(f"q{p}", s, "S"), p))
-    if ad.endswith("hpa"):
-        return k(ad, o.al(f"{ad[0]}010", s, "S"))
-    if ad[0] in "uv" and ad[1:].isdigit() and int(ad[1:]) != 250 or ad[0] in "tz" and ad[1:].isdigit() and int(ad[1:]) in STR:
+    if ad in ("u300", "v300"):
         return k(ad, o.al(ad, s, "S"))
     return g(ad, o.al(ad, s, "S"))
 
@@ -582,7 +551,7 @@ def uret(klasor: str, urun: str, kosu: datetime, gun: datetime, ad: str, saatler
 
 def uret_topluluk(klasor: str, urun: str, kosu: datetime, gun: datetime, ad: str) -> tuple[dict, list[dict]]:
     o, S, L = Oku(urun, kosu, gun), [], []
-    T = saatler(A6, urun, o.kay)
+    T = saatler(C24, urun, o.kay)
     for s in T:
         try:
             if ad[:2] == "ws" and urun == "geort":
@@ -600,7 +569,7 @@ def uret_topluluk(klasor: str, urun: str, kosu: datetime, gun: datetime, ad: str
 def uret_blok(klasor: str, urun: str, kosu: datetime, gun: datetime) -> tuple[dict, list[dict], list[dict]]:
     """blok alanı ve olayları. Bir kare bile eksikse süre bilinemez: alan üretilmez."""
     o = Oku(urun, kosu, gun)
-    T = [s for s in saatler(A6, urun, o.kay) if s <= 384]
+    T = [s for s in saatler(C24 if urun in TOP else A12, urun, o.kay) if s <= 384]
     try:
         Z = np.stack([o.al("z500", s, "S")[::2, ::2] for s in T])          # 86–14° K, 91° B–76° D, 1°
     except KeyError as e:
@@ -610,8 +579,7 @@ def uret_blok(klasor: str, urun: str, kosu: datetime, gun: datetime) -> tuple[di
 
 
 def uret_iklim(klasor: str, gun: datetime, ad: str) -> dict:
-    d = int(ad[1:]) if ad[1:].isdigit() and ad != "t2" else 0
-    S = [*C24, *range(264, 385, 24)] if ad == "sst" or d in (100, 50) else [*A6, *range(252, 385, 12), *(range(408, 841, 24) if ad != "t2" else ())] if ad in ("msl", "t2", "t850", "z500", "t500") else [*B12, *range(264, 385, 24), *(range(408, 841, 24) if ad == "z300" else ())]
+    S = [*(A12 if ad in ("msl", "t850", "z500") else B12 if ad == "t2" else C24), *range(264, 841 if ad in ("msl", "t850", "z500") else 385, 24)]      # GEFS ortalaması 35 güne uzanır
     an = lambda s: gun + timedelta(hours=s)
     iz = {i: (S, np.stack([iklim(f"sst_{i}", an(s)) for s in S])) for i in "gy"} if ad == "sst" else {"c": (S, np.stack([iklim(ad, an(s)) for s in S]))}
     return {f"iklim/{ad}": hp.yaz(klasor, "iklim", ad, iz, "türetilmiş: ERA5 1990–2019 günlük normallerine uydurulmuş yıllık eğri")}

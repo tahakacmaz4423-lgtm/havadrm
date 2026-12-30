@@ -8,8 +8,9 @@ const G = ["2026-11-26", "2026-12-27"], D = Object.fromEntries(G.map((g) => [g, 
 for (const g of G) {
   const d = D[g], h = E.html(d, g), t = duz(h), e = d.ekran;
   assert(E.gecerli(d) && !/undefined|NaN|\[object|null/.test(h) && !t.includes("Bugünün analizi henüz yok") && E.html(d, "2027-01-01").includes("Bugünün analizi henüz yok"));
-  // istenen on başlık
-  for (const x of ["Yapay zekânın bugünkü değerlendirmesi", "35 günün çizelgesi", "Takip edilen sistemler", "Ana senaryo ve alternatif güzergâhlar", "Modeller nerede anlaşamıyor", "Önceki sabahtan bugüne", "Güçlenmesi ya da bozulması için", "İstanbul'da ne olabilir", "Belirsizlikler ve veri eksikleri", "Ayrıntılı bilimsel analiz"]) assert(t.includes(x), x);
+  // dokuz bölüm ve "Dünden bugüne", bu sırayla; her birinin kendi başlığı var
+  assert.deepEqual([...h.matchAll(/<h2 id="b35h-\w+"[^>]*>([^<]+)<\/h2>/g)].map((x) => duz(x[1])), ["Günün meteorolojik özeti", d.ekran.degisim.gun === new Date(Date.parse(g) - 864e5).toISOString().slice(0, 10) ? "Dünden bugüne" : "Önceki analizden bugüne", "35 günlük zaman çizelgesi", "Takip edilen sistemler", "Ana ve alternatif senaryolar", "Model haritaları", "Yapay zekâ tahmin haritaları", "Erken sistem takibi", "Ayrıntılı bilimsel analiz", "Veri güncelliği ve güvenilirlik"]);
+  for (const x of ["Yapay zekânın bugünkü değerlendirmesi", "Modeller nerede anlaşamıyor", "Güçlenmesi ya da bozulması için", "İstanbul'da ne olabilir", "Belirsizlikler"]) assert(t.includes(x), x);
   assert(t.includes("Neden sistem yok?") === (g === "2026-12-27"));
   // hiçbir cümle kaybolmaz; sayıları kartta duran iki değerlendirme cümlesi ile "olasılık yok" sözünün ikincisi dışında her cümle sayfada
   const kucuk = t.toLocaleLowerCase("tr"), yok = /^İstanbul'da kar ayrı bir soru|^O hafta yine de izleniyor|^O günleri olasılık yazmadan izliyorum/;
@@ -19,7 +20,7 @@ for (const g of G) {
   const govde = h.split("Ayrıntılı bilimsel analiz")[0], ad = e.kartlar.flatMap((k) => k.senaryo.map((q) => q.ad));
   assert.deepEqual(iki(parca(govde)), []); assert.deepEqual(iki([...parca(govde), ...parca(E.ayrinti(e, e.kartlar[0]))]).filter((c) => !ad.includes(c)), []);
   for (const q of ["Üye payı olasılık değildir", "Kanıtlanmamış", "Kışın olağanı", "neden kanıtı değildir"]) assert(duz(govde).split(q).length <= 2, q);
-  for (const b of d.bolum) for (const x of b.satir) assert(t.includes(x.replace(/^— /, "").replace(/\s+/g, " ")), x);
+  for (const b of d.bolum) for (const x of b.satir) assert(t.includes(E.soz(x).replace(/^— /, "").replace(/\s+/g, " ")), x);
   // olasılık yalnız ilk iki haftada
   const H = h.split('class="e35h"').slice(1).map((x) => duz(x.split("</p></div>")[0]));
   assert(H.length === 5 && H.slice(0, 2).every((x) => /%/.test(x) && /haftada soğuk \d+ kez geldi/.test(x)) && H.slice(2).every((x) => !/%|kez geldi/.test(x) && /İzleniyor/.test(x)) && /Kanıtlanmamış, bu yüzden olasılık yok/.test(H[2]) && t.includes("Sağda soğuğun İstanbul'un üstüne ulaşma olasılığı; kışın olağanı yaklaşık %50"));
@@ -53,7 +54,7 @@ for (const g of G) { const e = D[g].ekran, k = e.kartlar[0], o = { harita() {} }
 { const x = kop(D[G[0]]); Object.assign(x.ekran.kartlar[0], { tur: "tek", tek: "ECMWF" }); x.ekran.gunluk.soguk.gefs = Array(35).fill(null); const h = E.html(x, x.gun), t = duz(h); assert(t.includes("Yalnız ECMWF, sessizce izleniyor") && h.includes('data-k35="0"') && !/<i class="" style="grid-column/.test(h) && t.includes("Bu güne yalnız ECMWF bakıyor") && duz(E.ayrinti(x.ekran, x.ekran.kartlar[0])).includes("sessizce izleniyor")); }
 // sakin gün: kart yok, yine açıklama var
 const s = kop(D["2026-12-27"]); s.ekran.kartlar = []; s.ekran.durum = { tip: "sakin", baslik: "Etkin sistem yok", alt: "Yakından izlenen bir hafta da yok" };
-{ const t = duz(E.html(s, s.gun)); assert(t.includes("Neden sistem yok?") && t.includes("Atmosferin genel düzeni") && t.includes("bugünün gözlemi değildir") && t.includes("Bugün izlenen bir sistem ya da hafta yok") && !t.includes("alternatif güzergâhlar")); }
+{ const t = duz(E.html(s, s.gun)); assert(t.includes("Neden sistem yok?") && t.includes("Atmosferin genel düzeni") && t.includes("bugünün gözlemi değildir") && t.includes("Bugün izlenen bir sistem ya da hafta yok") && !t.includes("Haritada gör")); }
 // uzak işaret: ayrıntı düğmesi yok
 { const x = kop(s); x.ekran.kartlar = [{ id: 1, tur: "isaret", ilk: "2027-01-15", son: "2027-01-20", vade: 19, kurum: [], baslik: "Uzak işaret", soz: ["Yalnız GEFS gösteriyor; sessizce izliyorum."] }]; const h = E.html(x, x.gun); assert(h.includes("sessizce izliyorum") && !h.includes("data-k35") && !E.html(x, x.gun, undefined, { harita() {} }).includes("e35hg") && !/undefined|NaN/.test(h)); }
 // önceki kayıt yok; yeni koşu yok
@@ -66,10 +67,18 @@ const s = kop(D["2026-12-27"]); s.ekran.kartlar = []; s.ekran.durum = { tip: "sa
 for (const x of [null, {}, { ...D[G[0]], sema: 2 }, { ...D[G[0]], ekran: null }, { ...D[G[0]], gun: "2026-11-27" }, { ...D[G[0]], ekran: { ...D[G[0]].ekran, kartlar: [{ ilk: "x", son: "y" }] } }]) assert(!E.gecerli(x) && E.html(x) === "");
 // uygulama: motor belgesi ayrı okunur; eskiyse ya da bozuksa eski rapor kalır
 const app = fs.readFileSync("uygulama/app.js", "utf8"), sayfa = fs.readFileSync("uygulama/index.html", "utf8");
-{ const L = ["harita.js", "hm_zemin.js", "hm_cekirdek.js", "hm_katman.js", "hm_yz.js", "hm_yorum.js", "hm_ekran.js", "anomali.js", "app.js"].map((x) => sayfa.indexOf(`"${x}"`)); assert(L.every((x, i) => x > 0 && (!i || x > L[i - 1])) && sayfa.includes('<div id="hm" hidden></div>') && sayfa.includes('href="hm.css"') && /typeof HM!=="undefined"\)HM\.kur\(\$\("hm"\),\{kaynak:"harita\/"\}\)/.test(app)); }
-assert(!/\.e35[^{]*\{[^}]*position:(sticky|fixed)/.test(sayfa) && !/position:(sticky|fixed)/.test(fs.readFileSync("araclar/onizleme35.py", "utf8")));                   // içeriği örten sabit parça yok
-assert(/db\.doc\("gunluk35\/motor"\)\.onSnapshot\(.*GUNLUK35\.motorGeldi.*\(\) => \{ \/\*/.test(app) && sayfa.indexOf('"ekran35.js"') > 0 && sayfa.indexOf('"ekran35.js"') < sayfa.indexOf('"gunluk35.js"'));
-{ const cagri = [], X = { g35: {}, g35b: {} }, ctx = vm.createContext({ document: { getElementById: (i) => X[i] }, Date, Intl });
+{ const L = ["harita.js", "hm_cekirdek.js", "anomali.js", "ekran35.js", "gunluk35.js", "app.js"].map((x) => sayfa.indexOf(`"${x}"`)); assert(L.every((x, i) => x > 0 && (!i || x > L[i - 1])) && sayfa.includes('<div id="hm" hidden></div>') && !/HM\.kur|"hm_(zemin|ekran|katman|yz|yorum)|hm\.css/.test(app.replace(/zeminle[^\n]*/g, "") + sayfa.replace(/hm_cekirdek/g, ""))); }
+assert(!/\.e35[^{]*\{[^}]*position:(sticky|fixed)/.test(sayfa));                   // içeriği örten sabit parça yok
+assert(/GUNLUK35\.baglan\(db, \{/.test(app) && !/"gunluk35\/(motor|analiz|isaret)"/.test(app) && sayfa.indexOf('"ekran35.js"') > 0 && sayfa.indexOf('"ekran35.js"') < sayfa.indexOf('"gunluk35.js"'));
+// 11. günden sonrası: az farkla önde olana ana senaryo denmez, harita iki adres biçiminde de açılır; kısayol adları harita listesinde var
+{ const d = D["2026-12-27"], m = { gun: d.gun, model: true, yz: true }, A = (x) => ({ sema: 1, gun: d.gun, kesim: d.kesim, donem: [{ ilk: "2027-01-12", son: "2027-01-17", ana: 0, kume: [{ ad: "Ilık", pay: 0.52, uye: 20, harita: { urun: "yz-h3-1", alan: "t850n", saat: 384 } }, { ad: "Soğuk", pay: 0.48, uye: 18 }], metin: "Metin.", harita: { urun: "yj", alan: "z500", saat: 384 }, ...x }] });
+  const ek = (a, z = {}) => E.html(d, d.gun, undefined, { harita: () => {}, merkez: { ...m, ...z }, analiz: a }), uz = (h) => h.split('id="e35uz"')[1].split("</section>")[0], h = uz(ek(A({})));
+  assert(h.includes("Ana senaryo") && /data-q="[^"]*yz-h3-1/.test(h) && /data-q="[^"]*yj/.test(h)); const y = uz(ek(A({ yakin: true }))); assert(!y.includes("Ana senaryo") && y.includes("En çok üye, az farkla")); assert(duz(uz(ek(A({ ana: null, kume: [] })))).includes("Öne çıkan gelişim yok"));
+  const K = require("../uygulama/hm_katman.js"), ad = [...ek(null).matchAll(/data-q="([^"]+)"/g)].map((q) => JSON.parse(q[1].replace(/&quot;/g, '"'))).filter((q) => q.tur === "model" && q.ad).map((q) => q.ad); assert(ad.length > 4 && ad.every((x) => K.HAZIR.some((p) => p.ad === x)), ad.join());
+  { const q = kop(d); q.bolum = [{ ad: "KAPSAM", satir: ["GEFS: 2026-12-26 12:00 UTC koşusu, 31 üye; kar 27 Aralık 00 UTC koşusundan."] }]; const t = duz(E.html(q, q.gun)); assert(!t.includes("UTC") && /26 Aralık 15:00 koşusu, 31.üye; kar 27.Aralık 03:00 koşusundan/.test(t)); }
+  assert(!K.HAZIR.some((p) => /6 saat/.test(p.ad))); const az = ek(null, { hazir: [ad[0]] }); assert(az.includes(ad[0]) && !az.includes(`>${ad[1]}<`));
+  assert.equal(K.sade("7I'nın seçimleri, 7J'nin parçaları; yeni motorun sapması"), "Temel tahminin seçimleri, geliştirilen tahminin parçaları; geliştirilen tahminin sapması"); }
+{ const cagri = [], X = { g35: {}, g35b: {} }, ctx = vm.createContext({ document: { getElementById: (i) => X[i] }, Date, Intl, scrollY: 0, console: { warn() {} } });
   vm.runInContext(fs.readFileSync("uygulama/ekran35.js", "utf8") + fs.readFileSync("uygulama/gunluk35.js", "utf8") + ";var bag = EKRAN35.bagla; globalThis.G35 = GUNLUK35; EKRAN35.bagla = (el, d) => { if (globalThis.kir) throw 1; globalThis.say = (globalThis.say || 0) + 1; el.innerHTML = 'YENİ'; };", ctx);
   const rapor = (gun) => ({ sema: 1, gun, uretim: gun + "T08:00+03:00", kesim: gun + "T05:00:00+00:00", tam: true, ozet: ["Özet"], bolum: [{ ad: "KISA ÖZET", satir: ["Özet"] }] }), m = D["2026-12-27"];
   ctx.G35.geldi(null); assert(X.g35b.hidden === true); ctx.G35.motorGeldi(m); assert(X.g35b.hidden === false && X.g35.innerHTML === "YENİ");

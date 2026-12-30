@@ -138,12 +138,30 @@ def test_dun_ile_ayni_dugumler():
     assert np.array_equal(f.LA, la) and np.array_equal(f.LO[:67], lo)
 
 
+def test_arazi_depoda_ve_ag_istemez(monkeypatch):
+    from araclar import harita_senaryo as ah
+    monkeypatch.setattr(arsiv, "_get", None)
+    x = ah.arazi()
+    assert x.shape == ek7g.BICIM["harita"] and 4000 < x.max() < 6000 and x.min() > -100
+
+
+def test_ikinci_calismada_kendiyle_karsilastirilmaz():
+    """Aynı sabahın ikinci çalışmasında hafızanın sonunda bugünün kendisi durur."""
+    K = {"bilgi": {"urun": {"ifs": {"kosu": "2026-12-30T12:00+00:00"}}}}
+    H = {"hafta": [{"gun": "2026-12-30", "kosu": {"ifs": "1999-12-29T12:00+00:00"}}, {"gun": "2026-12-31", "kosu": {"ifs": "2026-12-30T12:00+00:00"}}]}
+    from araclar import harita_senaryo as ah
+    a = ("2026-12-31", {}, K, H, {"ifs": None}, [], [], None, "1", None)
+    assert ah.degisim(*a)["dun"] == "2026-12-30"
+    assert ah.degisim("2026-12-30", *a[1:])["dun"] is None
+
+
+
 def test_yayimlanan_sayilar_tutuyor():
     """27 Aralık, 9 Ocak, İstanbul 850 hPa: senaryonun ürün ortalamaları."""
     from araclar import harita_senaryo as h
     if not (h.SEKTOR / "gefs_2026122600.npz").exists():
         pytest.skip("üye alanları diskte yok")
-    A, D, _ = h.motor("2026-12-27")
+    A, D, *_ = h.motor("2026-12-27")
     R = sn.gruplar(D, *A["izlenen"]["pencere"])
     from datetime import datetime
     for ad, yok, balkan in (("gefs", 1.9, -7.9), ("ifs", 1.6, -4.1), ("aifs", .5, -5.6)):
