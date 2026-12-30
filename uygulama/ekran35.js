@@ -132,6 +132,8 @@ ${ana ? '<p class="soft small e35son">Modellerin ayrıldığı yerler, güçlend
   const adi = (s) => (s.length > 4 && s === s.toLocaleUpperCase("tr") ? s.charAt(0) + s.slice(1).toLocaleLowerCase("tr") : s);
   const kaynak = (E) => dizi(E.kaynak).map((k) => `<div class="e35v"><b>${esc(k.ad)}</b><span>${+k.uye} üye</span><small>${esc(an(k.kosu))} koşusu; ${ara(k.ilk, k.son)}${dizi(k.eksik).length ? `; inmeyen ${k.eksik.length} gün` : ""}</small></div>`).join("");
 
+  // 7K "Erken sistem takibi": opts.erken geçerli bir ye.json ise bölümü erken7k.js doldurur; yoksa ekran aynen kalır
+  const erken = (opts) => typeof ERKEN7K !== "undefined" && !!opts && ERKEN7K.gecerli(opts.erken);
   const DONEM = (E) => (E.atmosfer_donem ? `Akış ve sıcaklık ${esc(E.atmosfer_donem)} tahmininin ortalamasıdır, bugünün gözlemi değildir.` : "4–10. gün tahmininin ortalamasıdır.");
   function html(d, gun = bugun(), S = { tur: "soguk", sec: null }, opts) {
     if (!gecerli(d)) return "";
@@ -155,6 +157,7 @@ ${bas("35 günün çizelgesi", `Bir güne dokun, sayıları gör. ${y("Üye pay�
 <div id="e35cz">${cizelge(E, S.tur, sec)}</div>
 ${haftalar(E, y)}
 ${acilir("Günlük sayılar, tablo", `<div class="e35tb">${tablo(E, S.tur) || "Bu ölçü bugünün verisinde yok."}</div>`)}
+${erken(opts) ? '<section class="e7" aria-labelledby="e7bas"></section>' : ""}
 
 ${sis ? "" : `${bas("Neden sistem yok?")}${par(suz(y, neden.slice(0, 1)))}${E.yakin ? `<h3>Önümüzdeki üç gün</h3>${par(suz(y, [E.yakin]))}` : ""}<h3>Atmosferin genel düzeni</h3>${dizi(E.atmosfer).length ? `<p class="soft small">${DONEM(E)}</p>` : ""}${liste(suz(y, E.atmosfer), "Bu sabahın verisi bu soruyu yanıtlamaya yetmiyor.")}${acilir("Ölçüte en çok yaklaşan işaretler", liste(suz(y, neden.slice(1))))}`}
 
@@ -178,7 +181,7 @@ ${[...dizi(E.bilim), ...dizi(d.bolum)].map((b) => acilir(adi(String(b.ad)), dizi
   }
 
   // S: ekrandaki seçim ({tur, sec}); belge yenilenince korunur. Dönen değer aynı S'dir.
-  // opts.harita({tur: "sistem"|"ayrisma"|"degisim", kart, senaryo}): verilirse harita düğmeleri çizilir ve dokununca çağrılır.
+  // opts.harita({tur: "sistem"|"ayrisma"|"degisim", kart, senaryo}): verilirse harita düğmeleri çizilir ve dokununca çağrılır. opts.erken: o günün ye.json'u.
   function bagla(el, d, gun, S = { tur: "soguk", sec: null }, opts) {
     const E = d.ekran, g = gun || bugun(), bul = (x) => el.querySelector(x);
     el.innerHTML = html(d, g, S, opts);
@@ -200,6 +203,7 @@ ${[...dizi(E.bilim), ...dizi(d.bolum)].map((b) => acilir(adi(String(b.ad)), dizi
       z.onkeydown = (e) => { const n = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 7, PageDown: -7 }[e.key]; const y = e.key === "Home" ? 0 : e.key === "End" ? 34 : n ? S.sec + n : null; if (y !== null) { e.preventDefault(); secGun(y); } };
     }
     cizelgeOlay();
+    if (erken(opts)) ERKEN7K.bagla(bul(".e7"), opts.erken, { harita: opts.harita, bag });
     // ölçü değişince yalnız çizelge ve tablo yenilenir; açık bölümler ve sayfanın yeri kalır
     for (const b of el.querySelectorAll("[data-t35]")) b.onclick = () => {
       S.tur = b.dataset.t35; for (const x of el.querySelectorAll("[data-t35]")) x.setAttribute("aria-pressed", x === b);

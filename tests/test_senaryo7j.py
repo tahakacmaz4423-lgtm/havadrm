@@ -8,6 +8,7 @@ import pytest
 from havadrm.analysis import fizik7g as f, senaryo7j as d, ufuk7i_senaryo as s
 
 KOK = Path(__file__).resolve().parents[1] / ".cache/7j"
+OLCU = pytest.mark.skipif(not all((KOK / a).exists() for a in ("senaryo_ref.npz", "rejim_gefsr.npz")), reason="GEFS yeniden tahmin ölçüleri yok")
 LA2, LO2 = np.meshgrid(f.LA, f.LO, indexing="ij")
 ORO = np.zeros((25, 89))
 
@@ -178,7 +179,7 @@ def test_yon_ve_yazim():
 
 @pytest.mark.parametrize("gun", ["2026-12-29", "2026-12-27", "2026-11-26"])
 def test_canli_dosya(gun):
-    p = KOK / f"senaryo_{gun}.json"
+    p = d.canli_dosya(gun)
     if not p.exists():
         pytest.skip("canlı çözümleme yok")
     y = json.loads(p.read_text())
@@ -191,8 +192,68 @@ def test_canli_dosya(gun):
         for x in [o["havuz"], *o["senaryo"]]:
             assert [q["baslik"] for q in x["satir"]] == ["Basınç merkezleri", "Sırt ve oluk", "Soğuk hava rezervi", "Sıcaklık taşınımı", "Jet akımının yönlendirmesi", "Blokajın sürekliliği", "Akdeniz ve Karadeniz", "Soğuğun güzergâhları"]
             assert set(x["guzergah"]) == set(d.GUZERGAH) and all(0 <= q["pay"] <= 100 for q in x["guzergah"].values())
+            if p.parent.name == "7k":                                     # hiçbir pay, üye sayısıyla sınanmış gibi durmaz
+                assert all(2 <= q["etkin"] < 45 for q in [*x["guzergah"].values(), *x["blokaj"].values()]) and all(q["p"] <= .05 if q["belirgin"] else q["p"] >= .05 for q in x["guzergah"].values())
         for k in ("esik", "ceyrek"):
             q = o["ayrisma"][k]
             if q.get("d"):
                 assert q["d"] <= (a + b) // 2 and all(q["p"][str(g)][0] <= d.ALFA for g in range(q["d"], (a + b) // 2 + 1)) and (q["d"] == 1 or q["p"][str(q["d"] - 1)][0] > d.ALFA)
         assert o["duyarlilik"]["gecti"] or not [q for q in y["izle"]["liste"] if q["donem"] == ad]
+
+
+def kosular(n=31, g=(1., 2., 3.)):
+    return np.full(n * len(g), 1.0), np.repeat(np.arange(len(g)), n), np.repeat(np.array(g), n)
+
+
+def sahte(ic, r7):
+    O = d.Oynaklik.__new__(d.Oynaklik)
+    O.tur, O.olcum = ["gron_blok"], lambda tur, a, L: {"ic": np.array([ic]), "r7": r7, "sd": np.array([40.])}
+    return O
+
+
+def test_bagimsiz_uye_karsiligi():
+    """Koşular tam bağımlıysa 1/ic'ye, bağımsızsa üye sayısına gider; bağıntı büyüdükçe azalır."""
+    K = d.kosulara(*kosular())
+    assert K["n"].tolist() == [31, 31, 31] and K["P"] == pytest.approx([1 / 3] * 3) and K["g"].tolist() == [1, 2, 3]
+    N = lambda ic, r7: float(sahte(ic, r7).etkin("gun", 17, 23, K)[0])
+    assert N(1e-9, 1) == pytest.approx(93, abs=.01) and N(.1, 1) == pytest.approx(1 / (.1 + .9 / 93)) and N(.05, .7) > N(.1, .7) > N(.1, 1) > N(.3, 1)
+    v = kosular()[0]
+    v[:62] = 0
+    assert d.kosulara(v, *kosular()[1:])["n"].tolist() == [31]            # ağırlığı olmayan koşu sayılmaz
+
+
+def test_soguk_payi_bagimli_kosularda_sinanir():
+    v, t, g = kosular()
+    x = np.zeros(93, bool); x[:8] = x[31:39] = x[62:71] = True            # %27, olağan %18: bağımsız 93 üyede belirgin, bağımlı koşularda değil
+    y, z = sahte(.005, 1).soguk(x, v, t, g, 17, 23, 18.), sahte(.12, .8).soguk(x, v, t, g, 17, 23, 18.)
+    assert y["belirgin"] == 1 and y["etkin"] > 60 and z["belirgin"] == 0 and z["etkin"] < 25 and z["p"] > .1
+    assert sahte(.12, .8).soguk(np.ones(93, bool), v, t, g, 17, 23, 18.)["belirgin"] == 1 and sahte(.12, .8).soguk(~np.ones(93, bool), v, t, g, 17, 23, 40.)["belirgin"] == -1
+
+
+def test_iki_gunun_farkinda_ortak_kosu_dusurulur():
+    """İki havuz aynı koşulardan oluşuyorsa fark yoktur; ayrı koşu sayısı arttıkça sıradan fark büyür."""
+    v, t, g = kosular()
+    A, B, C = d.kosulara(v, t, g), d.kosulara(v, t + 1, g + 1), d.kosulara(v, t + 3, g + 3)
+    O = sahte(.1, .6)
+    s = [float(O.fark_sd("gun", A, X, 17, 23)[0]) for X in (A, B, C)]
+    assert s[0] < 1e-3 and s[0] < s[1] < s[2] and O.fark_z(20., 20., A, B, 17, 23) == 0 and O.fark_z(10., 30., A, C, 17, 23) > 0 > O.fark_z(30., 10., A, C, 17, 23)
+
+
+@OLCU
+def test_oynaklik_siradan_kosularda_olculuye_uyar():
+    """Arşivin kendi koşuları: 'belirgin' denenlerin oranı her yanda %5'i anlamlı aşmaz; üyeler bağımsız sayılsaydı aşardı."""
+    O = d.Oynaklik(np.datetime64("2026-12-29"))
+    for a, b in ((12, 18), (17, 23)):
+        x, n = O.olay("soguk", a, b)
+        ok = np.isfinite(n[:, 0])
+        k = {"t": [0], "g": np.zeros(1), "n": np.array([11]), "P": np.ones(1)}
+        N, sd = O.etkin("gun", a, b, k), O.olcum("gun", a, b - a + 1)["sd"]
+        y, m = O.olay("gun", a, b)
+        q = np.isfinite(m[:, 0])
+        z = 100 * (y[q].mean(1) - m[q]) / (sd / np.sqrt(N))
+        assert (z >= 1.645).mean() < .075 and (z <= -1.645).mean() < .075 and .8 < z.std() < 1.1 and (100 * (y[q].mean(1) - m[q]) / (sd / np.sqrt(11)) >= 1.645).mean() > .08
+        S = {p: d._cekilis(p, O.bagi("soguk", a, b, k["g"], d.US_PAY)[0][:, 0], np.ones((1, 1)), k["n"], np.ones(1) / 11, 4000) for p in np.unique(n[ok].round(2))}
+        P, R = x[ok].mean(1).ravel(), n[ok].round(2).ravel()
+        assert np.mean([(S[r] >= p - 1e-9).mean() <= .05 for p, r in zip(P, R)]) < .065 and np.mean([(S[r] <= p + 1e-9).mean() <= .05 for p, r in zip(P, R)]) < .065
+    K = d.kosulara(*kosular())
+    assert 12 < O.soguk(np.arange(93) % 5 == 0, *kosular(), 17, 23, 20.)["etkin"] < 26 and all(4 < e < 70 for e in O.etkin("gun", 17, 23, K))

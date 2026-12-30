@@ -142,12 +142,12 @@ def _s1(G: dict) -> dict:
     elif az:
         L.append(f"Belirgin bir düzen kurulmuyor. Üye günlerinde olağandan seyrek görülenler: {liste(az)}.")
     elif son and son["pay"] > son["once"] and son["pay"] - son["normal"] >= 5:
-        L.append(f"{buyuk(rejim_adi(son['tur'], son['ad']))} yönünde zayıf bir eğilim var: payı {ok(son)}, olağanı {yuzde(son['normal'])}. Fark üyelerin oynaklığı içinde; izlenen {len(R)} düzenin hiçbiri olağandan güvenle ayrılmıyor.")
+        L.append(f"{buyuk(rejim_adi(son['tur'], son['ad']))} yönünde zayıf bir eğilim var: payı {ok(son)}, olağanı {yuzde(son['normal'])}. Fark olağan oynaklık içinde; izlenen {len(R)} düzenin hiçbiri olağandan güvenle ayrılmıyor.")
         son = None
     else:
         L.append(f"Üyeler belirgin bir düzende birleşmiyor; izlenen {len(R)} düzenin hiçbirinin payı modelin olağanından ayırt edilemiyor.")
     if son:
-        y = "" if son["ayrik"] else "; olağan düzeyin içinde" if abs(son["pay"] - son["normal"]) < 8 else f"; olağanı {yuzde(son['normal'])}, fark üyelerin oynaklığı içinde"
+        y = "" if son["ayrik"] else "; olağan düzeyin içinde" if abs(son["pay"] - son["normal"]) < 8 else f"; olağanı {yuzde(son['normal'])}, fark olağan oynaklık içinde"
         L.append(f"En çok değişen {rejim_adi(son['tur'], son['ad'])}: {ok(son)}{y}.")
     g = sorted(R, key=lambda x: -x["pay"])[:4]
     K = [f"En sık görülen düzenler (üye günlerinin payı): {', '.join(rejim_adi(x['tur'], x['ad']) + ' ' + pay_soz(x['pay'], x['normal']) for x in g)}."]
@@ -356,11 +356,11 @@ def _s8(G: dict) -> dict:
     if round(t["yeni"]) == round(t["eski"]):
         L.append(f"{kim} {yuzde(t['yeni'])}, değişmedi.")
     else:
-        L.append(f"{_yon_soz(t, kim)}; " + ("fark üyelerin oynaklığını aşıyor." if ay(t) else "fark üyelerin oynaklığı içinde."))
+        L.append(f"{_yon_soz(t, kim)}; " + ("fark olağan oynaklığı aşıyor." if ay(t) else "fark olağan oynaklık içinde."))
     q = o["ortalama"]
     sic = f"Türkiye üstünde 850 hPa sıcaklığının normalden farkı {sayi(q['eski'], 1, True)} °C'den {sayi(q['yeni'], 1, True)} °C'ye {'yükseldi' if q['yeni'] > q['eski'] else 'indi'}" if round(q["yeni"], 1) != round(q["eski"], 1) else f"Türkiye üstünde 850 hPa sıcaklığının normalden farkı {sayi(q['yeni'], 1, True)} °C, değişmedi"
     if ay(q):
-        L.append(f"{sic}; bu, oynaklığı aşıyor.")
+        L.append(f"{sic}; bu, olağan oynaklığı aşıyor.")
     R = [x for x in o["rejim"] if x["ayrik"]]
     B = {"italya": "İtalya", "balkanlar": "Balkanlar", "kafkasya": "Kafkasya"}
     Y = [_yon_soz(o["guzergah"][k], ad) for k, ad in B.items() if ay(o["guzergah"][k]) and round(o["guzergah"][k]["yeni"]) != round(o["guzergah"][k]["eski"])]
@@ -370,7 +370,7 @@ def _s8(G: dict) -> dict:
         L.append(f"Soğuk ulaşan pay: {'; '.join(Y)}.")
     if not R and not Y:
         L.append("Düzenlerde ve öbür güzergâhlarda güvenle söylenebilecek bir değişim yok.")
-    K = [] if ay(q) else [f"{sic} (üye ortalaması; oynaklık içinde)."]
+    K = [] if ay(q) else [f"{sic} (üye ortalaması; olağan oynaklık içinde)."]
     if not all(ay(x) for x in o["guzergah"].values()):
         K.append(f"Öbür güzergâhlar, eskiden yeniye: {', '.join(ad + ' ' + yuzde(o['guzergah'][k]['eski']) + ' → ' + yuzde(o['guzergah'][k]['yeni']) for k, ad in B.items())}.")
     if o.get("harita"):
@@ -427,18 +427,19 @@ def motor_metni(M: dict) -> list[str]:
     """M: {"vade", "acik": [alan], "sinandi": bool, "alan": {alan: {"rms", "avrupa", "istanbul": [eski, yeni], "aday", "parca": {..}, "karar", "klim"}}, "deniz": [bugün, geçmişin en ucu]} → cümleler."""
     if not M["sinandi"]:
         return [f"Yeni motor bu dönemde ({M['vade'][0]}–{M['vade'][1]}. gün) sınanmadı; harita ve sayılar eski motorundur."]
-    out = []
+    out, az = [], (M.get("uye") or 93) < 93
     for a in M["acik"]:
         x, n = M["alan"][a], 0 if a == "z500" else 1
         p, k = x["parca"], x["karar"]
         q = sorted(((v, ad) for ad, v in p.items()), key=lambda t: -abs(t[0]))
         sf = lambda v: sayi(v, 1 if a == "z500" else 2, True)
         out.append(f"{buyuk(ALAN_AD[a])}: iki harita arasında ortalama {sayi(x['rms'], 1 if a == 'z500' else 2)} {BIRIM[a]} fark var. İstanbul'da {sf(x['istanbul'][0])} {BIRIM[a]} yerine {sf(x['istanbul'][1])} {BIRIM[a]}. Farkın kaynağı: {'; '.join(f'{ad} {sf(v)}' for v, ad in q)} {BIRIM[a]}.")
-        out.append(f"2014–2020 kışlarında, aynı vadede hata eski motordan {uclu_soz(k['kilitli'])}: {_kanit(k['kilitli'])}. Canlıdaki gibi 93 üyeye taşınınca {uclu_soz(k['kilitli_93'])}: {_kanit(k['kilitli_93'])}. Yalnız Avrupa ve Türkiye'de {uclu_soz(k['kilitli_avrupa'])}: {_kanit(k['kilitli_avrupa'])}."
+        out.append(f"2014–2020 kışlarında, aynı vadede hata eski motordan {uclu_soz(k['kilitli'])}: {_kanit(k['kilitli'])}. {'93 üyeye' if az else 'Canlıdaki gibi 93 üyeye'} taşınınca {uclu_soz(k['kilitli_93'])}: {_kanit(k['kilitli_93'])}. Yalnız Avrupa ve Türkiye'de {uclu_soz(k['kilitli_avrupa'])}: {_kanit(k['kilitli_avrupa'])}."
+                   + (f" Canlıda bu döneme yalnız {M['uye']} üye yetişiyor; kazanç bu sayı için ayrıca hesaplanmadı." if az else "")
                    + (" Gerçek zamanlı küçük GEFS arşivinde ise eski motordan kötü çıktı." if "ge" in k.get("celiski", ()) else ""))
         out.append(f"Aynı kışlarda hata iklim ortalamasından {uclu_soz(x['klim'])}: üstünlük {_kanit(x['klim'])}.")
     if M["acik"] and M.get("deniz") and M["deniz"][0] > M["deniz"][1]:
-        out.append(f"Deniz sıcaklığının bugünkü durumu, yöntemin öğrendiği 1960–2023 kışlarının hepsinden uçta (normalden uzaklık ölçüsü {sayi(M['deniz'][0], 1)}, o kışlarda en çok {sayi(M['deniz'][1], 1)}). Deniz sıcaklığından gelen pay bu yüzden sınanmış aralığın dışında.")
+        out.append(f"Deniz sıcaklığının bugünkü durumu, yöntemin öğrendiği 1960–2023 kışlarının hepsinden uçta (normalden uzaklık ölçüsü {sayi(M['deniz'][0], 1)}, o kışlarda en çok {sayi(M['deniz'][1], 1)}). " + (f"Bu yüzden girdi, öğrenilen aralığın kenarına indirildi; {yuzde(100 * M['deniz_kalan'], 'i')} kullanıldı. İndirmenin tahmini iyileştirdiği kanıtlanmadı, yalnız sınanmamış bir büyümeyi önler." if M.get("deniz_kalan") else "Deniz sıcaklığından gelen pay bu yüzden sınanmış aralığın dışında."))
     kap = [a for a in ALAN_AD if a not in M["acik"]]
     if kap:
         ad = "; ".join(f"{ALAN_AD[a]} {sayi(M['alan'][a]['aday'], 1, True)} {BIRIM[a]} (haritada {sayi(M['alan'][a]['istanbul'][0], 1, True)})" for a in kap)

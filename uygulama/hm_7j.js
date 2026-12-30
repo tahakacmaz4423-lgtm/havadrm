@@ -139,7 +139,7 @@ ${H.length ? ac("GEFS bu düzenlerde nerede yanılıyor", `${kapa}<ul>${H.map((x
     const j = yz.yj, a = Z.OLCU[q.f], d = ((j.donem || {})[b]) || {}, w = Z.pencere(yz, { ...q, s: null }, saat), [, br, bs] = alan(a), r = ((d.motor || {}).alan || {})[a] || {}, e = basari(j, b, a), y = e ? uc(e.x.yeni) : [], f = e ? uc(e.x.yeni_eksi_eski) : [], c = L_((r.karar || {}).kilitli_93), ar = (x) => (S(x[1]) ? ` (%90 aralık ${si(x[1], 1)} … ${si(x[2], 1)})` : "");
     return { yeni: { giris: `Yeni motorun ${w ? `${Z.ara(w.ilk, w.son)} ortalaması için` : "bu dönem için"} tahmini.${r.rms > 0 ? ` Eski motorun haritasından ortalama ${s(r.rms, bs)} ${br} farklı.` : ""}`, istanbul: (d.yeni || {}).istanbul, kanit: [
       S(y[0]) ? `Bu harita ${vadeSoz(e.v)}; geçmiş başarı da ${vadeSoz(e.v)} için ölçüldü: hata iklim ortalamasından %${s(Math.abs(y[0]), 1)} ${y[0] >= 0 ? "az" : "çok"}${ar(y)}${y[1] > 0 ? "" : "; iklim ortalamasından iyi olduğu kanıtlı değil"}.` : "Tam bu günler için ölçülmüş geçmiş başarı bu kayıtta yok.",
-      S(f[0]) ? `Eski motora göre hata ${s(Math.abs(f[0]), 1)} puan ${f[0] >= 0 ? "az" : "çok"}${ar(f)}.${S(c[1]) ? ` Bu, 11 üyeyle ölçüldü; 93 üyeye taşınınca kazanç ${c[1] > 0 ? "yine kanıtlı" : "kanıtlı değil"}.` : ""}` : ""].filter(Boolean) } };
+      S(f[0]) ? `Eski motora göre hata ${s(Math.abs(f[0]), 1)} puan ${f[0] >= 0 ? "az" : "çok"}${ar(f)}.${S(c[1]) ? ` Bu, 11 üyeyle ölçüldü; 93 üyeye taşınınca kazanç ${c[1] > 0 ? "yine kanıtlı" : "kanıtlı değil"}${v && v[0] >= 29 ? " (bu günlere gerçekte 62 üye yetişir)" : ""}.` : ""}` : ""].filter(Boolean) } };
   }
   // ayrışma haritasının yorumu
   function ayrYorum(c, j, b) {

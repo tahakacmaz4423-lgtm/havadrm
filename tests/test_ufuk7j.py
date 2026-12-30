@@ -144,6 +144,48 @@ def test_birlestir_yeterli_kis_yoksa_bos():
     assert np.isnan(P[K < 2003]).all() and np.isfinite(P[K >= 2003]).all() and np.allclose(Q[K >= 2003][..., 0], .5, atol=1e-3)
 
 
+# --- öğrenilen aralık ----------------------------------------------------------------------------------------
+
+def test_sinir_ogrenme_gunlerini_degistirmez_ve_uzagi_keser():
+    rng = np.random.default_rng(8)
+    x = rng.standard_normal((300, 5)) * [2, 1, .5, 3, .2]
+    S, boy = y.sinir_ogren(x, [3, 2]), [3, 2]
+    q, o = y.sinirla(x, S, boy)
+    assert np.allclose(q, x, atol=1e-9) and np.allclose(o, 1)
+    z = np.zeros((2, 5))
+    z[0, :3], z[1, 3] = [6, 3, 1.5], -100                                 # ilki kutunun köşesi (hiçbir gün üç uçta birden değildi), ikincisi tek bileşende uç
+    q, o = y.sinirla(z, S, boy)
+    assert o[0, 1] == 1 == o[1, 0] and o[0, 0] < 1 and 0 < o[1, 1] < .2 and np.array_equal(q[0, 3:], z[0, 3:])
+    assert (q <= x.max(0) + 1e-9).all() and (q >= x.min(0) - 1e-9).all()
+    for j, b in ((slice(0, 3), 0), (slice(3, 5), 1)):                     # blok, en uzak öğrenme gününden uzak olamaz
+        assert (np.sqrt(np.einsum("ni,ij,nj->n", q[:, j], S["ters"][j, j], q[:, j])) <= S["uzak"][b] * (1 + 1e-9)).all()
+    assert np.allclose(y.sinirla(z[:, :3], S, boy)[0], q[:, :3]) and np.allclose(y.sinirla(q, S, boy)[0], q)      # yalnız baştaki blok da verilebilir; ikinci kez uygulamak değiştirmez
+    kucuk = .5 * x[:3]
+    assert np.array_equal(y.sinirla(kucuk, S, boy)[0], kucuk)
+
+
+def test_sinir_gecmis_sinamada_yalniz_onceki_kislardan(yapay):
+    """Uç bir başlangıç durumu köprüyü ancak öğrenilen aralığın kenarına kadar değiştirir; sınır kapatılınca doğrusal büyür."""
+    H, A = yapay["H"], yapay["A"]
+    d = H["D"][H["kis"] == 2008][-1]
+    t = np.nonzero(H["D"] == d)[0][0]
+
+    def kopru(kat):
+        q = {**yapay, "A": {k: v.copy() for k, v in A.items()}}
+        m = (A["gun"] >= d - 11 * s.G1) & (A["gun"] <= d - 7 * s.G1)
+        q["A"]["n_sst"][m] *= kat
+        S = _calistir(q)[0]
+        return S["S"]["z500"][t - (len(H["D"]) - len(S["D"])), s.PEN.index("h3"), 3]
+    a, b = kopru(50), kopru(5000)
+    assert np.allclose(a, b, atol=1e-4 * np.abs(a).max())
+    s.SINIRLI = False
+    try:
+        c, e = kopru(50), kopru(5000)
+    finally:
+        s.SINIRLI = True
+    assert np.abs(e - c).max() > 50 * np.abs(a - c).max() > 0
+
+
 # --- benzerler ------------------------------------------------------------------------------------------------
 
 def test_benzer_gelisim_yonune_bakar():
@@ -208,6 +250,11 @@ def test_deniz_ucu(L):
     z = np.zeros(n)
     z[sum(L.boy[k] for k in b[:b.index("n_sst")])] = 3                    # yalnız deniz bileşenleri sayılır
     assert L.deniz_ucu(z)[0] == 3 and L.deniz_ucu(np.zeros(n))[0] == 0 and 2 < L.deniz_ucu(z)[1] < 3
+    h2 = {a: np.zeros(y.BIC, "f4") for a in u.ALAN}
+    B = L.sinir_bilgi(z, h2, {"nao": np.array([99.0])})                   # öğrenmede görülmemiş deniz ve NAO aralığa iner, haber verilir
+    assert [(q["girdi"], q["blok"]) for q in B] == [("bugün", "n_sst"), ("NAO", "nao")] and all(0 < q["kalan"] < 1 for q in B)
+    assert not L.sinir_bilgi(np.zeros(n), h2, {"nao": np.array([.3])}) and not L.sinir_bilgi(np.zeros(n))
+    assert np.allclose(L.kopru_durumu(h2, z * 10), L.kopru_durumu(h2, z * 20), atol=.02) and not np.allclose(L.kopru_durumu(h2, z, False), L.kopru_durumu(h2, z))
 
 
 def test_parcalar_toplanir(L):
@@ -248,14 +295,17 @@ def test_kilit_ve_tek_kosu(L):
     """`yapay` düzeneği `_dog`u değiştirir; özet gerçek kaynaktan alınsın diye ayrı süreçte hesaplanır."""
     K, D = json.loads(dj.KILIT.read_text(encoding="utf-8")), json.loads(s.DUZ_KAYIT.read_text(encoding="utf-8"))
     oz = subprocess.run([sys.executable, "-c", "from araclar import sinama7j as s; print(s.kod_ozeti())"], cwd=KOK, capture_output=True, text=True).stdout.strip()
+    D7 = json.loads(s.SON_KAYIT.read_text(encoding="utf-8"))
     k = L.puan["kilit"]                                                   # kod yalnız gerekçesi yazılı düzeltmeyle değişti; ilk özet ve ilk sonuç da duruyor
-    assert K["ozet"] == k["ozet"] == D["ilk_ozet"] and oz == D["ozet"] == k["duzeltme"]["ozet"] and D["neden"] == k["duzeltme"]["neden"] == s.DUZELTME and K["ayar"]["kume"] == y.AYAR["kume"]
+    assert K["ozet"] == k["ozet"] == D["ilk_ozet"] and oz == D7["ozet"] == k["duzeltme_7k"]["ozet"] and D7["onceki_ozet"] == D["ozet"] == k["duzeltme"]["ozet"] and D7["neden"] == k["duzeltme_7k"]["neden"] == s.DUZELTME_7K and D["neden"] == k["duzeltme"]["neden"] == s.DUZELTME and K["ayar"]["kume"] == y.AYAR["kume"]
     with pytest.raises(SystemExit, match="bir kez"):
         s.kilitli()
     with pytest.raises(SystemExit):
         s.kilitle()
-    q, e = (json.loads(h.read_text(encoding="utf-8")) for h in (s.DUZ_SONUC, s.KILITLI))
-    assert K["zaman"] < e["zaman"] < q["zaman"] and [z["acik"] for z in s.karar(q["gelistirme"], q["kilitli"])] == [z["acik"] for z in L.puan["karar"]]
+    q, e, q7 = (json.loads(h.read_text(encoding="utf-8")) for h in (s.DUZ_SONUC, s.KILITLI, s.SON_SONUC))
+    once, son = ([z["acik"] for z in s.karar(x["gelistirme"], x["kilitli"])] for x in (q, q7))
+    assert K["zaman"] < e["zaman"] < q["zaman"] < q7["zaman"] and [a and b for a, b in zip(once, son)] == [z["acik"] for z in L.puan["karar"]]
+    assert len(D7["fark"]) == 27 and [z["once"]["acik"] for z in D7["fark"]] == once      # önceki sayılar yanında durur
     ilk = {(z["alan"], z["pencere"]): z for z in s.karar(e["gelistirme"], e["kilitli"])}
     F = k["duzeltme"]["fark"]
     assert len(F) == 27 and all(z["ilk"] == ilk[z["alan"], z["pencere"]]["kilitli"] and z["ilk_acik"] == ilk[z["alan"], z["pencere"]]["acik"] for z in F)

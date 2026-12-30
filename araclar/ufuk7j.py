@@ -2,8 +2,10 @@
 
     python -m araclar.ufuk7j GÜN KLASÖR        KLASÖR/GÜN: yz.json, katalog.json hazır olmalı (`araclar.ufuk7i`)
 
-Önce gerekenler (`.cache/7j`): rejim_canli_<GÜN>.npz (`rejim7j`), benzer_<GÜN>.json (`sinama7j`), senaryo_<GÜN>.json/.npz (`senaryo7j`); ölçü tabloları `havadrm/analysis/{denetim7j,ufuk7j}.json`.
+Önce gerekenler: `.cache/7j` rejim_canli_<GÜN>.npz (`rejim7j`), benzer_<GÜN>.json (`sinama7j`); `.cache/7k` (yoksa 7j) senaryo_<GÜN>.json/.npz (`senaryo7j.canli_dosya`); ölçü tabloları `havadrm/analysis/{denetim7j,ufuk7j}.json`.
 Cümleler `havadrm/analysis/rapor7j.py`dendir. Yeniden çalıştırınca yalnız `yj*` kayıtları yenilenir; içerik aynıysa yazılma zamanı da değişmez.
+
+ANLAMLILIK  payların olağandan ve önceki analizden farkı `senaryo7j.Oynaklik` ile sınanır: art arda koşuların üyeleri bağımsız sayılmaz.
 
 HARİTALAR
   yj           yz ile aynı ızgara (1°) ve saatler. Yalnız yeni motorun açık olduğu alan ve pencerede kare yenidir; öbür kareler yz'nin aynısıdır.
@@ -42,13 +44,18 @@ class Havuz:
     """Bir analiz gününün üye dizileri: kutu [üye, 35, 4] (`senaryo7j`), rejimler [üye, 35, 14] (`rejim7j`)."""
 
     def __init__(self, gun: str):
-        with np.load(OZ / f"senaryo_{gun}.npz") as z:
+        with np.load(sj.canli_dosya(gun, "npz")) as z:
             self.C, self.kaynak, self.kosu = z["kutu"], z["uye_kaynak"].astype(str), z["uye_kosu"].astype(str)
         with np.load(OZ / f"rejim_canli_{gun}.npz") as z:
             assert [str(k) for k in z["u_kosu"]] == list(self.kosu)
             self.var, self.alan, self.tur, self.la, self.lo = z["u_var"], z["u_alan"], [str(t) for t in z["tur"]], z["u_la"], z["u_lo"]
-            self.J = json.loads(str(z["json"]))
+            self.J, self.P, self.N = json.loads(str(z["json"])), z["pay_gefs"].astype("f8"), z["normal"].astype("f8")
         self.gun, self.D = gun, np.datetime64(gun, "D")
+
+    def kosulara(self, w: np.ndarray, D: np.datetime64 | None = None) -> dict:
+        """`senaryo7j.kosulara`; gecikme D gününe göre (verilmezse bu analizin günü)."""
+        g = np.array([float(((self.D if D is None else D) - np.datetime64(k.rstrip("Z"))) / np.timedelta64(1, "h")) / 24 for k in self.kosu])
+        return sj.kosulara(w, np.char.add(np.char.add(self.kaynak.astype(str), " "), self.kosu.astype(str)), g)
 
     def kosular(self, a: int, b: int) -> list[str]:
         """a..b günlerini kapsayan GEFS koşuları, en yeniden eskiye."""
@@ -60,7 +67,7 @@ class Havuz:
         return w / w.sum()
 
     def ozet(self, w: np.ndarray, a: int, b: int) -> dict:
-        """Rejim payları (üye günleri, %), güzergâh payları (üye, %) ve Türkiye ortalaması; "sd" üyeler arası, "n" etkin üye."""
+        """Rejim payları (üye günleri, %), güzergâh payları (üye, %) ve Türkiye ortalaması; "sd" üyeler arası, "q" [üye] bu dönemi gören üyelerin ağırlığı."""
         R, sd = rejim_pay(self.var, self.alan, w, a, b)
         x = self.C[:, a - 1:b]
         v = np.isfinite(x[..., 2]).sum(1) >= b - a + 1 - s.EKSIK
@@ -68,7 +75,7 @@ class Havuz:
         sg = (np.where(np.isfinite(x), x, 99) <= sj.SOGUK).any(1)
         o = np.nanmean(np.where(v[:, None], x[..., 2], 0), 1)
         m = float(q @ o)
-        return {"rejim": R, "rejim_sd": sd, "guzergah": dict(zip(sj.GUZERGAH, 100 * q @ sg)), "ort": m, "ort_sd": float(np.sqrt(q @ (o - m) ** 2)), "n": sj.etkin(q), "uye": int((q > 0).sum())}
+        return {"rejim": R, "rejim_sd": sd, "guzergah": dict(zip(sj.GUZERGAH, 100 * q @ sg)), "ort": m, "ort_sd": float(np.sqrt(q @ (o - m) ** 2)), "q": q, "uye": int((q > 0).sum())}
 
 
 def rejim_pay(var: np.ndarray, alan: np.ndarray, w: np.ndarray, a: int, b: int) -> tuple[np.ndarray, np.ndarray]:
@@ -82,24 +89,52 @@ def rejim_pay(var: np.ndarray, alan: np.ndarray, w: np.ndarray, a: int, b: int) 
     return p, np.sqrt(wm @ (uy - wm @ uy) ** 2)
 
 
-def rejim_normal(ref: sj.Ref, a: int, b: int) -> tuple[np.ndarray, np.ndarray]:
-    """Modelin olağan payı ve bir üyenin olağan oynaklığı (%)."""
-    ok = np.isfinite(ref.ek[:, :, a - 1:b, 0])
-    v = ref.var[:, :, a - 1:b]
-    uy = (v * ok[..., None]).sum(2)[ok.any(2)] / ok.sum(2)[ok.any(2)][:, None]
-    return 100 * v[ok].mean(0), 100 * uy.std(0)
+def rejim_normal(ref: sj.Ref, a: int, b: int) -> np.ndarray:
+    """Modelin olağan payı (%)."""
+    return 100 * ref.var[:, :, a - 1:b][np.isfinite(ref.ek[:, :, a - 1:b, 0])].mean(0)
 
 
-def rejimler(H: Havuz, ref: sj.Ref, w: np.ndarray, a: int, b: int) -> tuple[list[dict], int]:
-    """Dönemin 11 düzeni: pay, olağan pay, önceki eşit uzunluktaki dönemin payı, ayırt ediliyor mu (yanlış bulgu denetimi %10; etkin üye bir koşununki, 31, sayılır: koşular birbirine benzer)."""
+def rejimler(H: Havuz, ref: sj.Ref, w: np.ndarray, a: int, b: int, oyn: sj.Oynaklik) -> tuple[list[dict], int]:
+    """Dönemin 11 düzeni: pay, olağan pay, önceki eşit uzunluktaki dönemin payı, "etkin" bağımsız üye karşılığı (`Oynaklik`, düzen başına ölçülmüş), ayırt ediliyor mu (yanlış bulgu denetimi %10)."""
     p, _ = rejim_pay(H.var, H.alan, w, a, b)
-    n, sd = rejim_normal(ref, a, b)
+    n = rejim_normal(ref, a, b)
     a0, b0 = sj.onceki(a, b)
     once, _ = rejim_pay(H.var, H.alan, w, a0, b0)
-    z = (p - n) / np.maximum(sd / np.sqrt(min(31, sj.etkin(w))), 1e-6)
+    assert H.tur == oyn.tur
+    K = H.kosulara(w)
+    N, sd = oyn.etkin("gun", a, b, K), oyn.olcum("gun", a + K["g"].min(), b - a + 1)["sd"]
+    z = (p - n) / np.maximum(sd / np.sqrt(N), 1e-6)
     I = [i for i, t in enumerate(H.tur) if not t.endswith("_sirt") or t == "atl_sirt"]
     ay = r.bh(np.array([_p(z[i]) for i in I]), .1)
-    return [{"tur": H.tur[i], "ad": r.AD[H.tur[i]], "pay": float(p[i]), "normal": float(n[i]), "once": float(once[i]), "z": float(z[i]), "ayrik": bool(q)} for i, q in zip(I, ay)], int((w > 0).sum())
+    return [{"tur": H.tur[i], "ad": r.AD[H.tur[i]], "pay": float(p[i]), "normal": float(n[i]), "once": float(once[i]), "z": float(z[i]), "etkin": round(float(N[i])), "ayrik": bool(q)} for i, q in zip(I, ay)], int((w > 0).sum())
+
+
+YAKIN = 8                                                                # bundan önceki günlerde pay gerçek bir tahmindir, "sıradan koşu" ölçüsü anlamsızdır: bir koşunun üyesi (31) sayılır
+
+
+def gidis(H: Havuz, oyn: sj.Oynaklik) -> list[dict]:
+    """`rejim7j.gidis`, 8. günden sonra bağımsız üye karşılığıyla: "olusum", "alt" ve "yuksek" yalnız olağan oynaklığı aşan farktır; aşmayan fark cümlede kalır ve öyle olduğu yazılır. "cozulme" (payın normale inmesi) 31 üyeyle
+    aranır: orada geniş aralık, ayırt edilemeyen payı normale inmiş gösterirdi."""
+    g, E = H.D + np.arange(1, 36), np.full((35, len(H.tur)), 31.0)
+    for d in range(YAKIN, 36):
+        w = ((H.kaynak == "gefs") & H.alan[:, d - 1].astype(bool)).astype("f8")
+        if w.any():
+            E[d - 1] = np.minimum(31, oyn.etkin("gun", d, d, H.kosulara(w)))
+    return [gidis_birlestir(e, r.gidis(H.P, H.N, g, H.J["simdi"], H.J.get("omur"), E[:, k])[k]) for k, e in enumerate(H.J["gidis"])]
+
+
+def gidis_birlestir(e: dict, s_: dict) -> dict:
+    """e: 31 üyeyle, s_: bağımsız üye karşılığıyla bulunan satır → tek satır."""
+    c, ek = e["cumle"], lambda q: "; fark olağan oynaklık içinde." if q is None else f"; fark ancak {q['d']}. günden sonra olağan oynaklığı aşıyor."
+    if e["alt"] != s_["alt"]:
+        c = c.removesuffix(".") + ek(s_["alt"])
+    if e["olusum"] != s_["olusum"]:
+        i = c.index(").") + 1
+        c = c[:i] + ek(s_["olusum"]) + c[i + 1:]
+    son = max((q["d"] for q in e["gun"]), default=0)
+    if "gün boyunca normalin üstünde" in c and (k := max(s_["yuksek"], default=0)) < son:
+        c = c.replace("gün boyunca normalin üstünde", f"gün boyunca normalin üstünde; {k}. günden sonra fark olağan oynaklık içinde")
+    return s_ | {"cozulme": e["cozulme"], "cumle": c}
 
 
 def _p(z: float) -> float:
@@ -107,19 +142,17 @@ def _p(z: float) -> float:
     return erfc(abs(z) / sqrt(2))
 
 
-def karsilastir(Y: Havuz, wy: np.ndarray, vy: tuple, E: Havuz, we: np.ndarray, ve: tuple) -> dict:
-    """Aynı takvim günleri, iki üye havuzu, aynı ölçü. z: iki havuzun kendi yayılımından."""
+def karsilastir(Y: Havuz, wy: np.ndarray, vy: tuple, E: Havuz, we: np.ndarray, ve: tuple, oyn: sj.Oynaklik) -> dict:
+    """Aynı takvim günleri, iki üye havuzu, aynı ölçü. z: farkın, sıradan günlerde iki havuz arasında beklenen değişime oranı (üye gürültüsü ve koşudan koşuya değişen işaret; ortak koşu iki yanda da aynıdır)."""
     p, q = Y.ozet(wy, *vy), E.ozet(we, *ve)
-    ng = 1 / p["n"] + 1 / q["n"]
-    def oran(e, n):
-        o = np.clip((e + n) / 200, .02, .98)
-        return {"eski": float(e), "yeni": float(n), "z": float((n - e) / 100 / np.sqrt(o * (1 - o) * ng))}
+    K = Y.kosulara(p["q"]), E.kosulara(q["q"], Y.D)
+    oran = lambda e, n: {"eski": float(e), "yeni": float(n), "z": oyn.fark_z(float(e), float(n), *K, *vy)}
     I = [i for i, t in enumerate(Y.tur) if not t.endswith("_sirt") or t == "atl_sirt"]
-    zr = (p["rejim"] - q["rejim"]) / np.maximum(np.sqrt(p["rejim_sd"] ** 2 / p["n"] + q["rejim_sd"] ** 2 / q["n"]), 1)
+    zr = (p["rejim"] - q["rejim"]) / np.maximum(np.sqrt((p["rejim_sd"] ** 2 + q["rejim_sd"] ** 2) / 2) * oyn.fark_sd("gun", *K, *vy), 1)
     ay = r.bh(np.array([_p(zr[i]) for i in I]), .1)
     R = [{"tur": Y.tur[i], "ad": r.AD[Y.tur[i]], "eski": float(q["rejim"][i]), "yeni": float(p["rejim"][i]), "z": float(zr[i]), "ayrik": bool(t)} for i, t in zip(I, ay)]
     return {"vade": list(ve), "n": [p["uye"], q["uye"]], "guzergah": {k: oran(q["guzergah"][k], p["guzergah"][k]) for k in sj.GUZERGAH}, "rejim": sorted(R, key=lambda x: -abs(x["z"])),
-            "ortalama": {"eski": q["ort"], "yeni": p["ort"], "z": float((p["ort"] - q["ort"]) / np.sqrt(p["ort_sd"] ** 2 / p["n"] + q["ort_sd"] ** 2 / q["n"]))}}
+            "ortalama": {"eski": q["ort"], "yeni": p["ort"], "z": float((p["ort"] - q["ort"]) / (np.sqrt((p["ort_sd"] ** 2 + q["ort_sd"] ** 2) / 2) * oyn.fark_sd("ortalama", *K, *vy)[0]))}}
 
 
 # --- motorun geçmiş tablosu -------------------------------------------------------------------------------
@@ -187,6 +220,12 @@ def girdi_tablosu(PU: dict, CD: dict, DE: dict, C: s7.Canli, donem: list[str]) -
     return out, not_
 
 
+def sinirlar(L: list[str]) -> list[str]:
+    """`ufuk7j.json`daki sınırlar; üye bağımlılığı cümlesinin pay sayısı ("9 ile 14") gizli değişkenindir, ekranda uygulanan sınamanın sayısı `oynaklik_notu`ndadır."""
+    k = [i for i, x in enumerate(L) if x.startswith("Canlıdaki 93 üye üç ayrı günün koşusudur")]
+    return [x if i not in k else x[:x.index(", bir payın")] + ". 29–35. güne iki koşu, 62 üye yetişir. Payların sınaması için dönem raporunun notuna bakın." for i, x in enumerate(L)]
+
+
 # --- bir gün ----------------------------------------------------------------------------------------------
 
 def _kopya(x: dict, *k) -> dict:
@@ -247,9 +286,10 @@ class Rapor:
         self.yz = json.loads((self.k / "yz.json").read_text(encoding="utf-8"))
         self.bant = {b["kimlik"]: b for b in self.yz["bant"] if b["kimlik"] != "g1"}
         self.U, self.C = au.Uretim(gun, klasor), s7.Canli(gun)
-        self.S, self.B = oku(f"senaryo_{gun}.json"), oku(f"benzer_{gun}.json")
+        self.S, self.B = json.loads(sj.canli_dosya(gun).read_text(encoding="utf-8")), oku(f"benzer_{gun}.json")
         self.PU, self.DE = (json.loads((dj.KOK / f"havadrm/analysis/{a}.json").read_text(encoding="utf-8")) for a in ("ufuk7j", "denetim7j"))
-        self.ref, self.H = sj.Ref(self.D), Havuz(gun)
+        self.ref, self.H, self.oyn = sj.Ref(self.D), Havuz(gun), sj.Oynaklik(self.D)
+        self.gidis = gidis(self.H, self.oyn)
         e = ONCEKI.get(gun)
         self.E, self.CE = (Havuz(e), s7.Canli(e)) if e else (None, None)
 
@@ -283,14 +323,14 @@ class Rapor:
         if self.E is None:
             if len(Ky) < 2:
                 return {"neden": f"Bu dönemi yalnız {len(Ky)} GEFS koşusu kapsıyor; karşılaştırılacak eski koşu yok."}
-            o = karsilastir(self.H, self.H.agirlik({Ky[0]: 1.0}), (a, b), self.H, self.H.agirlik({Ky[-1]: 1.0}), (a, b))
+            o = karsilastir(self.H, self.H.agirlik({Ky[0]: 1.0}), (a, b), self.H, self.H.agirlik({Ky[-1]: 1.0}), (a, b), self.oyn)
             return o | {"tur": "kosu", "yeni_ad": kisa(Ky[0]), "eski_ad": kisa(Ky[-1])}
         f = int((self.D - self.E.D) / G1)
         Ke = self.E.kosular(a + f, b + f) if b + f <= 35 else []
         if not Ke:
             return {"neden": f"{y.gun(self.E.gun)} analizi en çok 35. güne, {y.gun(str(self.E.D + 35 * G1), 'e')} uzanıyordu; {y.aralik(self.tarih(a), self.tarih(b))} döneminin tamamını kapsamadığı için karşılaştırma yapılamadı."}
         v = list(g.values())
-        o = karsilastir(self.H, self.H.agirlik(g), (a, b), self.E, self.E.agirlik({k: v[min(i, len(v) - 1)] for i, k in enumerate(Ke)}), (a + f, b + f))
+        o = karsilastir(self.H, self.H.agirlik(g), (a, b), self.E, self.E.agirlik({k: v[min(i, len(v) - 1)] for i, k in enumerate(Ke)}), (a + f, b + f), self.oyn)
         ort = sorted(set(Ky) & set(Ke))
         o |= {"tur": "gun", "yeni_ad": y.gun(self.gun), "eski_ad": y.gun(self.E.gun), "not": f"İki analizde de yalnız GEFS üyeleri sayıldı ({o['n'][0]} ve {o['n'][1]} üye)." + (f" {y.ve([kisa(k) for k in ort])} koşusu ikisinde de var; fark bu yüzden olduğundan küçük görünür." if ort else "")}
         q = next((k for k, x in u.PENCERE.items() if x == (a + f, b + f) and k[0] == "s"), None)
@@ -308,7 +348,8 @@ class Rapor:
         a, b = self.S["donem"][ad]["vade"]
         if ad not in s7.y.YENI:
             return {"vade": [a, b], "sinandi": False, "acik": []}
-        o = {"vade": [a, b], "sinandi": True, "acik": [al for al in ALAN if self.C.L.acik(al, ad)], "deniz": yuv(self.C.L.deniz_ucu(self.C.L.bugun(self.C.S))), "alan": {}}
+        o = {"vade": [a, b], "sinandi": True, "acik": [al for al in ALAN if self.C.L.acik(al, ad)], "deniz": yuv(self.C.L.deniz_ucu(self.C.L.bugun(self.C.S))),
+             "deniz_kalan": next((q["kalan"] for q in self.C.sinir if q["blok"] == "n_sst" and q["girdi"] == "bugün"), None), "uye": int(31 * len(self.H.kosular(a, b))), "alan": {}}
         ist = lambda X: float(sj.f.nokta(np.asarray(X, "f8")[None], *sj.f.IST)[0])
         for al in ALAN:
             t = self.C.tahmin(ad, al)
@@ -322,7 +363,7 @@ class Rapor:
         return o
 
     def erken(self) -> list[dict]:
-        G = [g for g in self.H.J["gidis"] if not g["tur"].endswith("_sirt") or g["tur"] == "atl_sirt"]
+        G = [g for g in self.gidis if not g["tur"].endswith("_sirt") or g["tur"] == "atl_sirt"]
         konum = {}
         for g in G:
             q = g.get("olusum") or g.get("cozulme")
@@ -337,7 +378,7 @@ class Rapor:
         d, b = self.S["donem"][ad], self.bant[ad]
         a, son = d["vade"]
         e, n = self.istanbul(ad)
-        R, uye = rejimler(self.H, self.ref, self.agirlik(ad), a, son)
+        R, uye = rejimler(self.H, self.ref, self.agirlik(ad), a, son, self.oyn)
         a0, b0 = sj.onceki(a, son)
         dag = {x["kimlik"]: x.get("istanbul_dagilim") for x in b.get("senaryo") or []}
         o, M = self.onceki(ad), self.motor(ad)
@@ -392,8 +433,16 @@ class Rapor:
             o = d["karsilastirma"]
             if o.get("harita"):
                 t, z = o["guzergah"]["turkiye"], o["harita"]
-                L.append(f"{d['ad']}: Türkiye'ye soğuk ulaşan üye payı {y.yuzde(t['eski'])} → {y.yuzde(t['yeni'])}{' (oynaklığı aşıyor)' if abs(t['z']) >= 1.96 else ' (oynaklık içinde)'}; İstanbul'da 850 hPa normalden fark {y.sayi(z['t850']['istanbul'][0], 1, True)} → {y.sayi(z['t850']['istanbul'][1], 1, True)} °C, 500 hPa {y.sayi(z['z500']['istanbul'][0], 0, True)} → {y.sayi(z['z500']['istanbul'][1], 0, True)} m.")
+                L.append(f"{d['ad']}: Türkiye'ye soğuk ulaşan üye payı {y.yuzde(t['eski'])} → {y.yuzde(t['yeni'])}{' (olağan oynaklığı aşıyor)' if abs(t['z']) >= 1.96 else ' (olağan oynaklık içinde)'}; İstanbul'da 850 hPa normalden fark {y.sayi(z['t850']['istanbul'][0], 1, True)} → {y.sayi(z['t850']['istanbul'][1], 1, True)} °C, 500 hPa {y.sayi(z['z500']['istanbul'][0], 0, True)} → {y.sayi(z['z500']['istanbul'][1], 0, True)} m.")
         return {"onceki": self.E.gun, "satir": L}
+
+    def oynaklik_notu(self, D: dict) -> str:
+        """Payların olağandan ayrılmasının neye göre sınandığı; sayılar bu günün dönemlerinden."""
+        S = {ad: d["havuz"]["guzergah"]["turkiye"]["etkin"] for ad, d in self.S["donem"].items() if ad in D}
+        yk, uz = ([v for ad, v in S.items() if (D[ad]["vade"][0] >= 16) == q] for q in (False, True))
+        ilk, son = (q(D[ad]["vade"][i] for ad in S if D[ad]["vade"][0] < 16) if yk else 0 for i, q in ((0, min), (1, max)))
+        t = f"Bir payın olağandan ya da önceki analizden ayrılıp ayrılmadığına bakılırken üyeler bağımsız sayılmadı: aynı koşunun üyeleri de art arda günlerin koşuları da birbirine benzer. 16. gün ve sonrasında Türkiye'ye soğuk ulaşan üye payı, sıradan günlerde {min(uz)}–{max(uz)} bağımsız üyeninki kadar oynar"
+        return t + (f"; daha yakın dönemlerde ({ilk}–{son}. gün) {min(yk)}{f'–{max(yk)}' if max(yk) > min(yk) else ''}." if yk else ".") + " 29–35. günlere yalnız iki koşu, 62 üye yetişir."
 
     def json(self) -> dict:
         CD = self.DE["canli"][self.gun]
@@ -405,10 +454,10 @@ class Rapor:
         J = self.H.J
         sirtsiz = lambda L: [x for x in L if not x["tur"].endswith("_sirt") or x["tur"] == "atl_sirt" or x.get("var")]
         return {"sema": 1, "gun": self.gun, "uretim": datetime.now(timezone.utc).isoformat(timespec="seconds"), "kesim": self.yz["girdi"].get("kesim") if isinstance(self.yz.get("girdi"), dict) else None,
-                "motor": {"hukum": self.PU["hukum"], "sinir": self.PU["sinir"], "acik": self.PU["acik"], "agirlik": {"formul": " ".join(f"{self.DE['formul'][k].rstrip('.')}." for k in ("pay", "etkin_uye", "sonum", "anlam"))} | ag, "kiyas": [q for q in kiyas_tablosu(self.PU, self.DE) if q["pencere"] in D],
+                "motor": {"hukum": self.PU["hukum"], "sinir": sinirlar(self.PU["sinir"]), "acik": self.PU["acik"], "agirlik": {"formul": " ".join(f"{self.DE['formul'][k].rstrip('.')}." for k in ("pay", "etkin_uye", "sonum", "anlam"))} | ag, "kiyas": [q for q in kiyas_tablosu(self.PU, self.DE) if q["pencere"] in D],
                           "ayrisma": [_kopya(x, "pencere", "vade", "alan", "birim", "yer") | {"satir": [_kopya(t, "ad", "deger") for t in x["satir"]], "toplam": x["toplam"]} for ad in D if ad != "g2" for al in ALAN for x in self.C.ayrisma(ad, al, "yeni") if x["yer"] == "İstanbul"], "girdi": gir, "girdi_not": girn},
-                "rejim": {"simdi": sirtsiz(J["simdi"]), "simdi_not": f"Ölçümler {y.gun(str(self.D - G1), 'e')} kadar.", "gidis": [x | {"cumle": y.buyuk(x["cumle"].removeprefix(f"{x['ad']}: "))} for x in sirtsiz(J["gidis"])], "gidis_not": "Kesikli çizgi geçmiş kışların payıdır. Dönem raporundaki olağan pay ise modelin kendi geçmiş koşularınındır; ikisi birkaç puan farklı olabilir.", "omur": J.get("omur"), "hata": hata, "hata_not": hatan},
-                "donem": D, "rapor_not": RAPOR_NOT, "izle": izle, "izle_metin": self.S["izle"]["metin"], "degisim": self.degisim(D), "benzer": {"yontem": f"{self.B['yontem']} {self.B['not']}", "liste": self.B["liste"], "donem": self.B["donem"], "beceri": self.B["beceri"]}}
+                "rejim": {"simdi": sirtsiz(J["simdi"]), "simdi_not": f"Ölçümler {y.gun(str(self.D - G1), 'e')} kadar.", "gidis": [x | {"cumle": y.buyuk(x["cumle"].removeprefix(f"{x['ad']}: "))} for x in sirtsiz(self.gidis)], "gidis_not": "8. günden sonra farkın olağan oynaklığı aşıp aşmadığına bakılırken art arda günlerin koşuları bağımsız sayılmadı. Kesikli çizgi geçmiş kışların payıdır. Dönem raporundaki olağan pay ise modelin kendi geçmiş koşularınındır; ikisi birkaç puan farklı olabilir.", "omur": J.get("omur"), "hata": hata, "hata_not": hatan},
+                "donem": D, "rapor_not": RAPOR_NOT + [self.oynaklik_notu(D)], "izle": izle, "izle_metin": self.S["izle"]["metin"], "degisim": self.degisim(D), "benzer": {"yontem": f"{self.B['yontem']} {self.B['not']}", "liste": self.B["liste"], "donem": self.B["donem"], "beceri": self.B["beceri"]}}
 
 
 # --- haritalar --------------------------------------------------------------------------------------------
@@ -428,7 +477,7 @@ def haritalar(R: Rapor) -> tuple[dict, dict]:
         A[f"yj/{al}"] = hp.yaz(R.k, "yj", al, {"k": (saat, Y)}, "hesap: normal (1991–2020) + yeni motorun sapması", olc[1])
         sb, B = hp.oku(R.k, f"yz/{al}b", "k", K)
         A[f"yj/{al}b"] = hp.yaz(R.k, "yj", f"{al}b", {"k": (sb, B)}, "geçmiş sınama: eski motorun maskesi; yeni motorun nokta nokta sınaması yok", K["alan"][f"yz/{al}b"]["olcek"])
-    with np.load(OZ / f"senaryo_{R.gun}.npz") as z:
+    with np.load(sj.canli_dosya(R.gun, "npz")) as z:
         for ad, d in R.S["donem"].items():
             q = d["ayrisma"][d["ayrisma"]["tanim"]]
             if q.get("neden") or not q.get("d"):

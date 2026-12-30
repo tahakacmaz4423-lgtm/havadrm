@@ -9,6 +9,8 @@ MOTOR (alan ve pencere başına dört katsayı, hepsi ≥ 0; GEFS yeniden tahmin
              (gözlemi geç geldiği için) D−11..D−7 gözleminden alınır.
              Bu 58 sayılık durum, ERA5 1960+ günlerinde öğrenilen haftalık geçiş işleciyle (doğrusal ters model, Penland ve Sardeshmukh 1995) hedef haftaya taşınır.
     NAO      eski motorun NAO kaynağı: son haftanın NAO'sundan doğrusal tahmin (eskide yalnız t850'de)
+  SINIR     doğrusal işleç yalnız öğrendiği aralıkta sınanmıştır. Durumun her bloğu (dolaşım, vorteks, deniz) ve NAO, işlecin öğrendiği kışlarda görülmüş aralığa indirilir (`sinirla`): önce her bileşen en küçük
+             ve en büyük değerine, sonra blok, ortak değişintiye göre en uzak öğrenme gününün uzaklığına. Öğrenme günleri değişmez. Geçmiş sınamada da canlıda da aynı işlevdir; çalıştığı yerde `sinir_bilgi` söyler.
   Neden işe yarar: GEFS 8–14. günü 22–28. günden çok daha iyi bilir; o haftadan sonrasının ortalama gelişimi 60 yılı aşkın gözlemden, modelin kendi uzak vadesinden daha az gürültüyle okunur.
 
 BENZERLER  geçmiş günler yalnız harita benzerliğiyle değil, önceki haftanın değişim yönüyle birlikte seçilir (`benzerler`). Tahmine girmezler: ölçülen becerileri köprününkinin çok altındadır.
@@ -16,6 +18,7 @@ BENZERLER  geçmiş günler yalnız harita benzerliğiyle değil, önceki haftan
 from __future__ import annotations
 
 import json
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -75,6 +78,37 @@ def tasi(G: np.ndarray, z: np.ndarray, pencere: str) -> np.ndarray:
     return z @ ust(G, sum(u.PENCERE[pencere]) / 2 - MERKEZ).T
 
 
+# --- öğrenilen aralık -----------------------------------------------------------------------------------------------
+
+def sinir_ogren(x0: np.ndarray, boy) -> dict[str, np.ndarray]:
+    """Öğrenme satırlarının [n, m] aralığı: bileşenlerin en küçüğü ve en büyüğü, blokların (boy: ardışık sütun sayıları) ters eş değişintisi ve en uzak satırın uzaklığı."""
+    M, r, j = np.zeros((x0.shape[1],) * 2), [], 0
+    for n in boy:
+        x = np.asarray(x0[:, j:j + n], "f8")
+        M[j:j + n, j:j + n] = np.linalg.inv(np.atleast_2d(np.cov(x.T)) + 1e-9 * np.eye(n))
+        r.append(np.sqrt(np.einsum("ni,ij,nj->n", x, M[j:j + n, j:j + n], x).max()))
+        j += n
+    return {"alt": x0.min(0), "ust": x0.max(0), "ters": M, "uzak": np.array(r)}
+
+
+def sinirla(z: np.ndarray, S: dict[str, np.ndarray], boy, bas: int = 0) -> tuple[np.ndarray, np.ndarray]:
+    """[.., m] durum → (aralığa indirilmiş durum, [.., blok] kalan boy / ilk boy; 1: dokunulmadı). bas: ilk blokun sırası (yalnız baştaki bloklar da verilebilir)."""
+    z = np.asarray(z, "f8")
+    o, P, j = [], [], int(sum(boy[:bas]))
+    i = 0
+    for b, n in enumerate(boy[bas:], bas):
+        if i >= z.shape[-1]:
+            break
+        x, c = z[..., i:i + n], slice(j, j + n)
+        q = np.clip(x, S["alt"][c], S["ust"][c])
+        d = np.sqrt(np.einsum("...i,ij,...j->...", q, S["ters"][c, c], q))
+        q = q * np.minimum(1, S["uzak"][b] / np.maximum(d, 1e-12))[..., None]
+        P.append(q)
+        o.append(np.where((q == x).all(-1), 1.0, np.sqrt((q ** 2).sum(-1) / np.maximum((x ** 2).sum(-1), 1e-24))))
+        i, j = i + n, j + n
+    return np.concatenate(P, -1), np.stack(o, -1)
+
+
 # --- birleştirme -------------------------------------------------------------------------------------------------
 
 def katsayi(G: np.ndarray, h: np.ndarray, en_cok: float = AYAR["en_cok"]) -> np.ndarray:
@@ -104,6 +138,102 @@ def benzerler(q: np.ndarray, q1: np.ndarray, P: np.ndarray, P1: np.ndarray, D, g
     return [{"i": int(k), "gun": str(gunler[k]), "uzaklik": round(float(x), 3), "harita": round(float(a[k]), 3), "gidis": round(float(y), 2), "agirlik": round(float(z), 4)} for k, x, y, z in zip(i, d, r, w)]
 
 
+# --- bağımlı üyeler --------------------------------------------------------------------------------------------------
+
+DENETIM = Path(__file__).with_name("denetim7k.json")
+
+
+@lru_cache(maxsize=1)
+def _bag() -> dict:
+    """`araclar.denetim7k bagimlilik` tablosu: vade ve pencere boyu başına s = I/σ² (koşu ortalamasındaki gerçek işaretin üye yayılımına oranı), s2 = σ² (son vadeninkine bölünmüş), d7 = D(7 gün)/σ² ve gecikme üssü."""
+    return json.loads(DENETIM.read_text(encoding="utf-8"))["bagimlilik"]["tablo"]
+
+
+def _vade(pencere) -> tuple[float, float]:
+    """(orta, boy)"""
+    a, b = u.PENCERE[pencere] if isinstance(pencere, str) else (pencere, pencere) if np.isscalar(pencere) else pencere
+    return (a + b) / 2, float(b - a + 1)
+
+
+def _isaret(orta: float, boy: float, alan: str, tur: str, hangi: str) -> float:
+    """Tablodan s, s2 ya da d7: vadede logaritmik, pencere boyunda doğrusal ara değer."""
+    B = (1, 5, 7)
+    v = [np.exp(np.interp(orta, _bag()[f"{alan}/{tur}/{b}"]["orta"], np.log(_bag()[f"{alan}/{tur}/{b}"][hangi]))) for b in B]
+    return float(np.interp(boy, B, v))
+
+
+def kosu_bagi(pencere, gecikme, alan: str = "t850", tur: str = "kutu") -> dict:
+    """Koşuların ortak işaretleri, EN YENİ koşunun σ²'si biriminde: "I" [koşu, koşu] işaretlerin eş değişintisi, "D" [koşu, koşu] farklarının karesi, "v" [koşu] üye yayılımı; "s" [koşu] işaretin KENDİ yayılımına oranı, "ro" işaretlerin bağıntısı."""
+    o, b = _vade(pencere)
+    g = np.asarray(gecikme, float)
+    T = _bag()[f"{alan}/{tur}/7"]
+    s, v = (np.array([_isaret(o + x, b, alan, tur, k) for x in g]) for k in ("s", "s2"))
+    v = v / v[int(np.argmin(g))]
+    D = np.zeros((len(g), len(g)))
+    for i in range(len(g)):
+        for j in range(i):
+            k = i if g[i] < g[j] else j                                   # farkın vadesi: ikisinin yenisi
+            D[i, j] = D[j, i] = _isaret(o + g[k], b, alan, tur, "d7") * v[k] * (abs(g[i] - g[j]) / 7) ** T["us"]
+    q = s * v
+    I = np.clip((q[:, None] + q[None] - D) / 2, 0, np.sqrt(q[:, None] * q[None]))
+    I[np.diag_indices(len(g))] = q
+    return {"I": I, "D": D, "s": s, "v": v, "ro": I / np.sqrt(q[:, None] * q[None]), "orta": o, "olculen_son": T["olculen_son"]}
+
+
+def etkin_uye(pencere, gecikme=(0, 1, 2), uye=31, agirlik=None, alan: str = "t850", tur: str = "kutu") -> dict:
+    """Farklı günlerde başlayan koşuların havuzunda etkin üye sayıları; tanımlar `araclar/denetim7k.py` başlığında.
+
+    "pay" üye payının arkasındaki sürekli (gizli) değişkenindir: 16–28. günlerde 9–14. Sayılan payın kendisi (eşiği aştı / aşmadı) daha az birlikte oynar; onun karşılığı `senaryo7j.Oynaklik`tadır (üç canlı günde 18–24) ve ekranda o yazılır."""
+    g = np.asarray(gecikme, float)
+    n = np.broadcast_to(np.asarray(uye, float), g.shape)
+    w = np.ones(len(g)) if agirlik is None else np.asarray(agirlik, float)
+    if not (n * w > 0).any():
+        raise ValueError("üye yok")
+    m = n * w > 0
+    g, n, w = g[m] - g[m].min(), n[m], w[m]
+    K = kosu_bagi(pencere, g, alan, tur)
+    P, i0 = n * w / (n * w).sum(), int(np.argmin(g))                      # koşu payları; en yeni koşu
+    ic, gurultu = K["s"] / (1 + K["s"]), float((P ** 2 * K["v"] / n).sum())
+    d = K["D"][i0]
+    fark = float(P @ ((d[:, None] + d[None] - K["D"]) / 2) @ P)           # bileşik işaretin en yeni koşununkinden uzaklığı
+    q, C = K["I"][i0, i0], float(P @ np.diag(K["I"]))
+    kat = q * (float(P @ K["I"] @ P) + gurultu) / C - q
+    c = P * np.sqrt(ic)
+    return {"sayi": int(n.sum()), "esit": 1 / float((P ** 2 / n).sum()), "hata": 1 / (gurultu + max(fark, 0)), "pay": 1 / (float((P ** 2 * (1 - ic) / n).sum()) + float(c @ K["ro"] @ c)), "katsayi": float(1 / kat) if kat > 1e-4 else 1e4, "ic": float(ic[i0]), "ro": np.round(K["ro"], 3).tolist(),
+            "durum": "uzatma" if K["orta"] > K["olculen_son"] else "ölçüldü" if set(np.diff(np.sort(g))) <= {7.0} else "ara değer"}
+
+
+def olagan_dagilim(uye, gecikme, pencere, olagan, agirlik=None, alan: str = "t850", tur: str = "kutu", tekrar: int = 20000) -> tuple[np.ndarray, np.ndarray]:
+    """Sıradan bir günde payın dağılımı, sıralı: (koşu bağımlılığıyla, üyeler bağımsız sayılırsa) [tekrar]."""
+    from scipy.stats import norm
+    g = np.asarray(gecikme, float)
+    n = np.broadcast_to(np.asarray(uye, int), g.shape)
+    p0 = np.clip(np.broadcast_to(np.asarray(olagan, float), g.shape), 1e-6, 1 - 1e-6)
+    w = np.ones(len(g)) if agirlik is None else np.asarray(agirlik, float)
+    K = kosu_bagi(pencere, g - g.min(), alan, tur)
+    ic, ro = K["s"] / (1 + K["s"]), K["ro"]
+    q, v = np.linalg.eigh(ro)
+    r = np.random.default_rng(7)
+    z = r.standard_normal((tekrar, len(g))) @ (v * np.sqrt(np.maximum(q, 0))).T
+    pay = lambda o: np.sort((r.binomial(n, o) * w).sum(1) / (n * w).sum())
+    return pay(norm.cdf((norm.ppf(p0) - np.sqrt(ic) * z) / np.sqrt(1 - ic))), pay(np.broadcast_to(p0, (tekrar, len(g))))
+
+
+def ust_pay(S: np.ndarray, P) -> np.ndarray:
+    """Sıralı S'nin P'ye eşit ya da daha büyük payı: tek yanlı p, hiçbir zaman 0 değildir."""
+    return (len(S) - np.searchsorted(S, np.asarray(P) - 1e-9) + 1) / (len(S) + 1)
+
+
+def pay_sinamasi(say, uye, gecikme, pencere, olagan, agirlik=None, alan: str = "t850", tur: str = "kutu", tekrar: int = 20000) -> dict:
+    """Payın olağan oynaklıktan ayrılıp ayrılmadığı; tanım `araclar/denetim7k.py` başlığında."""
+    g = np.asarray(gecikme, float)
+    n, x, p0 = (np.broadcast_to(np.asarray(q, float), g.shape) for q in (uye, say, olagan))
+    w = np.ones(len(g)) if agirlik is None else np.asarray(agirlik, float)
+    a, b = olagan_dagilim(uye, gecikme, pencere, olagan, agirlik, alan, tur, tekrar)
+    P, o = (float((q * w).sum() / (n * w).sum()) for q in (x, p0 * n))
+    return {"pay": P, "olagan": o, "p": float(ust_pay(a, P)), "p_bagimsiz": float(ust_pay(b, P)), "p_eksi": float(ust_pay(np.sort(-a), -P)), "alt": float(np.quantile(a, .05)), "ust": float(np.quantile(a, .95)), "etkin": etkin_uye(pencere, g, n, w, alan, tur)["pay"]}
+
+
 # --- öğrenilmiş dosya -------------------------------------------------------------------------------------------------
 
 BIC = (len(f.LA), len(f.LO))
@@ -116,6 +246,7 @@ class Ogrenilen:
         self.V, self.L7, self.puan = V, L7, puan or {}
         self.pencere = [str(p) for p in V["pencere"]]
         self.boy = {str(k): int(n) for k, n in zip(V["durum_ad"], V["durum_boy"])}
+        self.sinir = {k[6:]: V[k].astype("f8") for k in V if k.startswith("sinir_")}
 
     def acik(self, alan: str, ad: str) -> bool:
         """Yeni motor bu alan ve pencerede kabul edildi mi (geliştirmede artı ve kilitli sınamada alt sınır sıfırın üstünde)?"""
@@ -141,15 +272,41 @@ class Ogrenilen:
         return np.concatenate(P)
 
     def deniz_ucu(self, z0: np.ndarray) -> list[float]:
-        """[bugünkü deniz sıcaklığı durumunun boyu, 1960–2023 kasım–şubat günlerinin en büyüğü]: ilki büyükse doğrusal işleç öğrenildiği aralığın dışındadır."""
+        """[bugünkü deniz sıcaklığı durumunun boyu, 1960–2023 kasım–şubat günlerinin en büyüğü]: ilki büyükse doğrusal işleç öğrenildiği aralığın dışındadır ve `kopru_durumu` girdiyi aralığa indirir."""
         k = list(self.boy)
         j = sum(self.boy[x] for x in k[:k.index("n_sst")])
         return [float(np.sqrt((z0[j:j + self.boy["n_sst"]] ** 2).sum())), float(self.V["deniz_enb"])]
 
-    def kopru_durumu(self, hafta2: dict[str, np.ndarray], z0: np.ndarray) -> np.ndarray:
-        """hafta2 {alan: [25, 89]}: 8–14. gün ortalamasının en iyi tahmin sapması (çalışma normaline göre)."""
-        zd = np.concatenate([hafta2[k[2:]].ravel() @ self.V[f"yuk_{k}"] for k in self.boy if k[0] == "c"])
-        return ara_durum(self.V["G"].astype("f8"), z0[None].astype("f8"), zd[None])[0]
+    def _hafta2(self, hafta2: dict[str, np.ndarray]) -> np.ndarray:
+        return np.concatenate([hafta2[k[2:]].ravel() @ self.V[f"yuk_{k}"] for k in self.boy if k[0] == "c"])
+
+    def kopru_durumu(self, hafta2: dict[str, np.ndarray], z0: np.ndarray, sinirli: bool = True) -> np.ndarray:
+        """hafta2 {alan: [25, 89]}: 8–14. gün ortalamasının en iyi tahmin sapması (çalışma normaline göre). Durum öğrenilen aralığa indirilir; sinirli=False yalnız karşılaştırma içindir."""
+        zd, z0, n = self._hafta2(hafta2), np.asarray(z0, "f8"), list(self.boy.values())
+        if sinirli:
+            z0, zd = sinirla(z0, self.sinir, n)[0], sinirla(zd, self.sinir, n)[0]
+        return ara_durum(self.V["G"].astype("f8"), z0[None], zd[None])[0]
+
+    def sinir_bilgi(self, z0: np.ndarray, hafta2: dict[str, np.ndarray] | None = None, p: dict | None = None) -> list[dict]:
+        """Aralık dışına çıkan girdiler: {"girdi": "bugün" | "8–14. gün" | "NAO", "blok", "boy" (ham), "kalan" (0–1, kullanılan pay)}; boş liste: hiçbirine dokunulmadı."""
+        n, out = list(self.boy.values()), []
+        for ad, x in (("bugün", z0), ("8–14. gün", None if hafta2 is None else self._hafta2(hafta2))):
+            if x is None:
+                continue
+            j = 0
+            for k, m, o in zip(self.boy, n, sinirla(x, self.sinir, n)[1]):
+                if o < 1:
+                    out.append({"girdi": ad, "blok": k, "boy": round(float(np.sqrt((x[j:j + m] ** 2).sum())), 2), "kalan": round(float(o), 3)})
+                j += m
+        if p is not None and (o := self._nao(p)[1]) < 1:
+            out.append({"girdi": "NAO", "blok": "nao", "boy": round(float(np.abs(self.L7._vektor(p, "nao")).max()), 2), "kalan": round(o, 3)})
+        return out
+
+    def _nao(self, p: dict) -> tuple[np.ndarray, float]:
+        """(öğrenilen aralığa indirilmiş NAO girdisi, kalan pay)"""
+        x = self.L7._vektor(p, "nao")
+        q = np.clip(x, *self.V["nao_sinir"])
+        return q, 1.0 if (q == x).all() else float(np.abs(q).max() / np.abs(x).max())
 
     def kopru(self, z: np.ndarray, alan: str, ad: str) -> dict[str, np.ndarray]:
         """Köprünün parçaları [25, 89], toplamı köprüdür: "dolasim" (8–14. gün), "vorteks" (50 hPa, bugün), "deniz" (deniz sıcaklığı, bugün)."""
@@ -172,7 +329,7 @@ class Ogrenilen:
         a, n = self.katsayi(alan, ad, N), AYAR["oncu"]
         c = duz.ravel() @ self.L7.V[f"psi_{alan}"][:n].T
         x1 = (c @ self.L7.V[f"phi_{alan}"][:n]).reshape(BIC)
-        nao = (self.L7._vektor(p, "nao") @ self.L7.V["dog_nao"][:, u._pen[ad], ALAN.index(alan)] @ self.L7.V[f"phi_{alan}"]).reshape(BIC)
+        nao = (self._nao(p)[0] @ self.L7.V["dog_nao"][:, u._pen[ad], ALAN.index(alan)] @ self.L7.V[f"phi_{alan}"]).reshape(BIC)
         P = {"x1": a[0] * x1, "x2": a[1] * (duz - x1)} | {k: a[2] * v for k, v in self.kopru(z, alan, ad).items()} | {"nao": a[3] * nao}
         return {"orta": sum(P.values()).astype("f4"), "parca": P, "katsayi": dict(zip(KAYNAK, (round(float(v), 3) for v in a)))}
 

@@ -1,4 +1,4 @@
-"""7I ve 7J önizlemesi: çözümleme ekranı ile harita motoru aynı sayfada, kayıtlı üç gün. Harita paketleri ayrı dosyalardır; sayfa yalnız bakılan katmanın paketini indirir. Canlı veri yok.
+"""7I, 7J ve 7K önizlemesi: çözümleme ekranı ile harita motoru aynı sayfada, kayıtlı üç gün. Harita paketleri ayrı dosyalardır; sayfa yalnız bakılan katmanın paketini indirir. Canlı veri yok. Günün klasöründe ye.json (7K) varsa çözümlemede "Erken sistem takibi" açılır; yoksa ekran aynen kalır.
 
   python -m araclar.onizleme7i HARİTA_KLASÖRÜ ÇIKTI_KLASÖRÜ
 """
@@ -14,19 +14,20 @@ from havadrm.analysis import harita_paket as hp
 U = Path("uygulama")
 AD = {"2026-12-29": "29 Aralık, bugün", "2026-11-26": "26 Kasım, sistem var", "2026-12-27": "27 Aralık, sistem yok"}
 DEMET, ESKI = 650_000, 1_400_000                                           # bayt: telefonda tek seferde inen en büyük dosya; geçmiş örnek günlerde dosya sayısı azalsın diye daha büyük
-HM = ("hm_zemin", "hm_cekirdek", "hm_katman", "hm_yz", "hm_yorum", "hm_7j", "hm_ekran")
+HM = ("hm_zemin", "hm_cekirdek", "hm_katman", "hm_yz", "hm_yorum", "hm_7j", "hm_7k", "hm_ekran")
 SINIR = 255_000_000                                                        # bayt: önizlemenin bir sürümü 256 MiB tutar; pay bırakılır
 ANA = re.compile(r"t850|z500|msl|t2|tp")                                  # örnek günlerde de bütün anlarıyla duran alanlar
 
 
-def sayfa(gunler: list[str]) -> str:
+def sayfa(gunler: list[str], erken: list[str] | None = None) -> str:
+    """erken: ye.json'u olan günler; ötekiler için dosya istenmez."""
     oku = lambda f: (U / f).read_text(encoding="utf-8")
-    stil = re.search(r"<style>(.*?)</style>", oku("index.html"), re.S)[1] + "\n" + oku("hm.css")
+    stil = re.search(r"<style>(.*?)</style>", oku("index.html"), re.S)[1] + "\n" + oku("hm.css") + "\n" + oku("erken7k.css")
     yazi = "".join(f"@font-face{{font-family:Figtree;font-weight:300 900;font-display:swap;src:url(data:font/woff2;base64,{base64.b64encode((U / f).read_bytes()).decode()}) format('woff2');unicode-range:{r}}}"
                    for f, r in (("figtree-latin-wght-normal.woff2", "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215"), ("figtree-latin-ext-wght-normal.woff2", "U+0100-0130,U+0132-0151,U+0154-02BA,U+1E00-1EFF,U+20A0-20AB")))
     veri = json.dumps({g: json.loads(Path(f"ornek/motor7g/{g}.belge.json").read_text(encoding="utf-8")) for g in gunler}, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     gun = "".join(f'<button data-g="{g}">{AD.get(g, g)}</button>' for g in gunler)
-    js = "\n".join(f"<script>{oku(f + '.js').replace('</script', '<' + chr(92) + '/script')}</script>" for f in ("ekran35", *HM))
+    js = "\n".join(f"<script>{oku(f + '.js').replace('</script', '<' + chr(92) + '/script')}</script>" for f in ("ekran35", "erken7k", *HM))
     return f"""<!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -39,23 +40,30 @@ def sayfa(gunler: list[str]) -> str:
 </style>
 </head>
 <body>
-<div class="onz"><div class="ic"><p>Önizleme. Kayıtlı üç gün; kendiliğinden yenilenmez. 29 Aralık tam ayrıntılıdır; 27 Aralık ve 26 Kasım daha kaba ızgarayla ve daha az saatle kayıtlıdır.</p><div class="e35sec" role="group" aria-label="Örnek seç">{gun}</div><div class="e35sec" role="group" aria-label="Bölüm seç"><button data-b="harita">Haritalar</button><button data-b="analiz">35 gün analizi</button></div></div></div>
+<div class="onz"><div class="ic"><p>Önizleme. Kayıtlı üç gün; kendiliğinden yenilenmez. 29 Aralık tam ayrıntılıdır; 27 Aralık ve 26 Kasım daha kaba ızgarayla ve daha az saatle kayıtlıdır.</p><div class="e35sec" role="group" aria-label="Örnek seç">{gun}</div><div class="e35sec" role="group" aria-label="Bölüm seç"><button data-b="harita">Haritalar</button><button data-b="analiz">35 gün analizi</button><button data-b="erken" hidden>Erken takip</button></div></div></div>
 <main class="ic" style="padding-top:0;padding-bottom:40px"><div id="hm" hidden></div><p id="hmyok" hidden>Haritalar yüklenemedi. Bağlantını denetleyip sayfayı yenile.</p><div id="g35" hidden></div></main>
 {js}
 <script>
 const VERI = {veri};
-const $id = (x) => document.getElementById(x); let gun = {json.dumps(gunler[0])}, bolum = "harita", M = null;
+const $id = (x) => document.getElementById(x); let gun = {json.dumps(gunler[0])}, bolum = "harita", M = null; const YE = {{}};
 const boya = () => {{ for (const b of document.querySelectorAll("[data-g]")) b.setAttribute("aria-pressed", b.dataset.g === gun); for (const b of document.querySelectorAll("[data-b]")) b.setAttribute("aria-pressed", b.dataset.b === bolum); $id("hm").hidden = bolum !== "harita" || !M; $id("g35").hidden = bolum !== "analiz"; }};
+const yeAl = (g) => (YE[g] ||= fetch(`h/${{g}}/ye.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null));
 const git = async (q) => {{ bolum = "harita"; boya(); if (M) {{ await M.git(q); $id("hm").scrollIntoView(); }} }};
-const analiz = () => EKRAN35.bagla($id("g35"), VERI[gun], gun, undefined, {{ harita: git }});
+const analiz = async () => {{ const g = gun, erken = {json.dumps(erken or [])}.includes(g) ? await yeAl(g) : null; if (g !== gun) return; EKRAN35.bagla($id("g35"), VERI[g], g, undefined, {{ harita: git, erken }}); document.querySelector('[data-b="erken"]').hidden = !document.querySelector("#g35 .e7"); }};
+const takip = () => {{ bolum = "analiz"; boya(); const b = document.getElementById("e7bas"); if (b) b.scrollIntoView(); }};
 for (const b of document.querySelectorAll("[data-g]")) b.onclick = async () => {{ if (gun === b.dataset.g) return; gun = b.dataset.g; analiz(); boya(); if (M) await M.gunAc(gun).catch(() => {{ $id("hmyok").hidden = false; }}); }};
-for (const b of document.querySelectorAll("[data-b]")) b.onclick = () => {{ bolum = b.dataset.b; boya(); }};
+for (const b of document.querySelectorAll("[data-b]")) b.onclick = () => {{ if (b.dataset.b === "erken") return takip(); bolum = b.dataset.b; boya(); }};
 analiz(); boya();
-HM.kur($id("hm"), {{ kaynak: "h/", gun }}).then((m) => {{ M = m; $id("hmyok").hidden = !!m; boya(); }});
+HM.kur($id("hm"), {{ kaynak: "h/", gun, geri: takip }}).then((m) => {{ M = m; $id("hmyok").hidden = !!m; boya(); }});
 </script>
 </body>
 </html>
 """
+
+
+def aile(u: str) -> str:
+    """Birlikte bakılan küçük ürünler tek dosyada birleşebilir: adayın bugünkü haritası ile önceki koşularınınki (`ye-<kimlik>-<GGAA>`)."""
+    return re.sub(r"^(ye-.+?)-\d{4}$", r"\1", u)
 
 
 def demet(K: dict, en_cok: int = DEMET, hedef: int = 0) -> list[list[tuple]]:
@@ -64,7 +72,7 @@ def demet(K: dict, en_cok: int = DEMET, hedef: int = 0) -> list[list[tuple]]:
     for ad, a in K["alan"].items():
         u, f = ad.split("/")
         m = re.fullmatch(r"([a-z]+)(\d+)(hpa|s)?", f)
-        grup = "hepsi" if re.match("(s|ay|dg|yz|yj)-", u) else f"d{m[2]}" if m and int(m[2]) <= 100 and (m[3] == "hpa" or m[1] in "tzuv" and f not in ("u10", "v10")) else f"uv{m[2]}" if m and m[1] in ("u", "v") else "ivt" if f.startswith("ivt") else f
+        grup = "hepsi" if re.match("(s|ay|dg|yz|yj|ye)-", u) else f"d{m[2]}" if m and int(m[2]) <= 100 and (m[3] == "hpa" or m[1] in "tzuv" and f not in ("u10", "v10")) else f"uv{m[2]}" if m and m[1] in ("u", "v") else "ivt" if f.startswith("ivt") else f
         L += [((u, grup, iz, i, f), ad, iz, i, p[2]) for iz in K["izgara"] if iz in a for i, p in enumerate(a[iz]["p"])]
     D, son, top = [], None, 0
     for k, *x in sorted(L):
@@ -75,7 +83,7 @@ def demet(K: dict, en_cok: int = DEMET, hedef: int = 0) -> list[list[tuple]]:
         top += x[3]
     B, once, top = [], None, 0
     for q in D:
-        u, t = q[0][0].split("/")[0], sum(x[3] for x in q)
+        u, t = aile(q[0][0].split("/")[0]), sum(x[3] for x in q)
         if u == once and top + t <= hedef:
             B[-1] += q
             top += t
@@ -113,7 +121,8 @@ def yaz(kaynak: Path, cikti: Path) -> dict:
     if (cikti / "h").exists():
         shutil.rmtree(cikti / "h")
     (cikti / "h").mkdir(parents=True)
-    (cikti / "index.html").write_text(sayfa(gunler), encoding="utf-8")
+    erken = [g for g in gunler if (kaynak / g / "ye.json").exists()]
+    (cikti / "index.html").write_text(sayfa(gunler, erken) if erken else sayfa(gunler), encoding="utf-8")
     (cikti / "h" / "gunler.json").write_text(json.dumps(gunler), encoding="utf-8")
     B, KAT = {}, {gunler[0]: json.loads((kaynak / gunler[0] / "katalog.json").read_text(encoding="utf-8"))}
     ek = sum(f.stat().st_size for g in gunler for f in (kaynak / g).glob("*.json")) + (cikti / "index.html").stat().st_size + 500_000      # paket dışı dosyalar ve demet ayraçları
@@ -137,7 +146,7 @@ def yaz(kaynak: Path, cikti: Path) -> dict:
             for sira, p in enumerate(P):
                 p[1:] = [f"{no}.json", p[2], sira]
         (d / "katalog.json").write_text(json.dumps(K, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-        for f in ("olgu.json", "senaryo.json", "yz.json", "yj.json"):
+        for f in ("olgu.json", "senaryo.json", "yz.json", "yj.json", "ye.json"):
             if (kaynak / g / f).exists():
                 shutil.copy(kaynak / g / f, d / f)
         if gecici.exists():

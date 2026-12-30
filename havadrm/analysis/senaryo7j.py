@@ -4,7 +4,7 @@ gün gün ayrışması; ilk 72 saatin sonuca duyarlılığı. Kapalıdır, üret
     python -m havadrm.analysis.senaryo7j dogrula            850 hPa rüzgâr türetmesinin sınaması → .cache/7j/senaryo_ruzgar.json
     python -m havadrm.analysis.senaryo7j referans           GEFS yeniden tahminlerinde güzergâh, taşınım ve deniz ölçüleri (modelin olağan payı) → .cache/7j/senaryo_ref.npz
     python -m havadrm.analysis.senaryo7j gecmis             duyarlılık ve ayrışma yönteminin geçmiş koşularda sınaması → .cache/7j/senaryo_gecmis.json
-    python -m havadrm.analysis.senaryo7j canli KLASÖR [GÜN ...]   KLASÖR/GÜN/yz.json'daki senaryolar (değiştirilmez) → .cache/7j/senaryo_GÜN.json ve .npz
+    python -m havadrm.analysis.senaryo7j canli KLASÖR [GÜN ...]   KLASÖR/GÜN/yz.json'daki senaryolar (değiştirilmez) → .cache/7k/senaryo_GÜN.json ve .npz (`canli_dosya`; 7J'nin ilk çıktısı .cache/7j'de durur)
 
 Alan: `b` ızgarası (fizik7g LA × LO). Üye dizileri [üye, 35, 25, 89], d = 1..35 (D+d 00 UTC). Sapmalar gösterim normaline (1991–2020) göredir. Üyeler AYARSIZDIR, yalnız modelin bilinen kayması çıkarılmıştır: senaryo haritası
 (`ufuk7i.birlestir` ile normale çekilmiş) ile küçük farklar bu yüzdendir; merkezin haritadaki karşılığı ayrıca "harita" altında yazılır.
@@ -21,16 +21,19 @@ TANIMLAR
                  Benjamini–Hochberg %10'u geçen en güçlü noktadan verilir. Sınama gücü sınırlıdır: "ayrışma başlangıcı" bu kadar üyeyle GÖRÜLEBİLEN ilk gündür
   duyarlılık     1–3. gün alanlarıyla üyenin Türkiye sonucu arasındaki koşu içi bağıntı; noktalar öbür koşulardan seçilir, dışarıda bırakılan koşuda ölçülür; şans payı bütün seçimin yinelendiği karıştırmalardandır
   pay            üye payıdır, olasılık değildir
+  belirgin       payın olağandan farkı, SIRADAN koşuların oynaklığını %90 düzeyinde aşıyor mu (`Oynaklik`). Üyeler bağımsız sayılmaz: aynı koşunun üyeleri koşunun ortak işaretini, art arda günlerin koşuları da birbirininkini taşır.
+                 Bağıntılar olayın kendisinden, aynı vadede ölçülür (soğuk günü olan üye; düzenin üye günleri): 16. günden sonra 93 üyenin soğuk payı 15–30, düzen payı türüne göre 7–60 bağımsız üyeninki kadar oynar ("etkin"). Eski ölçü 1/Σw² (yaklaşık 91) idi. `ufuk7j.pay_sinamasi` benzetimi de aynı sayıları verir;
+                 `ufuk7j.etkin_uye`nin "pay"ı (9–15) gizli değişken içindir, var/yok payının iki terimli formülüne konmaz
 
-ÇIKTI  .cache/7j/senaryo_GÜN.json
+ÇIKTI  .cache/7k/senaryo_GÜN.json
   izle       {liste, metin}: yalnız sınamayı geçen dönemlerin yerleri; liste boşsa metin nedenini söyler
   donem      {g2 | h3 | h4 | h5 | s..: {vade: [a, b], ilk, son, havuz: fizik, senaryo: [{kimlik, ad, pay, ana, +fizik}],
              ayrisma: {tanim: esik|ceyrek (metne giren), bilinen: sayılar, duyarli: öbür tanımın sonucu, esik | ceyrek: {d, tarih, yer, p: {gün: [üç alan birlikte, z500, t850, msl]}, metin, not} | {neden}},
              gerekli: {n, p, anlamli, yer, metin}: Türkiye'ye soğuk gelmesi için ne farklı olmalı (pencereden hemen önceki dört günün, a−4..a−1, alanları; dönemin içi sayılmaz), kacis: {uye, bati, dogu}: soğuk yalnız batıda ya da yalnız doğuda kalan üyeler,
              duyarlilik: {capraz: {r, p, r_ogrenme, uye}, gecti, ozellik}}}
-  fizik      onceki_donem, merkez, eksen, rezerv, tasinim, jet, blokaj, deniz, guzergah {pay, normal, belirgin −1|0|1, ilk_gun, giris, ..}, gelis (Türkiye'ye giriş kapısı), satir: [{baslik, metin}] sekiz başlık
+  fizik      onceki_donem, merkez, eksen, rezerv, tasinim, jet, blokaj, deniz, guzergah {pay, normal, belirgin −1|0|1, etkin, ilk_gun, giris, ..}, gelis (Türkiye'ye giriş kapısı), satir: [{baslik, metin}] sekiz başlık
   gelisme    önümüzdeki üç günde 500 hPa yüksekliği ve yer basıncının en çok değiştiği yerler (sonuca bağı sınanmamış betimleme);  gercek: geçmiş gün için kutu sapmaları ve `yakinlik` (yoksa null);  iki günün karşılaştırması `kiyasla(yeni, eski)`
-       .cache/7j/senaryo_GÜN.npz
+       .cache/7k/senaryo_GÜN.npz
   uye_kaynak, uye_kosu, uye_no [üye];  kutu [üye, 35, 4 `bolge`] °C;  o, o_gercek [üye, 35, 6 `olcu`];  la, lo, alan (z500 m, t850 °C, msl hPa)
   <dönem>_{esik|ceyrek}_{fark|gecti} [35 gün, 3 alan, 25, 89]: ulaşan − ulaşmayan üyeler, koşu içi;  <dönem>_{esik|ceyrek}_uye, senaryo_<kimlik>_uye [üye]
   <dönem>_{gerekli|bati|dogu}_{fark|gecti} [3, 25, 89];  <dönem>_duyarlilik [9 `duyarlilik_sira`, 25, 89]. Karşılaştırma yapılamayan dönemin anahtarı yoktur
@@ -127,6 +130,7 @@ def kutu(x: np.ndarray, k, maske: np.ndarray | None = None) -> np.ndarray:
 
 
 def etkin(w: np.ndarray) -> float:
+    """Yalnız ağırlıkların eşitsizliği: (Σw)²/Σw². Üyeleri bağımsız sayar, anlamlılık sınamasında kullanılmaz (`Oynaklik`)."""
     return float(w.sum() ** 2 / (w ** 2).sum()) if w.sum() > 0 else 0.0
 
 
@@ -136,10 +140,172 @@ def payla(b: np.ndarray, w: np.ndarray, var: np.ndarray | None = None) -> float:
     return float(100 * (q * b).sum() / q.sum()) if q.sum() > 0 else np.nan
 
 
-def belirgin(p: float, n: float, et: float) -> int:
-    """Pay olağandan şansla açıklanamayacak kadar farklı mı (%90): 1, −1, 0."""
+def belirgin(p: float, n: float, et: float, sd: float | None = None) -> int:
+    """Pay olağandan şansla açıklanamayacak kadar farklı mı (%90): 1, −1, 0. et: BAĞIMSIZ üye karşılığı (`Oynaklik`), üye sayısı değil; sd: bir üyenin payının olağan sapması (%), yoksa var/yok sayılır."""
     g = min(max(n, 1.0), 99.0)
-    return int(np.sign(p - n)) if abs(p - n) >= 1.645 * np.sqrt(g * (100 - g) / max(et, 1)) else 0
+    return int(np.sign(p - n)) if abs(p - n) >= 1.645 * (np.sqrt(g * (100 - g)) if sd is None else sd) / np.sqrt(max(et, 1)) else 0
+
+
+# --- sıradan koşuların oynaklığı ---------------------------------------------------------------------------------
+
+US_PAY, US_FARK = .7, .44                                                # koşular arası bağıntının gün arasıyla azalma üssü. 1–3 gün arası arşivde yok; ölçülen (ECMWF, 3,5 ve 7 gün, `erken7k.json`) 0,44. İkisi de temkinli yandan:
+#                                                                          payın sınamasında koşular daha benzer (0,7), iki analizin farkında daha az benzer (0,44) sayılır
+
+
+class Oynaklik:
+    """GEFS yeniden tahminlerinin (343 koşu, 11 üye, haftada bir) aynı vadedeki oynaklığı: bir üyenin payının değişintisi, aynı koşunun iki üyesinin bağıntısı `ic`, 7 gün arayla iki koşunun ortak işaretinin bağıntısı `r7`.
+    olay "soguk": dönemde en az bir soğuk günü olmak (`GUZERGAH`, dört kutu birlikte; bağıntı gizli normal değişkende, `erken7k.cift_bul`). olay "gun": üyenin dönemdeki günlerinden kaçında düzenin bulunduğu (tür başına; bağıntıya bir standart hata eklenir). olay "ortalama": Türkiye kutusunun dönem ortalaması.
+    7 gün arası ancak penceresi 35. günde bitenden bir hafta öncesine kadar ölçülür; sonrasında "soguk" için ölçülen ile `ufuk7j.kosu_bagi`ndan bağımlılığı BÜYÜK olan alınır, öbürlerinde son ölçülen r7 (en az 0,7) sürer."""
+
+    def __init__(self, D):
+        with np.load(_yol() / "7j/senaryo_ref.npz") as z:
+            g = z["kosu"].astype("M8[D]")
+            self.C = z["C"] + (u.kis(np.array([D], "M8[D]"))[0] - u.kis(g)).astype("f8")[:, None, None, None] * isinma(D)[:4]
+        with np.load(_yol() / "7j/rejim_gefsr.npz") as z:
+            assert (z["kosu"].astype("M8[D]") == g).all()
+            self.var, self.ok, self.tur = z["var"].astype("f4"), np.isfinite(z["ek_v"][..., 0]), [str(x) for x in z["tur"]]
+        y = u.yilgun(g)
+        self.yak = (np.abs((y[:, None] - y[None] + 183) % 365.25 - 183) <= 30).astype("f8")      # olağan pay: aynı mevsimin koşuları
+        self.cift = np.array([i for i in range(1, len(g)) if g[i] - g[i - 1] == np.timedelta64(7, "D")])      # i, i−1
+        self._x, self._o = {}, {}
+
+    def olay(self, tur: str, a: int, b: int) -> np.ndarray:
+        """[koşu, üye, K]: a..b döneminde soğuk günü var mı (K kutu) ya da düzenin gün payı (K tür); eksik koşu NaN."""
+        if (tur, a, b) not in self._x:
+            if tur == "soguk":
+                x = self.C[:, :, a - 1:b]
+                y = np.where((np.where(np.isfinite(x), x, 99) <= SOGUK).any(2), 1.0, np.where(np.isfinite(x).sum(2) >= b - a + 1 - s.EKSIK, 0.0, np.nan))
+            elif tur == "ortalama":
+                y = self.C[:, :, a - 1:b, 2].mean(2)[..., None]
+            else:
+                k = self.ok[:, :, a - 1:b]
+                with np.errstate(invalid="ignore"):
+                    y = (self.var[:, :, a - 1:b] * k[..., None]).sum(2) / k.sum(2)[..., None]
+            y[~np.isfinite(y).all((1, 2))] = np.nan
+            v = np.isfinite(y[:, 0, 0])
+            m = np.full((len(y), y.shape[2]), np.nan)
+            m[v] = self.yak[np.ix_(v, v)] @ y[v].mean(1) / self.yak[np.ix_(v, v)].sum(1)[:, None]
+            self._x[tur, a, b] = y, m
+        return self._x[tur, a, b]
+
+    def _olc(self, tur: str, a: int, L: int) -> dict:
+        """Tek başlangıç günü: "kov" ve "top" [K] (soguk: gizli bağıntı ve 1), "hata", "c7" [K] 7 gün arayla ortak işaretlerin çarpımı."""
+        from .erken7k import cift_bul
+        x, m = self.olay(tur, a, a + L - 1)
+        v, n = np.isfinite(m[:, 0]), x.shape[1]
+        i = self.cift if a + L + 6 <= 35 else np.zeros(0, int)
+        if len(i):
+            x7, m7 = self.olay(tur, a + 7, a + L + 6)
+            i = i[v[i] & np.isfinite(m7[i - 1, 0])]
+        if tur == "soguk":
+            k, q = x[v].sum(1), m[v].ravel()
+            kov = cift_bul(float((k * (k - 1)).sum() / (n * (n - 1) * k.size)), q, q, np.ones(q.size))
+            c7 = cift_bul(float((x[i].mean(1) * x7[i - 1].mean(1)).mean()), m[i].ravel(), m7[i - 1].ravel(), np.ones(m[i].size)) if len(i) else np.nan
+            return {"kov": np.array([kov]), "top": np.ones(1), "hata": np.zeros(1), "c7": np.array([c7])}
+        d = x[v] - m[v][:, None]
+        k = (d.sum(1) ** 2 - (d ** 2).sum(1)) / (n * (n - 1))
+        c7 = ((x[i].mean(1) - m[i]) * (x7[i - 1].mean(1) - m7[i - 1])).mean(0) if len(i) else np.full(x.shape[2], np.nan)
+        return {"kov": k.mean(0), "top": (d ** 2).mean((0, 1)), "hata": k.std(0) * np.sqrt(2 / len(k)), "c7": c7}      # √2: art arda haftalar bağımsız değildir
+
+    def olcum(self, tur: str, a: float, L: int) -> dict:
+        """→ {"ic" [K], "r7", "sd" [K] (%)}; komşu üç başlangıç gününün ortalaması."""
+        a = int(np.clip(round(a), 8, 36 - L))
+        if (tur, a, L) not in self._o:
+            son = 29 - L                                                  # r7'nin ölçülebildiği son başlangıç
+            Q = lambda A: [self._ham(tur, q, L) for q in A if 8 <= q <= 36 - L]
+            T = {k: np.mean([q[k] for q in Q((a - 1, a, a + 1))], 0) for k in ("kov", "top", "hata")}
+            m = min(a, son)
+            A7 = [q for q in range(m - 2, m + 3) if 8 <= q <= son]
+            r7 = float(sum(self._ham(tur, q, L)["c7"].sum() for q in A7) / sum(np.sqrt(np.maximum(self._ham(tur, q, L)["kov"] * self._ham(tur, q + 7, L)["kov"], 1e-12)).sum() for q in A7))
+            ic, r7 = np.clip((T["kov"] + T["hata"]) / T["top"], .005, .98), float(np.clip(r7, 0, 1))
+            if a > son:
+                if tur == "soguk":
+                    from .ufuk7j import kosu_bagi
+                    K = kosu_bagi((a, a + L - 1), (0, 7))
+                    ic, r7 = np.maximum(ic, K["s"][0] / (1 + K["s"][0])), max(r7, float(K["ro"][0, 1]))
+                else:
+                    r7 = max(r7, .7)
+            self._o[tur, a, L] = {"ic": ic, "r7": r7, "sd": 100 * np.sqrt(T["top"])}
+        return self._o[tur, a, L]
+
+    def _ham(self, tur: str, a: int, L: int) -> dict:
+        if (tur, a, L, "ham") not in self._o:
+            self._o[tur, a, L, "ham"] = self._olc(tur, a, L)
+        return self._o[tur, a, L, "ham"]
+
+    def bagi(self, tur: str, a: int, b: int, g: np.ndarray, us: float) -> tuple[np.ndarray, np.ndarray]:
+        """g [koşu] gecikme (gün, D'ye göre) → (ic [koşu, K], R [koşu, koşu]). Her koşunun bağıntısı kendi vadesindendir; r7 en yeni koşununkidir."""
+        g, L = np.asarray(g, "f8"), b - a + 1
+        r7 = self.olcum(tur, a + g.min(), L)["r7"]
+        return np.stack([self.olcum(tur, a + q, L)["ic"] for q in g]), np.clip(1 - (1 - r7) * (np.abs(g[:, None] - g[None]) / 7) ** us, 0, 1)
+
+    def etkin(self, tur: str, a: int, b: int, K: dict) -> np.ndarray:
+        """[K] bağımsız üye karşılığı; K: `kosulara`."""
+        ic, R = self.bagi(tur, a, b, K["g"], US_PAY)
+        return 1 / _degisinti(K["P"], K["n"], ic, R)
+
+    def soguk(self, sg: np.ndarray, v: np.ndarray, t: np.ndarray, g: np.ndarray, a: int, b: int, normal: float) -> dict:
+        """sg [üye] bool, v [üye] ağırlık, t [üye] koşu, g [üye] gecikme, normal %. → {"belirgin": −1|0|1, "etkin", "p": bu kadar uçta bir payın sıradan koşulardaki sıklığı (tek yan)}"""
+        K = kosulara(v, t, g)
+        ic, R = self.bagi("soguk", a, b, K["g"], US_PAY)
+        S = _cekilis(normal / 100, ic[:, 0], R, K["n"], K["P"] / K["n"])
+        P = float((v * sg).sum() / v.sum())
+        ust, alt = ((k.sum() + 1) / (len(S) + 1) for k in (S >= P - 1e-9, S <= P + 1e-9))
+        return {"belirgin": 1 if ust <= .05 else -1 if alt <= .05 else 0, "etkin": round(float(S.mean() * (1 - S.mean()) / max(S.var(), 1e-9))), "p": round(float(min(ust, alt)), 3)}
+
+    def gun(self, p: np.ndarray, n: np.ndarray, v: np.ndarray, t: np.ndarray, g: np.ndarray, a: int, b: int, i: list[int]) -> dict:
+        """Düzenlerin (i: `tur` sıraları) üye günü payları p, olağanları n (%) → {"z", "etkin", "sd"} [len(i)]"""
+        N, sd = self.etkin("gun", a, b, kosulara(v, t, g))[i], self.olcum("gun", a + g[v > 0].min(), b - a + 1)["sd"][i]
+        return {"z": (np.asarray(p) - n) / np.maximum(sd / np.sqrt(N), 1e-6), "etkin": N, "sd": sd}
+
+    # iki analiz günü: ortak koşunun üyeleri iki havuzda da aynıdır, ayrı koşular birbirine benzer
+    def fark_z(self, e: float, y: float, Y: dict, E: dict, a: int, b: int) -> float:
+        """Soğuk payının (%) eskiden yeniye değişiminin, sıradan günlerdeki değişime göre z'si. Y, E: `kosulara`; ikisinin gecikmesi de YENİ güne göre, a..b yeni günün vadesi."""
+        if e == y:
+            return 0.0
+        from scipy.stats import norm
+        g, n, W_ = _fark_agirlik(Y, E)
+        ic, R = self.bagi("soguk", a, b, g, US_FARK)
+        S = _cekilis(np.clip((e + y) / 200, .02, .98), ic[:, 0], R, n, W_)
+        return float(np.sign(y - e) * norm.isf(min((np.sum(np.abs(S) >= abs(y - e) / 100 - 1e-9) + 1) / (len(S) + 1), 1) / 2))
+
+    def fark_sd(self, tur: str, Y: dict, E: dict, a: int, b: int) -> np.ndarray:
+        """[K] bir üyenin sapması 1 iken iki havuzun payları arasındaki sıradan farkın sapması."""
+        g, n, W_ = _fark_agirlik(Y, E)
+        ic, R = self.bagi(tur, a, b, g, US_FARK)
+        return np.sqrt(np.maximum(_degisinti(W_ * n, n, ic, R), 1e-9))
+
+
+def kosulara(v: np.ndarray, t: np.ndarray, g: np.ndarray) -> dict:
+    """[üye] ağırlık, koşu, gecikme → koşu başına {"t", "g", "n" üye, "P" ağırlık payı}."""
+    T = [k for k in dict.fromkeys(np.asarray(t).tolist()) if (v[t == k] > 0).any()]
+    m = [(t == k) & (v > 0) for k in T]
+    return {"t": T, "g": np.array([float(g[q][0]) for q in m]), "n": np.array([int(q.sum()) for q in m]), "P": np.array([float(v[q].sum()) for q in m]) / float(v.sum())}
+
+
+def _degisinti(P: np.ndarray, n: np.ndarray, ic: np.ndarray, R: np.ndarray) -> np.ndarray:
+    """[K]: bir üyenin değişintisi 1 iken ΣP·(koşu payı)nın değişintisi."""
+    q = P[:, None] * np.sqrt(ic)
+    return ((P ** 2 / n)[:, None] * (1 - ic)).sum(0) + np.einsum("ik,ij,jk->k", q, R, q)
+
+
+def _cekilis(p0: float, ic: np.ndarray, R: np.ndarray, n: np.ndarray, w: np.ndarray, tekrar: int = 20000) -> np.ndarray:
+    """Sıradan günlerde Σ w·(koşunun olayı gösteren üye sayısı) [tekrar]; koşuların ortak işareti gizli normal değişkendir. Tohum sabittir."""
+    from scipy.stats import norm
+    q, v = np.linalg.eigh(R)
+    r = np.random.default_rng(7)
+    z = r.standard_normal((tekrar, len(n))) @ (v * np.sqrt(np.maximum(q, 0))).T
+    return (r.binomial(n, norm.cdf((norm.ppf(np.clip(p0, .002, .998)) - np.sqrt(ic) * z) / np.sqrt(1 - ic))) * w).sum(1)
+
+
+def _fark_agirlik(Y: dict, E: dict) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """→ (gecikme, üye, bir üyenin yeni eksi eski ağırlığı) [koşuların birleşimi]"""
+    T = {}
+    for K, i in ((Y, 1), (E, -1)):
+        for t, g, n, P in zip(K["t"], K["g"], K["n"], K["P"]):
+            o = T.get(t, (g, n, 0.0))
+            T[t] = o[0], max(o[1], n), o[2] + i * P / n
+    return tuple(np.array(x) for x in zip(*T.values()))
 
 
 # --- 850 hPa rüzgârı ---------------------------------------------------------------------------------------
@@ -357,8 +523,8 @@ def girisler(c: np.ndarray, a: int, b: int, esik: float = SOGUK) -> list[int]:
     return [d for d in range(max(a, 2), b + 1) if c[d - 1] <= esik and c[d - 2] > esik]
 
 
-def guzergah(C: np.ndarray, w: np.ndarray, a: int, b: int, N: dict | None = None) -> dict:
-    """C [üye, 35, 4] → {bölge: {"pay" dönemde en az bir soğuk günü olan üyeler %, "gun_pay" soğuk üye günü %, "normal", "gun_normal", "belirgin": −1|0|1, "ortalama": °C, "giris": giriş/üye, "cok_giris": birden çok girişi olan üye %, "ilk_gun": ilk girişin ortanca günü}}."""
+def guzergah(C: np.ndarray, w: np.ndarray, a: int, b: int, N: dict | None = None, sina=None) -> dict:
+    """C [üye, 35, 4] → {bölge: {"pay" dönemde en az bir soğuk günü olan üyeler %, "gun_pay" soğuk üye günü %, "normal", "gun_normal", "belirgin": −1|0|1 ve "etkin" (yalnız `sina` verilirse: sina(soğuk [üye], ağırlık [üye], normal %) → `Oynaklik.soguk`), "ortalama": °C, "giris": giriş/üye, "cok_giris": birden çok girişi olan üye %, "ilk_gun": ilk girişin ortanca günü}}."""
     out = {}
     for k, ad in enumerate(GUZERGAH):
         x = C[:, a - 1:b, k]
@@ -370,7 +536,7 @@ def guzergah(C: np.ndarray, w: np.ndarray, a: int, b: int, N: dict | None = None
         y = {"pay": round(payla(sog.any(1), q)), "gun_pay": round(float(100 * (q @ sog.sum(1)) / (q @ np.isfinite(x).sum(1))), 1), "ortalama": round(float(q @ np.nan_to_num(np.nanmean(np.where(v[:, None], x, 0), 1)) / q.sum()), 1),
              "giris": round(float(q @ np.array([len(g) for g in G]) / q.sum()), 2), "cok_giris": round(payla(np.array([len(g) > 1 for g in G]), q)), "ilk_gun": int(np.median(ilk)) if len(ilk) >= 3 else None, "uye": int((sog.any(1) & v).sum())}
         if N:
-            y |= {"normal": round(N[ad]["pay"]), "gun_normal": round(N[ad]["gun_pay"], 1), "belirgin": belirgin(y["pay"], N[ad]["pay"], etkin(q))}
+            y |= {"normal": round(N[ad]["pay"]), "gun_normal": round(N[ad]["gun_pay"], 1)} | (sina(sog.any(1), q, N[ad]["pay"]) if sina else {})
         out[ad] = y
     return out
 
@@ -582,9 +748,15 @@ def _yol():
     return Path(__file__).resolve().parents[2] / ".cache"
 
 
-def _yaz(ad: str, y) -> None:
+def canli_dosya(gun: str, uz: str = "json"):
+    """senaryo_GÜN.json | .npz: 7K'nın düzeltilmiş çıktısı varsa o (ikisi birden), yoksa 7J'ninki."""
+    k = _yol() / "7k"
+    return (k if all((k / f"senaryo_{gun}.{q}").exists() for q in ("json", "npz")) else _yol() / "7j") / f"senaryo_{gun}.{uz}"
+
+
+def _yaz(ad: str, y, yer_: str = "7j") -> None:
     import json
-    p = _yol() / "7j" / ad
+    p = _yol() / yer_ / ad
     p.write_text(json.dumps(y, ensure_ascii=False, indent=1, allow_nan=False))
     print(p)
 
@@ -937,7 +1109,8 @@ class Canli:
         self.kimlik = [(b["kaynak"], b["kosu"], b["uye"]) for b in H.bilgi]
         ks = list(dict.fromkeys(k[:2] for k in self.kimlik))
         self.t = np.array([ks.index(k[:2]) for k in self.kimlik])
-        self.V, self.ref = r.yukle(), Ref(self.D)
+        self.gec = np.array([float((self.D - np.datetime64(k[1].rstrip("Z"))) / np.timedelta64(1, "h")) / 24 for k in self.kimlik])      # koşu D 00 UTC'den kaç gün önce başladı
+        self.V, self.ref, self.oyn = r.yukle(), Ref(self.D), Oynaklik(self.D)
         P, T = self.S["msl"] + self.N["msl"], self.S["t850"] + self.N["t850"]
         self.C, self.K = guzergah_seri(self.S["t850"]), kapi_seri(self.S["t850"])
         self.o = olculer(T, *ruzgar850(P, T), self.V.oro)
@@ -1051,7 +1224,8 @@ class Canli:
             p, nrm = float(100 * (q * self.rvar[:, a - 1:b, i]).sum() / q.sum()), float(100 * rf.var[:, :, a - 1:b, i][np.isfinite(rf.ek[:, :, a - 1:b, 0])].mean())
             on, si = self.rvar[:, a0 - 1:b0, i].any(1), self.rvar[:, a - 1:b, i].any(1)
             g = (on & (v > 0)).sum() >= 12 and (~on & (v > 0)).sum() >= 12
-            BL[k] = {"gun_pay": round(p), "normal": round(nrm), "belirgin": belirgin(p, nrm, etkin(v)), "uye_pay": round(payla(si, v)), "devam": round(payla(si, v * on)) if g else None, "yeni": round(payla(si, v * ~on)) if g else None}
+            y = self.oyn.gun(np.array([p]), nrm, v, self.t, self.gec, a, b, [self.oyn.tur.index(k)])
+            BL[k] = {"gun_pay": round(p), "normal": round(nrm), "belirgin": belirgin(p, nrm, y["etkin"][0], y["sd"][0]), "etkin": round(float(y["etkin"][0])), "uye_pay": round(payla(si, v)), "devam": round(payla(si, v * on)) if g else None, "yeni": round(payla(si, v * ~on)) if g else None}
         C, kd = self.siklon[:, a - 1:b], self.rekad.index("karadeniz")
         ak = np.isfinite(C[..., 0]) & (C[..., 4] == 0)
         blg = lambda x, y: round(100 * og((ak & (C[..., 1] >= x) & (C[..., 1] < y)).any(-1)))
@@ -1066,8 +1240,8 @@ class Canli:
             fn = rf.sst[:, None, None] - ro[..., 5]
             D |= {"sst": round(self.sst, 1), "sst_gun": r.tarih_adi(self.sst_gun), "sst_normal": round(float(rf.sst.mean()), 1), "fark": round(self.sst - og(kt), 1), "fark_normal": round(float(np.nanmean(fn)), 1),
                   "deniz_etkisi": round(100 * og((self.sst - kt >= DENIZ_FARK) & (kv < 0))), "deniz_etkisi_normal": round(kn((fn >= DENIZ_FARK) & (ro[..., 4] < 0)))}
-        o = {"pay": round(float(v.sum()), 3), "uye_sayisi": int((v > 0).sum()), "etkin_uye": round(etkin(v)), "onceki_donem": [a0, b0], "merkez": M, "eksen": E, "rezerv": R, "tasinim": t, "jet": jet, "blokaj": BL, "deniz": D,
-             "guzergah": guzergah(self.C, v, a, b, rf.guzergah(a, b)), "gelis": gelis_kapisi(self.K, self.C[..., 2], v, a, b) | {"normal": rf.gelis(a, b)}}
+        o = {"pay": round(float(v.sum()), 3), "uye_sayisi": int((v > 0).sum()), "esit_uye": round(etkin(v)), "onceki_donem": [a0, b0], "merkez": M, "eksen": E, "rezerv": R, "tasinim": t, "jet": jet, "blokaj": BL, "deniz": D,
+             "guzergah": guzergah(self.C, v, a, b, rf.guzergah(a, b), lambda x, q, n: self.oyn.soguk(x, q, self.t, self.gec, a, b, n)), "gelis": gelis_kapisi(self.K, self.C[..., 2], v, a, b) | {"normal": rf.gelis(a, b)}}
         o["satir"] = satirlar(o)
         return o
 
@@ -1247,8 +1421,8 @@ def canli(klasor, gunler: list[str]) -> None:
             O[k]["duyarlilik"]["gecti"] = bool(q and O[k]["duyarlilik"]["gecti"])
         gp = _yol() / "7j/senaryo_gecmis.json"
         y = {"sema": 1, "gun": gun, "izle": {"liste": [x | {"donem": k} for k, o in O.items() if o["duyarlilik"]["gecti"] for x in o["duyarlilik"]["ozellik"]], "metin": izle_metni(O, json.loads(gp.read_text()) if gp.exists() else None)}, "sst": {"karadeniz": K.sst, "gun": K.sst_gun}, "donem": O, "gelisme": K.gelisme(), "gercek": K.gercek(O, Z)}
-        _yaz(f"senaryo_{gun}.json", _sozluk(y))
-        np.savez_compressed(_yol() / "7j" / f"senaryo_{gun}.npz", **{k: v.astype("f4") if isinstance(v, np.ndarray) and v.dtype == np.float64 else v for k, v in Z.items()})
+        _yaz(f"senaryo_{gun}.json", _sozluk(y), "7k")
+        np.savez_compressed(_yol() / "7k" / f"senaryo_{gun}.npz", **{k: v.astype("f4") if isinstance(v, np.ndarray) and v.dtype == np.float64 else v for k, v in Z.items()})
         print(gun, f"{time.time() - t0:.0f} sn")
 
 

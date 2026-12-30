@@ -622,7 +622,7 @@ Kapalı deneme: üretim görevi, bildirim ve radar bu bölümü çağırmaz. Har
 | 22–28. gün | %3,2 (0,2–6,1) | %5,2 (2,9–7,6) | %3,9 (0,5–7,1) | zayıf |
 | 29–35. gün | %0,5 (−2,5–3,2) | %2,3 (−0,2–4,7) | %1,1 (−2,2–4,0) | gösterilemedi |
 
-- **Endeksler:** Kapı blok ve alan başınadır: GEFS geçmiş tahminlerinde 16–35. gün kazancının %90 aralığı sıfırın üstünde, gerçek zamanlı ECMWF koşularında kazanç eksi değilse açılır. Yalnız NAO, yalnız 850 hPa sıcaklığında geçti: yarım puan (0,1–0,8). Gerçek zamanlı koşularda bu katkı doğrulanamadı (ECMWF +0,2; GEFS −0,1; ikisinin aralığı da sıfırı içeriyor). AO, MJO, PNA, ENSO, QBO, vorteks, jet, blokaj, basınç düzenleri, deniz sıcaklığı ve kar ek katkı göstermedi; ağırlıkları sıfırdır.
+- **Endeksler:** Kapı blok ve alan başınadır: GEFS geçmiş tahminlerinde 16–35. gün kazancının %90 aralığı sıfırın üstünde, gerçek zamanlı ECMWF koşularında kazanç eksi değilse açılır. Yalnız NAO, yalnız 850 hPa sıcaklığında geçti: yarım puan (0,1–0,8; yalnız o sabah bilinen günlerle 0,45, bkz. 7K). Gerçek zamanlı koşularda bu katkı doğrulanamadı (ECMWF +0,2; GEFS −0,1; ikisinin aralığı da sıfırı içeriyor). AO, MJO, PNA, ENSO, QBO, vorteks, jet, blokaj, basınç düzenleri, deniz sıcaklığı ve kar ek katkı göstermedi; ağırlıkları sıfırdır.
 - **Yağış eğilimi:** 232 koşu, 14 kış, yalnız önceki kışlarla: bağıntı 0,20, 0,09, 0,06 ve 0,04 (11–15, 16–21, 22–28, 29–35. gün). Zayıftır.
 - **Senaryo sayısı:** Üyelerin 2000 kez ikiye bölünmesiyle sınanır; eşiğe 0,03'ten yakınsa ekranda "senaryo sayısı kesin değil" yazar.
 - **Geçmiş benzerler:** Tek başlarına az bilgi taşır (11–15. günde %1, 29–35. günde %0,3), tahminin üstüne bir şey eklemez. Haritaya karışmaz, ayrı gösterilir.
@@ -666,7 +666,7 @@ Normale göre hata azalması, 2014–2020 kışları, 110 koşu (yaklaşık 50 b
 - **Rejimler:** 14 düzen ve 50 hPa vorteksi, kuruluştan çözülmeye izlenir. Bilinen 17 olayın 11'i bulundu. 50 hPa'da vorteks bölünmelerinin 17/21'i, yer değiştirmelerinin 8/23'ü yakalanır; GEFS'te 50 hPa olmadığı için vorteks tahmini yoktur. GEFS'in rejime bağlı hatası, genel kayması dışında kanıtlanamadı.
 - **Benzerler ve endeksler:** Gelişim yönünü eklemek benzerlere ölçülebilir kazanç getirmedi; tahmine girmezler. Rejime bağlı hiçbir endeks katkısı doğrulanmadı.
 - **İlk 72 saat:** Türkiye sonucunu ayıran bir yer ne canlı üyelerde ne geçmiş 165 koşuda bulunabildi; ekran bunu yazar.
-- **Bilinen sınır:** Aralık 2026'daki deniz sıcaklığı durumu, öğrenilen 1960–2023 kışlarının hepsinden uçtadır (3,2; en çok 2,4). 850 hPa rüzgârı 15. günden sonra basınç ve sıcaklıktan türetilir.
+- **Bilinen sınır:** Aralık 2026'daki deniz sıcaklığı durumu, öğrenilen 1960–2023 kışlarının hepsinden uçtadır (3,2; en çok 2,4); köprü bu girdiyi artık öğrendiği aralığın kenarına indirir (7K). 850 hPa rüzgârı 15. günden sonra basınç ve sıcaklıktan türetilir.
 
 **Harita.** Açılış görünümü Grönland, Kuzey Atlantik, Avrupa ve Türkiye'yi birlikte gösterir. Tarama düğmeyle kapanır. 500 hPa, 850 hPa ve basınç normalleri her yerde 1991–2020'dir (`harita_iklim.donem`). Geçmiş başarı yalnız haritanın kendi günleri için yazılır.
 
@@ -677,6 +677,79 @@ python -m araclar.sinama7j ogren && python -m araclar.sinama7j canli   # donmuş
 python -m havadrm.analysis.senaryo7j referans && python -m havadrm.analysis.senaryo7j canli KLASÖR 2026-12-29
 python -m araclar.ufuk7j 2026-12-29 KLASÖR                             # yj.json ve yj paketleri (~25 sn)
 ```
+
+## Erken sistem takibi, 7K (`havadrm/analysis/{olay7k,erken7k,yol7k,rapor7k}.py`, `araclar/{denetim7k,olay7k,sinama7k,yol7k,takip7k}.py`)
+
+Kapalı deneme: üretim görevi, bildirim ve radar bu bölümü çağırmaz. Tahmin haritalarını değiştirmez; onların yanında tek tek üyelerin gösterdiği kısa soğukları izler.
+
+**Soru.** Haftalık ortalama 24–72 saatlik soğukları yutuyor mu, üyelere tek tek bakılınca bu soğuklar daha erken yakalanır mı? İlkinin yanıtı evet, ikincisininki şimdilik hayır: yeni yöntem eski motoru hiçbir uzaklıkta geçemedi. Bu yüzden bütün adaylar "sessiz izleme" düzeyindedir, hiçbirine güvenilir işaret denmez.
+
+**Veri.** ERA5 1960–2022; GEFS yeniden tahminleri (343 koşu, 11 üye), ECMWF yeniden tahminleri (620 koşu, 10 üye), 50 üyeli ECMWF arşivi (165 koşu); canlıda 22–26 Kasım ve 24–29 Aralık 2026 koşuları. Beş bölge: Batı Avrupa, İtalya, Balkanlar, Türkiye, Kafkasya. Günde tek an (00 UTC) okunur.
+
+**Tanımlar** (tahmin sonuçları görülmeden donduruldu, `.cache/7k/tanim_kilit.json`). Soğuk: bölge ortalaması 850 hPa sıcaklığının o günler için en soğuk %10'da olması; kuvvetli soğuk en soğuk %5. Asıl olay en az 48 saat sürer ya da kuvvetlidir; arası 5 günü geçmeyen olaylar tek sistemdir. Üyenin soğuğu modelin kendi geçmiş dağılımıyla ölçülür. Aday, 5 günlük hedefte asıl olay başlatan üyelerin payıdır ve modelin olağan payıyla kıyaslanır. Pay, koşular arası bağımlılık hesaba katılarak olağan oynamayı aşıyorsa (p < 0,05) aday "ayrışan", aşmıyorsa "zayıf" sayılır. Payı olasılık değildir.
+
+**Haftalık ortalamada kaybolan.** Türkiye'de kış başına 3,4 asıl soğuk sisteminin 1,2'si 7 günlük kayan ortalamada, 1,7'si takvim haftasında görünmez olur (2001–2022, 74 sistem). 48 saatlik 28 olaydan 22'si, 72 saatlik 16 olaydan 5'i kaybolur; 96 saat ve üstünde kaybolan yoktur.
+
+**Kilitli sınama.** Yöntem 2007–2013'te 55 yeni ve 20 eski biçim arasından seçilip donduruldu, 2014–2020'de bir kez sınandı. Türkiye'de yakalanan sistem / boşa çıkan işaret; her yöntem kış başına ortalama dört işaret verir (GEFS 28, ECMWF 24):
+
+| Uzaklık (sistem) | Haftalık en iyi tahmin | Haftası soğuk üye payı | Güzergâh payı | Yalnız olay sayımı | Karma | Seçilen yöntem | Seçilen, rastlantıyla |
+|---|---|---|---|---|---|---|---|
+| GEFS 11–17. gün (13) | 6 / 15 | 9 / 16 | 4 / 18 | 9 / 17 | 8 / 16 | 7 / 14 | 2,5 |
+| GEFS 18–24. gün (14) | 4 / 19 | 4 / 21 | 2 / 23 | 4 / 21 | 6 / 18 | 6 / 17 | 2,8 |
+| GEFS 25–31. gün (13) | 3 / 22 | 1 / 25 | 3 / 25 | 0 / 25 | 3 / 23 | 2 / 24 | 3,0 |
+| ECMWF 8–10. gün (11) | 6 / 11 | 5 / 13 | 6 / 13 | 9 / 12 | 8 / 12 | 6 / 11 | 2,8 |
+| ECMWF 11–17. gün (17) | 6 / 13 | 2 / 15 | 7 / 14 | 6 / 16 | 6 / 15 | 5 / 14 | 3,5 |
+| ECMWF 18–24. gün (17) | 3 / 19 | 3 / 21 | 3 / 20 | 3 / 19 | 2 / 21 | 5 / 17 | 3,1 |
+| ECMWF 25–31. gün (15) | 3 / 19 | 4 / 16 | 2 / 17 | 3 / 16 | 5 / 17 | 4 / 18 | 3,0 |
+
+- **Karar:** Seçilen yöntemin 18–24. gündeki iki sistemlik üstünlüğü iki arşivde de aynı yöndedir, alt sınırı ise sıfırdır; kuralı geçmez. 8–10. günde yalnız olay sayımı 9 sistem yakaladı (haftalık tahmin 6; fark 3, %90 aralık 0–6). O da geçmedi; geliştirme kışlarında haftalık tahmin daha iyiydi. Gelecek kışlarda ayrıca sınanacak bir sorudur.
+- **Erkenlik:** GEFS'te seçilen yöntem haftalık tahmine göre hiçbir sistemi daha erken görmedi, 2 sistemi daha geç gördü. İlk kalıcı işaret ortanca 14 gün önce geldi (rastlantıyla 12), haftalık tahminde 16 gün önce (rastlantıyla 15,5). Yalnız olay sayımında 5 sistem daha erken, 4 sistem daha geç.
+- **Haftalık ortalamada kaybolan sistemler:** GEFS'te sayılabilen 5 ayrı sistemden seçilen yöntem 3, haftalık tahmin 2 yakaladı; ECMWF'te 7 sistemden ikisi de 3. Fark göstermeye yetmez.
+- **Kapsam:** 2014–2020'de Türkiye'de 21 sistem vardı; GEFS arşivinde bunların ancak 13–14 tanesi sayılabildi, 8–10. günde hiçbiri sayılamadı.
+- **Üye sayısı:** 10 üyeden 50 üyeye çıkınca ayırt etme alanı 11–17. günde 0,61'den 0,66'ya, 18–24. günde 0,55'ten 0,57'ye çıkar; 25. günden sonra değişmez (0,51).
+
+**Aday kuralının geçmişi.** Aşağıdaki sayımlar kilitten sonra, bütün kışlarla yapıldı; karar vermez. Ayrışan adaylar, beş bölge, iki arşiv birlikte:
+
+| Kaç gün önce | Tutan / aday | Rastgele günlerde | Fark, puan (%90) |
+|---|---|---|---|
+| 11–13 | 124 / 305 (%41) | %18 | 23,2 (18,9–27,4) |
+| 14–15 | 15 / 50 (%30) | %17 | 12,6 (3,3–24,0) |
+| 16–17 | 7 / 38 (%18) | %17 | 1,7 (−5,1–9,8) |
+| 18–24 | 73 / 438 (%17) | %18 | −0,9 (−3,6–1,8) |
+| 25–31 | 73 / 417 (%18) | %17 | 0,7 (−2,2–3,3) |
+
+- Türkiye'de 14–17 gün önceden 14 adaydan 2'si tuttu; bu rastlantı kadardır. Zayıf adaylar 11–13. günde az, sonrasında hiç ayrılmaz.
+- Son yedi kışta (2014–2020) 11–17. günde 115 adaydan 36'sı tuttu (%31'e karşı %15). İki arşiv aynı kışları paylaşır: tutan 146 aday 114 ayrı sistemdir.
+- Eşit sayıda haftalık tahmin işaretiyle kıyas (2007–2020, 11–17. gün): 275 işaretten adaylar 98, haftalık tahmin 82 tanesini tutturdu; fark 5,8 puan (0,7–12,3). Fark 2014–2020'den gelir (15,3), 2007–2013'te yoktur (0,9). Türkiye'de yoktur: 52 işaretten 17'ye karşı 19.
+- Geçmiş koşuların yaklaşık üçte ikisinde beş bölgenin en az birinde ayrışan aday çıkar.
+
+**Yön.** Soğuğun beş bölgeden hangisine yöneldiği, o günkü dolaşımdan olay günü %64, 3 gün önce %32, 5, 7 ve 10 gün önce %24, %21 ve %22 doğrulukla bulunur (rastlantıyla %20). 5 gün öncesi sınırdadır, 7 ve 10 gün öncesi rastlantıdan ayrılmaz. Türetilmiş rüzgârla güzergâh hiçbir bölgede sınırı geçmedi ve "belirlenemedi" yazılır.
+
+**Canlı günler.** Defter (`.cache/7k/defter.jsonl`) yalnız eklenir; her koşu, o sabah bilinen günlere kadar sayılır. Bir günü görmeyen ya da hedefin yalnız bir bölümünü gören koşu sıfır destek sayılmaz.
+
+- **26 Kasım:** 7 ayrışan adaydan 4'ü tuttu, bunlar 3 ayrı soğuktur (rastlantıyla 1,9); 8 zayıf adaydan 1'i tuttu. Tek örnektir, başarı kanıtı değildir.
+- **29 Aralık, 15 Ocak–2 Şubat:** Beş bölgenin hiçbirinde pay olağan oynamayı aşmıyor. Türkiye'de en yüksek pay %15,1 (17 Ocak çevresi, olağanı %10,5). 29 Aralık koşusu bu günleri daha görmüyor.
+
+**7I ve 7J için düzeltmeler**
+
+- **Üye sayısı:** 16–28. günler 93 üyeden, yani üç ardışık GEFS koşusundan, 29–35. günler 62 üyeden kurulur. 93 üyenin ortalaması 16–28. günlerde yaklaşık 52–65 bağımsız üyeninki kadar isabetlidir. Türkiye'ye soğuk ulaşan üye payı ise 18–24 bağımsız üyeninki kadar oynar. Paylar artık bu sayıyla sınanır: 7J'de "olağandan farklı" denen satırlar 29 Aralık'ta 105'te 39'dan 8'e, 27 Aralık'ta 175'te 94'ten 37'ye, 26 Kasım'da 175'te 99'dan 59'a indi; düzenlerde 8, 3 ve 2 satırdan 0, 1 ve 1 kaldı. Bu sınır koşular arası bağıntıdan kestirilmiştir, 93 üyeli bir geçmiş arşivle denenemedi.
+- **50 üye:** Üye 11'den 50'ye çıkınca yeni motorun eskiye üstünlüğü 500 hPa'da 0,17 puandan −0,03'e iner, yani kaybolur; 850 hPa'da 0,54'ten 0,34'e iner.
+- **NAO, kar ve deniz sıcaklığının günü:** 7I sınamalarının bir bölümü o sabah henüz yayımlanmamış değerleri kullanmıştı. Yalnız bilinen günlerle yeniden hesaplandı: NAO'nun 850 hPa katkısı 0,49'dan 0,45 puana indi (0,10–0,77), en büyük değişim 0,17 puan. Hiçbir karar değişmedi; üç satır kanıtlı olmaktan çıktı, biri NAO'nun 29–35. gün 850 hPa katkısıdır. 7I'nın öğrenilen dosyaları değiştirilmedi.
+- **Deniz sıcaklığı sınırı:** Köprü, öğrendiği aralığın dışına çıkan girdiyi aralığın kenarına indirir. 29 Aralık'ta denizin payı 0,80 ile çarpılır; 500 hPa haritasındaki ortalama etkisi 0,9 metreyi geçmez. 2007–2020 koşularında deniz hiç aralık dışına çıkmadı: bunun tahmini iyileştirdiği kanıtlanmadı.
+
+**Sınırlar.** Dilim başına 11–17 sistemle küçük bir üstünlük görülemez. 2014–2020 kışları başka bir soru için önceden görülmüştü. Canlıdaki 93 üyeli sayım ve ardışık günlerin koşuları geçmişte aynen denenemedi; GEFS arşivi haftada bir koşudur. Olağan oynamanın büyüklüğü bütün kışlardan ölçüldü. Canlı AIFS ve IFS olay payları geçmişte sınanmadı. Yağış ve soğuk birlikte kar demek değildir.
+
+```
+python -m araclar.denetim7k bagimlilik && python -m araclar.denetim7k canli_uye && python -m araclar.denetim7k uye && python -m araclar.denetim7k nao && python -m araclar.denetim7k deniz && python -m araclar.denetim7k ozet
+python -m araclar.sinama7j duzelt7k && python -m araclar.sinama7j ogren   # NAO günü ve deniz sınırı; donmuş aday
+for k in cikar canli_seri era kilit model canli gercek denetle; do python -m araclar.olay7k $k; done                        # ~15 dk
+for k in mevcut gelistir kilitle kilitli ek kirilim canli yaz; do python -m araclar.sinama7k $k; done                      # "kilitli" ikinci kez koşmaz
+for k in kilit cikar ruzgar ogren; do python -m araclar.yol7k $k; done && python -m araclar.yol7k canli 2026-12-29 && python -m araclar.yol7k ozetle
+python -m araclar.ufuk7j 2026-12-29 KLASÖR && python -m araclar.takip7k 2026-12-29 KLASÖR                                # yj.json, ardından ye.json ve ye paketleri
+python -m araclar.onizleme7i KLASÖR ÇIKTI
+```
+
+Dosyalar: `havadrm/analysis/{denetim7k,olay7k,erken7k,yol7k}.json`, `havadrm/data/{olay7k,erken7k}.npz`; ekran `uygulama/erken7k.js`, `erken7k.css`, `hm_7k.js`; sınamalar `tests/test_{denetim7k,olay7k,erken7k,yol7k,rapor7k}.py`, `tests/erken7k_ekran.cjs`.
 
 ## AIFS: Avrupa'nın yapay zekâ topluluğu
 

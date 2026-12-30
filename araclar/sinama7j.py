@@ -4,7 +4,8 @@
     python -m araclar.sinama7j kilitle     donmuş ayar, zaman ve kod özeti → `.cache/7j/kilit.json` (varsa üzerine yazmaz)
     python -m araclar.sinama7j kilitli     2014–2020 kışları BİR KEZ, `denetim7j.degerlendir` ile → `.cache/7j/kilitli.json`
     python -m araclar.sinama7j duzelt      aynı donmuş aday, giderilmiş NAO sızıntısı ve tam aralıkla (`DUZELTME`) → `.cache/7j/kilitli_duzeltme.json`; ilk koşu silinmez
-    python -m araclar.sinama7j ekler       kilitliden sonra: ECMWF yeniden tahminleri, köprüye ECMWF'nin ikinci haftası, gerçek zamanlı GEFS ve ECMWF arşivleri → `.cache/7j/ekler.json` (karar vermez)
+    python -m araclar.sinama7j ekler       kilitliden sonra: ECMWF yeniden tahminleri, köprüye ECMWF'nin ikinci haftası, gerçek zamanlı GEFS ve ECMWF arşivleri → `.cache/7k/ekler_7k.json` (karar vermez; 7J'nin kaydı `.cache/7j/ekler.json`)
+    python -m araclar.sinama7j duzelt7k    aynı donmuş aday, öğrenilen aralığın dışına çıkan girdiler aralığa indirilerek (`DUZELTME_7K`) → `.cache/7k/{kilitli,duzeltme}_7k.json`; önceki sonuçlar durur, kural yalnız kapatabilir
     python -m araclar.sinama7j ogren       bütün kışlarla son katsayılar → `havadrm/data/ufuk7j.npz`, `havadrm/analysis/ufuk7j.json`
     python -m araclar.sinama7j canli [GÜN ...]   özet; `.cache/7j/benzer_GÜN.json`
 
@@ -17,6 +18,7 @@ CANLI (sonraki adımlar buradan okur)
                                        "ic": adayın kendi iç parçaları {x1, x2, dolasim, vorteks, deniz, nao, iklim}, toplamı "aday"a eşit; "katsayi", "N"}. s8–s11, o11, g*: yeni = eski, "aday" None
   C.uyeler(ad, alan, hangi="yeni")     (üyeler [üye, 25, 89] gösterilen sapma, ağırlık [üye]); hangi: "eski" | "aday" | "yeni"
   C.ayrisma(ad, alan)                  sözleşmedeki `motor.ayrisma` satırları (İstanbul, Avrupa–Türkiye, harita)
+  C.sinir                              öğrenilen aralığın dışına çıkıp aralığa indirilen girdiler (`ufuk7j.Ogrenilen.sinir_bilgi`); boşsa yok. C.kosu_uye(ad, alan): havuzun etkin üye sayıları
   benzer_tablo(gun, n=10)              sözleşmedeki `benzer`: liste, dönem özeti, beceri
 """
 from __future__ import annotations
@@ -35,7 +37,7 @@ from araclar import denetim7j as dj, sinama7i as s7
 from havadrm.analysis import durum7i as d7, fizik7g as f, ufuk7i as u, ufuk7j as y
 
 KOK = Path(__file__).resolve().parents[1]
-OZ = KOK / ".cache/7j"
+OZ, OZ7K = KOK / ".cache/7j", KOK / ".cache/7k"
 ALAN, PEN = u.ALAN, list(y.PEN)
 GEL, KIL = dj.GELISTIRME, dj.KILITLI
 SINAMA = ("s15", "h3", "s17", "h4", "s24", "h5")                         # karar pencereleri
@@ -43,6 +45,7 @@ TAKVIM = ("s12", "s19", "s26")                                            # canl
 _J = [s7.PEN.index(p) for p in PEN]
 KOMSU = s7.KOMSU[np.ix_(_J, _J)]
 G1 = np.timedelta64(1, "D")
+SINIRLI = True                                                           # öğrenilen aralık dışındaki girdiler aralığa indirilir (`DUZELTME_7K`)
 KAY = ("p", "x1", "x2", "kopru", "nao")                                 # p: eski motorun sönümlü GEFS'i; x1, x2: sönümsüz, ilk 25 bileşen ve kalanı
 
 
@@ -89,7 +92,8 @@ class Islec:
         self.yuk = {k: y.yuk(T(k)[tr], n) for k, n in kume.items()}
         self.nd = sum(n for k, n in kume.items() if k[0] == "c")
         x0, x7 = (np.concatenate([T(k, g)[tr] @ v for k, v in self.yuk.items()], 1).astype("f8") for g in (0, y.AYAR["adim"]))
-        self.G = y.gecis(x0, x7, sirt)
+        self.G, self.boy = y.gecis(x0, x7, sirt), list(kume.values())
+        self.sinir = y.sinir_ogren(x0, self.boy)                          # yalnız w'den önceki kışların gördüğü aralık
         self.M = {a: y.desen(x0, T(f"c_{a}")[tr], sirt) for a in ALAN}
 
     def bugun(self, B: Gunler, te) -> np.ndarray:
@@ -98,6 +102,10 @@ class Islec:
     def dolasim(self, p: dict[str, np.ndarray]) -> np.ndarray:
         """{alan: [.., r]} 8–14. gün → [.., nd]"""
         return np.concatenate([p[k[2:]] @ v for k, v in self.yuk.items() if k[0] == "c"], -1)
+
+    def sinirla(self, z: np.ndarray) -> np.ndarray:
+        """Durum (bütün bloklar ya da yalnız dolaşım) öğrenilen aralıkta; `SINIRLI` kapalıysa aynen (yalnız eski sayıların yeniden üretimi)."""
+        return y.sinirla(z, self.sinir, self.boy)[0] if SINIRLI else z
 
     def kopru(self, z: np.ndarray, alanlar) -> dict[str, np.ndarray]:
         """[n, m] 11. gün durumu → {alan: [n, pencere, r]}; 11. günden önce ortalanan pencere 0."""
@@ -141,7 +149,29 @@ def kosular(tur: str, son: int, egitim: dict | None = None) -> dict:
 def _dog(w: int, blok: str) -> tuple[np.ndarray, np.ndarray]:
     import pickle
     r = pickle.loads((s7.OZ / "durum" / f"{int(w)}.pkl").read_bytes())
-    return r["D"], dj.nao_kaynagi(r) if blok == "nao" else r["dog"][f"yalniz_{blok}"]      # NAO canlıdaki gibi D−2'ye kadar (`DUZELTME`)
+    if blok != "nao":
+        return r["D"], r["dog"][f"yalniz_{blok}"]
+    X = dj.nao_kaynagi(r)                                                 # NAO canlıdaki gibi D−2'ye kadar (`DUZELTME`)
+    return r["D"], X * nao_payi(r["D"], int(w))[:, None, None, None] if SINIRLI else X
+
+
+def _nao_ort(D: np.ndarray) -> np.ndarray:
+    """NAO'nun D−7..D−2 ortalaması (sapma)"""
+    g, x = dj._nao_sapma()
+    with np.errstate(invalid="ignore"):
+        return np.nanmean(x[np.searchsorted(g, np.asarray(D, "M8[D]"))[:, None] + np.arange(-7, -1)], 1)
+
+
+def nao_siniri(w: int) -> tuple[float, float]:
+    """w'den önceki kışların 25 ekim – 28 şubat günlerinde NAO girdisinin en küçüğü ve en büyüğü."""
+    q = _nao_ort(np.concatenate([np.arange(np.datetime64(f"{k - 1}-10-25"), np.datetime64(f"{k}-03-01")) for k in range(1960, int(w))]))
+    return float(np.nanmin(q)), float(np.nanmax(q))
+
+
+def nao_payi(D: np.ndarray, w: int) -> np.ndarray:
+    """[koşu] NAO kaynağının çarpanı: girdi öğrenilen aralıktaysa 1, değilse aralığın kenarı / girdi (kaynak girdide doğrusaldır)."""
+    q = np.nan_to_num(_nao_ort(D))
+    return np.where(q == 0, 1, np.clip(q, *nao_siniri(w)) / np.where(q == 0, 1, q)).astype("f4")
 
 
 def kaynaklar(R: dict, A: dict, N: int | None = None, gurultu: bool = False, hafta2=None, islec: dict | None = None, kume: dict | None = None) -> dict:
@@ -173,7 +203,7 @@ def kaynaklar(R: dict, A: dict, N: int | None = None, gurultu: bool = False, haf
         h2 = {a: sn(a, O[a]["x"][te, j2] @ V[a]) for a in al}
         if hafta2:
             h2 = hafta2(R, int(w), te, h2)
-        z = y.ara_durum(q.G, q.bugun(B, te).astype("f8"), q.dolasim(h2))
+        z = y.ara_durum(q.G, q.sinirla(q.bugun(B, te).astype("f8")), q.sinirla(q.dolasim(h2)))
         kp = q.kopru(z, al)
         gd, gx = _dog(w, "nao")
         gi = np.array([np.nonzero(gd == d)[0][0] for d in R["D"][te]])
@@ -505,6 +535,11 @@ KILITLI, SINAV = OZ / "kilitli.json", SINAMA + TAKVIM
 DUZ_KAYIT, DUZ_SONUC = OZ / "duzeltme.json", OZ / "kilitli_duzeltme.json"
 DUZELTME = ["NAO kaynağı sınamada koşu gününden bir gün önceki değeri (D−1) de kullanmıştı. O değer sabah yayımlanmamış olur, canlı hesap onu almaz. Sınama canlıdaki gibi D−7..D−2'ye indirildi; eski motorun 850 hPa'daki NAO kaynağı da aynı biçimde düzeltildi.",
             "Yedi kışlık aralıklar 2000 rastgele çekiliş yerine bütün örneklemelerden (7⁷ = 823.543) hesaplandı; alt sınır artık tohuma bağlı değil."]
+SON_SONUC, SON_KAYIT, EKLER = OZ7K / "kilitli_7k.json", OZ7K / "duzeltme_7k.json", OZ7K / "ekler_7k.json"
+DUZELTME_7K = ["Köprünün doğrusal işleci, öğrendiği kışlarda hiç görülmemiş durumlarda da aynı oranla büyüyordu: 29 Aralık 2026'da deniz sıcaklığı durumunun boyu 1960–2023'ün en uç gününün üstündeydi. Artık durumun her bloğu ve NAO girdisi, işlecin öğrendiği kışlarda görülen aralığa indirilir (`ufuk7j.sinirla`); geçmiş sınamada da canlıda da aynı işlevle.",
+               "Sınırın biçimi canlı güne bakılarak seçilmedi: her bileşende öğrenmenin en küçük ve en büyük değeri, blokta en uzak öğrenme gününün uzaklığı; ayarlanan sayı yoktur ve öğrenme günlerini değiştirmez.",
+               "Karar yalnız kapatabilir: önce kapalı olan dönem bu yeniden hesapla açılmaz."]
+BAGIMLI = 50                                                             # canlıdaki 93 üyenin (D−1, D−2, D−3 koşuları) 17–28. günlerde hata bakımından yaklaşık karşılığı (`ufuk7j.etkin_uye`): ek bilgi satırı, karar vermez
 KURAL = ["Karar yeri: harita (20–80° K, 90° B–130° D), alan ağırlıklı kareli hata, iklim hatasının yüzdesi. Pencereler: " + ", ".join(SINAV) + "; üç alan; toplam 27 karar.",
          "Açık: geliştirmede (2007–2013) eski motora göre kazanç artı VE kilitli kışlarda (2014–2020) kazancın kış öbekli %90 alt sınırı sıfırın üstünde.",
          "Ek şartlar (yalnız kapatabilir): iki dönemde de 93 üyeye taşınmış kazanç artı olmalı (canlıda etkin üye sayısı 11'den büyüktür); kilitli kışlarda Avrupa–Türkiye kazancının %95'i sıfırın altında olmamalı.",
@@ -514,16 +549,36 @@ KURAL = ["Karar yeri: harita (20–80° K, 90° B–130° D), alan ağırlıklı
 
 def kod_ozeti() -> str:
     """Donmuş hesabın kaynak metni ve ayarları; değişirse kilitli sınama çalışmaz."""
-    K = [y.yuk, y.gecis, y.ust, y.desen, y.ara_durum, y.tasi, y.katsayi, gunler, Gunler, era, Islec, kosular, _dog, kaynaklar, toplamlar, kat, birlestir, beklenen]
-    return hashlib.sha256("".join(map(inspect.getsource, K)).encode() + json.dumps([y.AYAR, y.YAVAS, y.MERKEZ, y.BAS, KUL, SINAV, KURAL], ensure_ascii=False).encode()).hexdigest()
+    K = [y.yuk, y.gecis, y.ust, y.desen, y.ara_durum, y.tasi, y.katsayi, gunler, Gunler, era, Islec, kosular, _dog, kaynaklar, toplamlar, kat, birlestir, beklenen, y.sinir_ogren, y.sinirla, _nao_ort, nao_siniri, nao_payi]
+    return hashlib.sha256("".join(map(inspect.getsource, K)).encode() + json.dumps([y.AYAR, y.YAVAS, y.MERKEZ, y.BAS, KUL, SINAV, KURAL, SINIRLI], ensure_ascii=False).encode()).hexdigest()
 
 
 def kod_denetle() -> dict:
-    """Kod ya dondurulduğu gibi ya da `duzeltme.json`da gerekçesiyle kayıtlı düzeltilmiş hâliyle aynıdır → kilit kaydı."""
-    E, D = json.loads(dj.KILIT.read_text(encoding="utf-8")), json.loads(DUZ_KAYIT.read_text(encoding="utf-8")) if DUZ_KAYIT.exists() else {}
-    if kod_ozeti() not in (E["ozet"], D.get("ozet")):
+    """Kod ya dondurulduğu gibi ya da gerekçesiyle kayıtlı düzeltmelerin sonuncusundaki hâliyle aynıdır → kilit kaydı."""
+    E = json.loads(dj.KILIT.read_text(encoding="utf-8"))
+    D, D7 = (json.loads(h.read_text(encoding="utf-8")) if h.exists() else {} for h in (DUZ_KAYIT, SON_KAYIT))
+    if kod_ozeti() not in (E["ozet"], D.get("ozet"), D7.get("ozet")):
         raise SystemExit("kod dondurulduktan sonra değişmiş")
-    return E | ({"duzeltme": D} if D else {})
+    return E | ({"duzeltme": D} if D else {}) | ({"duzeltme_7k": D7} if D7 else {})
+
+
+def duzelt7k() -> None:
+    """Donmuş adayın öğrenilen aralığa indirilmiş girdilerle (`DUZELTME_7K`) yeniden hesabı. Aday, ayar ve kural aynıdır; önceki karar yanında durur ve kapalı dönem açılmaz."""
+    E, I, D = (json.loads(h.read_text(encoding="utf-8")) for h in (dj.KILIT, DUZ_SONUC, DUZ_KAYIT))
+    if E["ayar"] != json.loads(json.dumps(y.AYAR | {"kaynaklar": list(y.KAYNAK), "yavas": y.YAVAS})) or E["kural"] != KURAL or not SINIRLI:
+        raise SystemExit("ayar ya da kural değişmiş")
+    G, L = puan(GEL), puan(KIL)
+    K, once = karar(G, L), {(q["alan"], q["pencere"]): q for q in I["karar"]}
+    for q in K:
+        if q["acik"] and not once[q["alan"], q["pencere"]]["acik"]:
+            q |= {"acik": False, "neden": ["önceki hesapta kapalıydı; düzeltme dönem açamaz"]}
+    z = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    SON_SONUC.write_text(json.dumps({"zaman": z, "kilit": E["zaman"], "ozet": kod_ozeti(), "gelistirme": G, "kilitli": L, "karar": K}, ensure_ascii=False), encoding="utf-8")
+    al = lambda q: {k: q[k] for k in ("acik", "gelistirme", "kilitli", "gelistirme_93", "kilitli_93")}
+    F = [{"alan": q["alan"], "pencere": q["pencere"], "once": al(once[q["alan"], q["pencere"]]), "yeni": al(q)} for q in K]
+    SON_KAYIT.write_text(json.dumps({"zaman": z, "neden": DUZELTME_7K, "onceki_ozet": D["ozet"], "ozet": kod_ozeti(), "degisen_islev": ["Islec", "_dog", "kaynaklar"], "yeni_islev": ["ufuk7j.sinir_ogren", "ufuk7j.sinirla", "nao_payi"], "onceki_sinama": I["zaman"], "fark": F}, ensure_ascii=False, indent=1), encoding="utf-8")
+    for q in F:
+        print(q["alan"], q["pencere"], q["once"]["acik"], "→", q["yeni"]["acik"], "gel", q["once"]["gelistirme"], "→", q["yeni"]["gelistirme"], "kilitli", q["once"]["kilitli"], "→", q["yeni"]["kilitli"], "93:", q["once"]["kilitli_93"], "→", q["yeni"]["kilitli_93"], flush=True)
 
 
 def duzelt() -> None:
@@ -602,7 +657,7 @@ def puan(kislar) -> dict:
     """Donmuş motorun verilen kışlardaki bütün puanları (GEFS yeniden tahminleri); kilitli kışlar kilit ister."""
     A, R = era(max(kislar)), kosular("gefsr", max(kislar))
     out, S = {"kis": [min(kislar), max(kislar)]}, None
-    for N in (R["n"], 93):
+    for N in (R["n"], 93, BAGIMLI):
         Q = kaynaklar(R, A, N, True)
         m = np.isin(Q["K"], list(kislar))
         out.setdefault("set", {})[str(N)] = set_tablosu(Q, N, kislar)
@@ -726,7 +781,7 @@ def ekler() -> None:
     out["gercek_zamanli"] = gercek_zamanli("ge", "gefsr")
     print("ge", round(time.time() - t0), flush=True)
     out["gercek_zamanli"] += gercek_zamanli("ec", "ecr")
-    (OZ / "ekler.json").write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
+    EKLER.write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
     print("bitti", round(time.time() - t0), flush=True)
 
 
@@ -739,7 +794,8 @@ SINIR = ["Karar 7 geliştirme ve 7 kilitli kışa dayanır; yedi kışla kurulan
          "Gerçek zamanlı küçük GEFS arşivinde (28 koşu, 3 kış) 500 hPa'nın 26–32 ve 29–35. gününde yeni motor eskiden kötü çıktı; ECMWF arşivinde (161 koşu) 500 hPa'da fark sıfırdı. Kural gereği bunlar kararı değiştirmedi.",
          "NAO sınamada önce koşu gününden bir gün önceki değeri de görmüştü; canlıda o değer henüz yoktur. Sınama canlıdaki günlerle ve aralığın tam hesabıyla yinelendi: 500 hPa'nın 24–30. günündeki kazancın alt sınırı +0,02'den −0,15 puana indi ve bu dönem kapatıldı. Öbür kararlar değişmedi. Aday 2007–2013'te bu fazladan günle seçilmişti; seçim yinelenmedi.",
          "850 hPa'nın 26–32. günündeki kazancın alt sınırı sıfıra çok yakındır; bu dönem sınırda sayılmalıdır.",
-         "Deniz sıcaklığı bu yıl öğrenmedeki kışların hepsinden uçta olabilir; öyleyse dönem metninde yazılır. O durumda köprünün deniz kaynaklı payı sınanmış aralığın dışındadır.",
+         "Deniz sıcaklığı bu yıl öğrenmedeki kışların hepsinden uçta olabilir; öyleyse dönem metninde yazılır ve köprü girdiyi öğrenilen aralığın kenarına indirir. 2007–2020 koşularının hiçbirinde deniz bu aralığın dışına çıkmadı: indirmenin tahmini iyileştirdiği kanıtlanmadı, yalnız sınanmamış büyümeyi önler.",
+         "Canlıdaki 93 üye üç ayrı günün koşusudur, 93 bağımsız üye değildir: 16–28. günlerde ortalamanın hatası yaklaşık 50 ile 65 bağımsız üyeninki kadardır, bir payın sıradan oynaklıktan ayrılıp ayrılmadığı ise daha az üye varmış gibi sınanmalıdır: Türkiye'ye soğuk ulaşan üye payının kendisi üç canlı günde, 16. günden sonra, 18 ile 24 bağımsız üyeninki kadar oynar (`senaryo7j`), payın arkasındaki sürekli değişken 9 ile 14 üyeninki kadar (`denetim7k.json`).",
          "Eski motorun 2014–2020'deki parça tablosu kilitten önce hesaplanmıştı; az katsayılı büzmenin o kışlarda daha iyi olduğu orada görülebiliyordu. Seçim yalnız 2007–2013 sayılarıyla yapıldı.",
          "Ardışık haftalar birbirine benzer: 110 kilitli koşu yaklaşık 50 bağımsız örneğe denktir. Aralıklar bu yüzden koşulardan değil kışlardan kurulur.",
          "Canlıda köprünün girdisi 8–14. günün GEFS ve ECMWF karması en iyi tahminidir; öğrenmede yalnız GEFS vardı. Geliştirmede ECMWF'li girdi biraz ekledi, kilitli kışlarda fark sıfırdı."]
@@ -763,7 +819,7 @@ def hukum(K: list[dict]) -> str:
         k = ["{}–{}".format(*q["vade"]) for q in v if q["kilitli_93"][1] > 0]
         if v:
             S.append(f"{KISA[a]} için " + ("bütün bu dönemlerde kanıtlıdır" if len(k) == len(v) else f"yalnız {' ve '.join(k)}. günlerde kanıtlıdır" if k else "hiçbir dönemde kanıtlı değildir"))
-    c = [f"Yeni motor 2014–2020 kışlarında {', '.join(P)} eski motordan iyi çıktı. Kazanç küçüktür: ortalama hata, iklim ortalamasının hatasına oranla {say(min(g))} ile {say(max(g))} puan arasında azaldı. Bu kazanç 11 üyeyle ölçüldü; canlıdaki gibi 93 üyeyle {', '.join(S)}."] if P else ["Yeni motorun eski motora üstünlüğü hiçbir dönemde kanıtlanamadı; eski motor sürüyor."]
+    c = [f"Yeni motor 2014–2020 kışlarında {', '.join(P)} eski motordan iyi çıktı. Kazanç küçüktür: ortalama hata, iklim ortalamasının hatasına oranla {say(min(g))} ile {say(max(g))} puan arasında azaldı. Bu kazanç 11 üyeyle ölçüldü; canlıdaki gibi 93 üyeyle {', '.join(S)}. Bu hesap bütün dönemlerde 93 üyeyledir; 29–35. güne gerçekte 62 üye yetişir."] if P else ["Yeni motorun eski motora üstünlüğü hiçbir dönemde kanıtlanamadı; eski motor sürüyor."]
     return " ".join(c + ([f"{bas(' ve '.join(bos))} için kazanç kanıtlanamadı; orada eski motor sürüyor."] if bos and P else []))
 
 
@@ -782,7 +838,7 @@ def _endeks_ozet(L: list[dict], K: list[dict]) -> dict:
 def ogren() -> None:
     t0 = time.time()
     E = kod_denetle()
-    K, G, X = (json.loads(h.read_text(encoding="utf-8")) for h in (DUZ_SONUC if "duzeltme" in E else KILITLI, OZ / "gelistirme.json", OZ / "ekler.json"))
+    K, G, X = (json.loads(h.read_text(encoding="utf-8")) for h in (SON_SONUC if "duzeltme_7k" in E else DUZ_SONUC if "duzeltme" in E else KILITLI, OZ / "gelistirme.json", EKLER if EKLER.exists() else OZ / "ekler.json"))
     R0 = s7.era_oku()
     A = s7.sapmalar(R0)
     N0 = lambda k: s7.onceki_normal(R0[k], R0["gun"], R0["kis"])[2024]       # 2004–2023 kışları: canlı hesabın çalışma normaliyle aynı
@@ -790,6 +846,7 @@ def ogren() -> None:
     V = {"pencere": np.array(PEN), "durum_ad": np.array(list(y.AYAR["kume"])), "durum_boy": np.array(list(y.AYAR["kume"].values())), "uye_say": np.array(u.UYE_SAY), "G": son.G.astype("f4")}
     Tb = {t: s7.taban(t) for t in ("b", "n", "sst")}
     tab = lambda k: Tb["b" if k[0] == "c" else "sst" if k == "n_sst" else "n"]
+    V |= {f"sinir_{k}": np.asarray(v, "f8") for k, v in son.sinir.items()} | {"nao_sinir": np.array(nao_siniri(2024)) * float(u.yukle().V["yuk_nao_seri"][0])}      # canlıda da aynı aralık
     for k, v in son.yuk.items():
         V[f"yuk_{k}"], V[f"yukn_{k}"] = (tab(k)[0].T @ v).astype("f4"), (N0(k) @ v).astype("f4")
     V["maske_n_sst"] = Tb["sst"][1]
@@ -843,7 +900,7 @@ def ogren() -> None:
         q["gercek_zamanli"] = {t: ek[t, q["alan"], q["pencere"]]["fark"] for t in ("ge", "ec") if (t, q["alan"], q["pencere"]) in ek}
         q["celiski"] = [t for t, v in q["gercek_zamanli"].items() if v[2] < 0]      # ek denetimde kötüleştirdiği arşivler: karar değiştirmez, gösterilir
     ad = "x1, x2 + köprü + NAO"
-    out = {"sema": 1, "acik": {a: [q["pencere"] for q in D if q["alan"] == a and q["acik"]] for a in ALAN}, "hukum": hukum(D), "karar": D, "kural": KURAL, "sinir": SINIR, "kilit": {"zaman": E["zaman"], "ozet": E["ozet"], "sinama": E.get("duzeltme", {}).get("ilk_sinama", K["zaman"])} | ({"duzeltme": E["duzeltme"]} if "duzeltme" in E else {}),
+    out = {"sema": 1, "acik": {a: [q["pencere"] for q in D if q["alan"] == a and q["acik"]] for a in ALAN}, "hukum": hukum(D), "karar": D, "kural": KURAL, "sinir": SINIR, "kilit": {"zaman": E["zaman"], "ozet": E["ozet"], "sinama": E.get("duzeltme", {}).get("ilk_sinama", K["zaman"])} | {k: E[k] for k in ("duzeltme", "duzeltme_7k") if k in E},
            "ayar": y.AYAR, "kaynak": list(y.KAYNAK), "denenen": sum(q["denenen"] for q in AILE), "aile": AILE,
            "puan": {t: _puan_kisa(K[t]["puan"]) for t in ("gelistirme", "kilitli")}, "istanbul_uclu": {t: K[t]["uclu"] for t in ("gelistirme", "kilitli")}, "istanbul_aralik": {t: K[t]["yayilim"] for t in ("gelistirme", "kilitli")},
            "parca": {t: K[t]["set"] for t in ("gelistirme", "kilitli")}, "ecmwf_yeniden": {"gelistirme": {n: {a: v[ad] for a, v in q.items()} for n, q in X["ecr_gelistirme"].items()}, "kilitli": {n: {"kis": q["kis"], "kosu": q["kosu"]} | {a: v[ad] for a, v in q["set"].items()} for n, q in X["ecr"].items()}},
@@ -867,7 +924,9 @@ class Canli:
         self.gun, self.C = gun, dj.Canli(gun)
         self.H, self.p, self.L = self.C.H, self.C.p, L or y.yukle(L7=self.C.L)
         self.S = au.durum(gun, self.C.L)[1]
-        self.z = self.L.kopru_durumu({a: self.C.hesap(y.AYAR["kaynak"], a)["orta"] for a in ALAN}, self.L.bugun(self.S))
+        self.z0, self.hafta2 = self.L.bugun(self.S), {a: self.C.hesap(y.AYAR["kaynak"], a)["orta"] for a in ALAN}
+        self.z = self.L.kopru_durumu(self.hafta2, self.z0)
+        self.sinir = self.L.sinir_bilgi(self.z0, self.hafta2, self.p)
         self._c = {}
 
     def tahmin(self, ad: str, alan: str) -> dict:
@@ -885,6 +944,13 @@ class Canli:
                 o |= {"acik": True, "yeni": o["aday"], "parca": o["parca_aday"], "sd_yeni": o["sd_aday"]}
         self._c[ad, alan] = o
         return o
+
+    def kosu_uye(self, ad: str, alan: str = "t850", tur: str = "kutu") -> dict:
+        """GEFS havuzunun etkin üye sayıları (`ufuk7j.etkin_uye`): canlı ağırlıklar, yetişen koşular ve her koşunun kendi vadesiyle."""
+        w = self.tahmin(ad, alan)["_R"]["agirlik"]["gefs"][::31]
+        g = np.nonzero(w > 0)[0]
+        a, b = u.PENCERE[ad]
+        return y.etkin_uye((a + g[0], b + g[0]), g - g[0], 31, w[g] / w[g[0]], alan, tur) | {"gecikme": g.tolist()}
 
     def uyeler(self, ad: str, alan: str, hangi: str = "yeni") -> tuple[np.ndarray, np.ndarray]:
         """Üyeler `Hazne` sırasında ([225] = 124 GEFS, IFS, AIFS); pencereye yetişmeyen üye NaN ve ağırlığı 0. Yeni üyeler: eski üyelerin ortalamadan farkı × yayılım çarpanı + yeni ortalama."""
@@ -987,4 +1053,4 @@ def canli(*G: str) -> None:
 
 if __name__ == "__main__":
     is_, ek = sys.argv[1], sys.argv[2:]
-    globals()[{"gelistir": "gelistir", "kilitle": "kilitle", "kilitli": "kilitli", "duzelt": "duzelt", "ekler": "ekler", "ogren": "ogren", "canli": "canli"}[is_]](*ek)
+    globals()[{"gelistir": "gelistir", "kilitle": "kilitle", "kilitli": "kilitli", "duzelt": "duzelt", "duzelt7k": "duzelt7k", "ekler": "ekler", "ogren": "ogren", "canli": "canli"}[is_]](*ek)

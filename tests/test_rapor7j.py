@@ -123,7 +123,7 @@ def test_onceki_analiz_sozleri():
     q = lambda e, n, z: {"eski": e, "yeni": n, "z": z}
     o = {"tur": "gun", "eski_ad": "27 Aralık", "yeni_ad": "29 Aralık", "vade": [19, 25], "n": [93, 93], "guzergah": {"italya": q(20, 21, .1), "balkanlar": q(20, 40, 2.5), "turkiye": q(8, 22, 2.4), "kafkasya": q(30, 29, 0)}, "ortalama": q(1.6, .7, -2.2), "rejim": []}
     c = y.sorular(girdi(onceki=o))[7]
-    assert "aynı günler 19–25. güne düşüyordu" in c["cevap"] and "%8'den %22'ye çıktı; fark üyelerin oynaklığını aşıyor" in c["cevap"] and "+1,6 °C'den +0,7 °C'ye indi; bu, oynaklığı aşıyor" in c["cevap"] and "Balkanlar %20'den %40'a çıktı" in c["cevap"]
+    assert "aynı günler 19–25. güne düşüyordu" in c["cevap"] and "%8'den %22'ye çıktı; fark olağan oynaklığı aşıyor" in c["cevap"] and "+1,6 °C'den +0,7 °C'ye indi; bu, olağan oynaklığı aşıyor" in c["cevap"] and "Balkanlar %20'den %40'a çıktı" in c["cevap"]
     c = y.sorular(girdi(onceki=o | {"tur": "kosu"}))[7]
     assert "Daha eski bir analiz kaydı yok" in c["cevap"] and "GEFS koşuları karşılaştırıldı" in c["cevap"]
 
@@ -132,6 +132,11 @@ def test_motor_metni_kaniti_ve_kapali_alani_yazar():
     x = {"rms": 8.1, "istanbul": [21.7, 25.2], "aday": 25.2, "parca": {"NAO": .6, "deniz sıcaklığı": 2.4}, "karar": {"kilitli": [1.46, .28, 2.65], "kilitli_93": [.3, -.2, .9], "kilitli_avrupa": [-1., -2.4, -.5]}, "klim": [-.4, -2., 1.]}
     L = " ".join(y.motor_metni({"vade": [17, 23], "sinandi": True, "acik": ["z500"], "alan": {"z500": x, "t850": x, "msl": x}}))
     assert "+21,7 m yerine +25,2 m" in L and "deniz sıcaklığı +2,4; NAO +0,6 m" in L and "1,5 puan az (%90 aralık +0,3 … +2,7): kanıtlı." in L and "%90 aralık −0,2 … +0,9): kanıtlı değil" in L and "1,0 puan çok" in L and "kötüleşme kanıtlı" in L and "sınamayı geçmedi" in L
+    assert "Canlıdaki gibi 93 üyeye" in L and "yalnız 62 üye" not in L
+    M = {"vade": [29, 35], "sinandi": True, "acik": ["z500"], "alan": {"z500": x, "t850": x, "msl": x}, "deniz": [3.2, 2.4], "deniz_kalan": .803, "uye": 62}
+    L = " ".join(y.motor_metni(M))
+    assert "Canlıda bu döneme yalnız 62 üye yetişiyor" in L and "Canlıdaki gibi 93" not in L and "öğrenilen aralığın kenarına indirildi; %80'i kullanıldı" in L and "sınanmış aralığın dışında" not in L
+    assert "sınanmış aralığın dışında" in " ".join(y.motor_metni(M | {"deniz_kalan": None})) and "Deniz sıcaklığının" not in " ".join(y.motor_metni(M | {"deniz": [2., 2.4]}))
     assert "sınanmadı" in y.motor_metni({"vade": [11, 15], "sinandi": False, "acik": []})[0]
 
 
@@ -155,16 +160,26 @@ def havuz(pay, n=200, tohum=0):
     H.C = np.zeros((n, 35, 4)); H.C[: int(n * pay), 12, 2] = -9
     H.kaynak, H.kosu, H.tur = np.full(n, "gefs"), np.full(n, "2026-12-29T00"), ["gron_blok", "zonal"]
     H.alan, H.var = np.ones((n, 35), bool), r.random((n, 35, 2)) < pay
+    H.D = np.datetime64("2026-12-29")
     return H
+
+
+def oynaklik(ic, r7=.7):
+    """Ölçülmüş bağıntıların yerine verilen değer."""
+    O = sj.Oynaklik.__new__(sj.Oynaklik)
+    O.tur, O.olcum = ["gron_blok", "zonal"], lambda tur, a, L: {"ic": np.full({"gun": 2}.get(tur, 1), ic), "r7": r7, "sd": np.full(2, 40.)}
+    return O
 
 
 def test_karsilastirma_ayni_gunleri_eslestirir():
     A, B = havuz(.4), havuz(.1, tohum=1)
-    B.C = np.roll(B.C, 2, 1)
+    B.C, B.D, B.kosu = np.roll(B.C, 2, 1), np.datetime64("2026-12-27"), np.full(200, "2026-12-27T00")
     w = np.full(200, 1 / 200)
-    o = m.karsilastir(A, w, (11, 17), B, w, (13, 19))
+    o = m.karsilastir(A, w, (11, 17), B, w, (13, 19), oynaklik(.005))
     assert o["guzergah"]["turkiye"]["eski"] == pytest.approx(10) and o["guzergah"]["turkiye"]["yeni"] == pytest.approx(40) and o["guzergah"]["turkiye"]["z"] > 4 and o["guzergah"]["italya"]["z"] == 0 and o["rejim"][0]["ayrik"] and o["ortalama"]["yeni"] < o["ortalama"]["eski"]
-    s = m.karsilastir(A, w, (11, 17), A, w, (11, 17))
+    k = m.karsilastir(A, w, (11, 17), B, w, (13, 19), oynaklik(.3, .3))       # koşudan koşuya değişen işaret büyükse aynı fark sıradandır
+    assert 0 < k["guzergah"]["turkiye"]["z"] < 1.96 and k["rejim"][0]["z"] < o["rejim"][0]["z"] / 2
+    s = m.karsilastir(A, w, (11, 17), A, w, (11, 17), oynaklik(.3))
     assert not any(x["ayrik"] for x in s["rejim"]) and s["guzergah"]["turkiye"]["z"] == 0
 
 
@@ -189,3 +204,13 @@ def test_kaydet_yalniz_yj_kayitlarina_dokunur(tmp_path):
 
 def test_temizle_sayi_olmayani_bos_birakir():
     assert m.temizle({1: np.float32(1.5), "a": [np.nan, -0.0], "b": np.bool_(True)}) == {"1": 1.5, "a": [None, 0.0], "b": True} and m.yuz_isareti("yüzde 25 (modelin olağanı 30); günde 0,5 (modelin olağanı −0,1 ve +0,5)") == "%25 (modelin olağanı %30); günde 0,5 (modelin olağanı −0,1 ve +0,5)"
+
+
+def test_gidis_oynakligi_asmayan_farki_yazar():
+    g = [{"d": q, "pay": 40, "normal": 25} for q in range(1, 36)]
+    e = {"cumle": "Üye payı 29. günde normalin üstüne çıkıyor, 32. günde %45 (o günün normali %30).", "olusum": {"d": 29}, "alt": None, "cozulme": None, "yuksek": [29, 30], "gun": g}
+    y_ = m.gidis_birlestir(e, e | {"olusum": None, "yuksek": [], "cumle": "başka"})
+    assert y_["cumle"] == "Üye payı 29. günde normalin üstüne çıkıyor, 32. günde %45 (o günün normali %30); fark olağan oynaklık içinde." and y_["olusum"] is None and y_["yuksek"] == []
+    assert m.gidis_birlestir(e, e) == e
+    e = e | {"cumle": "Üye payı 1. günden sonra çoğu gün normalin altında (ortalama %3, normali %20).", "olusum": None, "alt": {"d": 1}}
+    assert m.gidis_birlestir(e, e | {"alt": {"d": 29}})["cumle"].endswith("(ortalama %3, normali %20); fark ancak 29. günden sonra olağan oynaklığı aşıyor.")
