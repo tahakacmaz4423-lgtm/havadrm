@@ -185,9 +185,9 @@ def sahne(tmp_path, monkeypatch):
             kayit.append({x: json.loads(Path(b[x]).read_text()) if isinstance(b[x], Path) else b[x] for x in ("onceki_j", "onceki_k", "onceki_gun")})
             kat = {"gun": gun, "alan": {"gfs/z500": {}, "iklim/z500": {}}, "urun": {"gfs": {}}, "olcum": {"indirilen_bayt": 2_000_000}}
             dosya = {"indir": {tmp_path / f"gun/{gun}.json": json.loads(json.dumps(gn.Gun(gun, kes, {"gfs": kes}).__dict__)), tmp_path / f"indirme_{gun}.json": {"bayt": 1_000_000, "blok": {}, "sn": 3}},
-                     "motor7g": {b["motor"] / "motor.json": {"gun": gun, "kesim": kes, "ekran": {}}, b["motor"] / "motor_hafiza.json": {"gun": gun}},
+                     "motor7g": {b["motor"] / "motor.json": {"gun": gun, "kesim": kes, "ekran": {}}, b["motor"] / "motor_hafiza.json": {"gun": gun, "h7f": None, "h7g": None}},
                      "harita7i": {h / "katalog.json": kat},
-                     "yz": {h / "y7j.json": {"gun": gun, "adim": {"durum": "tamam"}, "donem": [], "hafta": [], "degisim": {}, "durum": {"y7j": {"gun": gun}, "rejim": {"gun": gun}}}},
+                     "yz": {h / "y7j.json": {"gun": gun, "adim": {"durum": "tamam"}, "donem": [{"kimlik": "h3", "kume": []}], "hafta": [], "degisim": {}, "durum": {"y7j": {"gun": gun}, "rejim": {"gun": gun}}}},
                      "erken": {h / "y7k.json": {"gun": gun, "adim": {"durum": "tamam"}, "defter": {"gun": gun, "onceki_oz": "0", "satir": ["{}"]}, "durum": {"gun": gun, "oz": "1"}}},
                      "paket": {c / "gunluk35/isaret.json": {"sema": 1, "gun": gun, "surum": s, "kesim": kes, "taban": "harita/" + s, "n": n, "bayt": 1, "meta": {"katalog": kat}}} | {c / f"gunluk35/harita/{s}/{i:02d}.json": {"s": s, "x": i} for i in range(n)}}
             V = json.dumps({"bozuk": list(bozuk), "yavas": list(yavas), "dosya": {a: {str(p): x for p, x in y.items()} for a, y in dosya.items()}})
@@ -211,7 +211,7 @@ def test_ilk_sabah_ikinci_calisma_ve_ertesi_gun(sahne):
     D = Depo()
     s = sahne(D)
     assert s["durum"] == "hazır" and {x["durum"] for x in s["adim"].values()} == {"tamam"} and len(json.dumps(s)) < 5000
-    assert set(s["belge"]) == {f"arsiv/gun/{G}", "durum", "analiz", "isaret", "motor", "motor_hafiza"}
+    assert set(s["belge"]) == {f"arsiv/gun/{G}", "arsiv", "durum", "analiz", "isaret", "motor", "motor_hafiza"}
     assert sahne.kayit[-1] == {"onceki_j": None, "onceki_k": "tohum", "onceki_gun": None}
     uygula(D, s)
     v = lambda ad: D.d[f"gunluk35/{ad}"]
@@ -219,14 +219,14 @@ def test_ilk_sabah_ikinci_calisma_ve_ertesi_gun(sahne):
     assert I["surum"] == "20261230-0541" and I["onceki"] is None and set(I["meta"]) == {"katalog", "olgu", "yz", "yj", "ye", "senaryo"} and I["adim"]["yz"]["durum"] == "tamam"
     assert (v("analiz")[1]["gun"], v("analiz")[1]["kesim"]) == (v("motor")[1]["gun"], v("motor")[1]["kesim"]) and v("analiz")[1]["olcum"]["indirme_mb"] == 3
     ilk = v(f"arsiv/gun/{G}")
-    assert arsiv.oz(ilk[1]) == ilk[1]["oz"] == v("durum")[1]["arsiv"]["oz"]
+    assert arsiv.oz(ilk[1]) == ilk[1]["oz"] == v("arsiv")[1]["oz"] and v("arsiv")[1]["adet"] == 1 and s["cagri"]["asil"] == s["cagri"]["n"] - 1
 
     n = len(sahne.kayit)
     assert sahne(D)["durum"] == "bu sabah zaten tamam" and len(sahne.kayit) == n
     s = sahne(D, kesim=AN.replace(hour=9))                                # aynı gün, daha yeni kesim: arşive dokunmaz, "dün" bugün olmaz
     assert sahne.kayit[-1]["onceki_j"] is None and sahne.kayit[-1]["onceki_k"]["gun"] == G and f"arsiv/gun/{G}" not in s["belge"]
     uygula(D, s)
-    assert v(f"arsiv/gun/{G}") == ilk and v("isaret")[1]["onceki"]["surum"] == "20261230-0541" and v("durum")[1]["arsiv"]["oz"] == ilk[1]["oz"]
+    assert v(f"arsiv/gun/{G}") == ilk and v("isaret")[1]["onceki"]["surum"] == "20261230-0541" and v("arsiv")[1]["oz"] == ilk[1]["oz"] and v("arsiv")[0] == 1
 
     y = AN.replace(day=31)
     uygula(D, sahne(D, kesim=y))
@@ -253,7 +253,7 @@ def test_harita_yoksa_eski_takim_ve_isaret_kalir(sahne):
     uygula(D, sahne(D, kesim=AN.replace(day=29)))
     eski = D.d["gunluk35/isaret"]
     s = sahne(D, bozuk=("harita7i",))
-    assert s["durum"] == "hazır" and s["cagri"]["n"] == 1 and {"motor", "analiz", "durum"} <= set(s["belge"])
+    assert s["durum"] == "hazır" and (s["cagri"]["n"], s["cagri"]["asil"]) == (2, 1) and {"motor", "analiz", "durum"} <= set(s["belge"])
     uygula(D, s)
     assert D.d["gunluk35/isaret"] == eski and D.d["gunluk35/motor"][1]["gun"] == G
 
@@ -290,7 +290,7 @@ def test_ozet_ya_da_arsiv_duserse_gerisi_yazilir(sahne, monkeypatch):
     s = sahne(D := Depo())
     assert s["durum"] == "hazır" and f"arsiv/gun/{G}" not in s["belge"] and len(s["not"]) == 2
     uygula(D, s)
-    assert D.d["gunluk35/analiz"][1]["gun"] == G and D.d["gunluk35/durum"][1]["arsiv"] is None
+    assert D.d["gunluk35/analiz"][1]["gun"] == G and "gunluk35/arsiv" not in D.d and any(x["ad"] == "Günün arşivi" for x in D.d["gunluk35/analiz"][1]["eksik"])
 
 
 def test_suresi_dolan_adim_cocuklariyla_kapanir(tmp_path, monkeypatch):
@@ -320,16 +320,105 @@ def test_adimin_kendi_durumu_ve_teknik_iletisi(tmp_path):
 
 def test_durum_siniri_ve_tasima():
     eski = {"gun": "2026-12-29", "y7j": {"gun": "2026-12-29"}, "rejim": None, "karsi": None, "rapor": None}
-    D = {"durum": {"version": 1, "data": {"gun": "2026-12-29", "y7k": {"gun": "2026-12-29"}, "arsiv": {"gun": "2026-12-29", "oz": "a"}}}}
-    b = akis.durum(G, "s", "k", eski, D, None, None, None, None, None)
-    assert b["y7j"]["gun"] == b["y7k"]["gun"] == b["arsiv"]["gun"] == "2026-12-29" and akis.onceki({"durum": {"data": b}}, G) == eski
-    assert akis.onceki({"durum": {"data": eski | {"y7j": "bozuk"}}}, G) == eski | {"y7j": None}
-    b = akis.durum(G, "s", "k", eski | {"rapor": os.urandom(120_000).hex()}, D, None, None, None, None, None)
+    D = {"durum": {"version": 1, "data": {"gun": "2026-12-29", "y7k": {"gun": "2026-12-29"}, "hafiza": {"gun": "2026-12-29"}}}}
+    b = akis.durum(G, "s", "k", eski, D, None, None, None, None, None, [])
+    assert b["y7j"]["gun"] == b["y7k"]["gun"] == b["hafiza"]["gun"] == "2026-12-29" and akis.onceki({"durum": {"data": b}}, G) == eski
+    assert akis.onceki(akis.temizle({"durum": {"version": 1, "data": eski | {"y7j": "bozuk"}}}, G)[0], G) == eski | {"y7j": None}
+    bu = {"durum": {"version": 1, "data": {"gun": G, "y7j": {"gun": G}}}}    # aynı günün ikinci çalışması ilkinin bölümünü düne döndürmez
+    assert akis.durum(G, "s", "k", eski, bu, None, None, None, None, None, [])["y7j"] == {"gun": G}
+    b = akis.durum(G, "s", "k", eski | {"rapor": os.urandom(120_000).hex()}, D, None, None, None, None, None, [])
     assert b["once"] is None and akis.onceki({"durum": {"data": b}}, G) == {}
+
+
+BOZUK = {"durum gun yok": ("durum", {"gun": None}), "durum gun sayı": ("durum", {"gun": 5}), "durum bölümleri": ("durum", {"y7j": "x", "rejim": 3, "karsi": {"gun": 4}, "rapor": [], "y7k": 1}), "y7j günü sayı": ("durum", {"y7j": {"gun": 5}}),
+         "gelecekteki gün": ("durum", {"gun": "2099-01-01"}), "plan çift değil": ("plan", {"takim": {"20261230-0541": 5}}), "plan boş": ("plan", {"takim": {}}), "plan metin": ("plan", {"takim": "x", "kullanilan": 7}),
+         "işaret kesimi yok": ("isaret", {"kesim": None}), "işaret n metin": ("isaret", {"n": "6"}), "motor günü": ("motor", {"gun": None}), "arşiv özeti yok": ("arsiv", {"oz": None}), "arşiv gelecekte": ("arsiv", {"gun": "2027-12-30"})}
+
+
+@pytest.mark.parametrize("ad", BOZUK)
+def test_bozuk_alan_sabahi_durdurmaz_ve_ertesi_gun_duzelir(sahne, ad):
+    D = Depo()
+    uygula(D, sahne(D))
+    b, x = BOZUK[ad]
+    v, y = D.d[f"gunluk35/{b}"]
+    D.d[f"gunluk35/{b}"] = v, y | x
+    for i in (1, 2):
+        s = sahne(D, kesim=AN.replace(day=30 + i) if i < 2 else AN.replace(year=2027, month=1, day=1))
+        g = s["gun"]
+        assert s["durum"] == "hazır", s
+        for c in s["_cagri"][:s["cagri"]["asil"]]:
+            assert D.uygula(c)
+        D.saglam()
+        for c in s["_cagri"][s["cagri"]["asil"]:]:
+            D.uygula(c)
+        E = [e["ad"] for e in D.d["gunluk35/analiz"][1]["eksik"]]
+        assert ("Saklanan kayıtlar" in E) == (i == 1 and b != "arsiv") and D.d[f"gunluk35/arsiv/gun/{g}"][1]["gun"] == g == D.d["gunluk35/arsiv"][1]["gun"]
+    A = {k: v for k, (_, v) in D.d.items() if k.startswith("gunluk35/arsiv/gun/")}
+    assert [bool(A[k].get("yeniden")) for k in sorted(A)] == [False, b == "arsiv", False]
+    D.saglam()
+    assert len({k.split("/")[2] for k in D.d if "/harita/" in k}) == 2
+
+
+def test_bozuk_hafiza_yedekten_doner(sahne, monkeypatch):
+    from havadrm import motor7g_sabah
+    monkeypatch.setattr(motor7g_sabah, "hafiza_gecerli", lambda H: "gun" in H)
+    D = Depo()
+    uygula(D, sahne(D))
+    D.d["gunluk35/motor_hafiza"] = 1, {"x": 1}
+    H, neden = akis.hafiza_sec(D.oku(), "2026-12-31")
+    assert H == {"gun": G} | {k: None for k in ("h7f", "h7g")} and "yedeğinden" in neden
+    s = sahne(D, kesim=AN.replace(day=31))
+    uygula(D, s)
+    assert D.d["gunluk35/motor_hafiza_bozuk"][1] == {"x": 1} and D.d["gunluk35/motor_hafiza"][1]["gun"] == "2026-12-31" and any("yedeğinden" in e["neden"] for e in D.d["gunluk35/analiz"][1]["eksik"])
+    D.d["gunluk35/motor_hafiza"], D.d["gunluk35/durum"] = (2, {"x": 1}), (2, D.d["gunluk35/durum"][1] | {"hafiza": 5})
+    assert akis.hafiza_sec(D.oku(), "2027-01-01")[0] == {"yok": True} and akis.hafiza_sec({}, G) == ({"yok": True}, None)
+
+
+def test_ayni_gunun_eksik_ikinci_calismasi_ilkini_bozmaz(sahne):
+    D = Depo()
+    uygula(D, sahne(D))
+    s = sahne(D, kesim=AN.replace(hour=9), bozuk=("yz",))
+    assert s["durum"] == "bu sabah zaten tamam" and s["cagri"]["n"] == 0 and "yz" in s["neden"]
+    D = Depo()
+    uygula(D, sahne(D, bozuk=("yz",)))                                    # ilki eksikse ikincisi yazılır; ilk arşiv değişmez ve bu söylenir
+    s = sahne(D, kesim=AN.replace(hour=9))
+    uygula(D, s)
+    assert s["durum"] == "hazır" and "j7" in " ".join(s["not"]) and f"arsiv/gun/{G}" not in s["belge"]
+
+
+def test_silinen_takimin_adi_yeniden_verilmez(tmp_path):
+    D = Depo()
+    for i in range(4):
+        assert all(D.uygula(c) for c in takim(D, tmp_path / str(i), *gunun(0))[:2])
+    K = D.d["gunluk35/plan"][1]["kullanilan"]
+    assert len(set(K)) == len(K) >= 3 and akis.yeni_surum(gunun(0)[1], D.oku()) not in K
+
+
+def test_oldurulen_akisin_adimlari_da_kapanir(tmp_path):
+    import signal
+    import subprocess
+    kod = f"import sys,threading; sys.path.insert(0,{str(Path(__file__).parents[1])!r}); from pathlib import Path; from havadrm.sabah35 import akis; S=akis.Surecler(Path({str(tmp_path)!r})); S.kos('yz',['sh','-c','echo $$ > {tmp_path}/no; sleep 60 & wait'])"
+    p = subprocess.Popen([sys.executable, "-c", kod])
+    while not (tmp_path / "no").exists() or not (tmp_path / "no").read_text().strip():
+        time.sleep(.05)
+    time.sleep(.5)
+    p.send_signal(signal.SIGKILL)
+    p.wait()
+    time.sleep(1)
+    no = (tmp_path / "no").read_text().strip()
+    acik = [q for q in Path("/proc").glob("[0-9]*") if (x := _stat(q)) and x[3] == no and x[0] != "Z"]
+    assert not acik
+
+
+def _stat(p):
+    try:
+        return (p / "stat").read_text().rsplit(")", 1)[1].split()
+    except OSError:
+        return None
 
 
 def test_komut_satirlari_gercek_modullere_gider(tmp_path):
     import importlib.util
-    b = {"gun": G, "kesim": gn.yaz(AN), "dunya": None, "girdi": tmp_path, "klasor": tmp_path, "motor": tmp_path, "cikti": tmp_path, "surum": "s", "onceki_gun": None, "onceki_j": None, "onceki_k": "tohum"}
+    b = {"gun": G, "kesim": gn.yaz(AN), "kat": 1, "dunya": None, "girdi": tmp_path, "klasor": tmp_path, "motor": tmp_path, "cikti": tmp_path, "surum": "s", "onceki_gun": None, "onceki_j": None, "onceki_k": "tohum"}
     C = akis.komutlar(b)
     assert set(C) == set(akis.ADIM) and all(importlib.util.find_spec(c[4]) for c in C.values())

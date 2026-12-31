@@ -22,6 +22,12 @@ def gunleri(K: dict, ad: str, x: tuple) -> list[str]:
     return [g for g in a.gunler(a.kaydir(b, x[0]), a.kaydir(b, x[1])) if g in _ix(K, ad)]
 
 
+def vade_soz(K: dict, ad: str, x: tuple) -> str:
+    """Aralığın bu ailede gerçekten ölçülen günleri: veri 14. günde bitiyorsa 11–17 değil "11–14. gün"."""
+    G, b = gunleri(K, ad, x), a.g(K["bilgi"]["gun"])
+    return bant_ad(((a.g(G[0]) - b).days, (a.g(G[-1]) - b).days)) if G else bant_ad(x)
+
+
 def sd(k: str) -> float | None:
     """Göstergenin 1991–2020 oynaması: günlük (`systems`), haftalık (`hareket`, `anomali`). Ölçülmemişse None."""
     D, H, C = systems.coefficients()["daily"]["index"], hareket.tablo()["isaret"], anomali._const()

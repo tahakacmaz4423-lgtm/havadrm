@@ -146,7 +146,7 @@ def test_kaydin_disi_doldurulmaz(K):
     assert son == "2026-12-30"
     W = motor7g.haftalar(K)
     assert W[4]["gun"][1] == "2026-12-31" and W[4]["olculen"] == {"gefs": 6} and W[4]["olasilik"] == {"duzen": None, "soguk": None}
-    assert any("31 Aralık hiçbir koşuda yok" in x for x in motor7g.sinir_bolumu(K)["satir"])
+    assert any("analiz 30 Aralık gününde biter" in x for x in motor7g.sinir_bolumu(K)["satir"])
     assert "neden" in sn.gruplar(K, "2026-12-12", "2026-12-16")["ifs"]
 
 

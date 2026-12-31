@@ -116,6 +116,8 @@ def _parca(L: list[tuple], yaz) -> str:
 def genel(D: Defter, G: dict, K: dict) -> Bolum:
     B, AD, bugun = Bolum("ATMOSFERİN GENEL DURUMU"), sn.aileler(K), G["bugun"]
     YAKIN = [x for x in dz.BANT[:3]]
+    bad = lambda ad, x: dz.vade_soz(K, ad, x)
+    ailede = "iki ailede de" if len(AD) > 1 else f"{''.join(KISA[ad] for ad in AD)} üyelerinde"
     # basınç merkezleri
     for i, m in enumerate(al.MERKEZ):
         P, ids, son = [], [], {}
@@ -124,18 +126,18 @@ def genel(D: Defter, G: dict, K: dict) -> Bolum:
             y = [(x, r) for x, r in R if r["yer"]]
             for x, r in R:
                 g = dz.gunleri(K, ad, x)
-                ids.append(D.alan(ad, "merkez", f"{KISA[ad]} {m}, {dz.bant_ad(x)}: " + (f"{_yer(r['yer'])}, {r['p']} hPa" if r["yer"] else "yer verilmedi") + f"; kapalı merkez üye-günlerin {_yuz(r['pay'])} kadarında", (g[0], g[-1]), deger=r["yer"], birim="enlem, boylam", bolge=m))
+                ids.append(D.alan(ad, "merkez", f"{KISA[ad]} {m}, {bad(ad, x)}: " + (f"{_yer(r['yer'])}, {r['p']} hPa" if r["yer"] else "yer verilmedi") + f"; kapalı merkez üye-günlerin {_yuz(r['pay'])} kadarında", (g[0], g[-1]), deger=r["yer"], birim="enlem, boylam", bolge=m))
             if len(y) >= 2:
                 son[ad] = (y[0], y[-1])
-                P.append({"gefs": "GEFS'te", "ifs": "ECMWF'de"}[ad] + f" {dz.bant_ad(y[0][0])} {_yer(y[0][1]['yer'])}, {y[0][1]['p']} hPa; {dz.bant_ad(y[-1][0])} {_yer(y[-1][1]['yer'])}, {y[-1][1]['p']} hPa ({_hareket(y[0][1]['yer'], y[-1][1]['yer'])})")
+                P.append({"gefs": "GEFS'te", "ifs": "ECMWF'de"}[ad] + f" {bad(ad, y[0][0])} {_yer(y[0][1]['yer'])}, {y[0][1]['p']} hPa; {bad(ad, y[-1][0])} {_yer(y[-1][1]['yer'])}, {y[-1][1]['p']} hPa ({_hareket(y[0][1]['yer'], y[-1][1]['yer'])})")
             elif y:
-                P.append(f"{KISA[ad]} yalnız {dz.bant_ad(y[0][0])}: {_yer(y[0][1]['yer'])}, {y[0][1]['p']} hPa")
+                P.append(f"{KISA[ad]} yalnız {bad(ad, y[0][0])}: {_yer(y[0][1]['yer'])}, {y[0][1]['p']} hPa")
         B.veri(f"{m}: " + ("; ".join(P) + "." if P else "üyelerin çoğunda kapalı merkez yok; yer verilmedi."), *ids, bas=i == 0)
     # blokaj
     T = {ad: {x: dz.blokaj(K, ad, dz.gunleri(K, ad, x)) for x in YAKIN} for ad in AD}
-    ids = [D.alan(ad, "blokaj", f"{KISA[ad]} blokaj, {dz.bant_ad(x)}: " + ", ".join(f"{k} {_yuz(v)}" for k, v in r.items()), tuple(dz.gunleri(K, ad, x)[q] for q in (0, -1)), deger=r, birim="üye-gün payı", bolge="Atlantik 60–10°B, Avrupa 10°B–40°D, Ural 40–90°D")
+    ids = [D.alan(ad, "blokaj", f"{KISA[ad]} blokaj, {bad(ad, x)}: " + ", ".join(f"{k} {_yuz(v)}" for k, v in r.items()), tuple(dz.gunleri(K, ad, x)[q] for q in (0, -1)), deger=r, birim="üye-gün payı", bolge="Atlantik 60–10°B, Avrupa 10°B–40°D, Ural 40–90°D")
            for ad in AD for x, r in T[ad].items() if r]
-    say = lambda k: "; ".join(f"{KISA[ad]} " + ", ".join(f"{dz.bant_ad(x)} {_yuz(r[k])}" for x, r in T[ad].items() if r) for ad in AD)
+    say = lambda k: "; ".join(f"{KISA[ad]} " + ", ".join(f"{bad(ad, x)} {_yuz(r[k])}" for x, r in T[ad].items() if r) for ad in AD)
     B.veri(f"Blokaj, Avrupa kuşağında (10° batı–40° doğu; İskandinavya bloğu buradadır), üye-gün payı: {say('avrupa')}. Ural kuşağında: {say('ural')}. Atlantik kuşağında: {say('atlantik')}.", *ids, bas=True)
     N = {k: {ad: dz.isaret(K, ad, k, dz.gunleri(K, ad, (4, 10))) for ad in AD} for k in ("blok", "gronland", "ural", "sirt", "rusya", "balkan", "oluk", "azor", "izlanda", "sibirya", "ncp", "pna")}
     nid = {}
@@ -157,8 +159,8 @@ def genel(D: Defter, G: dict, K: dict) -> Bolum:
     if P:
         B.veri(f"500 hPa oluğu, 42,5° kuzeyde ortanca boylam: {'; '.join(P)}. Ok aynı oluğun hareketidir; “sonra” başka bir oluğun öne geçtiğini gösterir.", *ids, bas=True)
     J = {ad: [(x, q) for x in YAKIN if (g := dz.gunleri(K, ad, x)) and (q := dz.jet(K, ad, g))] for ad in AD}
-    ids = [D.alan(ad, "jet", f"{KISA[ad]} jet vekili, {dz.bant_ad(x)}: güney kol {_yuz(q['guney'])}, kuzey kol {_yuz(q['kuzey'])}, {q['hiz']} m/s", tuple(dz.gunleri(K, ad, x)[i] for i in (0, -1)), deger=q, birim="üye-gün payı, m/s", bolge="10°B–40°D, 500 hPa") for ad in AD for x, q in J[ad]]
-    B.veri("Jetin 500 hPa'daki vekili (10° batı–40° doğu, en güçlü batı rüzgârının yeri), üye-gün payı: " + "; ".join(f"{KISA[ad]} " + ", ".join(f"{dz.bant_ad(x)} güney kol (40°K ve güneyi) {_yuz(q['guney'])}, kuzey kol (50°K ve kuzeyi) {_yuz(q['kuzey'])}" if x == J[ad][0][0] and ad == AD[0] else f"{dz.bant_ad(x)} güney {_yuz(q['guney'])}, kuzey {_yuz(q['kuzey'])}" for x, q in J[ad]) for ad in AD) + ".", *ids)
+    ids = [D.alan(ad, "jet", f"{KISA[ad]} jet vekili, {bad(ad, x)}: güney kol {_yuz(q['guney'])}, kuzey kol {_yuz(q['kuzey'])}, {q['hiz']} m/s", tuple(dz.gunleri(K, ad, x)[i] for i in (0, -1)), deger=q, birim="üye-gün payı, m/s", bolge="10°B–40°D, 500 hPa") for ad in AD for x, q in J[ad]]
+    B.veri("En güçlü batı rüzgârının yeri (500 hPa, 10° batı–40° doğu; jet akımının yaklaşık yeri), üye-gün payı: " + "; ".join(f"{KISA[ad]} " + ", ".join(f"{bad(ad, x)} güney kol (40°K ve güneyi) {_yuz(q['guney'])}, kuzey kol (50°K ve kuzeyi) {_yuz(q['kuzey'])}" if x == J[ad][0][0] and ad == AD[0] else f"{bad(ad, x)} güney {_yuz(q['guney'])}, kuzey {_yuz(q['kuzey'])}" for x, q in J[ad]) for ad in AD) + ".", *ids)
     if W := G.get("jet"):
         B.veri("300 hPa'da 34–43° kuzey, 25° doğuda jet (GEFS haftalık üye payı): " + "; ".join(f"{_aralik(w['start'], w['end'])} güney kol {_yuz(w['south'])}, kuzey kol {_yuz(w['north'])}, Ege'de alçak basınç {_yuz(w['low'])}" for w in W) + ".",
                *[D.ekle("kıtasal", "jet", "300 hPa jeti ve Ege'de alçak basınç", "jet", "25°D", (w["start"], w["end"]), deger=w["south"], birim="üye payı", bulgu="haftalık üye payı") for w in W])
@@ -169,7 +171,7 @@ def genel(D: Defter, G: dict, K: dict) -> Bolum:
         for x in YAKIN[:2]:
             g = dz.gunleri(K, ad, x)
             if g and (s := dz.siklon(K, ad, g)):
-                P.append(f"{KISA[ad]} {dz.bant_ad(x)} Akdeniz {_yuz(s['akdeniz'])}" + (f" ({_yer(s['akdeniz_yer'])})" if s["akdeniz_yer"] else "") + f", Karadeniz {_yuz(s['karadeniz'])}")
+                P.append(f"{KISA[ad]} {bad(ad, x)} Akdeniz {_yuz(s['akdeniz'])}" + (f" ({_yer(s['akdeniz_yer'])})" if s["akdeniz_yer"] else "") + f", Karadeniz {_yuz(s['karadeniz'])}")
                 ids.append(D.alan(ad, "siklon", P[-1], (g[0], g[-1]), deger=s, birim="üye-gün payı", bolge="30–47°K, 5°B–45°D"))
     if P:
         B.veri(f"Belirgin alçak merkezi (çevresinden en az {sn.SIKLON_AYRIK:.0f} hPa düşük) bulunan üye-günler: " + "; ".join(P) + ". Yerler ortancadır.", *ids)
@@ -181,11 +183,11 @@ def genel(D: Defter, G: dict, K: dict) -> Bolum:
     if ortak("balkan", -1) and (ortak("sirt", 1) or ortak("blok", 1)):
         B.cikarim("Kuzeybatı ve kuzey Avrupa'daki yüksek basınç batılı Atlantik akışını kesiyor; doğu ve güney kenarındaki kuzeyli–doğulu akış soğuğu Balkanlar'a taşıyor. Atlantik'in ılık havası bu yüzden doğuya ilerleyemiyor.", *nid["sirt"], *nid["blok"], *nid["balkan"])
     elif ortak("balkan", -1):
-        B.cikarim("Balkanlar iki ailede de belirgin soğuk, ama kuzeybatıda bunu besleyen güçlü bir sırt iki ailede birden görünmüyor; soğuğun süreceği söylenemez.", *nid["balkan"], *nid["sirt"])
+        B.cikarim(f"Balkanlar {ailede} belirgin soğuk, ama kuzeybatıda bunu besleyen güçlü bir sırt {'iki ailede birden' if len(AD) > 1 else 'aynı üyelerde'} görünmüyor; soğuğun süreceği söylenemez.", *nid["balkan"], *nid["sirt"])
     elif ortak("balkan", 1):
-        B.cikarim("Balkanlar iki ailede de belirgin ılık: akış Atlantik ya da Akdeniz kökenli havayı doğuya taşıyor, kuzeydeki soğuk Türkiye'ye açılan bir yol bulmuyor.", *nid["balkan"], *nid["sirt"])
+        B.cikarim(f"Balkanlar {ailede} belirgin ılık: akış Atlantik ya da Akdeniz kökenli havayı doğuya taşıyor, kuzeydeki soğuk Türkiye'ye açılan bir yol bulmuyor.", *nid["balkan"], *nid["sirt"])
     else:
-        B.cikarim("Balkanlar'da iki ailenin birlikte gösterdiği belirgin bir soğuk ya da ılık sapma yok; akışın yönü günden güne değişiyor.", *nid["balkan"])
+        B.cikarim("Balkanlar'da " + ("iki ailenin birlikte gösterdiği " if len(AD) > 1 else "") + "belirgin bir soğuk ya da ılık sapma yok; akışın yönü günden güne değişiyor.", *nid["balkan"])
     if ortak("rusya", -1) and not ortak("balkan", -1):
         B.cikarim("Batı Rusya'da soğuk birikiyor ama Balkanlar'a taşınmıyor; rezerv var, yol yok.", *nid["rusya"], *nid["balkan"])
     if ortak("sirt", -1):
@@ -229,7 +231,7 @@ def kuresel(B: Bolum, D: Defter, G: dict, K: dict, N: dict, nid: dict, yaz) -> N
     B.veri((f"Endeksler: {t}. " if t else "") + (f"PNA deseninin 4–10. gün alan değeri {', '.join(pna)} (resmî endeks değil)." if pna else ""), *[r["id"] for r in var], *nid["pna"])
     if yok:
         B.sinir(f"Bu girdide {_ve(yok)} yok: " + ("o sabahki hâli kanıtlanamadığı için alınmadı." if G.get("yeniden_kurulan") else "kaynak okunamadı.") + " Yerine değer konmadı.")
-    B.sinir("AO, NAO, PNA ve MJO, 7D sınamalarında ne İstanbul karına ne bölgesel soğuğa takvimden fazlasını kattı; ENSO ve QBO için sınama yok. Senaryoların payını değiştirmezler.")
+    B.sinir("AO, NAO, PNA ve MJO, geçmiş yıllarla yapılan sınamada ne İstanbul karına ne bölgesel soğuğa takvimden fazlasını kattı; ENSO ve QBO için sınama yok. Senaryoların payını değiştirmezler.")
 
 
 # --- 2. sistemler ve senaryolar --------------------------------------------------------------------------

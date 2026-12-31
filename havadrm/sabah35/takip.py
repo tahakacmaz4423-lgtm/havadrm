@@ -112,10 +112,17 @@ def onceki_oku(yol: str | None) -> dict | None:
     if not yol:
         return None
     q = json.loads((ILK if yol == "tohum" else Path(yol)).read_text(encoding="utf-8"))
-    q = q["durum"] if q and "adim" in q else q
-    if q and q.get("sema") != 1:
-        raise ValueError("bilinmeyen 7K durumu")
-    return q or None
+    return (q["durum"] if isinstance(q, dict) and "adim" in q else q) or None
+
+
+def gecerli(q, c) -> bool:
+    """Taşınan durum `sinama7k.gun_ekle`nin okuyacağı biçimde mi. c: o modül"""
+    tar = lambda s: str(np.datetime64(s, "D")) == s
+    try:
+        return q["sema"] == 1 and tar(q["gun"]) and all(isinstance(x["oz"], str) and type(x["satir"]) is int for x in (q, q["once"])) and (q["once"]["gun"] is None or tar(q["once"]["gun"])) and all(
+            c._defterden({"acik": x["acik"], "gec": q["gec"]}) and set(x["acik"]) <= set(q["gec"]) | set(q["once"]["acik"]) for x in (q, q["once"])) and all(tar(k["D"]) and c.kosu_ac(k) for k in q["kosu"])
+    except Exception:  # noqa: BLE001  hangi alanı bozuk olursa olsun okunamaz
+        return False
 
 
 def calistir(gun: str, klasor: str | Path, onceki: dict | None = None) -> dict:
@@ -136,6 +143,9 @@ def calistir(gun: str, klasor: str | Path, onceki: dict | None = None) -> dict:
             den, t = ex.submit(_denetim, gun), time.time()
             ao.canli()
             sure["olay"], t = round(time.time() - t, 1), time.time()
+            if onceki and not gecerli(onceki, c):                        # bozuk kayıt takibi her sabah kapatmasın
+                onceki = J["durum"] = None
+                eksik.append({"ad": "Erken takibin önceki kaydı", "neden": "Okunamadı; kayıt bugün yeniden başladı."})
             E = c.gun_ekle(gun, onceki)
             (S.yer / f"aday_{gun}.json").write_text(json.dumps(E["aday"], ensure_ascii=False), encoding="utf-8")
             J |= {"ekleme": E["ekleme"], "durum": E["durum"], "defter": {"gun": gun, "onceki_oz": json.loads(E["satir"][0])["onceki"] if E["satir"] else E["durum"]["oz"], "satir": E["satir"]}}

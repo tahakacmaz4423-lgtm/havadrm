@@ -7,13 +7,13 @@ Ana senaryo “Karadeniz üzerinden kuzeyli soğuk giriş”: GEFS 29/31, ECMWF 
 Sonraki analizin yanıtlaması gereken soru: soğuğun varış günü 30 Kasım olarak kalacak mı ve İstanbul'da yağış soğuk saatlere denk gelecek mi?
 
 ATMOSFERİN GENEL DURUMU
-• İzlanda alçağı: GEFS'te 1–3. gün 62°K 38°B, 969 hPa; 11–17. gün 58°K 32°B, 985 hPa (güneye kayıyor); ECMWF'de 1–3. gün 62°K 35°B, 968 hPa; 11–17. gün 58°K 32°B, 992 hPa (güneye kayıyor). [K01, K02, K03, K04, K05, K06]
-• Azor yükseği: GEFS'te 1–3. gün 38°K 34°B, 1028 hPa; 11–17. gün 40°K 25°B, 1029 hPa (doğuya kayıyor); ECMWF'de 1–3. gün 38°K 38°B, 1027 hPa; 11–17. gün 42°K 28°B, 1033 hPa (kuzeye ve doğuya kayıyor). [K07, K08, K09, K10, K11, K12]
-• Sibirya yükseği: GEFS'te 1–3. gün 50°K 85°D, 1030 hPa; 11–17. gün 50°K 95°D, 1044 hPa (doğuya kayıyor); ECMWF'de 1–3. gün 45°K 80°D, 1031 hPa; 11–17. gün 52°K 95°D, 1041 hPa (kuzeye ve doğuya kayıyor). [K13, K14, K15, K16, K17, K18]
-• Blokaj, Avrupa kuşağında (10° batı–40° doğu; İskandinavya bloğu buradadır), üye-gün payı: GEFS 1–3. gün %30, 4–10. gün %33, 11–17. gün %30; ECMWF 1–3. gün %19, 4–10. gün %45, 11–17. gün %20. Ural kuşağında: GEFS 1–3. gün %0, 4–10. gün %0, 11–17. gün %2; ECMWF 1–3. gün %0, 4–10. gün %2, 11–17. gün %2. Atlantik kuşağında: GEFS 1–3. gün %0, 4–10. gün %5, 11–17. gün %23; ECMWF 1–3. gün %0, 4–10. gün %1, 11–17. gün %17. [K19, K20, K21, K22, K23, K24]
+• İzlanda alçağı: GEFS'te 1–3. gün 62°K 38°B, 969 hPa; 11–17. gün 58°K 32°B, 985 hPa (güneye kayıyor); ECMWF'de 1–3. gün 62°K 35°B, 968 hPa; 11–14. gün 58°K 32°B, 992 hPa (güneye kayıyor). [K01, K02, K03, K04, K05, K06]
+• Azor yükseği: GEFS'te 1–3. gün 38°K 34°B, 1028 hPa; 11–17. gün 40°K 25°B, 1029 hPa (doğuya kayıyor); ECMWF'de 1–3. gün 38°K 38°B, 1027 hPa; 11–14. gün 42°K 28°B, 1033 hPa (kuzeye ve doğuya kayıyor). [K07, K08, K09, K10, K11, K12]
+• Sibirya yükseği: GEFS'te 1–3. gün 50°K 85°D, 1030 hPa; 11–17. gün 50°K 95°D, 1044 hPa (doğuya kayıyor); ECMWF'de 1–3. gün 45°K 80°D, 1031 hPa; 11–14. gün 52°K 95°D, 1041 hPa (kuzeye ve doğuya kayıyor). [K13, K14, K15, K16, K17, K18]
+• Blokaj, Avrupa kuşağında (10° batı–40° doğu; İskandinavya bloğu buradadır), üye-gün payı: GEFS 1–3. gün %30, 4–10. gün %33, 11–17. gün %30; ECMWF 1–3. gün %19, 4–10. gün %45, 11–14. gün %20. Ural kuşağında: GEFS 1–3. gün %0, 4–10. gün %0, 11–17. gün %2; ECMWF 1–3. gün %0, 4–10. gün %2, 11–14. gün %2. Atlantik kuşağında: GEFS 1–3. gün %0, 4–10. gün %5, 11–17. gün %23; ECMWF 1–3. gün %0, 4–10. gün %1, 11–14. gün %17. [K19, K20, K21, K22, K23, K24]
 • Normalden sapma, 4–10. gün ortalaması: Britanya–Norveç üzerinde 500 hPa yüksekliği GEFS +110, ECMWF +101 m; İskandinavya üzerinde 500 hPa yüksekliği GEFS +116, ECMWF +147 m; Grönland üzerinde 500 hPa yüksekliği GEFS −2, ECMWF +28 m; Ural üzerinde 500 hPa yüksekliği GEFS −52, ECMWF −7 m. [K31, K32, K25, K26, K27, K28 …]
 • 500 hPa oluğu, 42,5° kuzeyde ortanca boylam: GEFS 58°D (27 Kasım); sonra 13°B (29 Kasım); sonra 33°D (30 Kasım) → 35°D (6 Aralık); ECMWF 10°D (27 Kasım) → 12°D (28 Kasım); sonra 12°B (29 Kasım); sonra 32°D (1 Aralık) → 36°D (6 Aralık). Ok aynı oluğun hareketidir; “sonra” başka bir oluğun öne geçtiğini gösterir. [K49, K50]
-• Jetin 500 hPa'daki vekili (10° batı–40° doğu, en güçlü batı rüzgârının yeri), üye-gün payı: GEFS 1–3. gün güney kol (40°K ve güneyi) %86, kuzey kol (50°K ve kuzeyi) %2, 4–10. gün güney %59, kuzey %38, 11–17. gün güney %53, kuzey %34; ECMWF 1–3. gün güney %74, kuzey %4, 4–10. gün güney %35, kuzey %63, 11–17. gün güney %49, kuzey %35. [K51, K52, K53, K54, K55, K56]
+• En güçlü batı rüzgârının yeri (500 hPa, 10° batı–40° doğu; jet akımının yaklaşık yeri), üye-gün payı: GEFS 1–3. gün güney kol (40°K ve güneyi) %86, kuzey kol (50°K ve kuzeyi) %2, 4–10. gün güney %59, kuzey %38, 11–17. gün güney %53, kuzey %34; ECMWF 1–3. gün güney %74, kuzey %4, 4–10. gün güney %35, kuzey %63, 11–14. gün güney %49, kuzey %35. [K51, K52, K53, K54, K55, K56]
 • Soğuk rezerv, 4–10. gün: Batı Rusya'da 850 hPa sıcaklığı GEFS −2,7, ECMWF −0,8 °C; Balkanlar'da 850 hPa sıcaklığı GEFS −5,0, ECMWF −4,9 °C; Türkiye–Balkan 500 hPa yüksekliği GEFS −46, ECMWF −27 m. [K33, K34, K35, K36, K37, K38]
 • Belirgin alçak merkezi (çevresinden en az 5 hPa düşük) bulunan üye-günler: GEFS 1–3. gün Akdeniz %85 (38°K 18°D), Karadeniz %1; GEFS 4–10. gün Akdeniz %83 (35°K 32°D), Karadeniz %6; ECMWF 1–3. gün Akdeniz %99 (38°K 15°D), Karadeniz %27; ECMWF 4–10. gün Akdeniz %83 (35°K 30°D), Karadeniz %5. Yerler ortancadır. [K57, K58, K59, K60]
 • Olayların bağı: Avrupa blokajı daha uzun süren üyelerde iki gün sonra Balkanlar daha soğuk (üyeler arası ilişki GEFS −0,40, ECMWF −0,55). Birlikte değişmedir, neden kanıtı değildir. [K61, K62]
@@ -22,7 +22,7 @@ ATMOSFERİN GENEL DURUMU
 ↳ Çıkarım: Bu ufukta girdabın bozulduğuna dair yaygın bir işaret yok; stratosferden soğuk beklentisi çıkarılmadı. [K63, K64]
 • PNA deseninin 4–10. gün alan değeri GEFS +3 m, ECMWF −21 m (resmî endeks değil). [K47, K48]
 ◦ Sınır: Bu girdide AO, NAO, MJO, ENSO ve QBO yok: o sabahki hâli kanıtlanamadığı için alınmadı. Yerine değer konmadı.
-◦ Sınır: AO, NAO, PNA ve MJO, 7D sınamalarında ne İstanbul karına ne bölgesel soğuğa takvimden fazlasını kattı; ENSO ve QBO için sınama yok. Senaryoların payını değiştirmezler.
+◦ Sınır: AO, NAO, PNA ve MJO, geçmiş yıllarla yapılan sınamada ne İstanbul karına ne bölgesel soğuğa takvimden fazlasını kattı; ENSO ve QBO için sınama yok. Senaryoların payını değiştirmezler.
 
 İZLENEN SİSTEMLER VE TARİHLERİ
 • S3 · 30 Kasım – 11 Aralık (4–15. gün). Gösterge: Balkanlar'da 850 hPa soğuğu. Aileler: gösteren GEFS ve ECMWF. En belirgin gün 30 Kasım: GEFS soğuk 24/31; ECMWF soğuk 46/50 üye. [K70, K71]
@@ -169,25 +169,25 @@ K02 GEFS İzlanda alçağı, 4–10. gün: 60°K 35°B, 979 hPa; kapalı merkez 
 K03 GEFS İzlanda alçağı, 11–17. gün: 58°K 32°B, 985 hPa; kapalı merkez üye-günlerin %72 kadarında | NCEP | GEFS üye alanları (2,5°, 00 UTC), koşu 25.11 00 UTC | 2026-12-07 – 2026-12-13
 K04 ECMWF İzlanda alçağı, 1–3. gün: 62°K 35°B, 968 hPa; kapalı merkez üye-günlerin %96 kadarında | ECMWF | ECMWF üye alanları (2,5°, 00 UTC), koşu 25.11 12 UTC | 2026-11-27 – 2026-11-29
 K05 ECMWF İzlanda alçağı, 4–10. gün: 60°K 32°B, 978 hPa; kapalı merkez üye-günlerin %89 kadarında | ECMWF | ECMWF üye alanları (2,5°, 00 UTC), koşu 25.11 12 UTC | 2026-11-30 – 2026-12-06
-K06 ECMWF İzlanda alçağı, 11–17. gün: 58°K 32°B, 992 hPa; kapalı merkez üye-günlerin %65 kadarında | ECMWF | ECMWF üye alanları (2,5°, 00 UTC), koşu 25.11 12 UTC | 2026-12-07 – 2026-12-10
+K06 ECMWF İzlanda alçağı, 11–14. gün: 58°K 32°B, 992 hPa; kapalı merkez üye-günlerin %65 kadarında | ECMWF | ECMWF üye alanları (2,5°, 00 UTC), koşu 25.11 12 UTC | 2026-12-07 – 2026-12-10
 K07 GEFS Azor yükseği, 1–3. gün: 38°K 34°B, 1028 hPa; kapalı merkez üye-günlerin %71 kadarında | NCEP | GEFS üye alanları (2,5°, 00 UTC), koşu 25.11 00 UTC | 2026-11-27 – 2026-11-29
 K08 GEFS Azor yükseği, 4–10. gün: 40°K 28°B, 1027 hPa; kapalı merkez üye-günlerin %86 kadarında | NCEP | GEFS üye alanları (2,5°, 00 UTC), koşu 25.11 00 UTC | 2026-11-30 – 2026-12-06
 K09 GEFS Azor yükseği, 11–17. gün: 40°K 25°B, 1029 hPa; kapalı merkez üye-günlerin %70 kadarında | NCEP | GEFS üye alanları (2,5°, 00 UTC), koşu 25.11 00 UTC | 2026-12-07 – 2026-12-13
 K10 ECMWF Azor yükseği, 1–3. gün: 38°K 38°B, 1027 hPa; kapalı merkez üye-günlerin %67 kadarında | ECMWF | ECMWF üye alanları (2,5°, 00 UTC), koşu 25.11 12 UTC | 2026-11-27 – 2026-11-29
 K11 ECMWF Azor yükseği, 4–10. gün: 40°K 28°B, 1027 hPa; kapalı merkez üye-günlerin %82 kadarında | ECMWF | ECMWF üye alanları (2,5°, 00 UTC), koşu 25.11 12 UTC | 2026-11-30 – 2026-12-06
-K12 ECMWF Azor yükseği, 11–17. gün: 42°K 28°B, 1033 hPa; kapalı merkez üye-günlerin %74 kadarında | ECMWF | ECMWF üye alanları (2,5°, 00 UTC), koşu 25.11 12 UTC | 2026-12-07 – 2026-12-10
+K12 ECMWF Azor yükseği, 11–14. gün: 42°K 28°B, 1033 hPa; kapalı merkez üye-günlerin %74 kadarında | ECMWF | ECMWF üye alanları (2,5°, 00 UTC), koşu 25.11 12 UTC | 2026-12-07 – 2026-12-10
 K13 GEFS Sibirya yükseği, 1–3. gün: 50°K 85°D, 1030 hPa; kapalı merkez üye-günlerin %100 kadarında | NCEP | GEFS üye alanları (2,5°, 00 UTC), koşu 25.11 00 UTC | 2026-11-27 – 2026-11-29
 K14 GEFS Sibirya yükseği, 4–10. gün: 50°K 95°D, 1037 hPa; kapalı merkez üye-günlerin %100 kadarında | NCEP | GEFS üye alanları (2,5°, 00 UTC), koşu 25.11 00 UTC | 2026-11-30 – 2026-12-06
 K15 GEFS Sibirya yükseği, 11–17. gün: 50°K 95°D, 1044 hPa; kapalı merkez üye-günlerin %100 kadarında | NCEP | GEFS üye alanları (2,5°, 00 UTC), koşu 25.11 00 UTC | 2026-12-07 – 2026-12-13
 K16 ECMWF Sibirya yükseği, 1–3. gün: 45°K 80°D, 1031 hPa; kapalı merkez üye-günlerin %100 kadarında | ECMWF | ECMWF üye alanları (2,5°, 00 UTC), koşu 25.11 12 UTC | 2026-11-27 – 2026-11-29
 K17 ECMWF Sibirya yükseği, 4–10. gün: 50°K 95°D, 1037 hPa; kapalı merkez üye-günlerin %100 kadarında | ECMWF | ECMWF üye alanları (2,5°, 00 UTC), koşu 25.11 12 UTC | 2026-11-30 – 2026-12-06
-K18 ECMWF Sibirya yükseği, 11–17. gün: 52°K 95°D, 1041 hPa; kapalı merkez üye-günlerin %99 kadarında | ECMWF | ECMWF üye alanları (2,5°, 00 UTC), koşu 25.11 12 UTC | 2026-12-07 – 2026-12-10
+K18 ECMWF Sibirya yükseği, 11–14. gün: 52°K 95°D, 1041 hPa; kapalı merkez üye-günlerin %99 kadarında | ECMWF | ECMWF üye alanları (2,5°, 00 UTC), koşu 25.11 12 UTC | 2026-12-07 – 2026-12-10
 K19 GEFS blokaj, 1–3. gün: atlantik %0, avrupa %30, ural %0 | NCEP | GEFS üye alanları (2,5°, 00 UTC), koşu 25.11 00 UTC | 2026-11-27 – 2026-11-29
 K20 GEFS blokaj, 4–10. gün: atlantik %5, avrupa %33, ural %0 | NCEP | GEFS üye alanları (2,5°, 00 UTC), koşu 25.11 00 UTC | 2026-11-30 – 2026-12-06
 K21 GEFS blokaj, 11–17. gün: atlantik %23, avrupa %30, ural %2 | NCEP | GEFS üye alanları (2,5°, 00 UTC), koşu 25.11 00 UTC | 2026-12-07 – 2026-12-13
 K22 ECMWF blokaj, 1–3. gün: atlantik %0, avrupa %19, ural %0 | ECMWF | ECMWF üye alanları (2,5°, 00 UTC), koşu 25.11 12 UTC | 2026-11-27 – 2026-11-29
 K23 ECMWF blokaj, 4–10. gün: atlantik %1, avrupa %45, ural %2 | ECMWF | ECMWF üye alanları (2,5°, 00 UTC), koşu 25.11 12 UTC | 2026-11-30 – 2026-12-06
-K24 ECMWF blokaj, 11–17. gün: atlantik %17, avrupa %20, ural %2 | ECMWF | ECMWF üye alanları (2,5°, 00 UTC), koşu 25.11 12 UTC | 2026-12-07 – 2026-12-10
+K24 ECMWF blokaj, 11–14. gün: atlantik %17, avrupa %20, ural %2 | ECMWF | ECMWF üye alanları (2,5°, 00 UTC), koşu 25.11 12 UTC | 2026-12-07 – 2026-12-10
 K25 GEFS İskandinavya üzerinde 500 hPa yüksekliği, 4–10. gün, normalden sapma +115,7 m (±11,0) | NCEP | GEFS üye alanları (2,5°, 00 UTC), koşu 25.11 00 UTC | 2026-11-30 – 2026-12-06; 31/31 üye
 K26 ECMWF İskandinavya üzerinde 500 hPa yüksekliği, 4–10. gün, normalden sapma +147,0 m (±10,4) | ECMWF | ECMWF üye alanları (2,5°, 00 UTC), koşu 25.11 12 UTC | 2026-11-30 – 2026-12-06; 50/50 üye
 K27 GEFS Grönland üzerinde 500 hPa yüksekliği, 4–10. gün, normalden sapma −2,5 m (±8,9) | NCEP | GEFS üye alanları (2,5°, 00 UTC), koşu 25.11 00 UTC | 2026-11-30 – 2026-12-06; 31/31 üye
@@ -219,7 +219,7 @@ K52 GEFS jet vekili, 4–10. gün: güney kol %59, kuzey kol %38, 18 m/s | NCEP 
 K53 GEFS jet vekili, 11–17. gün: güney kol %53, kuzey kol %34, 22 m/s | NCEP | GEFS üye alanları (2,5°, 00 UTC), koşu 25.11 00 UTC | 2026-12-07 – 2026-12-13
 K54 ECMWF jet vekili, 1–3. gün: güney kol %74, kuzey kol %4, 14 m/s | ECMWF | ECMWF üye alanları (2,5°, 00 UTC), koşu 25.11 12 UTC | 2026-11-27 – 2026-11-29
 K55 ECMWF jet vekili, 4–10. gün: güney kol %35, kuzey kol %63, 18 m/s | ECMWF | ECMWF üye alanları (2,5°, 00 UTC), koşu 25.11 12 UTC | 2026-11-30 – 2026-12-06
-K56 ECMWF jet vekili, 11–17. gün: güney kol %49, kuzey kol %35, 21 m/s | ECMWF | ECMWF üye alanları (2,5°, 00 UTC), koşu 25.11 12 UTC | 2026-12-07 – 2026-12-10
+K56 ECMWF jet vekili, 11–14. gün: güney kol %49, kuzey kol %35, 21 m/s | ECMWF | ECMWF üye alanları (2,5°, 00 UTC), koşu 25.11 12 UTC | 2026-12-07 – 2026-12-10
 K57 GEFS 1–3. gün Akdeniz %85 (38°K 18°D), Karadeniz %1 | NCEP | GEFS üye alanları (2,5°, 00 UTC), koşu 25.11 00 UTC | 2026-11-27 – 2026-11-29
 K58 GEFS 4–10. gün Akdeniz %83 (35°K 32°D), Karadeniz %6 | NCEP | GEFS üye alanları (2,5°, 00 UTC), koşu 25.11 00 UTC | 2026-11-30 – 2026-12-06
 K59 ECMWF 1–3. gün Akdeniz %99 (38°K 15°D), Karadeniz %27 | ECMWF | ECMWF üye alanları (2,5°, 00 UTC), koşu 25.11 12 UTC | 2026-11-27 – 2026-11-29

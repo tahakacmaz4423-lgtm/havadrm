@@ -18,7 +18,7 @@ html :where(.hm,.hm-dlg) button{width:auto;min-height:0;margin:0;padding:0;borde
 .hm-kip [aria-pressed=true]{background:var(--v);color:#fff}
 .hm-an{font-size:16px;font-weight:600;color:#ffd98a}
 .hm-kosu{font-size:13px;color:var(--s)}
-.hm-sen{padding:0 0 10px;display:grid;gap:8px}
+.hm-sen{padding:14px 0 0;display:grid;gap:8px}
 .hm-sen p{padding:0 16px;font-size:15px}
 .hm-cip{display:flex;flex-wrap:wrap;gap:8px}
 .hm-cip button small{margin-left:3px;font-size:13px;font-weight:500;opacity:.85}
@@ -152,10 +152,11 @@ html :where(.hm,.hm-dlg) button{width:auto;min-height:0;margin:0;padding:0;borde
 .hm-sec input{width:22px;height:22px;margin:0;accent-color:var(--v)}
 .hm-sec .yok{opacity:.45}
 .hm.tam{position:fixed;inset:0;z-index:1000;margin:0;overflow:auto;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-.hm.tam .hm-kip,.hm.tam .hm-tur,.hm.tam .hm-kan,.hm.tam .hm-yz,.hm.tam .hm-7j,.hm.tam .hm-yor,.hm.tam .hm-bil,.hm.tam .hm-an2,.hm.tam .hm-lej p,.hm.tam .hm-ara.hm-tek{display:none}
-@media (orientation:portrait){.hm.tam .hm-sahne{max-height:130vw!important}}
-.hm.tam.ozel .hm-kan{display:flex}
+.hm.tam .hm-kip,.hm.tam .hm-tur,.hm.tam .hm-kan,.hm.tam .hm-yz,.hm.tam .hm-7j,.hm.tam .hm-yor,.hm.tam .hm-bil,.hm.tam .hm-an2,.hm.tam .hm-lej p,.hm.tam .hm-ara.hm-tek,.hm.tam .hm-tar,.hm.tam .hm-sen>:not(.hm-bant):not(.tk){display:none}
+@media (orientation:portrait){.hm.tam .hm-sahne{max-height:165vw!important}}
+.hm.tam.ozel .hm-sen>.hm-kan{display:flex}.hm.tam .hm-sen{padding-top:8px}
 .hm.tam .hm-ust{padding:10px 14px 8px}.hm.tam .hm-sahne{flex:1 1 200px;height:auto;min-height:200px;max-height:none}
+.hm.tam:has(.hm-sen:not([hidden])) :is(.hm-gor,.hm-ara){display:none}
 .hm.tam .hm-ara{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding-top:8px}.hm.tam .hm-ara button{min-height:48px;padding:5px 8px}.hm.tam .hm-ara b{font-size:14px;-webkit-line-clamp:1}
 .hm.tam .hm-lej{padding:10px 14px 8px}.hm.tam .hm-gor{padding-top:8px}
 .hm-ara.hm-tek{grid-template-columns:minmax(0,1fr)}

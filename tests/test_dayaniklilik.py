@@ -119,20 +119,41 @@ def test_deniz_verisi_bozulunca_radar_ve_saatlik_tahmin_surer(monkeypatch, tmp_p
     assert d["radar"] == json.loads((tmp_path / "radar_info.json").read_text())["generated"] == d["saatlik"]
 
 
-def test_kapali_sunucu_her_istekte_bes_kez_denenmez(monkeypatch):
-    import httpx
-    n, acik = [], []
+class _Sunucu:
+    """Sahte saat ve istemci: `acik(an)` False iken bağlanılamaz; her deneme 0,1 sn sürer."""
 
-    class Istemci:
-        def request(self, *a, **k):
-            n.append(a)
-            if not acik:
-                raise httpx.ConnectError("x")
-            return httpx.Response(200, content=b"abc")
-    monkeypatch.setattr(arsiv, "_client", Istemci())
-    monkeypatch.setattr(arsiv, "_kesik", {})
-    monkeypatch.setattr(arsiv.time, "sleep", lambda s: None)
-    assert [arsiv._get("https://a/x") for _ in range(5)] == [None] * 5 and len(n) == 3 * 5 + 2
-    assert arsiv._get("https://b/x") is None and len(n) == 17 + 5            # öbür sunucunun sayacı ayrıdır
-    acik.append(1)
-    assert arsiv._get("https://a/x").content == b"abc" and "a" not in arsiv._kesik
+    def __init__(self, monkeypatch, acik):
+        self.an, self.n, self.acik = 1000.0, 0, acik
+        monkeypatch.setattr(arsiv, "_client", self)
+        monkeypatch.setattr(arsiv, "_sessiz", {})
+        monkeypatch.setattr(arsiv.time, "time", lambda: self.an)
+        monkeypatch.setattr(arsiv.time, "sleep", self.gec)
+
+    def gec(self, s):
+        self.an += s
+
+    def request(self, *a, timeout, **k):
+        import httpx
+        self.n, self.an, self.sure = self.n + 1, self.an + .1, timeout
+        if not self.acik(self.an - 1000):
+            raise httpx.ConnectError("x")
+        return httpx.Response(200, content=b"abc")
+
+
+def test_suresiz_istek_her_zaman_bes_kez_denenir(monkeypatch):
+    s = _Sunucu(monkeypatch, lambda t: t > 1000)
+    assert [arsiv._get("https://a/x") for _ in range(6)] == [None] * 6 and s.n == 30 and s.sure == 60
+    s.an += 1000
+    assert arsiv._get("https://a/x").content == b"abc"
+
+
+def test_sureli_istek_kesintiyi_bekler_ve_suresinde_biter(monkeypatch):
+    s = _Sunucu(monkeypatch, lambda t: t > 40)                            # 40 saniyelik kesinti istek kaybettirmez
+    assert arsiv._get("https://a/x", bitis=1200).content == b"abc" and s.an < 1050 and not arsiv._sessiz
+    s = _Sunucu(monkeypatch, lambda t: False)
+    assert arsiv._get("https://a/x", bitis=1020) is None and s.an <= 1021 and s.sure <= 20
+    s = _Sunucu(monkeypatch, lambda t: False)                             # hiç açılmayan sunucuda bekleme SESSIZ kadardır, sonraki istekler tek denemedir
+    assert arsiv._get("https://a/x", bitis=2000) is None and arsiv.SESSIZ < s.an - 1000 < arsiv.SESSIZ + 10
+    n = s.n
+    assert arsiv._get("https://a/y", bitis=2000) is None and s.n == n + 1
+    assert arsiv._get("https://b/x", bitis=s.an + 5) is None and s.n > n + 3      # öbür sunucunun sayacı ayrıdır

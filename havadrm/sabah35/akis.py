@@ -1,16 +1,21 @@
-"""35 günlük motorun sabah akışı: `python -m havadrm sabah35 --depo DÖKÜM --girdi KLASÖR [--dunya KLASÖR] [--cikti KLASÖR] [--kesim UTC]`. Veritabanına yazmaz; yapılacak çağrıları sırayla dosyaya bırakır.
+"""35 günlük motorun sabah akışı: `python -m havadrm sabah35 --depo DÖKÜM --girdi KLASÖR [--dunya KLASÖR] [--cikti KLASÖR] [--kesim UTC] [--sure SN]`. Veritabanına yazmaz; yapılacak çağrıları sırayla dosyaya bırakır.
 
   depo    `gunluk35` koleksiyonunun dökümü (satır başına {"id", "version", "data"}); boş dosya ilk çalıştırmadır
   girdi   aynı sabahın `gunluk35-yayin` çıktısı: gunluk35/girdi/<GÜN>.json, gunluk35/yayin_rapor.json, snow.json; olmayan parça yalnız kendine bağlı olanı düşürür
   ÇIKTI/cagri/01.json …   {"no", "arac": "db_write" | "db_write_files", "ops" | "files", "idempotencyKey", "bayt"}: sırayla, teker teker, aralarında 2 sn; biri reddedilirse sonrakiler yapılmaz
+                          Sonuçtaki "cagri.asil" kaçıncı çağrıyla sabahın kaydının tamamlandığıdır; ondan sonrakiler (arşiv, artık takım) reddedilse de sabahın kaydı tamdır
   ÇIKTI/sonuc.json        teknik ayrıntılarıyla sonuç; komutun yazdığı kısa hâlidir. ÇIKTI/kayit/<adım>.log adımların kendi çıktısıdır
 
 ADIMLAR ayrı süreçtir: tohum → indir → iki kol birlikte (motor7g → harita7i → harita_iklim → harita_senaryo; yz → erken) → paket → özet, arşiv, durum, işaret. Ortak katalog.json'u araçlar `harita_paket.kilit` altında
-okuyup yazar, bu yüzden kollar aynı klasöre yazabilir. Toplam `SINIR_SN`; hesap adımları `HESAP_SON`dan sonra süremez, kalan süre paketin ve yazma planınındır.
+okuyup yazar, bu yüzden kollar aynı klasöre yazabilir. Toplam `--sure` (verilmezse `SINIR_SN`); hesap adımları son `PAKET_PAY` saniyeye giremez, indirme de onlara `HESAP_PAY` bırakır. Komut öldürülse de adımların süreçleri kapanır (`Surecler.bekci`).
+
+BOZUK KAYIT. Veritabanındaki belge bozuksa o sabah durmaz: `temizle` okunamayan alanı yok sayar, motor hafızasının yedeği `gunluk35/durum`dadır, o da yoksa geçmiş yeniden başlar ve bozuk belge `gunluk35/motor_hafiza_bozuk`ta kalır.
+Hepsi analizin "eksik" listesine yazılır, yeni belgeler doğru biçimdedir. Dökümün kendisi okunamıyorsa hiçbir şey yazılmaz.
 
 YAZMA. `gunluk35/plan` veritabanında hangi harita takımının hangi belgelerinin durduğunu söyler ve onları değiştiren HER çağrının içinde, aynı anda yazılır; çağrı ya bütünüyle olur ya hiç olmaz. Çağrı nerede kesilirse
 kesilsin plan doğrudur. Her çağrı planın bir önceki çağrıdan sonraki sürümünü ister: aradaki bir çağrı düştüyse sonrakiler de reddedilir ve işaret değişmez. Sıra: işaretin göstermediği takımlar silinir, yeni takım
-yazılır, en son tek çağrıda motor, analiz, durum, arşiv ve işaret. Belge adları yeniden kullanılmaz, silinen belge bir kez yazılmıştır (sürümü 1). En çok iki takım durur.
+yazılır, sonra tek çağrıda motor, analiz, durum ve işaret, en son günün arşivi (`gunluk35/arsiv` zincirin son halkasını taşır). Belge adları yeniden kullanılmaz, silinen belge bir kez yazılmıştır (sürümü 1). En çok iki takım durur.
+Aynı günün ikinci çalışması ilkinden az adım bitirdiyse hiçbir şey yazmaz.
 """
 from __future__ import annotations
 
@@ -27,7 +32,7 @@ import threading
 import time
 import traceback
 import zlib
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -37,7 +42,8 @@ from . import arsiv as ar, gun as gn
 KOK = gn.KOK
 YOL = "gunluk35/"
 BELGE, CAGRI, HARITA_CAGRI, ISLEM = 224_000, 900_000, 4, 50                # bayt, bayt, harita belgesi, işlem
-SINIR_SN, HESAP_SON = 1200, 990
+SINIR_SN, PAKET_PAY, HESAP_PAY = 780, 150, 180
+DEPO_UYARI = 35_000_000                                                   # bayt: motorun belgelerinin veritabanındaki payı
 SURUM = re.compile(r"\d{8}-\d{4}(-\d{1,2})?")
 # adım → (süre bütçesi sn, kullanıcıya yazılan neden)
 ADIM = {"tohum": (90, "Geçmiş kayıtlar açılamadı."),
@@ -64,6 +70,7 @@ class Surecler:
         self.acik: dict[str, tuple[int, list[float]]] = {}                    # ad → (oturum, [en yüksek MB])
         self.tepe, self.kilit, self.dur = 0.0, threading.Lock(), threading.Event()
         kayit.mkdir(parents=True, exist_ok=True)
+        self.bekci = subprocess.Popen(["sh", "-c", 'S=; while read -r L; do S=$L; done; for p in $S; do kill -9 "-$p" 2>/dev/null; done'], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True, text=True)      # boru kapanınca açık kalan oturumları kapatır
         threading.Thread(target=self._olc, daemon=True).start()
 
     gecen = property(lambda self: time.monotonic() - self.t0)
@@ -85,11 +92,26 @@ class Surecler:
                 L[0] = max(L[0], T[o])
             self.tepe = max(self.tepe, sum(T.values()))
 
+    def _bildir(self) -> None:
+        """Bekçiye o an açık oturumlar; `kilit` altında çağrılır."""
+        try:
+            self.bekci.stdin.write(" ".join(str(o) for o, _ in self.acik.values()) + "\n")
+            self.bekci.stdin.flush()
+        except (OSError, ValueError):                                     # bekçisiz de sürer
+            pass
+
     def kapat(self) -> None:
         self.dur.set()
         with self.kilit:
             for o, _ in self.acik.values():
                 _oldur(o)
+            self.acik.clear()
+            self._bildir()
+        try:
+            self.bekci.stdin.close()
+            self.bekci.wait(5)
+        except (OSError, subprocess.TimeoutExpired):
+            pass
 
     def kos(self, ad: str, komut: list[str], son: float | None = None) -> bool:
         """son: akışın kaçıncı saniyesinden sonra süremez."""
@@ -104,6 +126,7 @@ class Surecler:
                     raise RuntimeError("akış kapanıyor")
                 p = subprocess.Popen(komut, cwd=KOK, stdout=f, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True, env={**os.environ, "MALLOC_ARENA_MAX": "2", "PYTHONUNBUFFERED": "1"})
                 self.acik[ad] = p.pid, L
+                self._bildir()
             try:
                 kod: int | None = p.wait(timeout=sure)
             except subprocess.TimeoutExpired:
@@ -112,7 +135,8 @@ class Surecler:
                 _oldur(p.pid)
                 p.wait()
                 with self.kilit:
-                    self.acik.pop(ad)
+                    self.acik.pop(ad, None)
+                    self._bildir()
         except (OSError, RuntimeError) as e:
             return self.yok(ad, ADIM[ad][1], f"{type(e).__name__}: {e}", "hata")
         o = {"durum": "tamam" if kod == 0 else "hata", "sn": round(time.monotonic() - t, 1), "neden": None, "bellek_mb": round(L[0]) or None}
@@ -182,22 +206,101 @@ def depo_oku(yol) -> dict[str, dict]:
 
 # --- önceki durum -----------------------------------------------------------------------------------------
 
+BOLUM = ("y7j", "rejim", "y7k", "karsi", "rapor")                         # `durum`un yarına taşınan bölümleri; rejim dışındakiler kendi gününü bilir
+
+
+def _tarih(x, son: str = "9999") -> bool:
+    try:
+        return isinstance(x, str) and str(date.fromisoformat(x)) == x <= son
+    except ValueError:
+        return False
+
+
+def _bozuk(s: dict, son: str) -> list[str]:
+    return [k for k in BOLUM if s.get(k) is not None and not (isinstance(s[k], dict) and (k == "rejim" or _tarih(s[k].get("gun"), son)))]
+
+
+def _takim(s, x) -> bool:
+    return isinstance(s, str) and bool(SURUM.fullmatch(s)) and isinstance(x, list) and len(x) == 2 and all(type(i) is int for i in x) and 0 <= x[0] < x[1] <= 100
+
+
+def temizle(D: dict[str, dict], gun: str) -> tuple[dict[str, dict], list[dict]]:
+    """(okunamayan alanları çıkarılmış döküm, analizin "eksik" satırları). Belgenin sürümü kalır: aynı belge o sabah doğru biçimiyle yeniden yazılır."""
+    son, bozuk = max(gun, str(date.today() + timedelta(days=1))), []
+    D = {k: v | {"data": dict(v["data"])} for k, v in D.items()}
+    s, I, M = (D.get(a, {"data": {}})["data"] for a in ("durum", "isaret", "motor"))
+    if s:
+        L = _bozuk(s, son) + (["gun"] if not _tarih(s.get("gun"), son) else [])
+        for k in L:
+            s.pop(k, None)
+        if "gun" in L and (G := [s[k]["gun"] for k in BOLUM if k != "rejim" and s.get(k)]):
+            s["gun"] = max(G)
+        bozuk += ["önceki sabahın durumu"] if L else []
+    if I:
+        T = (D.get("plan") or {"data": {}})["data"].get("takim")
+        x = T.get(I.get("surum")) if isinstance(T, dict) and isinstance(I.get("surum"), str) else None
+        n = I["n"] if _takim(I.get("surum"), [0, I.get("n")]) else x[1] if _takim(I.get("surum"), x) else None
+        try:
+            tam = _tarih(I.get("gun"), son) and bool(gn.an(I["kesim"]))
+        except (KeyError, ValueError, TypeError, AttributeError):
+            tam = False
+        bozuk += [] if tam and n == I.get("n") else ["harita işareti"]
+        for k in ([] if tam else ["gun", "kesim"]) + ([] if n else ["surum", "n"]):
+            I.pop(k, None)
+        I |= {"n": n} if n else {}
+    if M and not _tarih(M.get("gun"), son):
+        M.clear()
+        bozuk.append("önceki analiz")
+    if _plan_bozuk(D):
+        bozuk.append("harita planı")
+    return D, [{"ad": "Saklanan kayıtlar", "neden": f"Okunamayan bölümler vardı ({', '.join(bozuk)}); yok sayıldı, bugün yeniden yazıldı."}] if bozuk else []
+
+
 def onceki(D: dict[str, dict], gun: str) -> dict:
     """Bu günden önceki son durum (dün olmak zorunda değil) → {"gun", "y7j", "rejim", "karsi", "rapor"}; hiç yoksa {}. Bugünün kendi durumu saklıysa onun taşıdığı "once"dir: aynı sabahın ikinci çalışması da dünle karşılaştırılır."""
     s = D.get("durum", {}).get("data") or {}
     if s.get("gun") == gun:
         try:
             s = _ac(s["once"]["z"]) if s.get("once") else {}
-        except (KeyError, ValueError, TypeError, zlib.error):
+            s = {k: v for k, v in s.items() if k not in _bozuk(s, gun)} if _tarih(s.get("gun")) else {}
+        except Exception:  # noqa: BLE001  bozuk "once" yok sayılır
             s = {}
-    return {k: s.get(k) if k == "gun" or isinstance(s.get(k), dict) else None for k in ("gun", "y7j", "rejim", "karsi", "rapor")} if s.get("gun", "9") < gun else {}      # bozuk bölüm yarına taşınmaz
+    return {k: s.get(k) for k in ("gun", "y7j", "rejim", "karsi", "rapor")} if s.get("gun", "9") < gun else {}
 
 
-def durum(gun: str, surum: str, kesim: str, eski: dict, D: dict[str, dict], y7j: dict | None, y7k: dict | None, karsi: dict | None, rapor: dict | None, arsiv: dict | None) -> dict:
-    """Yarına taşınan belge. Bu sabah üretilemeyen bölüm öncekinden aynen taşınır; her bölüm kendi gününü bilir. "once": aynı gün ikinci kez çalışılırsa gereken dünkü durum, sıkıştırılmış."""
+def hafiza_sec(D: dict[str, dict], gun: str) -> tuple[dict, str | None]:
+    """(motorun okuyacağı geçmiş, bozulduysa kullanıcıya yazılan neden): saklanan belge, bozuksa ya da silinmişse `durum`daki yedeği, o da yoksa boş geçmiş."""
+    from ..motor7g_sabah import hafiza_gecerli
+    uy = lambda H: hafiza_gecerli(H) and all((H[k] or {}).get("gun") is None or H[k]["gun"] <= gun for k in ("h7f", "h7g"))
+    if "motor_hafiza" in D and uy(D["motor_hafiza"]["data"]):
+        return D["motor_hafiza"]["data"], None
+    try:
+        H = _ac(D["durum"]["data"]["hafiza"]["z"])
+        if uy(H):
+            return H, "Saklanan kayıt okunamadı; bir önceki sabahın yedeğinden sürdü."
+    except Exception:  # noqa: BLE001  yedek de yoksa ya da bozuksa geçmiş boştan başlar
+        pass
+    return {"yok": True}, "Saklanan kayıt okunamadı; sistemlerin geçmişi bugün yeniden başladı." if "motor_hafiza" in D else None
+
+
+def zincir_sonu(D: dict[str, dict], gun: str) -> tuple[dict | None, str | None]:
+    """(son arşivin kaydı {"gun", "oz", "eksik", "adet", "bayt"}, zincir yeniden başlıyorsa nedeni). `gunluk35/arsiv` okunamıyorsa dökümde duran arşiv belgelerine bakılır."""
+    L = [x["data"] for k, x in D.items() if k == "arsiv" or k.startswith("arsiv/gun/")]
+    L = [x for x in L if _tarih(x.get("gun"), gun) and isinstance(x.get("oz"), str) and re.fullmatch(r"[0-9a-f]{32}", x["oz"])]
+    if not L:
+        return None, "Önceki arşivin kaydı yok ya da okunamadı." if "arsiv" in D or "durum" in D else None
+    x = max(L, key=lambda x: (x["gun"], "adet" in x))
+    return {"gun": x["gun"], "oz": x["oz"], "eksik": [e["ad"] if isinstance(e, dict) else e for e in x.get("eksik") or []], **{k: x[k] if type(x.get(k)) is int else 0 for k in ("adet", "bayt")}}, None
+
+
+def durum(gun: str, surum: str, kesim: str, eski: dict, D: dict[str, dict], y7j: dict | None, y7k: dict | None, karsi: dict | None, rapor: dict | None, hafiza: dict | None, tamam: list[str]) -> dict:
+    """Yarına taşınan belge. Bu çalışmada üretilemeyen bölüm önce bugünün ilk çalışmasından, sonra önceki günden aynen taşınır; her bölüm kendi gününü bilir. "hafiza": motorun geçmişinin yedeği, "tamam": biten adımlar.
+    "once": aynı gün ikinci kez çalışılırsa gereken dünkü durum. İkisi sıkıştırılmıştır."""
     e, s = D.get("durum", {}).get("data") or {}, (y7j or {}).get("durum") or {}
-    b = {"sema": 1, "gun": gun, "surum": surum, "kesim": kesim, "y7j": s.get("y7j") or eski.get("y7j"), "rejim": s.get("rejim") or eski.get("rejim"), "y7k": (y7k or {}).get("durum") or e.get("y7k"),
-         "karsi": karsi or eski.get("karsi"), "rapor": rapor and {"gun": rapor["gun"], "ozet": rapor.get("ozet")} or eski.get("rapor"), "arsiv": arsiv or e.get("arsiv"), "once": {"gun": eski["gun"], "z": _paketle(eski)} if eski else None}
+    bu = e if e.get("gun") == gun else {}
+    al = lambda k, x: x or bu.get(k) or eski.get(k)
+    b = {"sema": 1, "gun": gun, "surum": surum, "kesim": kesim, "y7j": al("y7j", s.get("y7j")), "rejim": al("rejim", s.get("rejim")), "y7k": (y7k or {}).get("durum") or e.get("y7k"), "karsi": al("karsi", karsi),
+         "rapor": al("rapor", rapor and {"gun": rapor["gun"], "ozet": rapor.get("ozet")}), "tamam": tamam, "hafiza": {"gun": gun, "z": _paketle(hafiza)} if hafiza else e.get("hafiza"), "once": {"gun": eski["gun"], "z": _paketle(eski)} if eski else None}
     if len(ar.metin(b).encode()) > BELGE:
         b["once"] = None
     return b
@@ -205,31 +308,43 @@ def durum(gun: str, surum: str, kesim: str, eski: dict, D: dict[str, dict], y7j:
 
 # --- yazma planı ------------------------------------------------------------------------------------------
 
+def _plan_bozuk(D: dict[str, dict]) -> bool:
+    """Plan işaretin takımını saymıyorsa ya da okunamıyorsa duran takımların listesi eksiktir."""
+    I, T = (D.get("isaret") or {}).get("data") or {}, ((D.get("plan") or {}).get("data") or {}).get("takim")
+    return ("plan" in D and not isinstance(T, dict)) or isinstance(T, dict) and not all(_takim(s, x) for s, x in T.items()) or _takim(I.get("surum"), [0, I.get("n")]) and I["surum"] not in (T or {})
+
+
 def takimlar(D: dict[str, dict]) -> tuple[str | None, dict[str, list[int]]]:
-    """(işaretin gösterdiği sürüm, {sürüm: [ilk, son)} veritabanında duran harita belgeleri). Plan belgesi her değişiklikle aynı anda yazıldığı için doğrudur; hiç plan yoksa işarete bakılır."""
+    """(işaretin gösterdiği sürüm, {sürüm: [ilk, son)} veritabanında duran harita belgeleri). Plan belgesi her değişiklikle aynı anda yazıldığı için doğrudur; işaretin takımı planda yoksa eklenir."""
     I, P = (D.get(a, {}).get("data") or {} for a in ("isaret", "plan"))
-    uygun = lambda s, a, b: isinstance(s, str) and SURUM.fullmatch(s) and type(a) is int and type(b) is int and 0 <= a < b <= 100
-    canli = I.get("surum") if uygun(I.get("surum"), 0, I.get("n")) else None
-    T = {s: [a, b] for s, (a, b) in P["takim"].items() if uygun(s, a, b)} if isinstance(P.get("takim"), dict) else {canli: [0, I["n"]]} if canli else {}
-    return canli, T
+    canli = I["surum"] if _takim(I.get("surum"), [0, I.get("n")]) else None
+    T = {s: list(x) for s, x in P["takim"].items() if _takim(s, x)} if isinstance(P.get("takim"), dict) else {}
+    return canli, ({canli: [0, I["n"]]} if canli and canli not in T else {}) | T
+
+
+def _kullanilan(D: dict[str, dict]) -> list[str]:
+    """Son sürüm adları; silinmiş takımın adı da yeniden verilmez."""
+    P = D.get("plan", {}).get("data") or {}
+    L = P.get("kullanilan") if isinstance(P.get("kullanilan"), list) else []
+    L = [s for s in (*L, *takimlar(D)[1], P.get("surum"), (D.get("isaret", {}).get("data") or {}).get("surum")) if isinstance(s, str) and SURUM.fullmatch(s)]
+    return list(dict.fromkeys(L))
 
 
 def yeni_surum(kesim: datetime, D: dict[str, dict]) -> str:
     """Kesimin "YYYYAAGG-SSDD" hâli; o ad veritabanında bir kez kullanıldıysa (yarım kalan deneme) sonuna sıra eklenir."""
-    ad = f"{kesim:%Y%m%d-%H%M}"
-    P = D.get("plan", {}).get("data") or {}
-    dolu = {*takimlar(D)[1], P.get("surum"), (D.get("isaret", {}).get("data") or {}).get("surum")}
+    ad, dolu = f"{kesim:%Y%m%d-%H%M}", _kullanilan(D)
     return next(s for s in (ad, *(f"{ad}-{i}" for i in range(2, 100))) if s not in dolu)
 
 
-def plan(D: dict[str, dict], cikti: Path, gun: str, surum: str, harita: list[Path], son: dict[str, Path]) -> list[dict]:
-    """Sırayla yapılacak çağrılar. harita: yeni takımın belgeleri (00, 01 …), boşsa işaret ve takımlar değişmez. son: {belge adı: dosya}, tek çağrıda yazılanlar."""
+def plan(D: dict[str, dict], cikti: Path, gun: str, surum: str, harita: list[Path], son: dict[str, Path], arsiv: dict[str, Path] | None = None) -> list[dict]:
+    """Sırayla yapılacak çağrılar. harita: yeni takımın belgeleri (00, 01 …), boşsa işaret ve takımlar değişmez. son: {belge adı: dosya}, tek çağrıda yazılanlar. arsiv: ondan sonra ayrı çağrıda yazılanlar."""
     canli, T = takimlar(D)
+    kul = list(dict.fromkeys([*_kullanilan(D), surum]))[-10:]
     v, out, kl = D.get("plan", {}).get("version", 0), [], cikti / "cagri"
     belge = lambda yol, p, w=None: {"op": "set", "path": YOL + yol, "file_path": str(p.resolve())} | ({"ifVersion": w} if w else {})
 
     def pl() -> dict:
-        return {"sema": 1, "surum": surum, "n": len(harita), "gun": gun, "takim": {s: list(x) for s, x in T.items() if x[0] < x[1]}}
+        return {"sema": 1, "surum": surum, "n": len(harita), "gun": gun, "takim": {s: list(x) for s, x in T.items() if x[0] < x[1]}, "kullanilan": kul}
 
     def koy(**x) -> None:
         nonlocal v
@@ -261,14 +376,18 @@ def plan(D: dict[str, dict], cikti: Path, gun: str, surum: str, harita: list[Pat
             T[surum] = [0, j]
             dosyali([(f"harita/{surum}/{k:02d}", harita[k], None) for k in range(i, j)])
             i = j
-    L = [(ad, p, D.get(ad, {}).get("version")) for ad, p in son.items()]
-    if harita:
-        dosyali(L)
-    elif L:
-        boy = sum(p.stat().st_size for _, p, _ in L)
-        if boy > CAGRI:
-            raise ValueError(f"çağrı sınırı aşıldı: {boy} bayt")
-        koy(arac="db_write_files", files=[belge(*x) for x in L], bayt=boy)
+    for L in ([(ad, p, D.get(ad, {}).get("version")) for ad, p in q.items()] for q in (son, arsiv or {})):
+        if L and harita:                                                  # planı da yeniden yazar: önceki çağrı düştüyse bu da reddedilir
+            dosyali(L)
+        elif L:
+            boy = sum(p.stat().st_size for _, p, _ in L)
+            if boy > CAGRI:
+                raise ValueError(f"çağrı sınırı aşıldı: {boy} bayt")
+            koy(arac="db_write_files", files=[belge(*x) for x in L], bayt=boy)
+    x = (D.get("isaret", {}).get("data") or {}).get("onceki")             # plan bozulduysa ondan önceki takım da duruyor olabilir; durmuyorsa çağrı zararsızca reddedilir
+    if harita and _plan_bozuk(D) and isinstance(x, dict) and _takim(x.get("surum"), [0, x.get("n")]) and x["surum"] not in takimlar(D)[1]:
+        for k in range(0, x["n"], ISLEM):
+            koy(arac="db_write", ops=[{"op": "delete", "path": f"{YOL}harita/{x['surum']}/{i:02d}", "ifVersion": 1} for i in range(k, min(x["n"], k + ISLEM))], bayt=0)
     for x in out:
         _yaz(kl / f"{x['no']:02d}.json", x)
     return out
@@ -277,11 +396,11 @@ def plan(D: dict[str, dict], cikti: Path, gun: str, surum: str, harita: list[Pat
 # --- hesap ------------------------------------------------------------------------------------------------
 
 def komutlar(b: dict) -> dict[str, list[str]]:
-    """b: gun, kesim (metin), dunya, girdi, klasor (harita kökü), motor (klasör), cikti, surum, onceki_gun, onceki_j, onceki_k → {adım: komut}"""
+    """b: gun, kesim (metin), kat (indirmenin süre katı), dunya, girdi, klasor (harita kökü), motor (klasör), cikti, surum, onceki_gun, onceki_j, onceki_k → {adım: komut}"""
     m = lambda *a: [sys.executable, "-W", "ignore", "-m", *map(str, a)]
     g, k = b["gun"], b["klasor"]
     return {"tohum": m("havadrm.sabah35.tohum", "ac"),
-            "indir": m("havadrm.sabah35.indir", "--gun", g, "--kesim", b["kesim"], *(("--dunya", b["dunya"]) if b["dunya"] else ()), *(("--onceki", b["onceki_gun"]) if b["onceki_gun"] else ())),
+            "indir": m("havadrm.sabah35.indir", "--gun", g, "--kesim", b["kesim"], "--sure-kati", b["kat"], *(("--dunya", b["dunya"]) if b["dunya"] else ()), *(("--onceki", b["onceki_gun"]) if b["onceki_gun"] else ())),
             "motor7g": m("havadrm.motor7g_sabah", b["dunya"] or b["motor"], b["girdi"], b["motor"] / "onceki.json", b["motor"]),
             "harita7i": m("araclar.harita7i", g, b["kesim"], k),
             "harita_iklim": m("araclar.harita_iklim", "donem", k / g),
@@ -329,13 +448,13 @@ def _arac_durumu(S: Surecler, ad: str, x: dict | None) -> None:
 
 def hesapla(S: Surecler, b: dict) -> None:
     """Adımları bağımlılıklarıyla çalıştırır; sonuç `S.sonuc`ta ve dosyalardadır."""
-    C, k = komutlar(b), b["klasor"] / b["gun"]
+    C, k, hs = komutlar(b), b["klasor"] / b["gun"], S.sinir - PAKET_PAY
     S.kos("tohum", C["tohum"])
     if not ag_var():
         for ad in ADIM.keys() - S.sonuc:
             S.yok(ad, "Model sunucularına bu sabah ulaşılamadı.", durum="hata")
         return
-    S.kos("indir", C["indir"])
+    S.kos("indir", C["indir"], hs - HESAP_PAY)                            # yarıda kesilse de inen blokların kaydı durur
     veri = _gun_kaydi(b) is not None
 
     def a() -> None:
@@ -344,24 +463,24 @@ def hesapla(S: Surecler, b: dict) -> None:
         elif not veri:
             S.yok("motor7g", ADIM["indir"][1])
         else:
-            S.kos("motor7g", C["motor7g"], HESAP_SON)
-        S.kos("harita7i", C["harita7i"], HESAP_SON)                       # koşularını kendi seçer ve indirir; yarıda kalırsa biten ürünler katalogdadır
+            S.kos("motor7g", C["motor7g"], hs)
+        S.kos("harita7i", C["harita7i"], hs)                              # koşularını kendi seçer ve indirir; yarıda kalırsa biten ürünler katalogdadır
         U = {x.split("/")[0] for x in (_oku(k / "katalog.json") or {}).get("alan", {})}
         if S.sonuc["harita7i"]["durum"] != "tamam" and not U & {"gfs", "ifs", "aifs"}:
             S.sonuc["harita7i"]["neden"] = MODEL_YOK
         if U & {"iklim", "iklimh"}:
-            S.kos("harita_iklim", C["harita_iklim"], HESAP_SON + 60)
+            S.kos("harita_iklim", C["harita_iklim"], hs + 20)
         else:
             S.yok("harita_iklim", MODEL_YOK)
         if S.sonuc["motor7g"]["durum"] == "tamam":
-            S.kos("harita_senaryo", C["harita_senaryo"], HESAP_SON + 30)
+            S.kos("harita_senaryo", C["harita_senaryo"], hs + 30)
         else:
             S.yok("harita_senaryo", "Ayrıntılı analiz olmadığı için sistem haritaları da yok.")
 
     def u() -> None:
         for ad, d in (("yz", "y7j"), ("erken", "y7k")):
             if veri:
-                S.kos(ad, C[ad], HESAP_SON)
+                S.kos(ad, C[ad], hs)
                 _arac_durumu(S, ad, _oku(k / f"{d}.json"))
             else:
                 S.yok(ad, ADIM["indir"][1])
@@ -382,7 +501,7 @@ def hesapla(S: Surecler, b: dict) -> None:
         if ad not in S.sonuc and ad != "paket":
             S.yok(ad, ADIM[ad][1], " | ".join(hata), "hata")
     if (_oku(k / "katalog.json") or {}).get("alan"):
-        S.kos("paket", C["paket"], SINIR_SN - 25)
+        S.kos("paket", C["paket"], S.sinir - 25)
     else:
         S.yok("paket", "Bu sabah hiçbir harita hazırlanamadı.")
 
@@ -391,8 +510,8 @@ def _kucuk_analiz(gun: str, eksik: dict) -> dict:
     return {"sema": 1, "gun": gun, "ozet": {"baslik": "Bu sabahın özeti hazırlanamadı", "satir": []}, "degisim": {"onceki": None, "satir": []}, "donem": [], "kaynak": [], "guvenilirlik": [], "eksik": [{"ad": a, "neden": x["neden"]} for a, x in eksik.items() if x["neden"]], "olcum": {}}
 
 
-def belgeler(S: Surecler, b: dict, D: dict, eski: dict, rapor: dict | None, snow: dict | None) -> tuple[list[Path], dict[str, Path], dict]:
-    """Biten adımlardan veritabanı belgeleri → (harita dosyaları, {ad: dosya}, bilgi). İkisi de boşsa bu sabah yazılacak bir şey yoktur."""
+def belgeler(S: Surecler, b: dict, D: dict, eski: dict, rapor: dict | None, snow: dict | None) -> tuple[list[Path], dict[str, Path], dict[str, Path], dict]:
+    """Biten adımlardan veritabanı belgeleri → (harita dosyaları, {ad: dosya}, arşivin dosyaları, bilgi). İlk ikisi boşsa bu sabah yazılacak bir şey yoktur."""
     g, k, c, son, not_ = b["gun"], b["klasor"] / b["gun"], b["cikti"], {}, []
     d = lambda ad: c / "belge" / f"{ad}.json"
 
@@ -419,7 +538,7 @@ def belgeler(S: Surecler, b: dict, D: dict, eski: dict, rapor: dict | None, snow
         S.yok("paket", ADIM["paket"][1], "belge eksik ya da büyük", "hata")
         I, harita = None, []
     if not (M or I or (J or {}).get("donem") or (Y or {}).get("defter")):
-        return [], {}, {"not": not_}
+        return [], {}, {}, {"not": not_}
     G = _gun_kaydi(b) or gn.Gun(g, b["kesim"])
     if Y and (Y.get("adim") or {}).get("eksik"):
         Y = Y | {"adim": Y["adim"] | {"eksik": [x | ({"neden": "Bu sabah yapılamadı."} if TEKNIK.match(str(x.get("neden"))) else {}) for x in Y["adim"]["eksik"]]}}
@@ -439,28 +558,38 @@ def belgeler(S: Surecler, b: dict, D: dict, eski: dict, rapor: dict | None, snow
         A = _kucuk_analiz(g, S.sonuc)
     uretim = f"{datetime.now(timezone.utc):%Y-%m-%dT%H:%MZ}"
     A = {"sema": 1} | A | {"gun": g, "surum": b["surum"], "kesim": M["kesim"] if M else b["kesim"], "uretim": A.get("uretim") or uretim}      # ekran motorla aynı kesimi arar
-    e = (D.get("durum", {}).get("data") or {}).get("arsiv")
-    zincir = None
-    if not e or e.get("gun", "") < g:                                      # aynı günün ikinci çalışması ilk arşive dokunmaz
+    A["eksik"] = [*A.get("eksik", []), *b["eksik"]]
+    arsiv, (e, yeniden) = {}, zincir_sonu(D, g)
+    if e and e["gun"] == g:                                               # aynı günün ikinci çalışması ilk arşive dokunmaz
+        var = {"a7": rapor, "g7": M, "j7": J, "k7": (Y or {}).get("defter"), "kar": (snow or {}).get("weeks")}
+        if L := [a for a in e["eksik"] if var.get(a)]:
+            not_.append(f"Bu günün arşivi ilk çalışmada eksik yazıldı ve değişmez; sonradan gelen parçalar: {', '.join(L)}")
+    else:
         try:
-            B = ar.kur({"gun": G, "klasor": k, "motor": M, "y7j": J, "y7k": Y, "rapor": rapor, "onceki": e and {"gun": e["gun"], "oz": e["oz"]}})
-            if koy(f"arsiv/gun/{g}", B, c / "belge" / "arsiv.json"):
-                zincir = {"gun": g, "oz": B["oz"]}
+            B = ar.kur({"gun": G, "klasor": k, "motor": M, "y7j": J, "y7k": Y, "rapor": rapor, "snow": snow, "onceki": e, "yeniden": yeniden})
+            arsiv = {f"arsiv/gun/{g}": d("arsiv_gun"), "arsiv": d("arsiv")}
+            boy = (e or {}).get("bayt", 0) + _yaz(d("arsiv_gun"), B)
+            _yaz(d("arsiv"), {"sema": 1, "gun": g, "oz": B["oz"], "adet": (e or {}).get("adet", 0) + 1, "bayt": boy, "eksik": [x["ad"] for x in B["eksik"]]})
+            if (top := boy + 2 * sum(p.stat().st_size for p in harita)) > DEPO_UYARI:
+                not_.append(f"Motorun veritabanındaki payı {top / 1e6:.0f} MB; arşivin eski günleri indirilip silinmeli.")
         except Exception as x:  # noqa: BLE001  arşiv düşerse zincir bir sonraki sabah öncekine bağlanır
+            arsiv = {}
             not_.append(f"arşiv: {type(x).__name__}: {x}"[:300])
+            A["eksik"].append({"ad": "Günün arşivi", "neden": "Bu sabah yazılamadı; tahmin sonradan puanlanamaz."})
     if M:
         koy("motor", M)
         koy("motor_hafiza", H)
+        if b["hafiza_bozuk"]:
+            koy("motor_hafiza_bozuk", D["motor_hafiza"]["data"])
     koy("analiz", A)
-    if not koy("durum", durum(g, b["surum"], b["kesim"], eski, D, J, Y, A.get("karsi"), rapor, zincir)):
-        son.pop(f"arsiv/gun/{g}", None)                                   # zinciri taşıyan durum yazılamıyorsa arşiv de yazılmaz
+    koy("durum", durum(g, b["surum"], b["kesim"], eski, D, J, Y, A.get("karsi"), rapor, H, [a for a in ADIM if tam(a)]))
     if I:
         w = D.get("isaret", {}).get("data") or {}
         meta = {a: I["meta"].get(a, []) for a in ("katalog", "olgu", "yz", "yj", "ye", "senaryo")}
         koy("isaret", I | {"uretim": uretim, "meta": meta, "onceki": {"surum": w["surum"], "n": w["n"]} if takimlar(D)[0] else None, "adim": adim})
         if "isaret" not in son:
             raise ValueError("işaret belgesi sınırı aştı")
-    return harita, son, {"not": not_, "indirme_mb": round(mb), "eksik": [x["ad"] for x in A.get("eksik", [])]}
+    return harita, son, arsiv, {"not": not_, "indirme_mb": round(mb), "eksik": [x["ad"] for x in A.get("eksik", [])]}
 
 
 # --- komut ------------------------------------------------------------------------------------------------
@@ -474,24 +603,28 @@ def _girdi(girdi, D: dict, gun: str) -> tuple[Path | None, dict | None, dict | N
     return p, r, _oku(k / "snow.json")
 
 
-def _calistir(depo, girdi, dunya, cikti, kesim) -> dict:
+def _calistir(depo, girdi, dunya, cikti, kesim, sure) -> dict:
     an = gn.an(kesim) if kesim else datetime.now(timezone.utc)
     an = an.replace(second=0, microsecond=0)
     gun, kes, c = str(an.astimezone(ZoneInfo(TZ)).date()), gn.yaz(an), Path(cikti).resolve()
-    taban = {"gun": gun, "kesim": kes}
-    D = depo_oku(depo)
+    taban, bos = {"gun": gun, "kesim": kes}, {"n": 0, "dosya": []}
+    D, eksik = temizle(depo_oku(depo), gun)
     I, P = (D.get(a, {}).get("data") or {} for a in ("isaret", "durum"))
     if I.get("gun") == gun and gn.an(I["kesim"]) >= an:
-        return taban | {"durum": "bu sabah zaten tamam", "surum": I["surum"], "cagri": {"n": 0, "dosya": []}}
+        return taban | {"durum": "bu sabah zaten tamam", "surum": I.get("surum"), "cagri": bos}
     if max(I.get("gun") or "", P.get("gun") or "") > gun:
-        return taban | {"durum": "hata", "neden": "Veritabanında daha yeni bir günün kaydı var; eski gün yazılmaz.", "cagri": {"n": 0, "dosya": []}}
+        return taban | {"durum": "hata", "neden": "Veritabanında daha yeni bir günün kaydı var; eski gün yazılmaz.", "cagri": bos}
     for a in ("harita", "motor", "gunluk35", "cagri", "belge", "kayit"):    # yalnız bu komutun kendi alt klasörleri
         shutil.rmtree(c / a, ignore_errors=True)
     surum, eski = yeni_surum(an, D), onceki(D, gun)
     gp, rapor, snow = _girdi(girdi, D, gun)
     (c / "motor").mkdir(parents=True)
-    _yaz(c / "motor" / "onceki.json", D["motor_hafiza"]["data"] if "motor_hafiza" in D else {"yok": True})
-    b = {"gun": gun, "kesim": kes, "surum": surum, "cikti": c, "klasor": c / "harita", "motor": c / "motor", "girdi": gp, "dunya": Path(dunya).resolve() if dunya and Path(dunya).is_dir() else None, "onceki_gun": eski.get("gun"), "onceki_j": None, "onceki_k": None}
+    H, neden = hafiza_sec(D, gun)
+    eksik += [{"ad": "Sistemlerin geçmişi", "neden": neden}] if neden else []
+    _yaz(c / "motor" / "onceki.json", H)
+    sure = max(300, sure or SINIR_SN)
+    b = {"gun": gun, "kesim": kes, "surum": surum, "cikti": c, "klasor": c / "harita", "motor": c / "motor", "girdi": gp, "dunya": Path(dunya).resolve() if dunya and Path(dunya).is_dir() else None, "onceki_gun": eski.get("gun"), "onceki_j": None, "onceki_k": None,
+         "kat": round(min(1, max(.1, (sure - PAKET_PAY - HESAP_PAY) / ADIM["indir"][0])), 2), "eksik": eksik, "hafiza_bozuk": bool(neden) and "motor_hafiza" in D}
     if eski.get("y7j") or eski.get("rejim"):
         b["onceki_j"] = c / "motor" / "onceki_y7j.json"
         _yaz(b["onceki_j"], {"y7j": eski.get("y7j"), "rejim": eski.get("rejim")})
@@ -500,27 +633,33 @@ def _calistir(depo, girdi, dunya, cikti, kesim) -> dict:
         _yaz(b["onceki_k"], y)
     elif ((_oku(KOK / "havadrm/data/sabah35/y7k_ilk.json") or {}).get("gun") or "9") < gun:
         b["onceki_k"] = "tohum"
-    S = Surecler(c / "kayit")
+    S = Surecler(c / "kayit", sure)
+    L, harita, son, arsiv, bilgi = [], [], {}, {}, {"not": []}
     try:
         eskisi = signal.signal(signal.SIGTERM, lambda *_: sys.exit(143)) if threading.current_thread() is threading.main_thread() else None
         hesapla(S, b)
-        harita, son, bilgi = belgeler(S, b, D, eski, rapor, snow)
-        L = plan(D, c, gun, surum, harita, son) if harita or son else []
+        ilk = {*(P.get("tamam") if isinstance(P.get("tamam"), list) else [])} if P.get("gun") == gun else set()
+        daha_az = sorted(ilk - {a for a, x in S.sonuc.items() if x["durum"] == "tamam"}) if ilk > {a for a, x in S.sonuc.items() if x["durum"] == "tamam"} else []
+        if not daha_az:
+            harita, son, arsiv, bilgi = belgeler(S, b, D, eski, rapor, snow)
+            L = plan(D, c, gun, surum, harita, son, arsiv) if harita or son else []
     finally:
         S.kapat()
         if threading.current_thread() is threading.main_thread():
             signal.signal(signal.SIGTERM, eskisi or signal.SIG_DFL)
-    out = taban | {"surum": surum, "durum": "hazır" if L else "hata", **({} if L else {"neden": "35 günlük analizden bu sabah yazılacak bir sonuç çıkmadı; uygulamadaki kayıtlar olduğu gibi kalır." + (f" {x}" if (x := S.sonuc["indir"]["neden"]) else "")}),
-                   "harita": len(harita), "belge": sorted(son), "cagri": {"n": len(L), "bayt": sum(x["bayt"] for x in L), "dosya": [str(c / "cagri" / f"{x['no']:02d}.json") for x in L]},
-                   "adim": S.sonuc, "olcum": {"sn": round(S.gecen), "bellek_mb": round(S.tepe), "indirme_mb": bilgi.get("indirme_mb")}, "eksik": bilgi.get("eksik", []), "not": bilgi["not"]}
+    yazilan = {YOL + a for a in son}
+    out = taban | {"surum": surum} | ({"durum": "bu sabah zaten tamam", "neden": f"Bugünün ilk çalışması daha eksiksizdi; bu çalışmada bitmeyenler: {', '.join(daha_az)}. İlk çalışmanın kayıtları kaldı."} if daha_az else {"durum": "hazır"} if L else {
+        "durum": "hata", "neden": "35 günlük analizden bu sabah yazılacak bir sonuç çıkmadı; uygulamadaki kayıtlar olduğu gibi kalır." + (f" {x}" if (x := S.sonuc["indir"]["neden"]) else "")}) | {
+        "harita": len(harita), "belge": sorted([*son, *arsiv]) if L else [], "cagri": {"n": len(L), "asil": max((x["no"] for x in L if any(y["path"] in yazilan for y in x.get("files", []))), default=0), "bayt": sum(x["bayt"] for x in L), "dosya": [str(c / "cagri" / f"{x['no']:02d}.json") for x in L]},
+        "adim": S.sonuc, "olcum": {"sn": round(S.gecen), "bellek_mb": round(S.tepe), "indirme_mb": bilgi.get("indirme_mb")}, "eksik": bilgi.get("eksik", []), "not": bilgi["not"]}
     _yaz(c / "sonuc.json", out)
     return out | {"adim": {a: {q: v for q, v in x.items() if q != "ayrinti" and v is not None} for a, x in S.sonuc.items()}}
 
 
-def komut(depo, girdi, dunya, cikti, kesim) -> dict:
+def komut(depo, girdi, dunya, cikti, kesim, sure: float | None = None) -> dict:
     """Kısa sonuç; hata yükseltmez. "cagri.dosya" boşsa yapılacak hiçbir şey yoktur ve veritabanı olduğu gibi kalır."""
     try:
-        return _calistir(depo, girdi, dunya, cikti, kesim)
+        return _calistir(depo, girdi, dunya, cikti, kesim, sure)
     except Exception as e:  # noqa: BLE001  yeni motorun hatası sabah görevini düşürmesin
         traceback.print_exc()
         return {"durum": "hata", "neden": "35 günlük analiz bu sabah yapılamadı; uygulamadaki kayıtlar olduğu gibi kalır.", "ayrinti": f"{type(e).__name__}: {e}"[:400], "cagri": {"n": 0, "dosya": []}}

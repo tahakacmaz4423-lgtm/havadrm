@@ -767,10 +767,14 @@ Dosyalar: `havadrm/analysis/{denetim7k,olay7k,erken7k,yol7k}.json`, `havadrm/dat
 
 ```
 python -m havadrm gunluk35-yayin --gecmis GEÇMİŞ --depo DÖKÜM --cikti GİRDİ --dunya DÜNYA [--ana-kup ANA_CACHE]
-python -m havadrm sabah35 --depo DÖKÜM --girdi GİRDİ --dunya DÜNYA --cikti ÇIKTI [--kesim 2026-12-30T05:41Z]
+python -m havadrm sabah35 --depo DÖKÜM --girdi GİRDİ --dunya DÜNYA --cikti ÇIKTI [--kesim 2026-12-30T05:41Z] [--sure 780]
 ```
 
-`--dunya` rapora dokunmaz: açık ve kapalı çalıştırmada `gunluk35/` belgeleri bayt bayt aynıdır (`tests/test_gunluk35_yayin.py`). `--ana-kup` ana raporun aynı sabah kurduğu ECMWF küpünü kullanır; küpün planı tutmazsa eskisi gibi indirilir.
+İkinci komut arka planda çalıştırılmalıdır. `--sure` komutun en çok süresidir (saniye); görev sistemi komutu 20 dakikada kestiği için varsayılan 780'dir ve süre dolunca eldeki adımlarla biter. Komut dışarıdan öldürülürse açtığı süreçler de kapanır.
+
+`--dunya` rapora dokunmaz: açık ve kapalı çalıştırmada `gunluk35/` belgeleri bayt bayt aynıdır (`tests/test_gunluk35_yayin.py`). `--ana-kup` ana raporun aynı sabah kurduğu ECMWF küpünü kullanır (`<ana klasör>/.cache`). Çeviri yalnız 00.00–08.20 UTC arasında (İstanbul 03.00–11.20) olur, küpün planı ancak o saatlerde tutar; 05.41 UTC'de yılın 365 günü tutuyor. Tutmazsa eskisi gibi indirilir.
+
+Özetteki "ana raporun kar sözü" GİRDİ klasöründeki `snow.json`dan okunur; bu dosyayı birinci komut kendi koşularıyla yazar. Uygulamadaki ana raporla aynı söz isteniyorsa ikinci komuttan önce ana raporun `snow.json` dosyası GİRDİ klasörüne kopyalanır; kod değişmez.
 
 | Sıra | Adım | Ne yapar | Tek başına |
 |---|---|---|---|
@@ -784,39 +788,65 @@ python -m havadrm sabah35 --depo DÖKÜM --girdi GİRDİ --dunya DÜNYA --cikti 
 | 6 | Özet ve arşiv | Günün özeti, dünden fark, değişmez gün kaydı | `havadrm/sabah35/{ozet,arsiv}.py` |
 | 7 | Yazma planı | Hangi belge hangi çağrıda yazılacak; `isaret` son çağrıdadır | `havadrm/sabah35/akis.py` |
 
-3a, 3b ve 4 bir kolda, 3c öbür kolda aynı anda yürür. Sonuç `ÇIKTI/sonuc.json`, yapılacak yazmalar `ÇIKTI/cagri/01.json`, `02.json` … dosyalarındadır: sırayla, teker teker yapılır; biri reddedilirse sonrakiler yapılmaz. Liste boşsa veritabanı olduğu gibi kalır. Aynı kesimle ikinci çalıştırma "bu sabah zaten tamam" der ve yazma çıkarmaz.
+3a, 3b ve 4 bir kolda, 3c öbür kolda aynı anda yürür. Sonuç `ÇIKTI/sonuc.json`, yapılacak yazmalar `ÇIKTI/cagri/01.json`, `02.json` … dosyalarındadır: sırayla, teker teker yapılır; biri reddedilirse sonrakiler yapılmaz. `sonuc.cagri.asil` sabah kaydını tamamlayan çağrının sırasıdır; ondan sonrakiler (gün arşivi, eski haritaların silinmesi) düşerse sabahın sonucu geçerlidir. Liste boşsa veritabanı olduğu gibi kalır. Aynı kesimle ikinci çalıştırma "bu sabah zaten tamam" der ve yazma çıkarmaz; birinciden daha az adımı bitiren ikinci çalıştırma da hiçbir şey yazmaz.
 
-**Belgeler.** Hepsi `gunluk35/` altındadır. `harita/<sürüm>/NN` her sabah yeni adla yazılır; `isaret` en son değişir, yazma yarıda kalırsa uygulama önceki sabahı göstermeyi sürdürür. `plan` hangi harita takımının veritabanında durduğunu söyler, onları değiştiren her çağrıda birlikte yazılır; en çok iki takım durur, eskisi sonraki sabah silinir. `analiz` günün özeti ve dünden farkıdır, `motor` 7G'nin ekranıdır. `motor_hafiza` ve `durum` (7J, rejim ve 7K özetleri) ertesi sabaha taşınır. `arsiv/gun/<GÜN>` bir kez yazılır.
+**Belgeler.** Hepsi `gunluk35/` altındadır. `harita/<sürüm>/NN` her sabah yeni adla yazılır; `isaret` en son değişir, yazma yarıda kalırsa uygulama önceki sabahı göstermeyi sürdürür. `plan` hangi harita takımının veritabanında durduğunu söyler, onları değiştiren her çağrıda birlikte yazılır; en çok iki takım durur, eskisi sonraki sabah silinir. `analiz` günün özeti ve dünden farkıdır, `motor` 7G'nin ekranıdır. `motor_hafiza` ve `durum` (7J, rejim ve 7K özetleri) ertesi sabaha taşınır. `arsiv/gun/<GÜN>` bir kez, kendi çağrısında yazılır; `arsiv` son günün adını ve özetini tutar.
 
-**Koşu seçimi.** Kesim anına kadar yayımlanmış veri kullanılır. 08.41'de GEFS'in o günkü 00Z koşusu daha tamamlanmamıştır; 35 güne uzanan son koşu bu yüzden dünküdür. Eksik koşu doldurulmaz, eski koşu yeni diye gösterilmez.
+**Bozuk kayıt.** `motor_hafiza` okunamıyorsa `durum` içindeki yedek kullanılır, bozuk olanın kopyası `motor_hafiza_bozuk`a konur. `plan` okunamıyorsa yeni takım yine yazılır, sahipsiz kalan haritalar en son çağrıda silinir. Erken takibin önceki kaydı okunamıyorsa takip yeniden başlar ve bu, eksikler bölümünde yazılır.
+
+**Koşu seçimi.** Kesim anına kadar yayımlanmış veri kullanılır. 08.41'de GEFS'in o günkü 00Z koşusu daha tamamlanmamıştır; 35 güne uzanan son koşu bu yüzden dünküdür. Eksik koşu doldurulmaz, eski koşu yeni diye gösterilmez. Son günün ölçümü gelmediyse blokaj, siklon ve öteki düzenler için "sürüyor" ya da "bitti" denmez; bilinmediği yazılır.
 
 **İndirme.** 30 Aralık 2026, tek makine. "Önce" sütunu araçların ayrı ayrı indirdiğidir; `gunluk35-yayin`in kendi indirmesi iki sütunda da yoktur.
 
 | | Önce | Şimdi |
 |---|---|---|
 | 7G | 1,8 GB | ortak indirmeden |
-| 7I, 7J, 7K | 3,1 GB | 5,1 GB (ortak indirme, 7G ile birlikte), 277 sn |
-| Model haritaları | 2,1 GB | 0,9 GB (kendi indirir), 128 sn |
+| 7I, 7J, 7K | 3,1 GB | 5,1 GB (ortak indirme, 7G ile birlikte), 155 sn |
+| Model haritaları | 2,1 GB | 0,9 GB (kendi indirir), 86 sn |
 | Sistem haritaları | 0,6 GB | 0, 14 sn |
 | Toplam | 7,6 GB, 68.700 istek | 5,9 GB, 60.800 istek |
 
-`--ana-kup` ECMWF küpünün yaklaşık 8 GB'lık ikinci inişini de kaldırabilir; 50 üyeyle uçtan uca denenmedi.
+Tablo yalnız ikinci komutundur. 7L sabahın toplam indirmesini azaltmaz: birinci komutun 15–16 GB'ına günde 4,6–6,1 GB ekler. Ana rapor, birinci ve ikinci komutun toplamı 30 Aralık 05.41 UTC için (üçü ayrı ayrı ölçüldü; veritabanı yazmaları, bildirim ve radar dışında):
 
-**Süre, bellek, depolama.** Ölçülen adımlar: 7I ve 7J birlikte 84–91 sn (iki süreç, süreç başına en çok 1,8 GB), 7K 27–93 sn (2,4 GB), paket 36 sn. İndirme 10, bütün akış 20 dakikayla sınırlıdır.
+| | `--ana-kup` yok | `--ana-kup` var |
+|---|---|---|
+| Ana rapor | 14,3 GB, 258 sn | 14,3 GB, 258 sn |
+| `gunluk35-yayin` | 15,4 GB, 255 sn | 7,1 GB, 159 sn |
+| `sabah35 --dunya` | 4,9 GB, 271 sn | 5,6 GB, 252 sn |
+| Toplam | 34,6 GB, 784 sn | 27,0 GB, 669 sn |
+
+`--ana-kup` 50 üyeyle uçtan uca iki kez denendi (30 Aralık 05.41 ve 12Z koşusu): ECMWF küpünün 59 dizisi ve GEFS dizileri aynı çıktı, çeviri 1,9 saniye sürdü. GEFS küpünün tamamı çevrilemez, çünkü ana rapor yakın günleri başka koşudan okur; ortak bölümü aynı yolla çevrilirse yaklaşık 3,6 GB daha azalır, bu yapılmadı.
+
+İnen verinin bir bölümü zaman sınırlıdır: seçim 60 saniyeyi geçmez, kesintide sınır dolana kadar yeniden denenir, 75 saniye susan sunucu geçici olarak bırakılır. İndirme yarıda kalırsa o ana kadar inen bloklar kullanılır, kalanı eksiktir.
+
+**Süre, bellek, depolama.** Boş önbellekle uçtan uca, ölçüm dışarıdan (ağ sayacı, süreç belleği):
+
+| Komut | Süre | İnen | Bellek | Disk |
+|---|---|---|---|---|
+| `gunluk35-yayin`, 31 Aralık, 1. deneme | 278 sn | 16,1 GB | 2,6 GB | 0,6 GB |
+| `gunluk35-yayin`, 31 Aralık, 2. deneme | 210 sn | 12,1 GB | 2,7 GB | 0,3 GB |
+| `sabah35`, 30 Aralık 05.41 UTC, `--dunya` yok, 1. deneme | 322 sn | 6,1 GB | 3,4 GB | 2,6 GB |
+| aynısı, son kodla | 254 sn | 6,1 GB | 3,4 GB | 2,6 GB |
+| `sabah35`, 31 Aralık, `--dunya` var, 1. deneme | 210 sn | 4,6 GB | 3,4 GB | 2,2 GB |
+| `sabah35`, 31 Aralık 01.02 UTC, önceki sabahın kaydıyla, son kodla | 231 sn | 4,6 GB | 3,2 GB | 2,2 GB |
+
+30 Aralık'ın en uzun adımları: indirme 155 sn, 7I ve 7J 113 sn, model haritaları 86 sn, 7G 28 sn, 7K 28 sn, paket 21 sn (ilk deneme; son kodla sırasıyla 129, 76, 68, 19, 25, 20 sn). Fark ağın hızındandır. İndirme en çok 10 dakika sürer.
 
 | Sınır | Değer |
 |---|---|
-| Harita belgeleri | günde en çok 60 belge, 12 MB (29 Aralık: 60 belge, 11,65 MB) |
+| Harita belgeleri | günde en çok 60 belge, 12 MB (30 Aralık: 60 belge, 11,8 MB; 17–19 çağrı) |
 | Belge | 224.000 bayt |
 | Yazma çağrısı | 50 belge, 900.000 bayt |
 | Gün arşivi | 60.000 bayt |
 | Veritabanının tümü | 100 MB; yeni belgelere ayrılan pay 35 MB |
 
+İki harita takımı ve gün arşivi veritabanını yaklaşık 6 MB'tan 30 MB'a çıkarır; radar arşivine kalan yer 54 MB'tan 30 MB'a iner. Denemede iki sabah birlikte 23,7 MB, gün arşivi 33 ve 46 KB tuttu. 35 MB aşılırsa `sonuc.json`daki `not` bunu söyler.
+
 Bütçe aşılırsa önce ayrıntı katmanları düşer; düşen katman uygulamada "bu sabah yok" ve nedeniyle görünür.
 
 **Hata olursa.** Her adım ayrı süreçtir ve kendi süresi vardır. Hata yalnız o adımın çıktısını ve ona bağlı olanı düşürür; nedeni raporun eksikler bölümünde yazar. İndirme başarısızsa ilgili kaynağın yerine başka koşu konmaz. 7J kurulamazsa temel tahminin haritaları kalır, 7G kurulamazsa sistem haritaları çıkmaz. Süre dolarsa eldeki adımlarla, gerekirse haritasız çıktı verilir.
 
-**Boş makine ve tohum.** Sabah görevi her gün `.cache`siz bir kopyada başlar. Gereken bütün geçmiş `havadrm/data/sabah35/` içindedir (28 dosya, 32 MB): `7j_*` 7I ve 7J, `7k_*` 7K içindir. Tohum, tam araştırma dosyalarından türetilir ve yalnız onların bulunduğu makinede yenilenir:
+**Boş makine ve tohum.** Sabah görevi her gün `.cache`siz bir kopyada başlar. Gereken bütün geçmiş `havadrm/data/sabah35/` içindedir (29 dosya, 33,2 MB): `7j_*` 7I ve 7J, `7k_*` 7K içindir. Tohum, tam araştırma dosyalarından türetilir ve yalnız onların bulunduğu makinede yenilenir:
 
 ```
 python -m araclar.canli_tohum7j && python -m araclar.canli_tohum7k ilk
@@ -825,7 +855,7 @@ python -m havadrm.sabah35.tohum yap [AD PARÇASI]
 
 30 Aralık'ta yalnız tohumla kurulan harita normalleri, tam dosyalarla kurulanla bayt bayt aynıdır.
 
-**Doğrulama arşivi.** Her sabah söylenen sayılar ve o günün kendi çözümlemesi `arsiv/gun/<GÜN>` belgesine konur. Her belge öncekinin özetini taşır; sonradan değiştirilen gün zincirde görünür. Tahminler ileride yalnız bu belgelerden, ağsız doğrulanır:
+**Doğrulama arşivi.** Her sabah 7G, 7J ve 7K'nin söylediği sayılar, ana raporun haftalık kar olasılığı ve o günün kendi çözümlemesi `arsiv/gun/<GÜN>` belgesine konur. Sabah raporundan (7A) yalnız kesim saati, tam olup olmadığı ve baş cümleleri saklanır; onun tahminleri buradan doğrulanamaz. Her belge öncekinin özetini taşır; sonradan değiştirilen gün zincirde görünür. Önceki gün okunamıyorsa zincir yeniden başlar ve nedeni kayda yazılır. Tahminler ileride yalnız bu belgelerden, ağsız doğrulanır:
 
 ```
 python -m havadrm.sabah35.dogrula35 DÖKÜM [--bugun GÜN]
@@ -835,7 +865,11 @@ Bir günün tahmini yalnız sonraki günlerle eşleşir. Örtüşmeyen dönem sa
 
 **Mevsim.** 15. günden sonrası yaklaşık 10 Ekim–22 Mart sabahlarında hesaplanır; geçmiş sınama kış içindir. 7K Ekim–Nisan'da ve yalnız normalleri tohumda bulunan kışta çalışır, 2027–28 kışından önce tohum yenilenmelidir. Dışarıda kalan bölüm boş ve nedeniyle görünür, akış hata vermez.
 
+**Süren çift hesap.** Kar olasılığı ana raporda ve birinci komutta iki kez hesaplanır; iki sistem takibi (7F, 7G) ve eski haftalık haritalar birlikte sürer; model haritaları 0,8–0,9 GB'ı kendisi indirir. `gunluk35-yayin --motor7g` yolu bu akışın yerini aldığı eski köprüdür, yayından sonra kaldırılmalıdır.
+
 **Kaldırılanlar.** `dallar35`, `senaryo35`, `uzak35`, `izlem35`, araçları, `ornekleme35` ve `onizleme35` silindi (29 dosya, yaklaşık 4.900 satır). Önizleme aracı `araclar/onizleme7l.py`dir.
+
+**Görünen ad.** Bir dönem senaryosunun adı Türkiye'ye "soğuk" derken o üyelerde soğuğun ulaşma payı modelin olağanını en az 3 puan aşmıyorsa raporda ve haritada "Türkiye normalden biraz serin" yazılır (`rapor7j.gorunen_ad`). Adı kuran donmuş kural, paylar ve gruplar değişmez.
 
 **Sınırlar.** Harita renklerindeki normal ile rapor metnindeki normal aynı dönemdir (1991–2020) ama aynı eğri değildir: harita dokuz, metin iki dalgalı yıllık eğri kullanır. 30 Aralık haritalarında fark karesel ortalamayla 9 metre (500 hPa) ve 0,3 °C (850 hPa); İstanbul çevresinde 6–12 metre ve 0,4 °C.
 

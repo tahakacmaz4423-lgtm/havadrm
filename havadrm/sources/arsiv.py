@@ -80,30 +80,36 @@ def all_points() -> list[Point]:
 # --- indirme (alt süreçlerde) ----------------------------------------------------------
 
 _client: httpx.Client | None = None
-_kesik: dict[str, int] = {}          # {sunucu: art arda bağlanılamayan istek}
+_sessiz: dict[str, float] = {}       # {sunucu: art arda yanıtsız kalan isteklerin ilk anı}
+SESSIZ = 75                          # sn: `bitis` verilmişken bu kadar süredir hiç yanıt vermeyen sunucuya istek başına tek deneme
 
 
-def _get(url: str, rng: tuple[int, int] | None = None, head: bool = False) -> httpx.Response | None:
+def _get(url: str, rng: tuple[int, int] | None = None, head: bool = False, bitis: float | None = None) -> httpx.Response | None:
+    """bitis (`time.time`): süresi sınırlı çağıran içindir. O ana kadar kısa kesintinin geçmesi beklenir, sonrasında ne yeni deneme ne açık bekleme kalır; verilmezse beş deneme."""
     global _client
     if _client is None:
         _client = httpx.Client(timeout=60, limits=httpx.Limits(max_connections=THREADS * 3, max_keepalive_connections=THREADS * 3),
                                headers={"User-Agent": net._UA})
-    u = url.split("/")[2]
-    for k in range(5 if _kesik.get(u, 0) < 3 else 1):                    # sunucu kapalıysa her istek beş kez beklemesin; ilk yanıtta sayaç sıfırlanır
-        baglandi = False
+    u, k, yanit = url.split("/")[2], 0, 0
+    while (k if bitis is None else yanit) < 5:
+        kalan = 60 if bitis is None else min(30, bitis - time.time())
+        if kalan <= 0:
+            break
+        sessiz = False
         try:
-            r, baglandi = _client.request("HEAD" if head else "GET", url, headers={"Range": f"bytes={rng[0]}-{rng[1] - 1}"} if rng else None), True
-            _kesik.pop(u, None)
+            r = _client.request("HEAD" if head else "GET", url, headers={"Range": f"bytes={rng[0]}-{rng[1] - 1}"} if rng else None, timeout=max(kalan, 1))
+            _sessiz.pop(u, None)
+            yanit += 1
             if r.status_code == 404 or r.status_code == 403:
                 return None
             if r.status_code in (200, 206) and (rng is None or len(r.content) == rng[1] - rng[0]):
                 return r
         except httpx.HTTPError:
-            pass
-        if _kesik.get(u, 0) < 3:
-            time.sleep(0.4 * 2 ** k)
-    if not baglandi:
-        _kesik[u] = _kesik.get(u, 0) + 1
+            sessiz = time.time() - _sessiz.setdefault(u, time.time()) > SESSIZ
+        time.sleep(0.4 * 2 ** k if bitis is None else max(0, min(3 if sessiz else 0.4 * 2 ** min(k, 3), bitis - time.time())))
+        k += 1
+        if bitis is not None and sessiz:
+            break
     return None
 
 

@@ -42,14 +42,16 @@ def oku(yol) -> dict[str, dict]:
 
 
 def zincir(A: dict[str, dict]) -> dict:
-    """{"hata": [metin], "atlanan": gün sayısı, "k7": {"hata", "satir", "kopuk"}}"""
+    """{"hata": [metin], "yeniden": [zincirin nedeni yazılarak yeniden başladığı gün], "atlanan": gün sayısı, "k7": {"hata", "satir", "kopuk"}}"""
     from ..analysis import erken7k as e
-    hata, once, atlanan, k7, ks = [], None, 0, {"hata": [], "satir": 0, "kopuk": 0}, None
+    hata, yeniden, once, atlanan, k7, ks = [], [], None, 0, {"hata": [], "satir": 0, "kopuk": 0}, None
     for g, b in A.items():
         if ar.oz(b) != b.get("oz"):
             hata.append(f"{g}: belge yazıldıktan sonra değişmiş")
         o = b.get("onceki")
-        if once and (not o or o["gun"] != once["gun"] or o["oz"] != once["oz"]):
+        if not o and b.get("yeniden"):
+            yeniden.append(g)
+        elif once and (not o or o["gun"] != once["gun"] or o["oz"] != once["oz"]):
             hata.append(f"{g}: önceki belge {o['gun'] if o else 'yok'} diye yazılmış, dökümde {once['gun']} var" if not o or o["gun"] != once["gun"] else f"{g}: önceki belgenin özeti tutmuyor")
         elif not once and o:
             hata.append(f"{g}: önceki belge ({o['gun']}) dökümde yok")
@@ -70,7 +72,7 @@ def zincir(A: dict[str, dict]) -> dict:
                 k7["satir"], ks = k7["satir"] + len(L), on
         except (ValueError, KeyError) as x:
             k7["hata"].append(f"{g}: {x}")
-    return {"hata": hata, "atlanan": atlanan, "k7": k7}
+    return {"hata": hata, "yeniden": yeniden, "atlanan": atlanan, "k7": k7}
 
 
 def gercek(A: dict[str, dict]) -> dict[str, dict]:

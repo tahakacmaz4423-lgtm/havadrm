@@ -25,7 +25,7 @@ O hafta yine de izleniyor: düzen GEFS 9/31, ECMWF IFS 12/50, ECMWF AIFS 15/51, 
 • ECMWF AIFS: soğuğun ulaştığı 22 üyenin 13 tanesinde en az iki kanıt (hava parçasının yolu, soğuk taşınımı, inilen kapı) aynı yolu gösteriyor, hiçbiri karşı çıkmıyor; 6 üyede kanıtlar iki yolu birden gösteriyor.
 — Modeller ve üyeler nerede ayrışıyor
 • Üye yayılımına göre en belirgin ayrılık Kafkasya çevresinde: 4 Ocak günü 850 hPa sıcaklığı GEFS üyelerinde ECMWF IFS üyelerinden 6,0 °C daha soğuk.
-• Üye yayılımına göre en belirgin ayrılık Doğu Anadolu çevresinde: 3 Ocak günü 850 hPa sıcaklığı GEFS üyelerinde ECMWF AIFS üyelerinden 5,3 °C daha soğuk.
+• Üye yayılımına göre en belirgin ayrılık Doğu Anadolu çevresinde: 3 Ocak günü 850 hPa sıcaklığı GEFS üyelerinde ECMWF AIFS üyelerinden 5,3 °C daha soğuk. Haritadaki işaretler başka yerde olabilir: orada modellerin bilinen düzey farkı ve yüksek arazi çıkarılır.
 — Eşlik eden atmosferik mekanizma
 • Oluğun yeri: ulaşanlarda GEFS 18° doğu, ECMWF IFS 15° doğu, ECMWF AIFS 12° doğu; ulaşmayanlarda GEFS 16° doğu, ECMWF IFS 12° doğu, ECMWF AIFS 11° doğu.
 • Ölçülen günler: 3 Ocak – 6 Ocak. Eşlik etmedir, neden kanıtı değildir.
@@ -53,16 +53,18 @@ HAFTA HAFTA
 • 25 Ocak – 31 Ocak (29–35. gün): soğuk/alçak düzen GEFS 7/31; İstanbul üstünde soğuk GEFS 12/31. Bu vadede payın iklimden iyi olduğu gösterilemediği ya da hafta eksik kaldığı için olasılık yazılmadı. Ölçülen: GEFS haftanın 6 gününü.
 
 BÜYÜK ÖLÇEKLİ BAĞLAM
-• İzlanda alçağı: GEFS'te 1–3. gün 62°K 15°B, 980 hPa; 11–17. gün 60°K 22°B, 983 hPa (yerinde kalıyor); ECMWF'de 1–3. gün 62°K 12°B, 980 hPa; 11–17. gün 60°K 25°B, 980 hPa (batıya kayıyor).
-• Azor yükseği: GEFS'te 1–3. gün 42°K 22°B, 1039 hPa; 11–17. gün 40°K 28°B, 1030 hPa (yerinde kalıyor); ECMWF'de 1–3. gün 42°K 22°B, 1039 hPa; 11–17. gün 40°K 30°B, 1031 hPa (batıya kayıyor).
-• Sibirya yükseği: GEFS'te 1–3. gün 52°K 88°D, 1041 hPa; 11–17. gün 50°K 95°D, 1047 hPa (yerinde kalıyor); ECMWF'de 1–3. gün 50°K 95°D, 1041 hPa; 11–17. gün 50°K 95°D, 1045 hPa (yerinde kalıyor).
+• Kutuplardan tropiklere büyük düzenlerin bugünkü hâli. Bunlar yalnız bağlamdır, hiçbir payı değiştirmez.
+• İzlanda alçağı: GEFS'te 1–3. gün 62°K 15°B, 980 hPa; 11–17. gün 60°K 22°B, 983 hPa (yerinde kalıyor); ECMWF'de 1–3. gün 62°K 12°B, 980 hPa; 11–15. gün 60°K 25°B, 980 hPa (batıya kayıyor).
+• Azor yükseği: GEFS'te 1–3. gün 42°K 22°B, 1039 hPa; 11–17. gün 40°K 28°B, 1030 hPa (yerinde kalıyor); ECMWF'de 1–3. gün 42°K 22°B, 1039 hPa; 11–15. gün 40°K 30°B, 1031 hPa (batıya kayıyor).
+• Sibirya yükseği: GEFS'te 1–3. gün 52°K 88°D, 1041 hPa; 11–17. gün 50°K 95°D, 1047 hPa (yerinde kalıyor); ECMWF'de 1–3. gün 50°K 95°D, 1041 hPa; 11–15. gün 50°K 95°D, 1045 hPa (yerinde kalıyor).
 • Polar vorteks, 60° kuzey rüzgârının ortancası: GEFS 50 hPa'da 21 m/s (26 Aralık) → 13 m/s (30 Ocak), ters dönen üye 5/31; ECMWF 10 hPa'da 40 m/s (27 Aralık) → 39 m/s (11 Ocak), ters dönen üye 0/50. Düzeyler ayrı, birbirine karşılaştırılmaz. Kutup girdabı 26 Aralık günü 37 m/s, normali 36 m/s (10 hPa, ölçüm).
 • Ani stratosfer ısınması: 27 Aralık – 10 Ocak: gösteren GEFS üyesi yok; 11–20 Ocak: GEFS üyelerinin %19 kadarı gösteriyor; 21–30 Ocak: GEFS üyelerinin %39 kadarı gösteriyor.
 • Endeksler: AO tahmini 27 Aralık – 10 Ocak ortalaması −0,1; NAO tahmini 27 Aralık – 10 Ocak ortalaması +0,7; MJO 25 Aralık ölçümü: faz 4, genlik 0,5; ENSO · RONI: Eylül–Kasım 2026 · +2,15 °C · Üç aylık göreli Niño 3.4 sapması; QBO · 30 hPa: Kasım 2026 · +14,57 m/s · Batılı ekvator rüzgârı; QBO · 50 hPa: Kasım 2026 · +12,76 m/s · Batılı ekvator rüzgârı; SCAND · İskandinavya: Kasım 2026 · −0,79 σ · Aylık atmosfer deseni, 1981–2010 referansı; Bölgesel kar örtüsü: 26.12.2026 20.00 UTC · Balkanlar %6,5, Karadeniz kuzeyi %1, Batı Rusya %86,1. Karla kaplı kara hücrelerinin payı. Kar kalınlığı ölçülmez. PNA deseninin 4–10. gün alan değeri GEFS +18 m, ECMWF +18 m (resmî endeks değil).
-• Bunlar yalnız bağlamdır, hiçbir payı değiştirmez. AO, NAO, PNA ve MJO sınandı, takvimden fazlasını kattığı gösterilemedi; ENSO ve QBO için sınama yok.
+• AO, NAO, PNA ve MJO sınandı, takvimden fazlasını kattığı gösterilemedi; ENSO ve QBO için sınama yok. AO ve NAO kutup ile Kuzey Atlantik'in basınç salınımları, PNA Pasifik–Kuzey Amerika deseni, MJO tropiklerde doğuya ilerleyen yağış dalgası, ENSO El Niño–La Niña, QBO tropik stratosferin yön değiştiren rüzgârıdır.
 
 GEÇMİŞ BAŞARI
-• Sınama: 160 yayımlanmış ECMWF tahmini (2015/16–2022/23; ilk ve son kış kısa) ve 434 yeniden tahmin (2005/06–2018/19). İki arşiv dört kışta aynı olayları paylaşır; ortak olmayan kışlarda sonuç aynı çıktı. Gerçek: ERA5 yeniden analizi; kar için ayrıca METAR gözlemi.
+• Kısaca: ilk hafta işe yarar, ikinci haftada beceri küçülür, 15. günden sonrası için sınanmış bir beceri yok. Dayanağı aşağıdadır.
+• Sınama: 160 yayımlanmış ECMWF tahmini (2015/16–2022/23; ilk ve son kış kısa) ve 434 yeniden tahmin (2005/06–2018/19). İki arşiv dört kışta aynı olayları paylaşır; ortak olmayan kışlarda sonuç aynı çıktı. Gerçek: ERA5 yeniden analizi; kar için ayrıca havalimanı gözlemi.
 • 1–7. gün: 45 sistemin 37 tanesi yakalandı, 8 kaçtı (rastgele yakalama %31). 38 ilanın 5 tanesi boşa çıktı. İklime göre kazanç: düzen %65, soğuk %81, İstanbul karı %30.
 • 8–14. gün: 44 sistemin 15 tanesi yakalandı, 29 kaçtı (rastgele yakalama %27). 25 ilanın 6 tanesi boşa çıktı; başlangıç günü de aranırsa 11 tanesi tutmadı. İklime göre kazanç: düzen %25, soğuk %24, İstanbul karı %19.
 • 15–21. gün: 45 sistemin 9 tanesi yakalandı, 36 kaçtı (rastgele yakalama %18). 21 ilanın 10 tanesi boşa çıktı; başlangıç günü de aranırsa 13 tanesi tutmadı. İklime göre kazanç: düzen gösterilemedi, soğuk gösterilemedi, İstanbul karı gösterilemedi.
@@ -72,16 +74,17 @@ GEÇMİŞ BAŞARI
 • Bir hafta diliminde hiçbir sistem iki kez sayılmaz, ama aynı sistem her vadede yeniden sınanır: beş satır birlikte 52 ayrı sistemdir, toplanmaz.
 • 8–14. günde verilen ilanların çoğu tutuyor, ama sistemlerin çoğu kaçıyor ve bu yakalama rastgeleden ayırt edilemiyor. 15. günden sonra ikisinin de rastgeleden iyi olduğu gösterilemedi.
 • Beceri bir günde bitmiyor, azalıyor. Takvime göre kazanç: 7–13. günlerde %27–32, 9–15. günlerde %18–21, 11–17. günlerde %7–16. 13–19. günlerde yalnız yayımlanmış tahminlerde var, 15–21. günlerde iki arşivde birden gösterilemedi.
-• Eski iki noktalı yaklaşımın (7E) aynı ECMWF verisiyle yeniden kurulmuş hâline göre 1–7. günlerde düzenin olasılığı daha isabetli: hata %38 az (%90 aralık %26–%47). 8–14. günlerde fark küçük (yaklaşık %4), sonra işe yarar fark yok. Asıl 7E başka model, hedef ve yıllarla sınanmıştı; onun kendi hedefinde ikinci haftada belirgin üstünlük gösterilemedi. Eski yöntem İstanbul'a soğuk ulaşmasını tahmin etmek için yapılmadığından o konuda kıyas yazılmaz.
+• Yalnız iki noktaya bakan önceki yöntemin aynı ECMWF verisiyle yeniden kurulmuş hâline göre 1–7. günlerde düzenin olasılığı daha isabetli: hata %38 az (%90 aralık %26–%47). 8–14. günlerde fark küçük (yaklaşık %4), sonra işe yarar fark yok. Önceki yöntem İstanbul'a soğuk ulaşmasını tahmin etmek için yapılmadığından o konuda kıyas yazılmaz.
 • Kazanç üye payından gelir; jet, blokaj, oluk ve taşınım olasılığa girmez, yalnız yolu ve gelişimi açıklar.
 • GEFS'in geçmiş koşuları ayrıca sınandı, ama yalnız 28 koşu ve 3 kış var, kazanç oranı yazılmadı: 1–7. gün 7 sistemin 5 tanesi yakalandı, 5 ilanın 0 tanesi boşa çıktı; 8–14. gün 8 sistemin 3 tanesi yakalandı, 6 ilanın 1 tanesi boşa çıktı; 15–21. gün 8 sistemin 2 tanesi yakalandı, 2 ilanın 0 tanesi boşa çıktı. Haftalık olasılıkta GEFS'e ve AIFS'e de ECMWF'ten öğrenilen ayar uygulanır. AIFS ve GEM geçmişte sınanmadı.
 
 KAPSAM VE SINIRLAR
+• Hangi koşunun hangi günleri gördüğü ve ölçülerin nerede eksik kaldığı.
 • GEFS: 2026-12-26 00:00 UTC koşusu, 31 üye, 26 Aralık – 30 Ocak, günde bir an.
 • ECMWF IFS: 2026-12-27 00:00 UTC koşusu, 50 üye, 27 Aralık – 11 Ocak, günde bir an.
 • ECMWF AIFS: 2026-12-27 00:00 UTC koşusu, 51 üye, 27 Aralık – 11 Ocak, günde bir an.
-• 31 Ocak hiçbir koşuda yok; boş bırakıldı.
+• Bu ayrıntılı analiz 30 Ocak gününde biter; sonraki günler burada boş bırakıldı.
 • AIFS, IFS ile aynı başlangıç bozulmalarını kullanır; ikisi tek kurum sayılır.
 • Hava parçasının yolu günde bir alandan hesaplanır: 24 saatte ortanca 120 km, 48 saatte 200 km hata ölçüldü. Yön içindir, yer için değil.
 • ECMWF'in 46 günlük tahmininin üst seviye alanları açık değil; yalnız yer basıncı ve yer sıcaklığı açık ve bu analizde oyu yoktur.
-• İstanbul ve kapılar için soğuk eşiği son 20 kışın (ERA5) normaline göredir, Türkiye'nin öbür bölgeleri 1991–2020 (NCEP) normaline; GEFS'in ölçülmüş vade kayması çıkarılır, ECMWF ve AIFS'inki bugünkü sürümde ölçülmediği için çıkarılmaz. Üye payı olasılık değildir. 17. günden sonra üye yolu yazılmaz.
+• İstanbul ve kapılar için soğuk eşiği son 20 kışın (ERA5) normaline göredir, Türkiye'nin öbür bölgeleri 1991–2020 normaline; GEFS'in ölçülmüş vade kayması çıkarılır, ECMWF ve AIFS'inki bugünkü sürümde ölçülmediği için çıkarılmaz. Üye payı olasılık değildir. 17. günden sonra üye yolu yazılmaz.

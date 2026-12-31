@@ -61,7 +61,7 @@ def test_yayimlanmamis_gun_istenmez():
 
 def test_ecmwf_kosusu_son_dosyasinin_yayinina_gore_secilir(monkeypatch):
     """12Z koşusunun son dosyası kesimden bir dakika sonra çıktıysa bir önceki koşu kullanılır."""
-    def al(url, rng=None, head=False):
+    def al(url, rng=None, head=False, bitis=None):
         r = next(t for t in (D0 - timedelta(hours=12 * k) for k in range(8)) if f"{t:%Y%m%d%H}0000-" in url)
         return None if r == D0 else _yanit(KESIM + timedelta(minutes=1) if r.hour == 12 and r.day == 29 and url.endswith("grib2") else r + timedelta(hours=9))
     monkeypatch.setattr(arsiv, "_get", al)
@@ -81,7 +81,7 @@ def test_kesimden_sonraki_dosya_kullanilmaz(monkeypatch):
     """Dizin kesimden sonra yayımlanmışsa o dosyadan ileti istenmez."""
     istek = []
 
-    def al(url, rng=None, head=False):
+    def al(url, rng=None, head=False, bitis=None):
         istek.append(url)
         y = _yanit(KESIM + timedelta(seconds=1))
         y.text = "1:0:d=2026123000:HGT:500 mb:24 hour fcst:ENS=+1\n2:100:d=2026123000:TMP:850 mb:24 hour fcst:ENS=+1\n"
@@ -152,7 +152,7 @@ def _sahte_indir(gec_adim: int | None = None, cagri: list | None = None):
 
 def test_gefs_dosyasi_yukleyicinin_bekledigi_bicimde(yer, monkeypatch):
     monkeypatch.setattr(ek7g, "indir", _sahte_indir(240))
-    monkeypatch.setattr(i, "gefs_gun", lambda run, kesim: 11)
+    monkeypatch.setattr(i, "gefs_gun", lambda run, kesim, bitis: 11)
     monkeypatch.setattr(ek7i, "gefs_yayin", lambda *a, **k: [None] * 35)
     o = i.gefs("gefs_d", GUN, KESIM, None, None, 0)
     X, H = cn.oku(yer / f"canli/{GUN}/gefs_20261230.npz"), cn.oku(yer / f"canli/{GUN}/gefs1_D.npz")
@@ -165,7 +165,7 @@ def test_gefs_dosyasi_yukleyicinin_bekledigi_bicimde(yer, monkeypatch):
 def test_dunku_kosu_motorun_sektor_dosyasini_da_yazar(yer, monkeypatch):
     L = []
     monkeypatch.setattr(ek7g, "indir", _sahte_indir(cagri=L))
-    monkeypatch.setattr(i, "gefs_gun", lambda run, kesim: 35)
+    monkeypatch.setattr(i, "gefs_gun", lambda run, kesim, bitis: 35)
     r = D0 - timedelta(1)
     A = ek7g.adimlar("gefs", r)[0]
     monkeypatch.setattr(i, "dunya_oku", lambda k, ad, run: {"z500": {s: np.full((31, 61, 144), 5000 + s, "f4") for s in A}})
@@ -183,7 +183,7 @@ def test_dusen_blok_nedeniyle_yazilir_yerine_kosu_konmaz(yer, monkeypatch):
     monkeypatch.setattr(i, "_havuz", lambda: __import__("contextlib").nullcontext())
     monkeypatch.setattr(i, "kucukler", lambda gun, kesim, O: O.update(durum={"durum": "tamam"}))
     monkeypatch.setattr(harita7i, "kosular", lambda gun, kesim: {"gfs": {"kosu": D0, "yayin": KESIM}})
-    monkeypatch.setattr(i, "ec_kosu", lambda ad, kesim: (D0 - timedelta(hours=12), "2026-12-29T20:00:00+00:00") if ad == "ifs" else None)
+    monkeypatch.setattr(i, "ec_kosu", lambda ad, kesim, bitis: (D0 - timedelta(hours=12), "2026-12-29T20:00:00+00:00") if ad == "ifs" else None)
 
     def ecmwf(*a):
         raise RuntimeError("hiçbir gün inmedi")
@@ -195,6 +195,23 @@ def test_dusen_blok_nedeniyle_yazilir_yerine_kosu_konmaz(yer, monkeypatch):
     assert "hiçbir gün inmedi" in O["ifs"]["neden"] and "tamamlanmış koşu yok" in O["aifs"]["neden"] and O["ec46"]["durum"] == "yok"
     i.calistir(GUN, KESIM, kat=-1)                                            # süre dolmuşsa hiçbir üye bloğu başlamaz
     assert all("süre doldu" in x["neden"] or "koşu yok" in x["neden"] for a, x in json.loads((yer / f"7l/indirme_{GUN}.json").read_text(encoding="utf-8"))["blok"].items() if a in i.BUTCE)
+
+
+def test_yarida_kesilen_indirmenin_inen_kosulari_durur(yer, monkeypatch):
+    from araclar import harita7i
+    monkeypatch.setattr(i, "_havuz", lambda: __import__("contextlib").nullcontext())
+    monkeypatch.setattr(i, "kucukler", lambda gun, kesim, O: None)
+    monkeypatch.setattr(harita7i, "kosular", lambda gun, kesim: {})
+    monkeypatch.setattr(i, "ec_kosu", lambda ad, kesim, bitis: (D0 - timedelta(hours=12), "2026-12-29T20:00:00+00:00"))
+    monkeypatch.setattr(i, "gefs", lambda ad, *a: {"durum": "tamam", "yayin": "2026-12-30T03:19Z", "son_gun": 34, "bayt": 5})
+
+    def ecmwf(*a):
+        raise KeyboardInterrupt                                           # adım tam burada öldürülüyor
+    monkeypatch.setattr(i, "ecmwf", ecmwf)
+    with pytest.raises(KeyboardInterrupt):
+        i.calistir(GUN, KESIM)
+    G, o = gn.oku(GUN), json.loads((yer / f"7l/indirme_{GUN}.json").read_text(encoding="utf-8"))
+    assert not G.tam and G.run("gefs") == D0 - timedelta(1) and G.run("ifs") is None and not o["tam"] and o["bayt"] == 5
 
 
 def test_motor_kosulari_gun_kaydindan_alir():

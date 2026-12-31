@@ -33,6 +33,7 @@ class Gun:
     yayin: dict = field(default_factory=dict)                             # koşunun kullanılan son dosyasının yayım anı
     son_gun: dict = field(default_factory=dict)                           # koşunun kesimde uzandığı son gün, D'ye göre
     onceki: str | None = None                                             # durumu geri yüklenen son analiz günü (dün olmak zorunda değil)
+    tam: bool = True                                                      # indirme bitti mi; yarıda kesildiyse yazılmamış koşular None'dır
     sema: int = SEMA
 
     @property

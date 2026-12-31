@@ -148,11 +148,38 @@ def test_ozet_sayilari_belgeyi_izler(g):
     """Özetteki üye sayıları yerine göre doğru: belge değişince yalnız o sayı değişir."""
     k = next(k for k in g["motor"]["ekran"]["kartlar"] if k["tur"] == "sistem")
     a = o.kur(g)["ozet"]["satir"]
-    assert f"GEFS'te 31 üyenin {o.tanesi(k['ulasan']['gefs'][0])}, ECMWF IFS'te 50 üyenin {o.tanesi(k['ulasan']['ifs'][0])}, ECMWF AIFS'te 51 üyenin {o.tanesi(k['ulasan']['aifs'][0])}" in a[0]
-    assert "89 üyenin 39'u" in a[1] and "%17" in a[1] and "olağanı %23" in a[1] and "olasılık değildir" in a[1]
+    assert f"GEFS'te 31 üyenin {o.tanesi(k['ulasan']['gefs'][0], 'nde')}, ECMWF IFS'te 50 üyenin {o.tanesi(k['ulasan']['ifs'][0], 'nde')}, ECMWF AIFS'te 51 üyenin {o.tanesi(k['ulasan']['aifs'][0], 'nde')} ulaşıyor" in a[1]
+    assert "89 üyenin 39'u" in a[2] and "%17" in a[2] and "olağanı %23" in a[2] and "olasılık değildir" in a[2]
     k["ulasan"]["gefs"][0] = 23
     b = o.kur(g)["ozet"]["satir"]
-    assert "31 üyenin 23'ü" in b[0] and a[1:] == b[1:]
+    assert "31 üyenin 23'ünde" in b[1] and a[0] == b[0] and a[2:] == b[2:]
+
+
+def test_ilk_paragraf_kisa_ve_gem_soylenir(g):
+    k = kart(g)
+    L = o.kur(g)["ozet"]["satir"]
+    assert len(L[0]) <= 260 and not re.search(r"\d+ üye|4,3", L[0]) and "İstanbul'un üstüne" in L[0] and "kar yağmasını" in L[0]
+    k["ulasan_pay"], k["gem"] = .2, {"soguk": [12, 21]}
+    assert "Hesaba katılmayan GEM'de 21 üyenin 12'sinde soğuk var; bu, öbür modellerden belirgin çok." in o.kur(g)["ozet"]["satir"][1]
+    k["gem"] = {"soguk": [5, 21]}
+    assert "GEM'de 21 üyenin 5'inde soğuk var." in o.kur(g)["ozet"]["satir"][1]
+
+
+def test_gelmeyen_aile_gostermiyor_sayilmaz(g):
+    k = kart(g)
+    k |= {"tur": "tek", "tek": "ECMWF", "oteki": o.m.AILE_YOK}
+    g["motor"]["ekran"]["kurum"] = {"ifs": "ECMWF", "aifs": "ECMWF"}
+    L = o.kur(g)["ozet"]["satir"]
+    assert "GEFS bu ölçüye girmedi; ECMWF ile karşılaştırılamadı." in L[0] and "yalnız ECMWF veriyor" not in str(L) and any("yalnız ECMWF üyelerinden hesaplandı" in x for x in L)
+    k["oteki"] = "öbür model ailesi göstermiyor"
+    assert "Bu işareti yalnız ECMWF veriyor; öbür model ailesi göstermiyor." in o.kur(g)["ozet"]["satir"][0]
+
+
+def test_haftalik_olasiligin_yaninda_kar_olasiligi(g):
+    h = hafta2(g)
+    g["snow"]["weeks"].append({"start": h["ilk"], "end": h["son"], "p": .186})
+    x = next(x for x in o.kur(g)["ozet"]["satir"] if "olağan sıklığı" in x)
+    assert f"ana raporda {o.aralik(h['ilk'], h['son'])} haftasının kar olasılığı %19." in x and "daha fazladır" in x
 
 
 kart = lambda g: next(k for k in g["motor"]["ekran"]["kartlar"] if k["tur"] == "sistem")
@@ -239,8 +266,18 @@ def test_kucuk_oynama_degisiklik_sayilmaz():
 def test_buyuk_fark_ve_kayma():
     D = fark(cekirdek("2026-12-28", .10), cekirdek(GUN, .80, ilk=9, son=13, p=.45))
     m = D["satir"][0]
-    assert m["once"] == "5–9 Ocak, %10" and m["simdi"] == "7–11 Ocak, %80" and "başlangıcı 2 gün ileri" in m["metin"] and "Artış" in m["metin"]
+    assert m["once"] == "5–9 Ocak, %10" and m["simdi"] == "7–11 Ocak, %80" and "başlangıcı 2 gün ileri" in m["metin"] and "karşılaştırılmaz" in m["metin"] and "aşıyor" not in m["metin"]
     assert D["satir"][1]["once"] == "%20" and D["satir"][1]["simdi"] == "%45" and not any(x["konu"] == "Genel" for x in D["satir"])
+
+
+def test_gunleri_degisen_sistemde_motorun_ayni_gun_payi():
+    """5 günlük pay 7 günlük payla karşılaştırılmaz; önceki günlerin bugünkü payı motorun kartından okunur."""
+    x, y = cekirdek("2026-12-28", .20, ilk=7, son=11), cekirdek(GUN, .56, ilk=7, son=13)
+    K = [{"ilk": kay(7), "son": kay(13), "degisim": ["Sıra.", "28 Aralık gününe göre (aynı dönemde, 5 Ocak – 9 Ocak) düzen belirgin değişmedi (%42 → %49), soğuğun ulaşması belirgin değişmedi (%16 → %32)."]}]
+    L, var = o._sistem_farki(x, y, K)
+    assert var and "Önceki sabahın günlerinde (5–9 Ocak) pay %16 iken bugün %32; bu, belirgin bir değişiklik değil." in L[0]["metin"] and "aşıyor" not in L[0]["metin"]
+    K[0]["degisim"][1] = K[0]["degisim"][1].replace("ulaşması belirgin değişmedi", "ulaşması güçlendi")
+    assert "bu fark, üye sayısından gelen oynamayı aşıyor" in o._sistem_farki(x, y, K)[0][0]["metin"]
 
 
 def test_sistem_yeni_kaybolan_gecen():
@@ -268,7 +305,9 @@ def test_gecikmis_deniz_olcumu_ve_yarim_gefs_soylenir(g):
     I = {"blok": {"durum": {"durum": "tamam", "son_deniz_kar": kay(-9)}}}
     B = o.kur(g | {"indirme": I, "gun": replace(G, son_gun=G.son_gun | {"gefs": 15})})
     assert any(x["ad"].startswith("Deniz sıcaklığı") and o.tarih(kay(-9)) in x["neden"] for x in B["eksik"])
-    assert "analizine girmedi" in next(x["not"] for x in B["kaynak"] if x["ad"] == "GEFS")
+    assert "yarımdı" in next(x["not"] for x in B["kaynak"] if x["ad"] == "GEFS")
+    B = o.kur(g | {"indirme": I, "gun": replace(G, kosu=G.kosu | {"gefs_d": None}, son_gun=G.son_gun | {"gefs": 15})})
+    assert [x["ad"] for x in B["eksik"] if x["ad"].startswith("GEFS")] == ["GEFS, en yeni koşu"]      # aynı koşu için iki ayrı söz yok
     I["blok"]["durum"]["son_deniz_kar"] = kay(-7)
     assert not any(x["ad"].startswith("Deniz sıcaklığı") for x in o.kur(g | {"indirme": I})["eksik"])
 

@@ -188,7 +188,7 @@ def test_kaydet_yalniz_yj_kayitlarina_dokunur(tmp_path):
     x = np.arange(71 * 166, dtype=float).reshape(1, 71, 166) % 50
     hp.ekle(k, {"yz": {"ad": "Yapay zekâ", "tur": "yz"}}, {"yz/t850n": hp.yaz(k, "yz", "t850n", {"k": ([480], x)}, "ham", .1)}, gun=k.name)
     once = {f: f.read_bytes() for f in k.rglob("*.b*") if f.is_file()}
-    R = m.Rapor.__new__(m.Rapor); R.k = k
+    R = m.Rapor.__new__(m.Rapor); R.k, R.ad = k, {}
     paket = lambda u: {f"{u}/t850n": hp.yaz(k, u, "t850n", {"k": ([480], x + 1)}, "ham", .1)}
     J = {"sema": 1, "uretim": "a", "deger": 1.5}
     m.kaydet(R, {"yj": {"ad": "Yeni", "tur": "yz"}, "yj-s17-ayr": {"ad": "Fark", "tur": "yz"}}, paket("yj") | paket("yj-s17-ayr"), J)
@@ -200,6 +200,40 @@ def test_kaydet_yalniz_yj_kayitlarina_dokunur(tmp_path):
     assert (k / "katalog.json").read_bytes() == ilk and all(f.read_bytes() == b for f, b in once.items())
     m.kaydet(R, {"yj": {"ad": "Yeni", "tur": "yz"}}, paket("yj"), J | {"uretim": "d", "deger": 2})
     assert json.loads((k / "yj.json").read_text())["uretim"] == "d"
+
+
+def test_harita_basligi_raporla_ayni_adi_tasir(tmp_path):
+    k = tmp_path / "2026-12-30"
+    x = np.zeros((1, 71, 166))
+    hp.ekle(k, {"yz-g2-1": {"ad": "Türkiye soğuk", "tur": "yzsenaryo", "uye": 4}}, {"yz-g2-1/t850n": hp.yaz(k, "yz-g2-1", "t850n", {"k": ([264], x)}, "ham", .1)}, gun=k.name)
+    R = m.Rapor.__new__(m.Rapor)
+    R.k, R.ad, R.yz = k, {"yz-g2-1": "Türkiye normalden biraz serin"}, {"bant": [{"kimlik": "g2", "senaryo": [{"urun": "yz-g2-1", "ad": "Türkiye normalden biraz serin"}]}]}
+    m.kaydet(R, {}, {}, {"uretim": "a"})
+    assert hp.katalog_oku(k)["urun"]["yz-g2-1"] == {"ad": "Türkiye normalden biraz serin", "tur": "yzsenaryo", "uye": 4} and "biraz serin" in (k / "yz.json").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("ad, pay, beklenen", [
+    ("Akdeniz'de yüksek basınç, Türkiye soğuk", 15, "Akdeniz'de yüksek basınç, Türkiye normalden biraz serin"),
+    ("Akdeniz'de yüksek basınç, Balkanlar ve Türkiye soğuk", 17, "Akdeniz'de yüksek basınç, Balkanlar soğuk, Türkiye normalden biraz serin"),
+    ("Akdeniz'de yüksek basınç, Türkiye soğuk", 24, "Akdeniz'de yüksek basınç, Türkiye soğuk"),
+    ("Balkanlar ve Türkiye ılıman", 5, "Balkanlar ve Türkiye ılıman"), ("Kuzeyde yüksek basınç, Balkanlar soğuk", 10, "Kuzeyde yüksek basınç, Balkanlar soğuk")])
+def test_turkiye_soguk_adi_olagan_payla_yazilmaz(ad, pay, beklenen):
+    assert y.gorunen_ad(ad, {"pay": pay, "normal": 15}) == beklenen
+
+
+def test_zayif_alcak_alcak_basinc_diye_yazilmaz():
+    m_ = {"ad": "Doğu Akdeniz", "tur": "A", "hpa": 1016.6, "pay": 90, "yuksek_yer": False, "lo": 32.5, "la": 35., "belirgin": 3.}
+    assert "Doğu Akdeniz'de çevresinden biraz düşük basınç (1017 hPa)" in y.ozellik(kayit(merkez=[m_]), "8–14 Ocak") and "İzlanda çevresinde alçak basınç 985 hPa" in y.ozellik(kayit(), "8–14 Ocak")
+
+
+def test_son_gun_olculmeyince_duzen_kaybolmus_yazilmaz():
+    from types import SimpleNamespace as N
+    J = lambda v: {"simdi": [{"tur": "ural_blok", "ad": "Ural blokajı", "var": v, "once": None}]}
+    G = [{"tur": "ural_blok", "ad": "Ural blokajı", "olusum": {"d": 7, "tarih": "2027-01-06"}}]
+    assert "yeniden olağandan sık gösteriyor: Ural blokajı (6 Ocak gününden başlayarak)" in m.Rapor.degisim(N(gun="2026-12-31", gidis=G, E=N(gun="2026-12-30", J=J(True)), H=N(J=J(False))), {})["satir"][0]
+    satir = lambda once, bugun: m.Rapor.degisim(N(gun="2026-12-31", E=N(gun="2026-12-30", J=J(once)), H=N(J=J(bugun))), {})["satir"]
+    assert satir(True, None) == [m.OLCUM_YOK] and "önceki sabahın" in satir(None, True)[0].lower() and len(satir(None, True)) == 1
+    assert satir(True, False) == ["Önceki sabah sürüyordu, son günün ölçümünde yok: Ural blokajı. Bu, tahmini değil bugünkü gözlemi anlatır."]
 
 
 def test_temizle_sayi_olmayani_bos_birakir():

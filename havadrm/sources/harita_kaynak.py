@@ -80,13 +80,13 @@ def dosya(urun: str, kosu: datetime, adim: int, bolge: str = "N", sapma: bool = 
     return u, u + ".idx"
 
 
-def kosu_sec(urun: str, gun: datetime, kesim: datetime) -> tuple[datetime, str] | None:
+def kosu_sec(urun: str, gun: datetime, kesim: datetime, bitis: float | None = None) -> tuple[datetime, str] | None:
     """Kesimden önce son gereken adımı da yayımlanmış, gün başını (00 UTC) da kapsayan en yeni koşu ve yayın anı."""
     ara, son = KOSU[urun]
     t = gun
     for _ in range(8):
         adim = son
-        r = arsiv._get(dosya(urun, t, adim)[0], head=True)
+        r = arsiv._get(dosya(urun, t, adim)[0], head=True, bitis=bitis)
         y = net._zaman(r) if r is not None else None
         if y and datetime.fromisoformat(y) <= kesim:
             return t, y

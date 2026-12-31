@@ -45,7 +45,7 @@ def yapay(n: int, soguk=lambda g: False, p: float = .8, atla=()) -> dict:
 
 def test_zincir_saglam_ve_bozuk():
     A = yapay(6, atla=(3,))
-    assert d.zincir(A) == {"hata": [], "atlanan": 1, "k7": {"hata": [], "satir": 5, "kopuk": 0}}
+    assert d.zincir(A) == {"hata": [], "yeniden": [], "atlanan": 1, "k7": {"hata": [], "satir": 5, "kopuk": 0}}
     B = json.loads(json.dumps(A))                                         # veritabanından dönen belge
     B[kay(ILK, 1)]["g7"]["hafta"][0]["p"]["soguk"]["p"] = .1
     assert d.zincir(B)["hata"] == [f"{kay(ILK, 1)}: belge yazıldıktan sonra değişmiş"]
@@ -54,6 +54,11 @@ def test_zincir_saglam_ve_bozuk():
     C = {g: b for g, b in A.items() if g != kay(ILK, 2)}
     assert len(d.zincir(C)["hata"]) == 1 and d.zincir(C)["k7"]["kopuk"] == 1
     assert d.dogrula(C)["durum"] == "zincir bozuk"
+    Y = json.loads(json.dumps(A))                                         # kaydı okunamayan zincir nedenini yazarak yeniden başlar: hata değildir, ayrıca söylenir
+    b = Y[kay(ILK, 5)]
+    b |= {"onceki": None, "yeniden": "Önceki arşivin kaydı okunamadı."}
+    b["oz"] = ar.oz(b)
+    assert d.zincir(Y)["yeniden"] == [kay(ILK, 5)] and not d.zincir(Y)["hata"] and d.dogrula(Y)["durum"] != "zincir bozuk"
 
 
 def test_oz_sayi_yazimindan_etkilenmez():

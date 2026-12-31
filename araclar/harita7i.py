@@ -14,7 +14,7 @@ import argparse
 import json
 import sys
 import time
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from datetime import datetime, timezone
 from multiprocessing import get_context
 from pathlib import Path
@@ -34,15 +34,20 @@ def _bicim(t: datetime) -> str:
     return f"{t:%Y-%m-%dT%H:%MZ}"
 
 
+SECIM_SN = 60
+
+
 def kosular(gun: datetime, kesim: datetime) -> dict[str, dict]:
-    """{ürün: {"kosu", "yayin"}}; seçim diske yazılır, sonraki çalıştırma yeniden sormaz."""
+    """{ürün: {"kosu", "yayin"}}; seçim diske yazılır, sonraki çalıştırma yeniden sormaz. Yanıt vermeyen sunucu öbürünün koşularını bekletmez."""
     p = hk.SAK / f"kosu_{gun:%Y%m%d}_{kesim:%Y%m%d%H%M}.json"
     if p.exists():
         K = json.loads(p.read_text())
     else:
-        K = {}
-        for u in hk.KOSU:
-            if (x := hk.kosu_sec(u, gun, kesim)) is None:
+        K, bitis = {}, time.time() + SECIM_SN
+        with ThreadPoolExecutor(len(hk.KOSU)) as ex:
+            S = list(ex.map(lambda u: hk.kosu_sec(u, gun, kesim, bitis), hk.KOSU))
+        for u, x in zip(hk.KOSU, S):
+            if x is None:
                 print(u, "kesimden önce tamamlanmış koşu yok", flush=True)
                 continue
             K[u] = {"kosu": x[0].isoformat(), "yayin": x[1]}

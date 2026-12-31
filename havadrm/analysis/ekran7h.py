@@ -182,12 +182,15 @@ def _neden(A7: dict | None, kart: list[dict], K: dict) -> list[str]:
 
 
 def _durum(kart: list[dict]) -> dict:
+    from . import motor7g as m
     S, T, I, Z = ([k for k in kart if k["tur"] == t] for t in ("sistem", "tek", "izlenen", "isaret"))
     d = lambda k: _ara(k["ilk"], k["son"])
+    yok = {k["tek"] for k in T if k.get("oteki") == m.AILE_YOK}             # öbür aile bu sabah hiç yoksa "yalnız" denmez
+    soz = lambda i, ad, g: f"{ad} {g} için işaret veriyor; {'GEFS' if ad == 'ECMWF' else 'ECMWF'} bu analizde yok, karşılaştırılamadı" if ad in yok else f"{'Yalnız' if i == 0 else 'yalnız'} {ad} bir işaret gösteriyor: {g}"
     if S:
         return {"tip": "sistem", "baslik": f"{len(S)} sistem izleniyor" if len(S) > 1 else "Bir soğuk hava sistemi izleniyor", "alt": "; ".join(map(d, S))}
     if T:
-        return {"tip": "izleme", "baslik": "Etkin sistem yok", "alt": "; ".join(f"{'Yalnız' if i == 0 else 'yalnız'} {ad} bir işaret gösteriyor: {', '.join(d(k) for k in T if k['tek'] == ad)}" for i, ad in enumerate(dict.fromkeys(k["tek"] for k in T)))}
+        return {"tip": "izleme", "baslik": "Etkin sistem yok", "alt": "; ".join(soz(i, ad, ", ".join(d(k) for k in T if k["tek"] == ad)) for i, ad in enumerate(dict.fromkeys(k["tek"] for k in T)))}
     if I:
         return {"tip": "izleme", "baslik": "Etkin sistem yok", "alt": f"{d(I[0])} haftası yakından izleniyor"}
     return {"tip": "sakin", "baslik": "Etkin sistem yok", "alt": "Uzak günlerde sınırlı bir işaret var, sessizce izleniyor" if Z else "Yakından izlenen bir hafta da yok"}
@@ -212,6 +215,7 @@ def ekran(A: dict, A7: dict | None, G: dict | None, K: dict, H: dict | None, H2:
     kart = [_kart(K, s, B["satir"], (iz_kar if s.get("izlenen") else A["kar"].get(str(s["id"]))) or {}, H2["sistem"].get(str(s["id"]), []), aile.get(s.get("id"))) for s, B in zip(S, A["bolum"])]
     kart.sort(key=lambda k: ("sistem", "tek", "izlenen", "isaret").index(k["tur"]))      # öne çıkan, iki ailenin gösterdiğidir
     dur = _durum(kart)
+    baglam = {x for B in A["bolum"] if B["ad"] == "BÜYÜK ÖLÇEKLİ BAĞLAM" for x in B["satir"]}      # orada yazılan satır burada yinelenmez
     genel = _cikarim(A7, "ATMOSFERİN GENEL DURUMU", b)
     satir = []
     for x in (D or {}).get("L", []):
@@ -224,13 +228,13 @@ def ekran(A: dict, A7: dict | None, G: dict | None, K: dict, H: dict | None, H2:
            "AIFS ile IFS tek kurum sayılır (ikisi de ECMWF). GEM yalnız destekleyici sayıdır; paylara girmez.",
            "Haftalık olasılığın ayarı ECMWF'in geçmişinden öğrenildi; GEFS ve AIFS için ayrıca kanıtlanmadı."]
     if bos:
-        bel.append(f"{a._tarih(bos[0])}" + (f" – {a._tarih(bos[1])}" if bos[0] != bos[1] else "") + " hiçbir koşuda yok; boş bırakıldı.")
+        bel.append(f"Bu ayrıntılı analiz {a._tarih(son)} gününde biter; sonraki günler burada boş bırakıldı.")
     kurum = {al.AILE[ad]: max(x["gun"][-1] for y, x in U.items() if al.AILE[y] == al.AILE[ad]) for ad in U}
     ortak = min(kurum.values())
     if tek := [ad for ad, u in U.items() if u["gun"][-1] > ortak]:
         bel.append(f"{a._tarih(ortak)} gününden sonrasını yalnız {' ve '.join(al.KISA[x] for x in tek)} görüyor; o günlerde kurumlar karşılaştırılamaz.")
     if eksik := [al.KISA[x] for x in ("gefs", "ifs", "aifs") if x not in U]:
-        bel.append(f"Bu sabah gelmeyen model: {', '.join(eksik)}. Karşı oy sayılmadı.")
+        bel.append(f"Bu analizde kullanılamayan model: {', '.join(eksik)} (koşusu yarımdı ya da gelmedi). Karşı oy sayılmadı.")
     if G and G.get("yeniden_kurulan"):
         bel.append("Bu rapor o sabah canlı üretilmedi; o gün yayımlanmış verilerden sonradan kuruldu.")
     ist = _istanbul(G, b)
@@ -243,4 +247,4 @@ def ekran(A: dict, A7: dict | None, G: dict | None, K: dict, H: dict | None, H2:
             "degisim": {"gun": D and D["gun"], "ayni_kosu": bool(D and D["ayni_kosu"]), "L": satir, "soz": [_tarihli(x["s"], b) for x in _bolum7f(A7, "DÜNDEN DEĞİŞENLER") if x["tur"] == "veri"]},
             "istanbul": {"soz": _istanbul_soz(A7, kart, b), "gun": ist}, "belirsizlik": bel,
             "kaynak": [{"ad": al.KISA[ad], "kosu": u["kosu"], "uye": len(u["uye"]), "ilk": u["gun"][0], "son": u["gun"][-1], "eksik": u.get("eksik") or [], "ruzgar": u["ruzgar"]} for ad, u in U.items()],
-            "bilim": [{"ad": "ATMOSFERİN GENEL DURUMU", "satir": [("" if x["tur"] == "veri" else "Çıkarım: " if x["tur"] == "çıkarım" else "Sınır: ") + x["s"] for x in _bolum7f(A7, "ATMOSFERİN GENEL DURUMU")]}] if A7 else []}
+            "bilim": [{"ad": "ATMOSFERİN GENEL DURUMU", "satir": ["Önümüzdeki iki haftada Avrupa ve Türkiye çevresindeki akış: önce ölçüler, sonra bunlardan çıkarılanlar."] + [("" if x["tur"] == "veri" else "Çıkarım: " if x["tur"] == "çıkarım" else "Sınır: ") + x["s"] for x in _bolum7f(A7, "ATMOSFERİN GENEL DURUMU") if x["s"] not in baglam and not x["s"].startswith("AO, NAO")]}] if A7 else []}

@@ -67,6 +67,15 @@ def test_ertesi_gun_ve_atlanan_gun_ayni_adayi_surdurur(c):
     assert y["atlanan"] == 2 and "30 Aralık günündendir. Aradaki 2 gün çalışılmadı." in y["metin"][0]
 
 
+def test_bozuk_kayit_ayirt_edilir(c):
+    a = json.loads(json.dumps(c.gun_ekle("2026-12-31", c.gun_ekle("2026-12-30")["durum"])["durum"]))
+    assert t.gecerli(a, c) and t.gecerli(t.onceki_oku("tohum"), c) and t.gecerli(json.loads(json.dumps(c.gun_ekle("2026-12-30")["durum"])), c)
+    k = next(iter(a["acik"]))
+    for x in ({"sema": 2}, {"gun": 5}, {"acik": None}, {"acik": {"tr": 3}}, {"gec": {k: 5}}, {"oz": None}, {"kosu": [{"ad": "x"}]}, {"once": None}, {"once": a["once"] | {"acik": []}}):
+        assert not t.gecerli(a | x, c), x
+    assert not t.gecerli({"sema": 1, "x": 2}, c) and not t.gecerli("x", c)
+
+
 def test_ayni_sabah_iki_kez(c, monkeypatch):
     d0 = c.gun_ekle("2026-12-30")["durum"]
     a = c.gun_ekle("2026-12-31", d0)

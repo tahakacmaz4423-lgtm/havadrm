@@ -216,6 +216,17 @@ def _duz(x):
     return None if isinstance(x, float) and x != x else x
 
 
+def hafiza_gecerli(H) -> bool:
+    """Saklanan `motor_hafiza` belgesi motorun okuyacağı biçimde mi."""
+    from .analysis import hafiza7f, motor7g
+    try:
+        a, b = H["h7f"], H["h7g"]
+        return H.get("sema", 1) == 1 and (a is None or a["sema"] == hafiza7f.SEMA and "dun" in a and (a["gun"] is None or date.fromisoformat(a["gun"])) and type(a["sira"]) is int and all(isinstance(x["id"], int) and x["iz"] for x in a["sistem"])) and (
+            b is None or b["sema"] == motor7g.HAFIZA and (b["gun"] is None or date.fromisoformat(b["gun"])) and all(L[-1]["gun"] for L in b["sistem"].values()) and all(x["gun"] and x["L"] for x in b.get("hafta") or []))
+    except (KeyError, TypeError, ValueError, AttributeError, IndexError):
+        return False
+
+
 def uret(dunya: Path, girdi: Path, onceki: Path, cikti: Path, aifs: bool = True) -> dict:
     from .analysis import alan7f, alan7g, hafiza7f, motor7f, motor7g
     from .sources import arsiv, ek7g
@@ -225,7 +236,7 @@ def uret(dunya: Path, girdi: Path, onceki: Path, cikti: Path, aifs: bool = True)
     kesim = kesim if kesim.tzinfo else kesim.replace(tzinfo=timezone.utc)
     H = json.loads(Path(onceki).read_text(encoding="utf-8"))
     H = {"h7f": None, "h7g": None} if H == {"yok": True} else H
-    if not isinstance(H, dict) or not {"h7f", "h7g"} <= set(H) or H.get("sema", 1) != 1 or any(H[k] is not None and (not isinstance(H[k], dict) or H[k].get("sema") != m) for k, m in (("h7f", hafiza7f.SEMA), ("h7g", motor7g.HAFIZA))):
+    if not hafiza_gecerli(H):
         raise ValueError("saklanan motor hafızası okunamadı; üzerine yazılmadı")
     from .sabah35 import gun as gn
     Gn = gn.oku(G["bugun"])

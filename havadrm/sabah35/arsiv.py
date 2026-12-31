@@ -4,10 +4,12 @@
 
   kosu, yayin, son_gun, kod   hangi veri ve hangi kod
   a7      7A raporunun kısa özeti
-  g7      7G: hafta olasılıkları (`p`, geçmiş sıklığı `siklik`), günlük üye payları (%), kartlar. "soguk": İstanbul'da 850 hPa sapması ≤ −4,289 °C olan en az bir gün; "duzen": `fizik7g.gosterge`
+  kar     ana raporun haftalık kar olasılıkları (`p`) ve geçmiş sıklığı (`siklik`)
+  g7      7G: hafta olasılıkları (`p`, geçmiş sıklığı `siklik`), günlük üye payları (%), kartlar ve kartların kar gören üye sayıları. "soguk": İstanbul'da 850 hPa sapması ≤ −4,289 °C olan en az bir gün; "duzen": `fizik7g.gosterge`
   j7      7J: dönem ve haftalar; Türkiye'ye soğuk ulaşan üye payı (kutu sapması ≤ −4,3 °C olan en az bir gün), İstanbul noktası, kümeler (pay, İstanbul, kaba ızgarada küme ortalaması). Pay üye payıdır
   k7      7K defterinin o sabah eklenen satırları, metin olarak aynen; satır yoksa boş liste
-  sahne   "an": bugün 00 UTC, "gunluk": son yedi tam gün (günlük ortalama); ikisi de GFS çözümlemesi, tahmin değil
+  sahne   "an": bugün 00 UTC, "gunluk": önceki arşivden bu yana tam günler (günlük ortalama, en çok yedi); ikisi de GFS çözümlemesi, tahmin değil
+  yeniden önceki arşivin kaydı okunamadığı için zincirin yeniden başladığı gün; nedeni
 Kutu ve ızgara sapmaları 7J'nin 1991–2020 normaline, g7 ölçüleri 7G'nin, k7 ölçüleri 7K'nın kendi normaline göredir. Elde olmayan parça yazılmaz ve "eksik"te adı durur.
 """
 from __future__ import annotations
@@ -17,7 +19,7 @@ import hashlib
 import json
 import subprocess
 import zlib
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -101,8 +103,9 @@ def olc(X: dict[str, np.ndarray], gun: str) -> dict:
     return _duz(out)
 
 
-def sahne(gun: str, klasor: Path) -> dict:
-    """klasor: günün harita klasörü (GFS'in 0. saati, 00 UTC). Son yedi gün `durum.npz`dendir: atlanan sabahın günü de böyle kapanır."""
+def sahne(gun: str, klasor: Path, once: str | None = None) -> dict:
+    """klasor: günün harita klasörü (GFS'in 0. saati, 00 UTC). Geçmiş günler `durum.npz`dendir: atlanan sabahın günü de böyle kapanır. once: sahnesi yazılmış önceki arşivin günü; ondan bir gün öncesine kadarki günler o arşivlerde vardır, yinelenmez."""
+    bas = str(date.fromisoformat(once) - timedelta(days=1)) if once else ""
     from ..analysis import durum7i as d, fizik7g as f, harita_paket as hp
     out: dict = {"la": IZ_LA.tolist(), "lo": IZ_LO.tolist(), "bolge": None, "an": None, "gunluk": []}
     K = hp.katalog_oku(klasor)
@@ -122,7 +125,7 @@ def sahne(gun: str, klasor: Path) -> dict:
         j, i = np.searchsorted(-d.NLA, -f.LA), np.searchsorted(d.NLO, f.LO % 360)
         for k, g in enumerate(map(str, D["gun"])):
             X = {a: D[a][k][j][:, i].astype(float) for a in ALAN}
-            if g < gun and all(np.isfinite(x).all() for x in X.values()):
+            if bas <= g < gun and all(np.isfinite(x).all() for x in X.values()):
                 out["gunluk"].append(olc(X, g))
     from ..analysis import olay7k as o
     return out | {"bolge": o.BA}
@@ -133,7 +136,7 @@ def sahne(gun: str, klasor: Path) -> dict:
 def yedi_g(m: dict) -> dict:
     e = m["ekran"]
     return {"kesim": m["kesim"], "gunluk": e["gunluk"], "hafta": [{k: h.get(k) for k in ("ilk", "son", "bant", "duzen", "soguk", "olculen")} | {"p": {t: {"p": x["p"], "siklik": x["siklik"]} for t, x in (h.get("olasilik") or {}).items()}} for h in e["haftalar"]],
-            "kart": [{k: c.get(k) for k in ("id", "tur", "ilk", "son", "vade", "duzen", "ulasan", "ulasan_pay")} | {"senaryo": [{k: q[k] for k in ("tur", "uye", "pay")} for q in c["senaryo"]]} for c in e["kartlar"]]}
+            "kart": [{k: c.get(k) for k in ("id", "tur", "ilk", "son", "vade", "duzen", "ulasan", "ulasan_pay")} | {"kar": {u: [x.get("k"), x.get("n")] for u, x in (c.get("kar") or {}).items()}} | {"senaryo": [{k: q[k] for k in ("tur", "uye", "pay")} for q in c["senaryo"]]} for c in e["kartlar"]]}
 
 
 def _kume_alan(klasor: Path, K: dict, urun: str) -> dict:
@@ -168,9 +171,10 @@ def yedi_j(y: dict, klasor: Path) -> list[dict]:
 
 
 def kur(g: dict) -> dict:
-    """g: {"gun": Gun, "klasor": günün harita klasörü, "motor", "y7j", "y7k", "rapor": belge | None, "onceki": {"gun", "oz"} | None} → arşiv belgesi. Düşen parça belgeyi düşürmez."""
+    """g: {"gun": Gun, "klasor": günün harita klasörü, "motor", "y7j", "y7k", "rapor", "snow": belge | None, "onceki": {"gun", "oz", "eksik"} | None, "yeniden": metin | None} → arşiv belgesi. Düşen parça belgeyi düşürmez."""
     G, k = g["gun"], Path(g["klasor"])
-    b: dict = {"sema": SEMA, "gun": G.gun, "kesim": G.kesim, "onceki": g.get("onceki"), "kosu": G.kosu, "yayin": G.yayin, "son_gun": G.son_gun, "kod": kod()}
+    e = g.get("onceki")
+    b: dict = {"sema": SEMA, "gun": G.gun, "kesim": G.kesim, "onceki": e and {"gun": e["gun"], "oz": e["oz"]}, **({"yeniden": y} if (y := g.get("yeniden")) else {}), "kosu": G.kosu, "yayin": G.yayin, "son_gun": G.son_gun, "kod": kod()}
     eksik = []
 
     def koy(ad: str, var, f) -> None:
@@ -186,7 +190,8 @@ def kur(g: dict) -> dict:
     koy("g7", M, lambda: yedi_g(M))
     koy("j7", J, lambda: yedi_j(J, k))
     koy("k7", Y, lambda: (d := Y.get("defter")) and {"onceki_oz": d["onceki_oz"], "oz": Y["durum"]["oz"], "satir": d["satir"]})
-    koy("sahne", True, lambda: sahne(G.gun, k))
+    koy("kar", (g.get("snow") or {}).get("weeks"), lambda: {"uretim": g["snow"].get("generated"), "hafta": [{"ilk": h["start"], "son": h["end"], "p": h["p"], "siklik": h.get("base")} for h in g["snow"]["weeks"]]})
+    koy("sahne", True, lambda: sahne(G.gun, k, e["gun"] if e and "sahne" not in (e.get("eksik") or []) else None))
     return sigdir(b | {"eksik": eksik})
 
 

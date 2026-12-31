@@ -167,6 +167,15 @@ def _hpa(m: dict) -> float:
     return (m.get("harita") or m)["hpa"]
 
 
+ZAYIF = 1013                                                             # hPa: kapalı alçağın merkezi bunun üstündeyse yalnız çevresinden düşüktür
+
+
+def _merkez_soz(m: dict) -> str:
+    """"alçak basınç 985 hPa"; 1013 hPa üstündeki alçak için "çevresinden biraz düşük basınç (1017 hPa)"."""
+    h = sayi(_hpa(m), 0)
+    return f"yüksek basınç {h} hPa" if m["tur"] == "Y" else f"alçak basınç {h} hPa" if _hpa(m) < ZAYIF else f"çevresinden biraz düşük basınç ({h} hPa)"
+
+
 def _s2(G: dict) -> dict:
     h, L, K = G["fizik"], [], []
     e, j, z = _eksen(h), h["jet"], h["rezerv"]
@@ -193,13 +202,23 @@ def _s2(G: dict) -> dict:
     if M:
         m = max(M, key=lambda m: abs(m["degisim_hpa"]))
         if abs(m["degisim_hpa"]) >= 2:
-            K.append(f"{yerde(m['ad'])} {'yüksek' if m['tur'] == 'Y' else 'alçak'} basınç {sayi(_hpa(m), 0)} hPa; {G['onceki_ad']} günlerine göre {sayi(abs(m['degisim_hpa']), 1)} hPa {'yükseldi' if m['degisim_hpa'] > 0 else 'düştü'}, merkez üyelerin {yuzde(m['pay'], 'inde')} var.")
+            K.append(f"{yerde(m['ad'])} {_merkez_soz(m)}; {G['onceki_ad']} günlerine göre {sayi(abs(m['degisim_hpa']), 1)} hPa {'yükseldi' if m['degisim_hpa'] > 0 else 'düştü'}, merkez üyelerin {yuzde(m['pay'], 'inde')} var.")
     K.append(f"En soğuk sapma {yerde(z['ad'])}, {sayi(z['sapma'], 1, True)} °C; burada soğuk rezervi üyelerin {yuzde(z['pay'], 'i')} gösteriyor." if z["sapma"] <= -1 else f"Üyelerin ortalamasında normalden 1 °C soğuk bir bölge bile yok (en düşüğü {sayi(z['sapma'], 1)} °C, {yerde(z['ad'])}): üyeler soğuk havanın yerinde anlaşmıyor.")
     t = h["tasinim"]
     K.append(f"Türkiye'de 850 hPa taşınımı {tasinim_soz(t['turkiye'], t.get('gercek_pay'))}; Balkanlar'da güçlü soğuk taşınımı üye günlerinin {yuzde(t['balkan']['soguk_gun'], 'inde')}, olağanı {yuzde(t['balkan']['soguk_normal'])}.")
     dz = h["deniz"]
     K.append(f"Akdeniz'de kapalı alçak üye günlerinin {yuzde(dz['siklon_gun'], 'inde')}, olağanı {yuzde(dz['siklon_normal'])}; Karadeniz'in denizden beslenen yağışa uygun olduğu üye günleri {yuzde(dz['deniz_etkisi'])}, olağanı {yuzde(dz['deniz_etkisi_normal'])}." if dz.get("deniz_etkisi") is not None else f"Akdeniz'de kapalı alçak üye günlerinin {yuzde(dz['siklon_gun'], 'inde')}, olağanı {yuzde(dz['siklon_normal'])}.")
     return {"cevap": " ".join(L), "kanit": K}
+
+
+OLAGANDAN = 3                                                            # puan: soğuk payı olağanı bundan az aşıyorsa Türkiye'ye "soğuk" denmez
+
+
+def gorunen_ad(ad: str, t: dict) -> str:
+    """Senaryonun ekrandaki adı. Donmuş ad kuralı küme ortalamasına bakar; ad Türkiye'ye soğuk derken üyelerde soğuk ulaşma payı olağan kalıyorsa bu yalnız serinliktir. t: `guzergah.turkiye` {pay, normal}."""
+    if t["pay"] >= t["normal"] + OLAGANDAN:
+        return ad
+    return re.sub(r"(Balkanlar ve )?Türkiye soğuk", lambda m: ("Balkanlar soğuk, " if m[1] else "") + "Türkiye normalden biraz serin", ad)
 
 
 def turkiye_soz(x: dict) -> str:
@@ -220,7 +239,7 @@ def _s3(G: dict) -> dict:
     if a.get("istanbul"):
         c += f" İstanbul'da 850 hPa sıcaklığının normalden farkı {aralikli(a['istanbul']['t850n'])}."
     ort = a["guzergah"]["turkiye"].get("ortalama")
-    if ort is not None and "Türkiye" not in a["ad"]:
+    if ort is not None and ("Türkiye" not in a["ad"] or "serin" in a["ad"]):
         c += f" Türkiye ortalamasında bu fark {sayi(ort, 1, True)} °C" + (", normale yakın." if abs(ort) < 1 else ".")
     if yakin:
         c += f" İkinci senaryo {yuzde(100 * S[1]['pay'])} ile çok yakın; bu yüzden açık bir önde giden yok."
@@ -243,11 +262,11 @@ def ozellik(x: dict, once: str) -> str:
         if o and soz.lower() in x["ad"].lower():
             P.append(f"{soz.rsplit(' ', 2)[0]} basınç normalden {sayi(abs(o['sapma']), 1)} hPa {'yüksek' if o['sapma'] > 0 else 'düşük'}")
     M = [m for m in x["merkez"] if m["pay"] >= 50 and not m["yuksek_yer"] and m["lo"] <= 70 and m.get("belirgin")]
-    for t, soz in (("Y", "yüksek"), ("A", "alçak")):
+    for t in "YA":
         Q = [m for m in M if m["tur"] == t]
         if Q:
             m = max(Q, key=lambda m: m["belirgin"])
-            P.append(f"{yerde(m['ad'])} {sayi(_hpa(m), 0)} hPa {soz} basınç")
+            P.append(f"{yerde(m['ad'])} {_merkez_soz(m)}")
     e = _eksen(x)
     if e:
         P.append(f"{boylam(e['lo'])} {'sırt' if e['tur'] == 'sırt' else 'oluk'}")

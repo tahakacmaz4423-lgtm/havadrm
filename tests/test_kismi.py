@@ -74,7 +74,7 @@ class Yanit:
 def test_getir_parca_yetmezse_kalani_ister_yanlis_iletiyi_almaz(monkeypatch):
     b, istek = (O / "aifs_t850.grib2").read_bytes(), []
     k = kismi.kimlik(b)
-    monkeypatch.setattr(arsiv, "_get", lambda u, r=None, head=False: istek.append(r) or Yanit(b[r[0]:r[1]]))
+    monkeypatch.setattr(arsiv, "_get", lambda u, r=None, head=False, bitis=None: istek.append(r) or Yanit(b[r[0]:r[1]]))
     tam = arsiv._decode(b, SEKTOR)
     for w, n in ((int(len(b) * .36), 1), (int(len(b) * .1), 2)):
         istek.clear()

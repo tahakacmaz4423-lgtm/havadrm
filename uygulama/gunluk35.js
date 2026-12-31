@@ -33,14 +33,15 @@ ${kalan.map((b) => `<details><summary><span>${esc(b.ad.length > 3 ? b.ad.charAt(
   const HARITA = ["hm_kaynak.js", "hm_zemin.js", "hm_katman.js", "hm_yz.js", "hm_yorum.js", "hm_7j.js", "hm_7k.js", "hm_ekran.js"];
 
   // belgeler: R gunluk35/rapor (düz metin), M gunluk35/motor (yapılı ekran), A gunluk35/analiz, I gunluk35/isaret (o sabahın haritaları). Motorun belgesi okunuyorsa ve rapordan eski değilse yeni ekran çizilir; yoksa eski rapor kalır.
-  let R = null, M = null, A = null, I = null, cizili = "", S, HR = null, db = null, bagli = false, bekle = false, app = {};
+  let R = null, M = null, A = null, I = null, cizili = "", S, HR = null, db = null, bagli = false, bekle = false, app = {}, notSaat = 0;
   const yeni = () => typeof EKRAN35 !== "undefined" && EKRAN35.gecerli(M) && !(gecerli(R) && R.gun > M.gun);
   const isaretli = (d) => !!d && d.sema === 1 && /^\d{4}-\d\d-\d\d$/.test(d.gun) && typeof d.surum === "string" && +d.n > 0 && !!d.meta && Array.isArray(d.meta.katalog) && d.meta.katalog.length > 0;
   const neden = (ad) => { const x = I && I.adim && I.adim[ad]; return x && x.durum !== "tamam" && typeof x.neden === "string" ? x.neden : ""; };
   const metaVar = (ad) => !!I && Array.isArray(I.meta[ad]) && I.meta[ad].length > 0;
-  const merkez = () => (I ? { gun: I.gun, model: true, yz: metaVar("yz"), nedenYz: neden("yz"), hazir: hm && hm.surum === I.surum ? hm.hazirlar() : null } : HR ? { gun: HR.gunler[0], model: true, yz: true } : null);
-  // eski rapor yeni ekranın yerine çıkıyorsa nedeni tek cümleyle yazılır
-  const eskiNot = () => (!gecerli(R) || typeof EKRAN35 === "undefined" ? "" : M && !EKRAN35.gecerli(M) || M && yeni() ? "Ayrıntılı analiz okunamadı. Onun yerine sabah raporu gösteriliyor." : M ? "Ayrıntılı analiz bu sabah hazırlanamadı. Onun yerine sabah raporu gösteriliyor." : bagli ? "Ayrıntılı analiz bu sabah yok. Onun yerine sabah raporu gösteriliyor." : "");
+  const merkez = () => (I ? { gun: I.gun, model: true, yz: metaVar("yz"), nedenYz: neden("yz"), hazir: hm && hm.surum === I.surum ? hm.hazirlar() : null, katVar: (kart, k) => (hm && I && hm.surum === I.surum ? hm.katVar(kart, k) : null) } : HR ? { gun: HR.gunler[0], model: true, yz: true, katVar: () => true } : null);
+  // eski rapor yeni ekranın yerine çıkıyorsa nedeni tek cümleyle yazılır. Ayrıntılı analiz rapordan yarım saat kadar sonra gelir: o süre dolmadan "hazırlanamadı" denmez
+  const GECIKME = 40 * 6e4, hazirlaniyor = () => { const g = gecerli(R) ? Date.now() - Date.parse(R.uretim) : NaN; return g > -GECIKME && g < GECIKME; };
+  const eskiNot = () => (!gecerli(R) || typeof EKRAN35 === "undefined" ? "" : M && !EKRAN35.gecerli(M) || M && yeni() ? "Ayrıntılı analiz okunamadı. Onun yerine sabah raporu gösteriliyor." : (M || bagli) && hazirlaniyor() ? "Ayrıntılı analiz hazırlanıyor. Şimdilik sabah raporu gösteriliyor." : M ? "Ayrıntılı analiz bu sabah hazırlanamadı. Onun yerine sabah raporu gösteriliyor." : bagli ? "Ayrıntılı analiz bu sabah yok. Onun yerine sabah raporu gösteriliyor." : "");
   function secenek() {
     const h = HR && HR.gunler.includes(M.gun) ? (q) => HR.git(M.gun, q) : I ? git : null;      // kartların haritası yalnız aynı sabahın senaryo haritaları varsa
     return { analiz: A, merkez: merkez(), erken: ERK.d, erkenNeden: ERK.neden, ...(h ? { harita: h, kartsiz: h === git && (I.gun !== M.gun || !metaVar("senaryo")) } : {}) };
@@ -61,7 +62,7 @@ ${kalan.map((b) => `<details><summary><span>${esc(b.ad.length > 3 ? b.ad.charAt(
       if (no && L(no)[0]) scrollBy(0, L(no)[0].getBoundingClientRect().top - once); if (kart !== undefined && kart !== false && kart !== null && L(`[data-k35="${kart}"]`)[0]) L(`[data-k35="${kart}"]`)[0].focus({ preventScroll: true });
       cizili = k; erkenIzle(el); return;
     } catch (e) { /* bozuk alan ekranı düşürmesin: rapor gösterilir */ console.warn("35 gün ekranı çizilemedi:", e); b.hidden = !gecerli(R); }
-    cizili = ""; el.innerHTML = html(R, undefined, eskiNot());
+    cizili = ""; el.innerHTML = html(R, undefined, eskiNot()); if (notSaat) clearTimeout(notSaat); if ((M || bagli) && hazirlaniyor()) notSaat = setTimeout(ciz, Date.parse(R.uretim) + GECIKME - Date.now() + 1000);
   }
 
   // --- erken sistem takibi: bölüme yaklaşınca yüklenir ---
@@ -96,11 +97,12 @@ ${kalan.map((b) => `<details><summary><span>${esc(b.ad.length > 3 ? b.ad.charAt(
   function yenile(q) { const e = $("hm"), y = document.createElement("div"); y.id = "hm"; y.hidden = true; document.documentElement.classList.remove("hm-kilit"); e.replaceWith(y); hm = null; depo = null; return haritaAc(); }
   // karttan haritaya: dönüşte sayfa bırakılan yerde açılır
   async function git(q) {
-    donus = { y: scrollY }; const d = $("hmdon"); if (d) d.hidden = false; app.bolumSec("harita"); $("bolum").scrollIntoView({ block: "start" });
-    if (hm && I && hm.surum !== I.surum) await yenile(); const h = await haritaAc(); if (!h) return false; const o = await h.git(q); if (!o) durum("<p>Bu harita bu sabah yok. Eldeki haritalar açıldı.</p>"); else if (hm === h && h.surum === (I || {}).surum) durum(""); return o;
+    donus = { y: scrollY }; const d = $("hmdon"); if (d) d.hidden = false; app.bolumSec("harita"); const ustte = () => (d || $("bolum")).scrollIntoView({ block: "start" }), y0 = (ustte(), scrollY);
+    if (hm && I && hm.surum !== I.surum) await yenile(); const h = await haritaAc(); if (!h) return false; const o = await h.git(q); if (Math.abs(scrollY - y0) < 8) ustte();      // ilk açılışta sayfa harita gelince uzar; kullanıcı kaydırdıysa dokunulmaz
+    if (!o) durum("<p>Bu harita bu sabah yok. Eldeki haritalar açıldı.</p>"); else if (hm === h && h.surum === (I || {}).surum) durum(""); return o;
   }
   // katalog ancak harita merkeziyle iner: o sabah çizilemeyen kısayollar ilk açılıştan sonra analiz sayfasından kalkar
-  function kisayol() { const el = $("g35"); if (!el || !el.querySelectorAll || !I || hm.surum !== I.surum) return; const V = hm.hazirlar(); for (const b of el.querySelectorAll('#b35-model .e35hz [data-q]')) b.hidden = !V.includes(JSON.parse(b.dataset.q).ad); }
+  function kisayol() { const el = $("g35"); if (!el || !el.querySelectorAll || !I || hm.surum !== I.surum) return; const V = hm.hazirlar(); for (const b of el.querySelectorAll('#b35-model .e35hz [data-q]')) b.hidden = !V.includes(JSON.parse(b.dataset.q).ad); if (el.querySelector("[data-harita]")) for (const [k, ad, sor] of [["senaryo", "harita", "[data-harita]"], ["ayrisma", "haritaAyrisma", "[data-harita-ayrisma]"], ["degisim", "haritaDegisim", "[data-harita-degisim]"]]) for (const b of el.querySelectorAll(sor)) b.hidden = !hm.katVar(+b.dataset[ad], k, b.dataset.senaryo); }
   function don() { const y = donus ? donus.y : 0; donus = null; const d = $("hmdon"); if (d) d.hidden = true; app.bolumSec("gunluk35"); scrollTo(0, y); }
   const haritaVar = () => !!I;
 

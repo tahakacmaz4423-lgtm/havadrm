@@ -34,6 +34,7 @@ def main() -> None:
     s.add_argument("--dunya", help="`gunluk35-yayin --dunya` klasörü; yoksa ya da boşsa alanlar indirilir")
     s.add_argument("--cikti", default="sabah35_veri", help="Çıktı klasörü")
     s.add_argument("--kesim", help="UTC an, ör. 2026-12-30T05:41Z; verilmezse şimdi")
+    s.add_argument("--sure", type=float, help="Komutun en çok süresi, sn (varsayılan 780); görev sınırının altında kalmalı")
     n = sub.add_parser("nobet", help="Kar beklenen saatlerde radarı tazele, kar yaklaşınca bitip haber metnini yaz")
     n.add_argument("--cikti", default="uygulama_veri", help="Çıktı klasörü")
     n.add_argument("--dakika", type=float, default=105, help="En çok ne kadar sürsün")
@@ -59,7 +60,7 @@ def main() -> None:
 
     if args.cmd == "sabah35":
         from .sabah35.akis import komut
-        json.dump(komut(args.depo, args.girdi, args.dunya, args.cikti, args.kesim), sys.stdout, ensure_ascii=False, indent=1)
+        json.dump(komut(args.depo, args.girdi, args.dunya, args.cikti, args.kesim, args.sure), sys.stdout, ensure_ascii=False, indent=1)
         print()
         return
 

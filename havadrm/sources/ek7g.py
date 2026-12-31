@@ -85,7 +85,7 @@ def dizin(gorev, klasor: str | None = None, kesim: datetime | None = None, bitis
     p = arsiv.dizin_dosyasi(klasor, url) if klasor else None
     metin, say = (p.read_text(encoding="utf-8"), ("#", 0, 0)) if p and p.exists() else (None, None)
     if metin is None:
-        r = arsiv._get(url + (".idx" if ad == "gefs" else ".index"))
+        r = arsiv._get(url + (".idx" if ad == "gefs" else ".index"), bitis=bitis)
         if r is None:
             return [("#", 1, 0)] + ([("@", s, m, None)] if kesim else [])
         metin, say = r.text, ("#", 1, len(r.content))
@@ -101,7 +101,7 @@ def dizin(gorev, klasor: str | None = None, kesim: datetime | None = None, bitis
             if (a := inv.get((x[3], x[4]))) and (a != "yagis" or x[5] == f"{s - 6}-{s} hour acc fcst"):
                 if i + 1 < len(X):
                     son = int(X[i + 1][1])
-                elif (h := arsiv._get(url, head=True)) is not None:       # son alanın sonu dizinde yazmaz
+                elif (h := arsiv._get(url, head=True, bitis=bitis)) is not None:       # son alanın sonu dizinde yazmaz
                     son, say = int(h.headers["content-length"]), ("#", say[1] + 1, say[2])
                 else:
                     continue
@@ -129,7 +129,7 @@ def getir(gorev, kesim: datetime | None = None, bitis: float | None = None) -> l
     url, a, b, P, ad, run = gorev
     if bitis and time.time() > bitis:
         return []
-    r = arsiv._get(url, (a, b))
+    r = arsiv._get(url, (a, b), bitis=bitis)
     out, ist, bay = [], 1, b - a
     if kesim and r is not None:
         y = _an(r)
@@ -153,7 +153,7 @@ def getir(gorev, kesim: datetime | None = None, bitis: float | None = None) -> l
                 v = coz(x)
             except (kismi.Kisa, kismi.Tam):                               # parça yetmedi ya da paketleme tanınmadı: iletinin kalanı da iner, eccodes çözer
                 if w < n:
-                    q = arsiv._get(url, (a + o + w, a + o + n))
+                    q = arsiv._get(url, (a + o + w, a + o + n), bitis=bitis)
                     ist, bay = ist + 1, bay + n - w
                     if q is None:
                         continue

@@ -2,7 +2,7 @@
 
 İki küp aynı koşulardan, aynı 209 noktadan, aynı iletilerden kurulur; farkları hangi anın hangi koşudan okunduğudur. Sabah 05.41 UTC'de bu motorun istediği her (alan, koşu, adım) ana küpte vardır,
 yalnız ilk günün 10 hPa yüksekliği (tek adım) ayrıca iner. Değer hesaplanmaz, satır satır taşınır. Tek satır, hafta ya da üye bile tutmazsa hiçbir şey yazılmaz ve küp eskisi gibi indirilir.
-GEFS çevrilmez: ana rapor yakın günleri başka koşudan okur, haftalık dünya alanları bu yüzden farklıdır.
+GEFS küpünün tamamı çevrilemez: ana rapor yakın günleri başka koşudan okur, haftalık dünya alanları bu yüzden farklıdır.
 """
 from __future__ import annotations
 

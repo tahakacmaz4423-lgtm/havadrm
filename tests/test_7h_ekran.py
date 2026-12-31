@@ -143,6 +143,7 @@ def test_tek_kurumun_isareti_sistem_diye_sunulmaz(R):
 def test_iki_ayri_tek_isaret_kendi_adiyla():
     k = lambda ad, x, y: {"tur": "tek", "tek": ad, "ilk": x, "son": y}
     assert ekran7h._durum([k("GEFS", "2027-01-01", "2027-01-02"), k("ECMWF", "2027-01-06", "2027-01-09")])["alt"] == "Yalnız GEFS bir işaret gösteriyor: 1–2 Ocak; yalnız ECMWF bir işaret gösteriyor: 6–9 Ocak"
+    assert ekran7h._durum([k("ECMWF", "2027-01-05", "2027-01-11") | {"oteki": m.AILE_YOK}])["alt"] == "ECMWF 5–11 Ocak için işaret veriyor; GEFS bu analizde yok, karşılaştırılamadı"
 
 
 def test_genel_durumun_donemi_ve_yakin_gunler(R):

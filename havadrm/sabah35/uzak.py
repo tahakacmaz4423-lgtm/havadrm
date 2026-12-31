@@ -135,7 +135,7 @@ def donemler(yj: dict, hafta: bool = False) -> list[dict]:
         kume = []
         for s in S:
             g = s["guzergah"]["turkiye"]
-            kume.append({"ad": s["ad"], "pay": round(s["pay"], 3), "metin": f"Üyelerin {y.yuzde(100 * s['pay'], 'i')}. Bu üyelerde Türkiye'ye soğuk ulaşma payı {y.yuzde(g['pay'])}, modelin olağanı {y.yuzde(g['normal'])}.", "harita": _harita(s["urun"], d["saat"])})
+            kume.append({"ad": s["ad"], "pay": round(s["pay"], 3), "metin": f"Üyelerin {y.yuzde(100 * s['pay'], 'i')}. Bu üyelerde Türkiye'ye soğuk ulaşma payı {y.yuzde(g['pay'])}, modelin olağanı {y.yuzde(g['normal'])}." + (f" Türkiye ortalamasında 850 hPa sıcaklığının normalden farkı {y.sayi(g['ortalama'], 1, True)} °C." if g.get("ortalama") is not None else ""), "harita": _harita(s["urun"], d["saat"])})
         t = d["butun"]["guzergah"]["turkiye"]
         out.append({"ad": f"{d['vade'][0]}–{d['vade'][1]}", "kimlik": k, "ilk": d["ilk"], "son": d["son"], "tarih": d["ad"], "ana": next((i for i, s in enumerate(S) if s.get("ana")), None), "kume": kume, "metin": d["rapor"][2]["cevap"], "gidis": d["rapor"][0]["cevap"],
                     "harita": _harita(d["urun_yeni"], d["saat"]), "soguk": {q: t[q] for q in ("pay", "normal")}, "istanbul": d["yeni"]["istanbul"]})
@@ -196,6 +196,8 @@ def sabah(gun: str, klasor, onceki=None, is_: int = 2) -> dict:
             J["endeks"] = endeks_yasi(gun, json.loads((k / "yz.json").read_text(encoding="utf-8")))
         if (k / "yj.json").exists():
             yj, h = json.loads((k / "yj.json").read_text(encoding="utf-8")), ONB / "7j" / f"durum_{gun}.json"
+            if any(v is None for v in (json.loads(h.read_text(encoding="utf-8"))["y7j"]["simdi"]).values()):
+                J["adim"]["eksik"] = [{"ad": "bugün süren düzenler", "neden": "Son günün ölçümü gelmedi; hangi düzenin sürdüğü, hangisinin bittiği yazılmadı."}]
             J |= {"donem": donemler(yj), "hafta": donemler(yj, True), "degisim": yj["degisim"], "durum": json.loads(h.read_text(encoding="utf-8"))}
     J["adim"]["sn"] = round(time.time() - t0, 1)
     p = k / "y7j.json"

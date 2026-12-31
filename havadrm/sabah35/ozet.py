@@ -52,13 +52,13 @@ def _fark(a: str, b: str) -> int:
     return (date.fromisoformat(b) - date.fromisoformat(a)).days
 
 
-def _say(U: dict) -> str:
-    """{"gefs": [4, 31], ...} → "GEFS'te 31 üyenin 4'ü, ECMWF IFS'te 50 üyenin 10'u"."""
-    return ", ".join(f"{URUN[k][1] if k in URUN else YERDE.get(k, k)} {_oran(x, n)}" for k, (x, n) in U.items() if n)
+def _say(U: dict, ek: str = "") -> str:
+    """{"gefs": [4, 31], ...} → "GEFS'te 31 üyenin 4'ü, ECMWF IFS'te 50 üyenin 10'u"; ek "nde": "4'ünde"."""
+    return ", ".join(f"{URUN[k][1] if k in URUN else YERDE.get(k, k)} {_oran(x, n, ek)}" for k, (x, n) in U.items() if n)
 
 
-def _oran(x: int, n: int) -> str:
-    return f"{n} üyenin {'hiçbiri' if not x else 'tamamı' if x == n else tanesi(x)}"
+def _oran(x: int, n: int, ek: str = "") -> str:
+    return f"{n} üyenin {('hiçbirinde' if ek else 'hiçbiri') if not x else ('tamamında' if ek else 'tamamı') if x == n else tanesi(x, ek)}"
 
 
 def _gosterir(p: float) -> str:
@@ -102,29 +102,39 @@ def _baslik(E: dict) -> str:
     return f"{d['baslik']}. {buyuk(d['alt'])}" if d.get("alt") else d["baslik"]
 
 
-def _olay(E: dict, D: list[str]) -> str:
-    """Önümüzdeki iki haftanın asıl olayı."""
+def _tek_soz(k: dict) -> str:
+    """İşareti tek model ailesi veriyorsa öbürünün hâli."""
+    return f"Bu işareti yalnız {k['tek']} veriyor; {k['oteki']}." if k["oteki"] != m.AILE_YOK else f"{'GEFS' if k['tek'] == 'ECMWF' else 'ECMWF'} bu ölçüye girmedi; {k['tek']} ile karşılaştırılamadı."
+
+
+def _olay(E: dict, D: list[str]) -> list[str]:
+    """Önümüzdeki iki haftanın asıl olayı: önce telefonda dört beş satır tutan kısa söz (ne zaman, İstanbul'a ulaşıyor mu, kar), sonra üye sayıları."""
     k = _ana_kart(E)
     if not k or not k.get("ulasan"):
-        return " ".join(D[:2])
+        return [" ".join(D[:2])]
     A = aralik(k["ilk"], k["son"])
     p, d = k["ulasan_pay"], k["seri"][-1][1] if k.get("seri") else None
-    ic = f"soğuğun ({SOGUK}) İstanbul'un üstüne ulaşmasını {_gosterir(p)}: {_say(k['ulasan'])}."
-    if k["tur"] == "izlenen":
-        s = f"Önümüzdeki iki haftada ölçütü geçen bir soğuk hava sistemi yok. Yakından izlenen günler {A}; {ic}"
-    else:
-        s = f"Önümüzdeki iki haftanın asıl konusu {A}. "
-        s += (f"Balkanlar ve Türkiye çevresinde soğuk hava düzenini {m._duzey(d) if 'hiçbir' not in m._duzey(p) else _gosterir(d)}, " if d is not None and m._duzey(d) != m._duzey(p) else "") + ic
-        s = re.sub(r"(\. )soğuğun", r"\1Soğuğun", s)
-        if k["tur"] == "tek":
-            s += f" Bu işareti yalnız {k['tek']} veriyor; {k['oteki']}."
+    L = [(v["k"], v["n"]) for v in (k.get("kar") or {}).values() if v["n"]]
+    kar = _gosterir(sum(x for x, _ in L) / sum(n for _, n in L)) if L else ""
+    ulas = _gosterir(p)
+    s = f"Önümüzdeki iki haftada ölçütü geçen bir soğuk hava sistemi yok. Yakından izlenen günler {A}." if k["tur"] == "izlenen" else f"Önümüzdeki iki haftanın asıl konusu {A}."
+    s += f" Soğuğun İstanbul'un üstüne ulaşmasını {ulas}." if kar != ulas else f" Hem soğuğun İstanbul'un üstüne ulaşmasını hem kentin bir yerinde kar yağmasını {ulas}."
+    if kar and kar != ulas:
+        s += f" Aynı günlerde kentin bir yerinde kar yağmasını {kar}."
+    if k["tur"] == "tek":
+        s += " " + _tek_soz(k)
+    z = f"Üye sayıları: soğuk ({SOGUK}) İstanbul'un üstüne {_say(k['ulasan'], 'nde')} ulaşıyor."
+    if (g := (k.get("gem") or {}).get("soguk")) and g[1]:
+        z += f" Hesaba katılmayan GEM'de {_oran(*g, 'nde')} soğuk var" + (f"; bu, öbür modellerden belirgin {'çok' if g[0] / g[1] > p else 'az'}." if abs(g[0] / g[1] - p) >= .2 else ".")
+    if k["tur"] != "izlenen" and d is not None and m._duzey(d) != m._duzey(p):
+        z += f" Balkanlar ve Türkiye çevresinde soğuk hava düzenini {_gosterir(d)}."
     S = k.get("senaryo") or []
     if any(x["ana"] for x in S):
         x = next(x for x in S if x["ana"])
-        s += f" Önde giden senaryo “{x['ad']}”; bunu {_gosterir(x['pay'])}."
-    elif k.get("neden"):
-        s += f" Önde giden tek bir senaryo yok; {k['neden']}."
-    return s
+        z += f" Önde giden senaryo “{x['ad']}”; bunu {_gosterir(x['pay'])}."
+    elif k.get("neden"):                                                  # nedeni kartta yazılıdır
+        z += " Önde giden tek bir senaryo yok."
+    return [s, z]
 
 
 def _uzak(donem: list[dict], gun: str) -> str | None:
@@ -138,7 +148,7 @@ def _uzak(donem: list[dict], gun: str) -> str | None:
     k, s = d["kume"][d["ana"]], d["soguk"]
     say = f"{d['uye']} üyenin {tanesi(k['uye'])}" if k.get("uye") else f"üyelerin {yuzde(100 * k['pay'], 'i')}"
     return (f"15. günden sonrası {'henüz açık değil' if d['yakin'] or 'birleşmiyor' in (d.get('gidis') or '') else 'için yalnız eğilim görülebiliyor'}. {aralik(d['ilk'], d['son'])} döneminde en kalabalık grup, {say}, “{k['ad']}” gidişini gösteriyor."
-            + (" İkinci grup ona çok yakın." if d["yakin"] else "") + f" Bütün üyelerde Türkiye'ye soğuk ulaşma payı {yuzde(s['pay'])}, modelin bu günlerdeki olağanı {yuzde(s['normal'])}; ölçü yine normalin en az 4,3 °C altı, ama bölge ortalamasında. Pay, olasılık değildir.")
+            + (" İkinci grup ona çok yakın." if d["yakin"] else "") + f" Bütün üyelerde Türkiye'ye soğuk ulaşma payı {yuzde(s['pay'])}, modelin bu günlerdeki olağanı {yuzde(s['normal'])}. Burada ölçü İstanbul değil Türkiye ortalamasıdır: bir gün normalin en az 4,3 °C altı. Pay, olasılık değildir.")
 
 
 def _belirsizlik(E: dict) -> str | None:
@@ -148,7 +158,7 @@ def _belirsizlik(E: dict) -> str | None:
     if len(S) == 2:
         ul = [t in m.sn.ULASAN for t in S]
         ad = "soğuğun İstanbul'a ulaşıp ulaşmayacağı" if ul[0] != ul[1] else "soğuğun hangi yoldan geleceği" if all(ul) else "soğuğun Balkanlar ve İtalya çevresine inip inmeyeceği" if "yok" in S else "soğuğun nereye ineceği"
-    f = next(iter((k or {}).get("ayrisma") or []), "")
+    f = next(iter((k or {}).get("ayrisma") or []), "").split(m.HARITA_AYRI)[0]
     f = re.sub(r"^Üye yayılımına göre en belirgin ayrılık (.+?) çevresinde: ", r"Modeller en çok \1 çevresinde ayrılıyor: ", f)
     if ad or f:
         return (f"En önemli belirsizlik, {ad}. " if ad else "En önemli belirsizlik, modeller arasındaki fark. ") + f
@@ -177,13 +187,17 @@ def _gec(E: dict, h: dict) -> str:
     return f" {aralik(k['ilk'], k['son'])} için yazılan paydan ayrı okunmalı: üyelerde soğuk, {tarih(k['son'])} sonrasında daha sık görülüyor."
 
 
-def _hafta(E: dict) -> str | None:
-    """İkinci haftanın sınanmış olasılığı."""
+def _hafta(E: dict, snow: dict | None = None) -> str | None:
+    """İkinci haftanın sınanmış olasılığı; yanında ana raporun aynı günlerdeki kar olasılığı."""
     h = next((h for h in E.get("haftalar") or [] if h["bant"] == [8, 14]), None)
     o = ((h or {}).get("olasilik") or {}).get("soguk")
     if not o:
         return None
-    return f"{aralik(h['ilk'], h['son'])} haftasında İstanbul'un üstünde en az bir gün belirgin soğuk ({SOGUK}) görülme olasılığı {o['soz']}. Kış haftalarında bunun olağan sıklığı {m.olasilik_soz(o['siklik'])}. Bu, kar olasılığı değildir." + _gec(E, h)
+    K = set((E.get("kurum") or {}).values())
+    tek = " Bu sabah yalnız ECMWF üyelerinden hesaplandı." if K == {"ECMWF"} else " Bu sabah yalnız GEFS üyelerinden hesaplandı." if K == {"NCEP"} else ""
+    w = next((w for w in (snow or {}).get("weeks") or [] if w.get("p") is not None and _ortak(h["ilk"], h["son"], w["start"], w["end"]) >= 4), None)
+    kar = "Bu, kar olasılığı değildir; kar için gereken soğuk bundan daha fazladır" + (f": ana raporda {aralik(w['start'], w['end'])} haftasının kar olasılığı {yuzde(100 * w['p'])}." if w else ".")
+    return f"{aralik(h['ilk'], h['son'])} haftasında İstanbul'un üstünde en az bir gün belirgin soğuk ({SOGUK}) görülme olasılığı {o['soz']}. Kış haftalarında bunun olağan sıklığı {m.olasilik_soz(o['siklik'])}.{tek} {kar}" + _gec(E, h)
 
 
 def _kar(E: dict | None, snow: dict | None) -> str | None:
@@ -194,7 +208,7 @@ def _kar(E: dict | None, snow: dict | None) -> str | None:
         s = f"İstanbul'da kar: {aralik(k['ilk'], k['son'])} {'döneminin en az bir gününde' if donem else 'döneminin en kalabalık gününde'} kentin bir yerinde kar gösteren üyeler, {_say({a: (v['k'], v['n']) for a, v in k['kar'].items()})}."
     v = ((snow or {}).get("commentary") or {}).get("verdict")
     if v and len(v) <= 300:
-        s += f"{' ' if s else ''}Ana raporun kar sözü: “{v.strip()}”"
+        s += f"{' ' if s else ''}Ana raporun kar sözü: “{v.strip()}”" + (" Buradaki yüzde üç günün ortalamasıdır." if "civarında %" in v else "")
     return s or None
 
 
@@ -215,7 +229,7 @@ def ozetle(M: dict | None, donem: list[dict], rapor: dict | None, snow: dict | N
     E = (M or {}).get("ekran")
     if E:
         D = E.get("degerlendirme") or M.get("ozet") or []
-        L = [_olay(E, D), _uzak(donem, gun), _belirsizlik(E), _yakin(E), _hafta(E)]
+        L = [*_olay(E, D), _uzak(donem, gun), _belirsizlik(E), _yakin(E), _hafta(E, snow)]
         b = _baslik(E)
     else:
         L = [*[f"Sabah raporu: {x}" for x in ((rapor or {}).get("ozet") or [])[:1]], _uzak(donem, gun)]
@@ -272,8 +286,17 @@ def _ortak_pay(x: dict, s: dict) -> tuple[float, float, int, list[str]] | None:
     return pay(U), pay(V), min((W[k][1] for W in (U, V) for k in L), default=0), [URUN[k][0] for k in L]
 
 
+def _ayni_gunler(kart: list[dict], s: dict, gun: str) -> str:
+    """Motorun, önceki sabahın günlerinde bugün yeniden ölçtüğü pay (`motor7g.degisim`); yoksa boş."""
+    k = next((k for k in kart if (k["ilk"], k["son"]) == (s["ilk"], s["son"])), {})
+    for t in k.get("degisim") or []:
+        if q := re.match(rf"{tarih(gun)} gününe göre \(aynı dönemde, (.+?)\) .*soğuğun ulaşması (.+?) \((%\d+) → (%\d+)\)", t):
+            return f" Önceki sabahın günlerinde ({re.sub(r'^(\d+) (\w+) – (\d+) \2$', r'\1–\3 \2', q[1])}) pay {q[3]} iken bugün {q[4]}; " + ("bu, belirgin bir değişiklik değil." if "değişmedi" in q[2] else "bu fark, üye sayısından gelen oynamayı aşıyor.")
+    return ""
+
+
 def _sistem_farki(X: dict, Y: dict, kart: list[dict]) -> tuple[list[dict], bool]:
-    """7G sistemleri: tarih, soğuğun ulaştığı üye payı, ana senaryo. Payda fark, üye sayısından gelen oynamanın iki katını aşmıyorsa değişiklik sayılmaz."""
+    """7G sistemleri: tarih, soğuğun ulaştığı üye payı, ana senaryo. Payda fark, üye sayısından gelen oynamanın iki katını aşmıyorsa değişiklik sayılmaz; günleri değişen sistemin iki payı karşılaştırılmaz (uzun dönemde pay kendiliğinden artar)."""
     out, var, kalan, g = [], False, list(X.get("sistem") or []), tarih(X["gun"], "de")
     for s in Y.get("sistem") or []:
         A = aralik(s["ilk"], s["son"])
@@ -284,16 +307,18 @@ def _sistem_farki(X: dict, Y: dict, kart: list[dict]) -> tuple[list[dict], bool]
             continue
         kalan.remove(x)
         A0, p, q = aralik(x["ilk"], x["son"]), x["ulasan"], s["ulasan"]
-        o = _ortak_pay(x, s)
-        p, q, n = o[:3] if o and o[3] else (p, q, min(x["n"], s["n"]))
-        b = (not o or bool(o[3])) and m.belirgin(p, q, n)
         kay = [f"{ad} {abs(n)} gün {'ileri' if n > 0 else 'geri'}" for ad, n in (("başlangıcı", _fark(x["ilk"], s["ilk"])), ("bitişi", _fark(x["son"], s["son"]))) if n]
-        T = [(f"Tarihi değişti: {' ve '.join(kay)} kaydı." if kay else "Tarihi değişmedi."),
-             f"Soğuğun İstanbul'un üstüne ulaştığı üye payı {g} {yuzde(100 * p)}, bugün {yuzde(100 * q)}. " + ("" if o and not o[3] else f"{'Artış' if q > p else 'Düşüş'}, üye sayısından gelen oynamayı aşıyor." if b else "Belirgin değişiklik yok; fark, üye sayısından gelen oynamanın içinde.")]
-        if o:
+        o = _ortak_pay(x, s)
+        p, q, n = o[:3] if o and o[3] and not kay else (p, q, min(x["n"], s["n"]))
+        b = not kay and (not o or bool(o[3])) and m.belirgin(p, q, n)
+        if kay:
+            eksik = sorted({KAYNAK[k][1] for k in x.get("urun") or {} if k in KAYNAK} - {KAYNAK[k][1] for k in s.get("urun") or {} if k in KAYNAK})
+            T = [f"Tarihi değişti: {' ve '.join(kay)} kaydı. Günler aynı olmadığı için iki pay karşılaştırılmaz." + _ayni_gunler(kart, s, X["gun"]) + (" Önceki sabahın payında GEFS de vardı, bugünkünde yok." if eksik == ["NCEP"] else "")]
+        else:
+            T = ["Tarihi değişmedi.",
+                 f"Soğuğun İstanbul'un üstüne ulaştığı üye payı {g} {yuzde(100 * p)}, bugün {yuzde(100 * q)}. " + ("" if o and not o[3] else f"{'Artış' if q > p else 'Düşüş'}, üye sayısından gelen oynamayı aşıyor." if b else "Belirgin değişiklik yok; fark, üye sayısından gelen oynamanın içinde.")]
+        if o and not kay:
             T.append(f"İki sabahın modelleri aynı değil; paylar yalnız ikisinde de olan {' ve '.join(o[3])} üyelerindendir." if o[3] else "İki sabahta ortak model yok; paylar karşılaştırılamaz.")
-        if kay and not b:
-            T.append("İki sabahın dönemi aynı uzunlukta olmadığı için sayılar tam karşılaştırılamaz." if _fark(x["ilk"], x["son"]) != _fark(s["ilk"], s["son"]) else "")
         if x.get("ana") != s.get("ana"):
             T.append(f"Önde giden senaryo “{x['ana']}” iken “{s['ana']}” oldu.")
         var |= b or bool(kay) or x.get("ana") != s.get("ana")
@@ -372,7 +397,7 @@ def degisim(g: dict, gun: str, karsi: dict, M: dict | None, y7j: dict | None) ->
         if X.get("kosu") and X["kosu"] == karsi.get("kosu"):
             L.append(_satir("İlk iki hafta", "Önceki kayıttan beri yeni koşu yok; değişim değerlendirilmedi."))
         else:
-            for s, v in (_sistem_farki(X, karsi, []), _hafta_farki((M or {}).get("ekran") or {}, X, karsi)):
+            for s, v in (_sistem_farki(X, karsi, ((M or {}).get("ekran") or {}).get("kartlar") or []), _hafta_farki((M or {}).get("ekran") or {}, X, karsi)):
                 L, var = L + s, var or v
             if not X["sistem"] and not karsi["sistem"]:
                 L.insert(0, _satir("İlk iki hafta", "İki sabahta da ölçütü geçen bir soğuk hava sistemi yok."))
@@ -401,13 +426,15 @@ def kaynaklar(G, M: dict | None, I: dict | None) -> tuple[list[dict], list[dict]
         if k not in kosu:
             continue
         if not kosu[k]:
-            yok.append({"ad": ad, "neden": "Bu sabah yok; yerine başka koşu konmadı."})
+            if not (k == "gefs_d" and son.get("gefs", 34) < 34):          # yarım kalan koşu aşağıda tek satırda söylenir
+                yok.append({"ad": ad, "neden": "Bu sabah yok; yerine başka koşu konmadı."})
             continue
         t, b = gn.an(kosu[k]), blok.get(k) or {}
         q = E.get(ad) if E.get(ad) and gn.an(E[ad]["kosu"]) == t else None
         N = [not_] if k != "gefs_d" or son.get(k, 0) < 34 else []
         if k == "gefs" and son.get(k, 34) < 34:                           # `motor7g_sabah.gun_kosusu` 35 günü bütün olmayan GEFS'i almaz
-            N.append("Uzun günleri kesimde yayımlanmamıştı; ilk iki haftanın ayrıntılı analizine girmedi.")
+            N.append("Koşu kesim saatinde yarımdı; ilk iki haftanın ayrıntılı analizinde kullanılmadı.")
+            yok.append({"ad": "GEFS, en yeni koşu", "neden": "Kesim saatinde yarımdı; ilk iki haftanın ayrıntılı analizinde kullanılmadı. Sonraki günler önceki koşularla yazıldı."})
         if x := b.get("eksik"):
             N.append(f"{sum(x.values()) if all(isinstance(v, int) for v in x.values()) else len(x)} alanı inmedi.")
         L.append({"ad": ad, "kurum": kurum, "kosu": gn.yaz(t), "yayin": yayin.get(k), "yas_saat": round((kesim - t) / timedelta(hours=1), 1) if kesim else None, "uye": (q or {}).get("uye", uye), "son_gun": _kay(G.gun, son[k]) if G and k in son else (q or {}).get("son"), "eksik_gun": len(q["eksik"]) if q else None, "not": " ".join(filter(None, N))})

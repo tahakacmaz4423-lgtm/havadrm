@@ -82,7 +82,7 @@ def test_arco_saat_numarasi_ve_bos_saat(monkeypatch):
 
 def test_yayin_ani_son_yazilan_uyenindir(monkeypatch):
     """Ortadaki bir üye son numaralıdan geç çıkarsa vade onunla yayımlanmış sayılır; üyesi eksik vade yayımlanmamıştır."""
-    def bas(url, head=False):
+    def bas(url, head=False, bitis=None):
         m = 0 if "gec00" in url else int(url.split("gep")[1][:2])
         d = int(url.split(".f")[1][:3]) // 24
         if d == 3 and m == 12 or d > 3:

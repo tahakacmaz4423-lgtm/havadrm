@@ -236,7 +236,7 @@ def hukum(A: list[dict], D: list[dict], E: dict) -> str:
     """D'nin son öğesi günün asıl dönemidir. İlk cümle ekranda büyük yazılır."""
     G, var, n = D[-1], [a for a in A if a["durum"] == "var"], len(A)
     t, ay, L = _tepe(G), [b for b in G["bolge"] if b["ayrilan"]], []
-    pay = lambda x: f"{x['toplam']} üyenin {tanesi(x['uye'])}, {yz(x['pay'])}, olağanı {yz(x['olagan'])}"
+    pay = lambda x: f"{x['toplam']} üyenin {tanesi(x['uye'], 'nde')} soğuk başlıyor, {yz(x['pay'])}, olağanı {yz(x['olagan'])}"
     if var:
         L.append(f"Sıradan model oynamasını aşan {len(var)} soğuk adayı var; {'hiçbiri henüz' if len(var) > 1 else 'bu henüz'} güvenilir bir işaret değil. " + "; ".join(f"{a['bolge_ad']} {ad_aralik(a['hedef']['ilk'], a['hedef']['son'])} ({pay(a['destek'])})" for a in var) + ".")
         q, uz = E["aday_gecmisi"]["gefsr"]["dilim"], [a["vade"] for a in var if 14 <= a["vade"] <= 17]
@@ -257,6 +257,8 @@ def hukum(A: list[dict], D: list[dict], E: dict) -> str:
         L += [f"{b['ad']} {ad_aralik(b['en_yuksek']['ilk'], b['en_yuksek']['son'])} penceresi de sıradan oynamayı aşıyor ({pay(b['en_yuksek'])})." for b in k]
         if bos:
             L.append(f"{G['ad']} döneminde {ve(bos)} için sıradan oynamayı aşan pencere yok.")
+    if t is not None:
+        L.append("Burada soğuğun o beş günde başlaması sayılır; bu yüzden olağanı, bir gün soğuk görülmesinin yettiği dönem raporundakinden küçüktür.")
     son = G["bolge"][0]["son_pencere"]
     if son and son < G["son"]:
         L.append(f"Ortası {ad_aralik(_kay(son, 1), G['son'])} günlerine düşen pencereleri bütünüyle gören koşu henüz yok.")

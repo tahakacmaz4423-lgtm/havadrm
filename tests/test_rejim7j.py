@@ -233,6 +233,25 @@ def test_saklanan_olcek():
     json.dumps(r.simdi(R, V.K, GUN), ensure_ascii=False)
 
 
+def test_son_gunu_olculmeyen_duzen_bitti_sayilmaz():
+    """Son günün ölçümü yoksa düzen ne "sürüyor" ne "bitti"dir; kurulduğu da söylenmez."""
+    V = r.yukle()
+    H = r.ham({"z500": V.normal("z500", GUN), "msl": V.normal("msl", GUN)}, {a: V.normal(a, GUN) for a in ("z500", "msl")}, V.oro)
+    R = r.degerlendir(H, V.K, GUN)
+    u = {k: np.array(v) for k, v in R["ural_blok"].items()}
+    u["var"][-6:-1], u["s"][-6:-1], u["la"][-6:-1], u["lo"][-6:-1] = True, 9.0, 60.0, 60.0
+    al = lambda q: next(x for x in r.simdi(R | {"ural_blok": q}, V.K, GUN) if x["tur"] == "ural_blok")
+    a = al(u)
+    assert a["var"] is False and a["once"]["son"] == str(GUN[-2])          # ölçüm var ve düzen yok: gerçekten bitti
+    u["s"][-1] = np.nan
+    b = al(u)
+    assert b["var"] is None and b["once"] is None and b["siddet"] is None and b["cumle"] == ""
+    P = np.full((35, len(r.SEKTOR)), 80.0)
+    gun = GUN[-1] + np.arange(1, 36).astype("m8[D]")
+    ol = lambda x: next(q for q in r.gidis(P, np.full((35, len(r.SEKTOR)), 15.0), gun, [{"tur": t, "var": False, "once": None} for t in r.SEKTOR if t != "ural_blok"] + [x]) if q["tur"] == "ural_blok")["olusum"]
+    assert ol(a) and ol(b) is None
+
+
 def test_puan_dosyasi_ayrimi():
     """2000–2013 tablosu yalnız o kışlardandır; sınanan hücre sayısı ve anlamlı sayısı yazılıdır."""
     j = json.loads((KOK / "havadrm/analysis/rejim7j.json").read_text(encoding="utf-8"))

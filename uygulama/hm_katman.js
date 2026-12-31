@@ -98,7 +98,7 @@ const HMK = (() => {
     blokaj: { ad: "Blokaj bölgesi", alan: () => ["blok"], tara: true },
   };
   // --- hazır haritalar: dolgu, düzey, üst katmanlar, istenirse ürün ---
-  const HAZIR = [
+  const AYRI = "Belirsizlik ve model farkı", HAZIR = [
     { ad: "850 hPa sıcaklık ve basınç", f: "t", d: 850, u: ["izobar", "merkez"], g: "Ana haritalar" },
     { ad: "500 hPa ve yer basıncı", f: "z", d: 500, u: ["izobar", "merkez"], g: "Ana haritalar" },
     { ad: "500 hPa sıcaklık ve yükseklik", f: "t", d: 500, u: ["zc"], g: "Ana haritalar" },
@@ -121,8 +121,8 @@ const HMK = (() => {
     { ad: "Basınç değişimi, 12 saat", f: "dp12", u: ["izobar"], g: "Dinamik" },
     { ad: "Basınç değişimi, 24 saat", f: "dp24", u: ["izobar"], g: "Dinamik" },
     { ad: "1000–500 hPa kalınlığı", f: "kal", u: ["izobar"], g: "Dinamik" },
-    { ad: "CAPE", f: "cape", u: ["izobar"], g: "Dinamik" },
-    { ad: "CIN", f: "cin", u: [], g: "Dinamik", urun: "gfs" },
+    { ad: "Kararsızlık (CAPE)", f: "cape", u: ["izobar"], g: "Dinamik" },
+    { ad: "Kararsızlığı önleyen katman (CIN)", f: "cin", u: [], g: "Dinamik", urun: "gfs" },
     { ad: "Toplam yağış", f: "tp", u: ["izobar"], g: "Yağış, kar ve nem" },
     { ad: "24 saatlik yağış", f: "tp24", u: ["izobar"], g: "Yağış, kar ve nem" },
     { ad: "Kar birikimi", f: "sf", u: ["izobar"], g: "Yağış, kar ve nem" },
@@ -135,12 +135,12 @@ const HMK = (() => {
     { ad: "Deniz–850 hPa sıcaklık farkı", f: "dt", u: ["izobar"], g: "Deniz" },
     { ad: "Deniz yüzeyi sıcaklığı", f: "sst", u: [], g: "Deniz" },
     { ad: "Deniz yüzeyi sıcaklık farkı", f: "ssta", u: [], g: "Deniz" },
-    { ad: "500 hPa belirsizliği", f: "zs", d: 500, u: ["zc"], g: "Belirsizlik ve model farkı", urun: "ecort" },
-    { ad: "850 hPa sıcaklık belirsizliği", f: "ts", d: 850, u: ["izobar"], g: "Belirsizlik ve model farkı", urun: "ecort" },
-    { ad: "Basınç belirsizliği", f: "msls", u: ["izobar"], g: "Belirsizlik ve model farkı", urun: "ecort" },
-    { ad: "Model farkı, 850 hPa sıcaklık", f: "t", d: 850, u: [], g: "Belirsizlik ve model farkı", fark: true },
-    { ad: "Model farkı, 500 hPa yükseklik", f: "z", d: 500, u: [], g: "Belirsizlik ve model farkı", fark: true },
-    { ad: "Model farkı, yer basıncı", f: "msl", u: [], g: "Belirsizlik ve model farkı", fark: true },
+    { ad: "500 hPa belirsizliği", f: "zs", d: 500, u: ["zc"], g: AYRI, urun: "ecort" },
+    { ad: "850 hPa sıcaklık belirsizliği", f: "ts", d: 850, u: ["izobar"], g: AYRI, urun: "ecort" },
+    { ad: "Basınç belirsizliği", f: "msls", u: ["izobar"], g: AYRI, urun: "ecort" },
+    { ad: "Model farkı, 850 hPa sıcaklık", f: "t", d: 850, u: [], g: AYRI, fark: true },
+    { ad: "Model farkı, 500 hPa yükseklik", f: "z", d: 500, u: [], g: AYRI, fark: true },
+    { ad: "Model farkı, yer basıncı", f: "msl", u: [], g: AYRI, fark: true },
   ];
   // iki ürünün farkı için ölçek: alanın kendi fark ölçeği
   // iki motorun farkı tahminin kendisinden küçüktür: kendi ölçeği
@@ -165,6 +165,6 @@ const HMK = (() => {
   // belgelerin iç adları ekranda sade: eski/yeni motor ile 7I/7J, temel/geliştirilen tahmindir
   const SADE = [[/yeni motorun/g, "geliştirilen tahminin"], [/eski motorun/g, "temel tahminin"], [/yeni motor/g, "geliştirilen tahmin"], [/eski motor/g, "temel tahmin"], [/7I'n[ıi]n/g, "temel tahminin"], [/7J'n[ıi]n/g, "geliştirilen tahminin"], [/7I(?![a-z])/g, "temel tahmin"], [/7J(?![a-z])/g, "geliştirilen tahmin"]];
   const sade = (t) => SADE.reduce((s, [a, b]) => s.replace(a, b), String(t)).replace(/^[a-zçğıöşü]/, (c) => (/^7|motor/.test(String(t).slice(0, 12)) ? c.toLocaleUpperCase("tr") : c));
-  return { sade, alanAdi, dusen, buyuk, RZ, DUZEY, K, UST, HAZIR, Z_ARA, farkPal, motorPal, tablo, css, sayi, adi, iki, KOL, NOTR };
+  return { sade, alanAdi, dusen, buyuk, RZ, DUZEY, K, UST, AYRI, HAZIR, Z_ARA, farkPal, motorPal, tablo, css, sayi, adi, iki, KOL, NOTR };
 })();
 if (typeof module !== "undefined") module.exports = HMK;

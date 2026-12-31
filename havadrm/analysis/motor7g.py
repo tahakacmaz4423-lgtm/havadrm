@@ -338,7 +338,7 @@ def _olcu_soz(o: dict, A: str, B: str) -> str:
 
 
 def sistem_bolumu(K: dict, s: dict, L: list[dict], kar: dict, W: list[dict]) -> dict:
-    ad = f"İZLENEN DÖNEM (sistem değil) · {_donem(s)}" if s.get("izlenen") else f"İZLENEN İŞARET (yalnız {s['tek']['ad']}, etkin sistem değil) · {_donem(s)}" if s.get("tek") else f"SİSTEM {s['id'] or '?'} · {_donem(s)}"
+    ad = f"İZLENEN DÖNEM (sistem değil) · {_donem(s)}" if s.get("izlenen") else f"İZLENEN DÖNEM (yalnız {s['tek']['ad']}, etkin sistem değil) · {_donem(s)}" if s.get("tek") else f"SİSTEM {s['id'] or '?'} · {_donem(s)}"
     if not s["yol"]:
         return {"ad": ad, "satir": [f"Düzen işareti var, ancak {s['neden']}."]}
     Y, S = s["yol"], []
@@ -370,6 +370,8 @@ def sistem_bolumu(K: dict, s: dict, L: list[dict], kar: dict, W: list[dict]) -> 
     S.append("— Modeller ve üyeler nerede ayrışıyor")
     M = sorted(s["modeller"], key=lambda m: -m["z"])[:2]
     S += [f"Üye yayılımına göre en belirgin ayrılık {m['yer']} çevresinde: {a._tarih(m['gun'])} günü {_model_farki(m)}." for m in M] or ["Model ortalamaları dönemde belirgin ayrılmıyor."]
+    if M and len({al.AILE[ad] for m in M for ad in m["cift"]}) > 1:       # haritanın ölçüsü başkadır: `araclar.harita_senaryo` GEFS ve ECMWF ortalamalarını karşılaştırır
+        S[-1] += HARITA_AYRI + " başka yerde olabilir: orada modellerin bilinen düzey farkı ve yüksek arazi çıkarılır."
     X = s["ayrisma"]
     for k, A, B in (("ulasma", "ulaşan üyelerde", "ulaşmayanlarda"), ("yol", "Karadeniz yolunda", "Balkan yolunda")):
         x = X[k]
@@ -532,7 +534,7 @@ _kazanc = lambda q: _yuzde(q[0]) if q[1] > 0 else "yok"
 def basari_bolumu() -> dict:
     S = sinama()
     B, D = S["bilgi"], S["denetim"]["ec"]
-    L = [f"Sınama: {B['ec']['kosu']} yayımlanmış ECMWF tahmini ({B['ec']['kis']}; ilk ve son kış kısa) ve {B['ecr']['kosu']} yeniden tahmin ({B['ecr']['kis']}). İki arşiv dört kışta aynı olayları paylaşır; ortak olmayan kışlarda sonuç aynı çıktı. Gerçek: ERA5 yeniden analizi; kar için ayrıca METAR gözlemi."]
+    L = [f"Sınama: {B['ec']['kosu']} yayımlanmış ECMWF tahmini ({B['ec']['kis']}; ilk ve son kış kısa) ve {B['ecr']['kosu']} yeniden tahmin ({B['ecr']['kis']}). İki arşiv dört kışta aynı olayları paylaşır; ortak olmayan kışlarda sonuç aynı çıktı. Gerçek: ERA5 yeniden analizi; kar için ayrıca havalimanı gözlemi."]
     for b in BANT:
         k = f"{b[0]}-{b[1]}"
         s, o, y = S["sistem_ec"][k], S["olasilik"], D["baslangici_tutmayan"][k]
@@ -544,7 +546,7 @@ def basari_bolumu() -> dict:
     P = [(i, [round(100 * q[1]) for h in S["kayan"].values() for v in h.values() for q in v if q[0] == i]) for i in (7, 9, 11)]
     L.append("Beceri bir günde bitmiyor, azalıyor. Takvime göre kazanç: " + ", ".join(f"{i}–{i + 6}. günlerde %{min(v)}–{max(v)}" for i, v in P) + ". 13–19. günlerde yalnız yayımlanmış tahminlerde var, 15–21. günlerde iki arşivde birden gösterilemedi.")
     q = S["olasilik"]["ec/duzen/1-7"]["ikiye"]["ikisi"]
-    L.append(f"Eski iki noktalı yaklaşımın (7E) aynı ECMWF verisiyle yeniden kurulmuş hâline göre 1–7. günlerde düzenin olasılığı daha isabetli: hata {_yuzde(q[0])} az (%90 aralık {_yuzde(q[1])}–{_yuzde(q[2])}). 8–14. günlerde fark küçük (yaklaşık {_yuzde(S['olasilik']['ec/duzen/8-14']['ikiye']['ikisi'][0])}), sonra işe yarar fark yok. Asıl 7E başka model, hedef ve yıllarla sınanmıştı; onun kendi hedefinde ikinci haftada belirgin üstünlük gösterilemedi. Eski yöntem İstanbul'a soğuk ulaşmasını tahmin etmek için yapılmadığından o konuda kıyas yazılmaz.")
+    L.append(f"Yalnız iki noktaya bakan önceki yöntemin aynı ECMWF verisiyle yeniden kurulmuş hâline göre 1–7. günlerde düzenin olasılığı daha isabetli: hata {_yuzde(q[0])} az (%90 aralık {_yuzde(q[1])}–{_yuzde(q[2])}). 8–14. günlerde fark küçük (yaklaşık {_yuzde(S['olasilik']['ec/duzen/8-14']['ikiye']['ikisi'][0])}), sonra işe yarar fark yok. Önceki yöntem İstanbul'a soğuk ulaşmasını tahmin etmek için yapılmadığından o konuda kıyas yazılmaz.")
     L.append("Kazanç üye payından gelir; jet, blokaj, oluk ve taşınım olasılığa girmez, yalnız yolu ve gelişimi açıklar.")
     if g := B.get("ge"):
         s = S["sistem_ge"]
@@ -552,13 +554,16 @@ def basari_bolumu() -> dict:
         L.append(f"GEFS'in geçmiş koşuları ayrıca sınandı, ama yalnız {g['kosu']} koşu ve {n} kış var, kazanç oranı yazılmadı: " + "; ".join(f"{b[0]}–{b[1]}. gün {s[k]['gercek']} sistemin {s[k]['yakalanan']} tanesi yakalandı, {s[k]['ilan']} ilanın {s[k]['yanlis']} tanesi boşa çıktı" for b in BANT[:3] for k in [f"{b[0]}-{b[1]}"]) + ". Haftalık olasılıkta GEFS'e ve AIFS'e de ECMWF'ten öğrenilen ayar uygulanır. AIFS ve GEM geçmişte sınanmadı.")
     else:
         L.append("Sınama ECMWF ile yapıldı; GEFS, AIFS ve GEM geçmişte ayrıca sınanmadı.")
-    return {"ad": "GEÇMİŞ BAŞARI", "satir": L}
+    return {"ad": "GEÇMİŞ BAŞARI", "satir": ["Kısaca: ilk hafta işe yarar, ikinci haftada beceri küçülür, 15. günden sonrası için sınanmış bir beceri yok. Dayanağı aşağıdadır."] + L}
+
+
+KISALTMA = "AO ve NAO kutup ile Kuzey Atlantik'in basınç salınımları, PNA Pasifik–Kuzey Amerika deseni, MJO tropiklerde doğuya ilerleyen yağış dalgası, ENSO El Niño–La Niña, QBO tropik stratosferin yön değiştiren rüzgârıdır."
 
 
 def baglam_bolumu(A7: dict | None) -> dict:
     bas = ("Polar vorteks", "Ani stratosfer", "Endeksler", "İzlanda alçağı", "Azor yükseği", "Sibirya yükseği")
     L = [x["s"] for b in (A7 or {}).get("bolumler", []) for x in b["satirlar"] if x["s"].startswith(bas)]
-    return {"ad": "BÜYÜK ÖLÇEKLİ BAĞLAM", "satir": (L or ["O sabahın endeks ve stratosfer girdisi yok."]) + ["Bunlar yalnız bağlamdır, hiçbir payı değiştirmez. AO, NAO, PNA ve MJO sınandı, takvimden fazlasını kattığı gösterilemedi; ENSO ve QBO için sınama yok."]}
+    return {"ad": "BÜYÜK ÖLÇEKLİ BAĞLAM", "satir": ["Kutuplardan tropiklere büyük düzenlerin bugünkü hâli. Bunlar yalnız bağlamdır, hiçbir payı değiştirmez."] + (L or ["O sabahın endeks ve stratosfer girdisi yok."]) + ["AO, NAO, PNA ve MJO sınandı, takvimden fazlasını kattığı gösterilemedi; ENSO ve QBO için sınama yok. " + KISALTMA]}
 
 
 def sinir_bolumu(K: dict) -> dict:
@@ -567,10 +572,10 @@ def sinir_bolumu(K: dict) -> dict:
         S.append(f"{al.KISA[ad]}: {u['kosu'][:16].replace('T', ' ')} UTC koşusu, {len(u['uye'])} üye, {a._tarih(u['gun'][0])} – {a._tarih(u['gun'][-1])}, günde bir an" + (f"; inmeyen gün: {', '.join(map(a._tarih, u['eksik'][:6]))}" + (" …" if len(u["eksik"]) > 6 else "") if u.get("eksik") else "") + ("" if u["ruzgar"] else "; rüzgâr alanı yok, yol ölçülmedi") + ("" if u["duzey_farki"] else "; düzey farkı ölçülmedi") + ".")
     son, bugun = max(u["gun"][-1] for u in K["bilgi"]["urun"].values()), K["bilgi"]["gun"]
     if son < (g := a.kaydir(bugun, 35)):
-        S.append(f"{a._tarih(a.kaydir(son, 1))}" + (f" – {a._tarih(g)}" if a.kaydir(son, 1) < g else "") + " hiçbir koşuda yok; boş bırakıldı.")
+        S.append(f"Bu ayrıntılı analiz {a._tarih(son)} gününde biter; sonraki günler burada boş bırakıldı.")
     S += ["AIFS, IFS ile aynı başlangıç bozulmalarını kullanır; ikisi tek kurum sayılır.", "Hava parçasının yolu günde bir alandan hesaplanır: 24 saatte ortanca 120 km, 48 saatte 200 km hata ölçüldü. Yön içindir, yer için değil.",
-          "ECMWF'in 46 günlük tahmininin üst seviye alanları açık değil; yalnız yer basıncı ve yer sıcaklığı açık ve bu analizde oyu yoktur.", "İstanbul ve kapılar için soğuk eşiği son 20 kışın (ERA5) normaline göredir, Türkiye'nin öbür bölgeleri 1991–2020 (NCEP) normaline; GEFS'in ölçülmüş vade kayması çıkarılır, ECMWF ve AIFS'inki bugünkü sürümde ölçülmediği için çıkarılmaz. Üye payı olasılık değildir. 17. günden sonra üye yolu yazılmaz."]
-    return {"ad": "KAPSAM VE SINIRLAR", "satir": S}
+          "ECMWF'in 46 günlük tahmininin üst seviye alanları açık değil; yalnız yer basıncı ve yer sıcaklığı açık ve bu analizde oyu yoktur.", "İstanbul ve kapılar için soğuk eşiği son 20 kışın (ERA5) normaline göredir, Türkiye'nin öbür bölgeleri 1991–2020 normaline; GEFS'in ölçülmüş vade kayması çıkarılır, ECMWF ve AIFS'inki bugünkü sürümde ölçülmediği için çıkarılmaz. Üye payı olasılık değildir. 17. günden sonra üye yolu yazılmaz."]
+    return {"ad": "KAPSAM VE SINIRLAR", "satir": ["Hangi koşunun hangi günleri gördüğü ve ölçülerin nerede eksik kaldığı."] + S}
 
 
 def _kar_ozet(q: dict) -> str:
@@ -591,8 +596,8 @@ def ozet(K: dict, S: list[dict], H: list[dict], kar: dict, iz: dict | None = Non
         p, d = Y["ulasan_pay"], sn.denk(K, {ad: k / n for ad, (k, n) in s["duzen"].items()})
         L.append(f"{_donem(s)}: " + (f"{_duzey(d)} soğuk hava düzenini ve soğuğun İstanbul'un üstüne ulaştığını gösteriyor." if _duzey(d) == _duzey(p) else f"soğuk hava düzenini {_duzey(d)}, soğuğun İstanbul'un üstüne ulaştığını {_duzey(p)} gösteriyor."))
         if s.get("tek"):
-            L.append(f"Bunu yalnız {s['tek']['ad']} gösteriyor, {s['tek']['oteki']}; sessizce izliyorum.")
-        L.append((f"Ana senaryo: {_kucuk(sn.AD[Y['ana']])}." if Y["ana"] else f"Tek ana senaryo yok; {Y['neden']}.") + (f" En güçlü alternatif: {_kucuk(x['ad'])}." if (x := next((x for x in Y["L"] if x["tur"] != Y["ana"]), None)) else ""))
+            L.append(f"Bunu yalnız {s['tek']['ad']} gösteriyor, {s['tek']['oteki']}; sessizce izliyorum." if s["tek"]["oteki"] != AILE_YOK else f"{'GEFS' if s['tek']['ad'] == 'ECMWF' else 'ECMWF'} bu analizde yok, karşılaştırılamadı; sessizce izliyorum.")
+        L.append((f"Ana senaryo: {_kucuk(sn.AD[Y['ana']])}." if Y["ana"] else f"Tek ana senaryo yok; {Y['neden']}.") + (f" En güçlü alternatif: {_kucuk(x['ad'])}." if (x := next((x for x in Y["L"] if x["tur"] != Y["ana"] and (Y["ana"] or _kucuk(x["ad"]) not in Y["neden"])), None)) else ""))
         L.append(_kar_ozet(kar.get(s["id"]) or {}))
     if not V:
         h = H[1]
@@ -614,6 +619,10 @@ def izlenen(K: dict, W: list[dict]) -> dict | None:
         return s if s["yol"] else None
 
 
+AILE_YOK = "öbür model ailesi bu analizde yok"
+HARITA_AYRI = " Haritadaki işaretler"                                    # ayrışma sözünün sonundaki harita notu
+
+
 def tek_aile(K: dict, s: dict, A: dict) -> dict | None:
     """İşareti yalnız bir model ailesi gösteriyorsa {"ad", "oteki": öbür ailenin durumu}; sessiz izlenir. A: 7F'nin aile kararları.
 
@@ -629,7 +638,7 @@ def tek_aile(K: dict, s: dict, A: dict) -> dict | None:
     if q is not None and q >= (p if p is not None else .5):
         return None
     hal = A.get(o, {}).get("hal")
-    return {"ad": {"ifs": "ECMWF", "gefs": "GEFS"}[k], "oteki": {"göstermiyor": "öbür model ailesi göstermiyor", "ölçemiyor": "öbür model ailesi bu günleri ölçemiyor"}.get(hal, "öbür model ailesi bu analizde yok")}
+    return {"ad": {"ifs": "ECMWF", "gefs": "GEFS"}[k], "oteki": {"göstermiyor": "öbür model ailesi göstermiyor", "ölçemiyor": "öbür model ailesi bu günleri ölçemiyor"}.get(hal, AILE_YOK)}
 
 
 def analiz(A7: dict | None, G: dict | None, K: dict, H: dict | None = None, gem: dict | None = None) -> tuple[dict, dict]:

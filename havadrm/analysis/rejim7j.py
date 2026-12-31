@@ -557,7 +557,7 @@ MERKEZLI = tuple(k for k in SEKTOR if TUR[k][1] is not None and k not in ("rossb
 def simdi(R: dict, K: dict, gun: np.ndarray) -> list[dict]:
     """Durum günlerinin (D−n .. D−1) rejimleri, sözleşmedeki `rejim.simdi` satırları: her tür için son günün hâli. R: `degerlendir` (ve `vorteks_degerlendir`) çıktısı [gün].
 
-    "baslangic": son günde süren parçanın ilk günü; "acik_bas" doğruysa kayıt o gün başladığı için gerçek başlangıç daha eski olabilir. "once": bugün yok ama son beş günde biten olay (aynı olayın arası olabilir). Hareket son parçanın (en çok 7 gün) merkezindendir."""
+    "baslangic": son günde süren parçanın ilk günü; "acik_bas" doğruysa kayıt o gün başladığı için gerçek başlangıç daha eski olabilir. "once": bugün yok ama son beş günde biten olay (aynı olayın arası olabilir). Son günün ölçüsü yoksa "var" ve "once" None'dır: ne sürüyor ne bitti denir. Hareket son parçanın (en çok 7 gün) merkezindendir."""
     out = []
     for t in list(TUR) + [q for q in VORTEKS if q in R]:
         q = R[t]
@@ -570,7 +570,9 @@ def simdi(R: dict, K: dict, gun: np.ndarray) -> list[dict]:
              "yuzdelik": None if t in VORTEKS or not np.isfinite(q["z"][n]) else round(float(yuzdelik(q["z"][n], K[t]))), "la": None if not np.isfinite(q["la"][n]) else round(float(q["la"][n]), 1), "lo": None if not np.isfinite(q["lo"][n]) else round(float(q["lo"][n]), 1),
              "baslangic": str(gun[p[0]]) if p else None, "gun": p[-1] - p[0] + 1 if p else 0, "acik_bas": bool(p and p[0] == 0), "egilim": egilim(q["z"] if t in SEKTOR else q["s"], 1.0 if t in SEKTOR else .1 if t == "vort_bol" else 3.0),
              "hareket": hareket(i, q["la"][i], q["lo"][i]) if var and t in MERKEZLI and t != "akd_siklon" else None}
-        G = [] if var or t == "akd_siklon" else [e for e in olaylar(q, t, None, gun) if n - e["son"] <= 5]
+        if x["siddet"] is None:
+            x["var"] = var = None
+        G = [] if var is None or var or t == "akd_siklon" else [e for e in olaylar(q, t, None, gun) if n - e["son"] <= 5]
         x["once"] = {"ilk": G[-1]["ilk_t"], "son": G[-1]["son_t"], "gun": G[-1]["gun"]} if G else None
         x["cumle"] = _simdi_cumle(x)
         out.append(x)
@@ -645,7 +647,7 @@ def gidis(P: np.ndarray, N: np.ndarray, gun: np.ndarray, simdi_: list[dict], omu
             j = [d for d in range(len(y)) if np.isfinite(p[d]) and p[d] < esik[d] and not sur[d:d + 3].any()]
             if j:
                 x["cozulme"] = {"d": j[0] + ilk, "tarih": str(gun[j[0]])}
-        elif len(i):
+        elif len(i) and simdi_var.get(t, False) is not None:              # bugünü ölçülmeyen düzen için "kuruluyor" denmez
             x["olusum"] = {"d": int(i[0]) + ilk, "tarih": str(gun[i[0]])}
         if omur and t in omur:
             x["omur"] = omur[t]

@@ -140,12 +140,12 @@ def gefs(run: datetime, ex, alan=(*ALAN, "yagis"), ince: bool = False, gunler=GU
     return out, olc
 
 
-def gefs_yayin(run: datetime, gunler=GUN, uyeler=UYE) -> list[str | None]:
+def gefs_yayin(run: datetime, gunler=GUN, uyeler=UYE, bitis: float | None = None) -> list[str | None]:
     """d = 1..35 vadesinin 31 üyesinden SON yazılanın yayın anı (UTC, yukarı yuvarlanmış dakika); bir üyesi bile yoksa None.
 
     Üyeler sırayla yazılmaz: 26 Kasım 2026'nın 11. gününde 30. üye 05.39'da, 25. üye 05.47'de çıktı. Yalnız son numaralı üyeye bakmak kesimden sonraki alanı içeri alırdı."""
     def an(x):
-        r = arsiv._get(arsiv._ge_url(run, 24 * x[0], x[1]) + ".idx", head=True)
+        r = arsiv._get(arsiv._ge_url(run, 24 * x[0], x[1]) + ".idx", head=True, bitis=bitis)
         return parsedate_to_datetime(r.headers["last-modified"]) if r is not None else None
     with ThreadPoolExecutor(16) as ex:
         T = list(ex.map(an, [(d, m) for d in gunler for m in uyeler]))

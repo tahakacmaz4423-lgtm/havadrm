@@ -11,7 +11,7 @@ Koşular yalnız kesimde yayımlanmış olanlardan seçilir; her dosyanın yayı
   .cache/ek7g/<ürün>_<KOŞU>/                     aynı iletilerin 7F, 7G ve senaryo haritası ızgaraları; motor ve haritalar indirmeden buradan okur
   .cache/7l/indirme_<GÜN>.json                   blok blok istek, bayt, süre, eksik ve neden
 
-Her bloğun süresi sınırlıdır; süresi dolan ya da inmeyen blok nedeniyle yazılır, koşusu gün kaydında None olur, yerine başka koşu ya da değer konmaz. İkinci çalıştırma tamam olanı yeniden indirmez.
+Gün kaydı ve ölçüm her bloktan sonra yazılır: komut yarıda kesilse de inen koşular kullanılır (`Gun.tam`). Her bloğun süresi sınırlıdır; süresi dolan ya da inmeyen blok nedeniyle yazılır, koşusu gün kaydında None olur, yerine başka koşu ya da değer konmaz. İkinci çalıştırma tamam olanı yeniden indirmez.
 """
 from __future__ import annotations
 
@@ -19,8 +19,9 @@ import argparse
 import json
 import os
 import resource
+import sys
 import time
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 from multiprocessing import get_context
 from pathlib import Path
@@ -39,7 +40,7 @@ ANA = ("z500", "t850", "msl")
 GEFS = {"gefs_d": 0, "gefs": 1, "gefs2": 2, "gefs3": 3}                   # ad → koşu D'den kaç gün önce
 # blok → (bu andan sonra başlamaz, bu andan sonra istek göndermez), sn; öncelik sırasıyla
 BUTCE = {"gefs": (30, 240), "ifs": (260, 370), "aifs": (380, 440), "gefs_d": (420, 480), "gefs2": (450, 540), "gefs3": (510, 590)}
-SON = 600
+SON, SECIM_SN = 600, 60
 
 
 def _havuz():
@@ -57,22 +58,22 @@ def _dakika(s: str | None) -> str | None:
 
 # --- koşu seçimi ------------------------------------------------------------------------------------------
 
-def ec_kosu(ad: str, kesim: datetime) -> tuple[datetime, str] | None:
+def ec_kosu(ad: str, kesim: datetime, bitis: float | None = None) -> tuple[datetime, str] | None:
     """Kesimde son adımının bütün dosyaları yayımlanmış en yeni ECMWF üye koşusu ve o dosyaların yayın anı."""
     ara, _, gun = ek7g.KOSU[ad]
     t = kesim.replace(hour=kesim.hour - kesim.hour % ara, minute=0, second=0, microsecond=0)
     for _ in range(48 // ara + 1):
-        Y = [ek7g._an(arsiv._get(u + ek, head=True)) for u in ek7g.adres(ad, t, 24 * gun) for ek in (".index", ".grib2")]
+        Y = [ek7g._an(arsiv._get(u + ek, head=True, bitis=bitis)) for u in ek7g.adres(ad, t, 24 * gun) for ek in (".index", ".grib2")]
         if all(Y) and max(map(datetime.fromisoformat, Y)) <= kesim:
             return t, max(Y, key=datetime.fromisoformat)
         t -= timedelta(hours=ara)
     return None
 
 
-def gefs_gun(run: datetime, kesim: datetime) -> int:
+def gefs_gun(run: datetime, kesim: datetime, bitis: float | None = None) -> int:
     """Kontrol üyesine göre kesimde yayımlanmış kesintisiz son gün; öbür üyeler inerken dosya dosya denetlenir."""
     n = 0
-    for y in ek7i.gefs_yayin(run, uyeler=(0,)):
+    for y in ek7i.gefs_yayin(run, uyeler=(0,), bitis=bitis):
         if not y or gn.an(y) > kesim:
             break
         n += 1
@@ -213,7 +214,7 @@ def ecmwf(ad: str, run: datetime, gun: str, kesim: datetime, dunya: Path | None,
     e = _eksik(H, dict.fromkeys(H, list(range(len(A)))))
     if max(e.values()) == n * len(A):
         raise RuntimeError("hiçbir gün inmedi")
-    yayin = _dakika(max((y for y in o.pop("yayin").values() if y), key=datetime.fromisoformat, default=None)) or _dakika(ek7g._an(arsiv._get(ek7g.adres(ad, run, A[-1])[0] + ".index", head=True)))
+    yayin = _dakika(max((y for y in o.pop("yayin").values() if y), key=datetime.fromisoformat, default=None)) or _dakika(ek7g._an(arsiv._get(ek7g.adres(ad, run, A[-1])[0] + ".index", head=True, bitis=bitis)))
     _sektor_yaz(ad, run, {a: _dizi(R, a, "b" if a in ANA else "sektor", A, n, var.get(a)) for a in (*ek7g.ALAN, "msl")})
     cn.yaz(p, {"gun": gun, "kesim": gn.yaz(kesim), "kosu": gn.yaz(run), "yayin": yayin, "uye": list(ek7g.KOSU[ad][1]), "olcum": o, "eksik_alan_gun": e}, H | {"gecerli": np.array(G)})
     return o | {"durum": "tamam" if not any(e.values()) else "eksik", "eksik": {a: v for a, v in e.items() if v}, "yayin": yayin, "son_gun": son, "ilk_komuttan": sum(map(len, var.values()))}
@@ -229,7 +230,7 @@ def gefs(ad: str, gun: str, kesim: datetime, dunya: Path | None, ex, bitis: floa
     if b := _hazir(p, run, kesim, *ek):
         son = _yetisen(b["yayin"], kesim)
         return {"durum": "vardı", "yayin": b["yayin"][son - 1] if son else None, "son_gun": son - geri}
-    son = gefs_gun(run, kesim)
+    son = gefs_gun(run, kesim, bitis)
     if not son:
         raise RuntimeError("kesimde yayımlanmış gün yok")
     var = dunya_oku(dunya, "gefs", run) if geri == 1 else {}
@@ -239,7 +240,7 @@ def gefs(ad: str, gun: str, kesim: datetime, dunya: Path | None, ex, bitis: floa
     yayin = [_dakika(yay.get(a)) for a in A]
     X = {a: _dizi(R, a, "b", A, n, var.get(a)) for a in ANA} | {"u250": _dizi(R, "u250", "sektor", A, n), "yagis": _yagis(R, n)}
     if bos := [d for d, y in zip(ek7i.GUN, yayin) if not y and d <= son and np.isfinite(X["z500"][:, d - 1]).any()]:      # önbellekten ya da ilk komuttan gelen günün anı dosyadan sorulur
-        yayin = [y or q for y, q in zip(yayin, ek7i.gefs_yayin(run, bos))]
+        yayin = [y or q for y, q in zip(yayin, ek7i.gefs_yayin(run, bos, bitis=bitis))]
     son = _yetisen(yayin, kesim)
     X = {a: _birim.get(a, lambda x: x)(x) for a, x in X.items()}
     for x in X.values():
@@ -319,13 +320,25 @@ def calistir(gun: str, kesim: datetime, dunya: Path | None = None, onceki: str |
     (CANLI / gun).mkdir(parents=True, exist_ok=True)
     dunya = Path(dunya) if dunya and Path(dunya).is_dir() else None
     kosu, yayin, son = dict.fromkeys((*GEFS, "ifs", "aifs", "gfs", "hres", "aifs_tek", "ecort", "geort")), {}, {}
-    T = {ad: x for ad in ("ifs", "aifs") if (x := ec_kosu(ad, kesim))} | {ad: (D0 - g * G24, None) for ad, g in GEFS.items()}
-    for u, x in harita7i.kosular(D0, kesim).items():
+    with ThreadPoolExecutor(3) as se:                                     # yanıt vermeyen sunucu öbürünün koşu seçimini bekletmez
+        E, KH = {ad: se.submit(ec_kosu, ad, kesim, t0 + SECIM_SN) for ad in ("ifs", "aifs")}, se.submit(harita7i.kosular, D0, kesim)
+    T = {ad: x for ad, f in E.items() if (x := f.result())} | {ad: (D0 - g * G24, None) for ad, g in GEFS.items()}
+    for u, x in KH.result().items():
         ad = {"ifs": "hres", "aifs": "aifs_tek"}.get(u, u)
         kosu[ad], yayin[ad], son[ad] = gn.yaz(x["kosu"]), gn.yaz(x["yayin"]), (x["kosu"] + timedelta(hours=harita7i.ha.UZUN[u]) - D0).days
     O["secim"] = {"sn": round(time.time() - t0, 1)}
     yan = Thread(target=kucukler, args=(gun, kesim, O), daemon=True)
     yan.start()
+
+    def kaydet(tam: bool) -> tuple[gn.Gun, dict]:
+        G = gn.Gun(gun, gn.yaz(kesim), dict(kosu), dict(yayin), dict(son), onceki, tam)
+        G.kaydet()
+        ENS = [O[a] for a in BUTCE if a in O]
+        top = lambda *k: sum(x.get(a, 0) for x in ENS for a in k)
+        o = {"gun": gun, "kesim": G.kesim, "tam": tam, "blok": {a: dict(x) for a, x in list(O.items())}, "istek": top("istek", "dizin"), "bayt": top("bayt", "dizin_bayt"), "tam_bayt": top("tam_bayt", "dizin_bayt"), "sn": round(time.time() - t0, 1),
+             "bellek_mb": [resource.getrusage(w).ru_maxrss // 1024 for w in (resource.RUSAGE_SELF, resource.RUSAGE_CHILDREN)]}
+        (gn.YER.parent / f"indirme_{gun}.json").write_text(json.dumps(o, ensure_ascii=False, indent=1), encoding="utf-8")
+        return G, o
     with _havuz() as ex:
         for ad, (bas, bit) in BUTCE.items():
             t, bas, bit = time.time(), bas * kat, bit * kat
@@ -340,17 +353,11 @@ def calistir(gun: str, kesim: datetime, dunya: Path | None = None, onceki: str |
                 O[ad] = {"durum": "yok", "neden": f"{type(e).__name__}: {e}"[:200]}
             O[ad] |= {"kosu": kosu[ad], "blok_sn": round(time.time() - t, 1)}
             print(f"{time.time() - t0:.0f} sn", ad, {k: O[ad].get(k) for k in ("durum", "neden", "kosu", "son_gun", "istek", "dizin", "bayt", "sn") if O[ad].get(k) is not None}, flush=True)
+            kaydet(False)
     yan.join(max(5, SON * kat - (time.time() - t0)))
     for ad in ("durum", "ec46", "endeks"):
         O.setdefault(ad, {"durum": "yok", "neden": "süre doldu"})
-    G = gn.Gun(gun, gn.yaz(kesim), kosu, yayin, son, onceki)
-    G.kaydet()
-    ENS = [O[a] for a in BUTCE]
-    top = lambda *k: sum(x.get(a, 0) for x in ENS for a in k)
-    o = {"gun": gun, "kesim": G.kesim, "blok": O, "istek": top("istek", "dizin"), "bayt": top("bayt", "dizin_bayt"), "tam_bayt": top("tam_bayt", "dizin_bayt"), "sn": round(time.time() - t0, 1),
-         "bellek_mb": [resource.getrusage(w).ru_maxrss // 1024 for w in (resource.RUSAGE_SELF, resource.RUSAGE_CHILDREN)]}
-    p = gn.YER.parent / f"indirme_{gun}.json"
-    p.write_text(json.dumps(o, ensure_ascii=False, indent=1), encoding="utf-8")
+    G, o = kaydet(True)
     print(f"{o['sn']:.0f} sn bitti: {o['istek']} istek, {o['bayt'] / 1e6:.0f} MB, bellek {o['bellek_mb']} MB", flush=True)
     return G
 
@@ -364,6 +371,8 @@ def main() -> None:
     a.add_argument("--sure-kati", type=float, default=1, help="blokların süre sınırı kaç katına çıksın")
     a = a.parse_args()
     calistir(a.gun, gn.an(a.kesim), a.dunya, a.onceki, a.sure_kati)
+    sys.stdout.flush()
+    os._exit(0)                                                           # yanıt bekleyen küçük kaynak ipliği çıkışı tutmasın
 
 
 if __name__ == "__main__":
