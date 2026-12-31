@@ -825,10 +825,12 @@ Tablo yalnız ikinci komutundur. 7L sabahın toplam indirmesini azaltmaz: birinc
 |---|---|---|---|---|
 | `gunluk35-yayin`, 31 Aralık, 1. deneme | 278 sn | 16,1 GB | 2,6 GB | 0,6 GB |
 | `gunluk35-yayin`, 31 Aralık, 2. deneme | 210 sn | 12,1 GB | 2,7 GB | 0,3 GB |
+| `gunluk35-yayin`, 31 Aralık 05.43 UTC, gerçek sabah saati | 287 sn | 15,4 GB | 2,7 GB | 0,5 GB |
 | `sabah35`, 30 Aralık 05.41 UTC, `--dunya` yok, 1. deneme | 322 sn | 6,1 GB | 3,4 GB | 2,6 GB |
 | aynısı, son kodla | 254 sn | 6,1 GB | 3,4 GB | 2,6 GB |
 | `sabah35`, 31 Aralık, `--dunya` var, 1. deneme | 210 sn | 4,6 GB | 3,4 GB | 2,2 GB |
 | `sabah35`, 31 Aralık 01.02 UTC, önceki sabahın kaydıyla, son kodla | 231 sn | 4,6 GB | 3,2 GB | 2,2 GB |
+| `sabah35 --dunya`, 31 Aralık 05.53 UTC, gerçek sabah saati, eksik kaynak yok | 342 sn | 4,9 GB | 3,6 GB | 2,3 GB |
 
 30 Aralık'ın en uzun adımları: indirme 155 sn, 7I ve 7J 113 sn, model haritaları 86 sn, 7G 28 sn, 7K 28 sn, paket 21 sn (ilk deneme; son kodla sırasıyla 129, 76, 68, 19, 25, 20 sn). Fark ağın hızındandır. İndirme en çok 10 dakika sürer.
 
